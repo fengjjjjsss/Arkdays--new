@@ -13,7 +13,7 @@
 - UI文本、剧情与道具名称保持，除非用户明确要求修改。
 - 本局构筑、永久档案与房间检查点分别维护；正式全员倒地结束本局。
 - 不自动加载或套用以下禁用技能：godot、godot-pixel2d、pixel-art、context-handoff、token-efficient-multi-agent，以及 Memory Keeper 的 using／maintaining-project-memory／verifying-persistent-work；仅用户明确重新启用后使用。
-- 事件美术优先复用现有角色、军用家具和藏品，沿用世界像素采样；受伤少女复用罗德岛术士受伤动作。
+- 事件美术优先复用现有角色、军用家具和藏品，沿用世界像素采样。
 - 本机协作接口按 `D:\27079\Documents\scripts\CODEX-COLLAB.md`；不在项目重复维护模型路由与会话同步工具。
 
 ## 代码硬约束
