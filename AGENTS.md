@@ -43,6 +43,7 @@
 - 编译通过、流程接通、自然游玩平衡分别报告，不以跳波测试代替真实通关。
 - 检查 Git 状态并说明本次范围、结果及未完成项；修改脚本后提醒在 Godot 重开脚本标签页。
 - 提交用 Conventional Commits；新克隆配置 `git config core.hooksPath _tools/git-hooks`。
+- 分支名不使用 `codex/` 前缀；现行分支为 `main`、`chapter5-dev`、`condensed-demo`。
 
 ## 文档维护
 
