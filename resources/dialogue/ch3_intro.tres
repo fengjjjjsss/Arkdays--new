@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://d25u5fh4e51fo"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "所以目标是？"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "罗德岛。"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "顺带提一句，你的姐姐在他们手里。"
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "！！！"
+
+[sub_resource type="Resource" id="Line_5"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "我们目前人手不够，对抗不了罗德岛。"
+
+[sub_resource type="Resource" id="Line_6"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "所以我们先去找人......那群魔族佬可再合适不过了~"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5"), SubResource("Line_6")])
+note = "2-1 沙塬坂开场，三人"

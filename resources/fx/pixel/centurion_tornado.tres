@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://bge4aptncjmo8"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_nrcer"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_icc7v"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_f1saf"]
+
+[sub_resource type="Gradient" id="Gradient_j2nr7"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.08, 0.2, 0.34, 0.55, 0.75, 0.9)
+colors = PackedColorArray(0, 0, 0, 0, 0.078431375, 0.011764706, 0.03137255, 1, 0.23921569, 0.019607844, 0.0627451, 1, 0.54901963, 0.015686275, 0.07450981, 1, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.2901961, 0.18039216, 1, 1, 0.6901961, 0.5411765, 1)
+
+[sub_resource type="Resource" id="Resource_i3evs"]
+script = ExtResource("3_f1saf")
+mode = 6
+radius = 18.0
+duration = 1.6
+ramp = SubResource("Gradient_j2nr7")
+noise_speed = 1.6
+height = 230.0
+
+[resource]
+script = ExtResource("2_icc7v")
+id = &"centurion_tornado"
+base_radius = 18.0
+shapes = Array[ExtResource("3_f1saf")]([SubResource("Resource_i3evs")])

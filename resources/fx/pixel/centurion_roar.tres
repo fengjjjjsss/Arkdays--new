@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://cc6gos2wqxwks"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_bp0v2"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_s2d40"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_f2bsg"]
+
+[sub_resource type="Gradient" id="Gradient_1uqe8"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.4, 0.75, 0.9)
+colors = PackedColorArray(1, 0.2901961, 0.18039216, 1, 0.8784314, 0.078431375, 0.12156863, 1, 0.54901963, 0.015686275, 0.07450981, 0.6, 0.23921569, 0.019607844, 0.0627451, 0.3)
+
+[sub_resource type="Resource" id="Resource_s6cx5"]
+script = ExtResource("1_bp0v2")
+amount = 24
+lifetime = 0.9
+emission_radius = 20.0
+spread = 60.0
+speed_max = 80.0
+gravity = Vector2(0, -30)
+damping = 20.0
+size_max = 1.0
+ramp = SubResource("Gradient_1uqe8")
+
+[sub_resource type="Gradient" id="Gradient_ob82f"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.55)
+colors = PackedColorArray(0, 0, 0, 0, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.6901961, 0.5411765, 1)
+
+[sub_resource type="Resource" id="Resource_r68mf"]
+script = ExtResource("3_f2bsg")
+mode = 3
+radius = 18.0
+duration = 0.15
+ramp = SubResource("Gradient_ob82f")
+z_offset = 2
+
+[sub_resource type="Gradient" id="Gradient_k7bvk"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.45, 0.7, 0.88)
+colors = PackedColorArray(0, 0, 0, 0, 0.23921569, 0.019607844, 0.0627451, 1, 0.54901963, 0.015686275, 0.07450981, 1, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.41568628, 0.2901961, 1)
+
+[sub_resource type="Resource" id="Resource_co8ss"]
+script = ExtResource("3_f2bsg")
+mode = 2
+radius = 84.0
+duration = 0.55
+ramp = SubResource("Gradient_k7bvk")
+noise_scale = 3.0
+noise_amount = 0.5
+noise_speed = 3.0
+ring_width = 5.0
+
+[sub_resource type="Resource" id="Resource_kqnu6"]
+script = ExtResource("3_f2bsg")
+mode = 2
+radius = 60.0
+delay = 0.12
+duration = 0.5
+ramp = SubResource("Gradient_k7bvk")
+noise_scale = 2.0
+noise_speed = 4.0
+ring_width = 2.0
+z_offset = -1
+
+[resource]
+script = ExtResource("2_s2d40")
+id = &"centurion_roar"
+base_radius = 72.0
+shapes = Array[ExtResource("3_f2bsg")]([SubResource("Resource_r68mf"), SubResource("Resource_co8ss"), SubResource("Resource_kqnu6")])
+emitters = Array[ExtResource("1_bp0v2")]([SubResource("Resource_s6cx5")])
+amount_scale_limit = Vector2(1, 1)

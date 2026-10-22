@@ -1,0 +1,351 @@
+## ===== 第四章战斗搜刮与独立经济状态 =====
+extends RefCounted
+class_name Chapter4Rewards
+
+const CONFIG_PATH: String = "res://resources/config/chapter4_rewards.json"
+const FALLBACK_PREFIX: String = "chapter4_fallback_"
+static var _config: Dictionary = {} ## 可配置测试参数，首次使用读取。
+
+## 读取唯一奖励配置；未定参数只作为开发测试值。
+static func config() -> Dictionary:
+	if _config.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
+		if parsed is Dictionary:
+			_config = parsed as Dictionary
+	return _config
+
+## 各层以第四层同难度为基准，只调整基础币，遗物倍率随后统一计算。
+static func chapter_base_ingots(tier: String, chapter: int = 4) -> int:
+	var rules: Dictionary = config().get("tiers", {}).get(tier, {})
+	var offsets: Dictionary = config().get("chapter_base_ingot_offsets", {})
+	return maxi(0, int(rules.get("base_ingots", 0)) + int(offsets.get(str(clampi(chapter, 1, 4)), 0)))
+
+## 为房间生成一次奖励清单，同时冻结清场瞬间的据点快照。
+static func ensure_loot(room_key: String, tier: String, captured: int, total: int, seed: int, chapter: int = 4) -> Dictionary:
+	if GameState.chapter4_loot.has(room_key):
+		return GameState.chapter4_loot[room_key] as Dictionary
+	var loot: Dictionary = {"room_key": room_key, "tier": tier, "chapter": chapter, "captured": clampi(captured, 0, maxi(total, 0)), "total": maxi(total, 0), "seed": seed, "items": [], "abandoned": false}
+	GameState.chapter4_loot[room_key] = loot
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed
+	loot["clear_effects_applied"] = false
+	loot["clear_heal"] = 0.0
+	loot["clear_bonus_ingots"] = 0
+	if tier in ["normal", "hard", "extreme", "hidden", "boss"]:
+		loot["clear_heal"] = CollectibleCatalog.clear_heal(tier)
+		var bonus: int = int(CollectibleCatalog.stat("clear_ingots"))
+		if CollectibleCatalog.has_owned("C020") and rng.randf() < float(CollectibleCatalog.parameter("C020", "chance")):
+			bonus += int(CollectibleCatalog.parameter("C020", "ingots"))
+		loot["clear_bonus_ingots"] = bonus
+	if tier == "reward":
+		_add_collectible(loot, rng, false)
+		return loot
+	var tiers: Dictionary = config().get("tiers", {})
+	if not tiers.has(tier):
+		return loot
+	var rules: Dictionary = tiers[tier]
+	if tier == "hidden":
+		_add_strong_collectible(loot, rng, rules)
+		_add_effect(loot, 5, false, true)
+		((loot["items"] as Array).back() as Dictionary)["guaranteed_rarity"] = int(rules.get("guaranteed_rarity", 4))
+		_add_effect(loot, 4, false, false)
+		loot["base_ingots"] = CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier)
+		loot["point_ingots"] = 0
+		_add_currency(loot, int(loot["base_ingots"]) + int(loot["clear_bonus_ingots"]), false)
+		return loot
+	var sizes: Array[int] = []
+	if tier == "extreme":
+		sizes.append(5)
+		for _index: int in range(2):
+			sizes.append(4 if rng.randf() < float(rules.get("four_chance", 0.5)) else 3)
+	elif tier == "hard":
+		for _index: int in range(2):
+			sizes.append(5 if rng.randf() < float(rules.get("five_chance", 0.15)) else 4)
+	else:
+		for _index: int in range(2):
+			sizes.append(4 if rng.randf() < float(rules.get("four_chance", 0.5)) else 3)
+	for size: int in sizes:
+		_add_effect(loot, size, false, tier == "extreme" and size == 5)
+	var base_ingots: int = CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier)
+	var point_ingots: int = int(rules.get("point_ingots", 0)) + int(CollectibleCatalog.stat("point_ingots"))
+	loot["base_ingots"] = base_ingots
+	loot["point_ingots"] = int(loot["captured"]) * point_ingots
+	_add_currency(loot, base_ingots + int(loot["point_ingots"]) + int(loot["clear_bonus_ingots"]), false)
+	var all_captured: bool = total > 0 and int(loot["captured"]) == total
+	loot["all_captured"] = all_captured
+	if not all_captured:
+		return loot
+	var special: String = "all" if tier == "extreme" else _roll_special(rules, rng)
+	loot["special_type"] = special
+	if special == "effect" or special == "all":
+		_add_effect(loot, int(rules.get("special_size", 5)), true, true)
+	if special == "currency" or special == "all":
+		_add_currency(loot, int(rules.get("special_ingots", 0)), true)
+	if special == "collectible" or special == "all":
+		_add_collectible(loot, rng, true)
+	## C031：全占领后在基础与特殊效果之后再给一次普通三选一（禁 Lv4），随清单快照冻结
+	var bonus_size: int = CollectibleCatalog.bonus_effect_size()
+	if bonus_size > 0:
+		_add_effect(loot, bonus_size, true, false)
+		((loot["items"] as Array).back() as Dictionary)["source_collectible"] = "C031"
+	return loot
+
+## 返回只读副本，领取及候选缓存必须走后端接口。
+static func items(room_key: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
+	for entry: Dictionary in loot.get("items", []):
+		result.append(entry.duplicate(true))
+	return result
+
+## 检查效果领奖顺序：上一池处理前不生成下一池。
+static func effect_available(room_key: String, item_id: String) -> bool:
+	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
+	if bool(loot.get("abandoned", false)):
+		return false
+	for entry: Dictionary in loot.get("items", []):
+		if str(entry["id"]) == item_id:
+			return entry["kind"] == "effect" and not bool(entry["claimed"]) and not bool(entry["abandoned"])
+		if entry["kind"] == "effect" and not bool(entry["claimed"]) and not bool(entry["abandoned"]):
+			return false
+	return false
+
+## 前三层禁止稀有度4；第一层庞贝前额外限制为稀有度1，0代表第四层不限制。
+static func floor_max_rarity(chapter: int, room_key: String = "") -> int:
+	if chapter == 1 and not room_key.ends_with("floor1_4"):
+		return 1
+	return 3 if chapter in [1, 2, 3] else 0
+
+## 旧缓存同样遵守当前层上限，不能靠重进房间领取旧稀有度4候选。
+static func effect_allowed_for_floor(effect_id: String, chapter: int, room_key: String = "") -> bool:
+	if effect_id.begins_with(FALLBACK_PREFIX):
+		return true
+	var cap: int = floor_max_rarity(chapter, room_key)
+	var row: Dictionary = EffectCatalog.effect_row(effect_id)
+	return not row.is_empty() and (cap <= 0 or int(row.get("rarity",0)) <= cap)
+
+
+## 首次展开效果池时按当前已有效果抽取，返回后再次打开沿用缓存（饿死计数只在首次生成时更新）。
+## 实际5候选走旧五选一（含隐藏房保底），3/4候选走普通池；路径由引擎按 size 判定。
+static func effect_options(room_key: String, item_id: String) -> Array[String]:
+	var result: Array[String] = []
+	if not effect_available(room_key, item_id):
+		return result
+	var entry: Dictionary = _item(room_key, item_id)
+	var chapter: int = int(GameState.chapter4_loot[room_key].get("chapter",CollectibleCatalog.current_chapter()))
+	for cached: Variant in entry.get("options",[]):
+		if not effect_allowed_for_floor(str(cached),chapter,room_key):
+			entry.erase("options")
+			break
+	if not entry.has("options"):
+		var loot: Dictionary = GameState.chapter4_loot[room_key]
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = int(loot["seed"]) + int(entry["ordinal"]) * 104729
+		var counters: Dictionary = GameState.effect_pool_state
+		EffectCatalog.ensure_loaded()
+		var request: Dictionary = {"chapter": int(loot.get("chapter", CollectibleCatalog.current_chapter())), "stage": "final", "pool_type": entry["pool_type"], "size": entry["size"], "role_effects": GameState.effect_table(), "unlocked": GameState.unlocked_roles(), "lv4_enabled": entry["lv4_enabled"], "protection": counters.get("protection", {}), "lv4_protection": counters.get("lv4_protection", {}), "starvation": counters.get("starvation", {})}
+		request["guaranteed_rarity"] = int(entry.get("guaranteed_rarity", 0))
+		request["max_rarity"] = floor_max_rarity(int(request["chapter"]), room_key)
+		var generated: Dictionary = EffectPoolEngine.generate(request, rng)
+		var options: Array[String] = []
+		for value: Variant in generated.get("effect_ids", []):
+			options.append(str(value))
+		## 新手教学例外（用户口径）：首次清房的教学池必有惊喜I，替换末位，独立于普通抽池算法与楼层稀有度上限；
+		## 饿死计数仍按引擎原始结果更新。已有惊喜I时不再插入。
+		if bool(entry.get("tutorial_surprise", false)) and not GameState.has_effect("w", "surprise"):
+			options.erase("w_surprise_1")
+			while options.size() >= int(entry["size"]):
+				options.pop_back()
+			options.append("w_surprise_1")
+		## 池耗尽才用微量成长兜底。
+		if options.is_empty():
+			var roles: Array[String] = []
+			var unlocked: Dictionary = GameState.unlocked_roles()
+			for role: String in ["w", "kingslayer", "skull"]:
+				if bool(unlocked.get(role, false)):
+					roles.append(role)
+			options.append(FALLBACK_PREFIX + roles[rng.randi_range(0, roles.size() - 1)])
+		entry["options"] = options
+		for key: String in ["protection", "lv4_protection", "starvation"]:
+			GameState.effect_pool_state[key] = generated.get(key, {})
+	for value: Variant in entry.get("options", []):
+		result.append(str(value))
+	return result
+
+## 领取当前池中的一个效果；拒绝重复领取与非候选效果。
+static func claim_effect(room_key: String, item_id: String, effect_id: String) -> bool:
+	if not effect_available(room_key, item_id):
+		return false
+	var entry: Dictionary = _item(room_key, item_id)
+	if not effect_options(room_key, item_id).has(effect_id):
+		return false
+	if effect_id.begins_with(FALLBACK_PREFIX):
+		var role: String = effect_id.trim_prefix(FALLBACK_PREFIX)
+		GameState.chapter4_fallback_counts[role] = int(GameState.chapter4_fallback_counts.get(role, 0)) + 1
+	elif not GameState.grant_effect(effect_id):
+		return false
+	entry["claimed"] = true
+	entry["selected_effect"] = effect_id
+	return true
+
+## 领取货币或藏品；效果必须通过选择接口领取。
+static func claim_item(room_key: String, item_id: String) -> bool:
+	var entry: Dictionary = _item(room_key, item_id)
+	if entry.is_empty() or bool(entry["claimed"]) or bool(entry["abandoned"]):
+		return false
+	if entry["kind"] in ["event_heal","event_shield"]:
+		var tree: SceneTree = Engine.get_main_loop() as SceneTree
+		var actor: Node = null
+		for member: Node in tree.get_nodes_in_group(&"player"):
+			if GameState.role_of(member) == str(entry["role"]):
+				actor = member
+		if actor == null:
+			return false
+		if entry["kind"] == "event_heal":
+			actor.call("receive_healing",float(entry["amount"]),false)
+		else:
+			actor.set("shield_cells",minf(float(GameState.get_max_shield_cells(GameState.role_of(actor))),float(actor.get("shield_cells"))+float(entry["amount"])))
+			actor.emit_signal("shield_changed",float(actor.get("shield_cells")))
+		var squad: Node = tree.current_scene.get_node_or_null("MainlineSquad")
+		if squad != null:
+			var members: Array[Node2D] = []
+			for member: Node2D in squad.get("members"):
+				members.append(member)
+			GameState.capture_squad_checkpoint(members,GameState.squad_controlled_role)
+	elif entry["kind"] == "currency":
+		GameState.originium_ingots += int(entry["amount"])
+	elif entry["kind"] == "collectible":
+		var collectible_id: String = str(entry["collectible_id"])
+		var row: Dictionary = _collectible(collectible_id)
+		if bool(row.get("unique", true)) and int(GameState.collectibles.get(collectible_id, 0)) > 0:
+			collectible_id = "hot_water_kettle"
+			entry["collectible_id"] = collectible_id
+		GameState.collectibles[collectible_id] = int(GameState.collectibles.get(collectible_id, 0)) + 1
+		GameState.apply_collectible_capacity()
+	else:
+		return false
+	entry["claimed"] = true
+	return true
+
+## 离开时放弃未领取项目，保留抽取缓存和已领取记录以防重试刷奖。
+static func abandon(room_key: String) -> void:
+	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
+	if loot.is_empty():
+		return
+	loot["abandoned"] = true
+	for entry: Dictionary in loot.get("items", []):
+		if not bool(entry["claimed"]):
+			entry["abandoned"] = true
+
+## 默认效果与正式效果共用 UI 文案入口。
+static func effect_label(effect_id: String) -> String:
+	if effect_id.begins_with(FALLBACK_PREFIX):
+		return "%s · 微量成长" % EffectCatalog.character_name(effect_id.trim_prefix(FALLBACK_PREFIX))
+	return EffectCatalog.effect_label(effect_id)
+
+## 默认效果不改动生成源，文案明确两项百分比加成。
+static func effect_description(effect_id: String) -> String:
+	if effect_id.begins_with(FALLBACK_PREFIX):
+		return "攻速 +0.1%，移速 +0.1%。可重复叠加。"
+	var row: Dictionary = EffectCatalog.effect_row(effect_id)
+	return EffectCatalog.description_of(str(row.get("series_id", "")), int(row.get("level", 0)))
+
+## 藏品名称读取配置。
+static func collectible_label(collectible_id: String) -> String:
+	return str(_collectible(collectible_id).get("display_name", collectible_id))
+
+## 藏品说明读取配置。
+static func collectible_description(collectible_id: String) -> String:
+	return str(_collectible(collectible_id).get("description", ""))
+
+## 藏品背景小字读取配置（只用于完整详情，规则摘要与结算列表不拼接）。
+static func collectible_flavor(collectible_id: String) -> String:
+	return str(_collectible(collectible_id).get("flavor_text", ""))
+
+## 藏品图标路径读取配置。
+static func collectible_icon(collectible_id: String) -> String:
+	return str(_collectible(collectible_id).get("icon_path", ""))
+
+## 从持久容器取一个项目的可写引用。
+static func _item(room_key: String, item_id: String) -> Dictionary:
+	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
+	for entry: Dictionary in loot.get("items", []):
+		if str(entry["id"]) == item_id:
+			return entry
+	return {}
+
+## 所有奖励项目采用一致字段，避免 UI 推断奖励类型。
+static func _add(loot: Dictionary, kind: String, special: bool) -> Dictionary:
+	var list: Array = loot["items"]
+	var entry: Dictionary = {"id": "loot_%d" % list.size(), "ordinal": list.size(), "kind": kind, "claimed": false, "abandoned": false, "amount": 0, "collectible_id": "", "size": 0, "pool_type": "", "special": special, "lv4_enabled": false}
+	list.append(entry)
+	return entry
+
+## 记录一池参数但推迟生成，确保前一次选择立即影响后续候选。
+static func _add_effect(loot: Dictionary, size: int, special: bool, lv4_enabled: bool) -> void:
+	var entry: Dictionary = _add(loot, "effect", special)
+	entry["size"] = size
+	entry["pool_type"] = pool_type_for_size(size)
+	entry["lv4_enabled"] = lv4_enabled
+
+## 池类型只跟实际尺寸走：五选一保留旧 high_build，普通3/4统一 build 别名（Lv4资格另由 lv4_enabled 决定）。
+static func pool_type_for_size(size: int) -> String:
+	if EffectPoolEngine.strategy_for_size(size) == EffectPoolEngine.STRATEGY_SPECIAL5:
+		return EffectPoolEngine.POOL_HIGH
+	return EffectPoolEngine.POOL_BUILD
+
+## 基础及据点币合并展示，特殊币单独展示。
+static func _add_currency(loot: Dictionary, amount: int, special: bool) -> void:
+	var entry: Dictionary = _add(loot, "currency", special)
+	entry["amount"] = maxi(amount, 0)
+
+## 从未拥有的非重复藏品与可重复藏品中随机选择，池耗尽时回退热水壶。
+static func _add_collectible(loot: Dictionary, rng: RandomNumberGenerator, special: bool) -> void:
+	var candidates: Array[Dictionary] = []
+	var weight_total: float = 0.0
+	for row: Dictionary in CollectibleCatalog.reward_rows("general", int(loot.get("chapter", CollectibleCatalog.current_chapter()))):
+		var weight: float = CollectibleCatalog.reward_weight(row)
+		if weight > 0.0:
+			candidates.append(row)
+			weight_total += weight
+	var selected: String = "hot_water_kettle"
+	var roll: float = rng.randf() * weight_total
+	for row: Dictionary in candidates:
+		roll -= CollectibleCatalog.reward_weight(row)
+		if roll <= 0.0:
+			selected = str(row["collectible_id"])
+			break
+	var entry: Dictionary = _add(loot, "collectible", special)
+	entry["collectible_id"] = selected
+	entry["amount"] = 1
+
+## 普通与困难全占领奖励按独立权重随机。
+static func _roll_special(rules: Dictionary, rng: RandomNumberGenerator) -> String:
+	var weights: Dictionary = rules.get("special_weights", {})
+	var total: float = 0.0
+	for key: String in ["currency", "effect", "collectible"]:
+		total += maxf(float(weights.get(key, 0.0)), 0.0)
+	var roll: float = rng.randf() * total
+	for key: String in ["currency", "effect", "collectible"]:
+		roll -= maxf(float(weights.get(key, 0.0)), 0.0)
+		if roll < 0.0:
+			return key
+	return "currency"
+
+## 按 ID 查藏品配置；正式池扩展后不需要 UI 改结构。
+static func _collectible(collectible_id: String) -> Dictionary:
+	return CollectibleCatalog.row(collectible_id)
+## 黑蓑优先从配置的强藏品中抽未持有项，耗尽后沿用普通池耗尽规则。
+static func _add_strong_collectible(loot: Dictionary, rng: RandomNumberGenerator, rules: Dictionary) -> void:
+	var allowed: Array = rules.get("strong_collectible_ids", [])
+	var candidates: Array[String] = []
+	for row: Dictionary in CollectibleCatalog.reward_rows():
+		var id: String = str(row["collectible_id"])
+		if allowed.has(id):
+			candidates.append(id)
+	if candidates.is_empty():
+		_add_collectible(loot, rng, false)
+		return
+	var entry: Dictionary = _add(loot, "collectible", false)
+	entry["collectible_id"] = candidates[rng.randi_range(0, candidates.size() - 1)]
+	entry["amount"] = 1

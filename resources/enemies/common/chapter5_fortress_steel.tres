@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Chapter5FortressConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/common/chapter5_fortress_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor5/fortress_steel_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_shield.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_tactical_battery.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_medkit.tres" id="drop_2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "钢铁堡垒"
+max_hp = 160
+move_speed = 1.0
+collision_radius = 8.0
+touch_damage = 0.0
+defense = 3.0
+magic_resistance = 1.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+move_animation_name = &"idle"
+death_animation_name = &"damage"
+pickup_drop_chance = 1.0
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([3.0, 3.0, 2.0])
+fortress_kind = "steel"
+footprint = Vector2(64, 48)
+fire_range = 160.0
+burst_size = 4
+bullet_gap = 0.16
+round_interval = 3.2
+bullet_damage = 1.0
+projectile_speed = 170.0
+sortie_template = "weak_squad_police4"
+sortie_roster = Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])
+sortie_times = Array[float]([12.0, 32.0])
+sortie_min_gap = 10.0
+wreck_hp = 50.0
+wreck_footprint = Vector2(48, 32)

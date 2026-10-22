@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/reunion/reunion_hound_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "support_hound"
+display_name = "猎犬"
+max_hp = 5
+move_speed = 64.0
+defense = 0.0
+touch_damage = 0.0
+collision_radius = 5.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "death"
+pickup_drop_chance = 0.0
+attack_damage = 0.8
+attack_interval = 1.2
+attack_range = 22.0
+ranged = false
+can_mount = false
+visual_scale = 1.0
+support_health_multiplier = 0.5

@@ -1,0 +1,158 @@
+# 开发指南
+
+本页维护工程入口、数据归属、资源布局、验证流程和常见陷阱。玩法见[玩法规则](gameplay.md)，可编辑内容见[效果表](effects.md)、[藏品表](collectibles.md)，素材来源与重建见[资产说明](assets.md)，验收入口见[验证说明](validation.md)。
+
+## 项目与入口
+
+开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式四层肉鸽，第五层仅独立试玩。
+
+修改前读根目录 `AGENTS.md`，按[文档索引](README.md)选择本次专题，再核对当前源码与配置。现行规则不从旧执行计划或历史测试数字推断。玩家首页只介绍游戏，不存工程流水。
+
+## 新仓库与分支
+
+本仓库在 `D:\myproject\arkdays-new` 独立初始化，以迁移时的有效工程作为初始快照；旧仓库与历史保留在原目录，未配置新的远端。
+
+- `main`：公共开发主线，汇合经过验证的公共修复与功能。
+- `codex/chapter5-dev`：第五层开发，当前保留完整工程；成熟后再合回主线。
+- `release`：发布稳定分支，基线建立不代表已经完成自然游玩或发布验收。
+- `codex/condensed-demo`：第二至第四层浓缩试玩的开发分支；起点、初始队伍与构筑、独立存档及导出裁剪尚待实现。
+
+三条分支从同一完整基线创建，不能把分支名当成对应玩法已经改完的证据。公共修复优先进入 `main`，再按需同步到其它分支。Godot Git插件随工程保存，启动自动连接本地仓库。
+
+新副本的 `_tools/backup.cmd` 仅指向 `D:\git-backups\arkdays-new.git`；该目标尚未创建，不运行备份。旧冻结镜像 `D:\git-backups\arkdays.git` 保留不动。
+
+## 项目结构速查
+
+```text
+scene/           — 按职责分组的运行脚本与章节地图
+  actors/ squad/ combat/ items/ effects/ ui/
+  systems/ world/ events/ economy/ dev/
+  floor1/ floor2/ chapter3/ chapter4/ chapter5/
+resources/
+  enemies/       — 敌人场景、配置与行为
+    common/ reunion/ sarkaz/ drone/
+  config/        — 路线、战场、角色效果、藏品、解锁和经济配置
+  pickups/       — 即时道具配置、图标及AtlasTexture
+  dialogue/      — 剧情资源
+  fx/ animation/ texture/ audio/ font/ ui/
+art_source/      — 源素材、参考与许可，带 .gdignore
+docs/            — 七份维护文档和必要机器输入，带 .gdignore
+_tools/          — 根目录只保留两个CMD入口
+  check.cmd backup.cmd
+  tests/ testing/ assets/ data/ reports/ diagnostics/ maintenance/
+  git-hooks/ _waves_before_rebalance/
+```
+
+`python _tools/maintenance/check_agents_structure.py` 校验这份结构。 `scene/` 根目录只保留入口和共享场景，运行脚本进入对应职责目录；章节专属脚本与该章地图同放，公共着色器在 `scene/effects/shaders/`。工具的GD用例在 `_tools/tests/<系统>/`，Python运行编排在 `testing/`；素材构建在 `assets/`，配置生成及几何函数在 `data/`，报告在 `reports/`，观察和诊断在 `diagnostics/`，路径/编码/文档检查在 `maintenance/`。新增文件不得再平铺回根目录。敌人场景路径统一由 `EnemyPaths.scene_path()` 获取，禁止在多处复制阵营目录知识。
+
+## 维护数据：改哪里才生效
+
+| 要改的内容 | 人维护的入口 | 生效方式 |
+|---|---|---|
+| 角色效果名称、说明、等级、稀有度、参数、前置与开关 | [效果表](effects.md) | `python _tools/data/build_effects_json.py` |
+| 藏品名称、说明、参数、来源、启用与Boss掉落配置 | [藏品表](collectibles.md) | `python _tools/data/build_collectibles_json.py` |
+| 地图候选、类别与选路事件 | `resources/config/early_floor_rooms.json`、`chapter4_rooms.json`、`chapter5_rooms.json` | 运行时按注册表读取；路线逻辑仍由对应Route脚本控制 |
+| 地图几何、门、出生点和检查点 | 实际 `.tscn` | 编辑器保存场景；不得用旧生成种子覆盖用户地图 |
+| 前三层波次 | 地图实际引用的 `LevelConfig` 和 `WaveConfig` 资源 | 直接改生效资源；旧JSON只是生成工具输入，先核对是否仍与场景一致 |
+| 第四／五层遭遇与编队 | 对应房间 `.tres`、编队目录、战场规则 | 调整实际配置，检查派生精英、增援与峰值预算 |
+| 即时道具、敌人掉落池 | `_tools/data/rebuild_items.py` 的配置与生成资源 | 按工具边界生成；生成前确认不会覆盖用户改动或抹掉UID |
+| 商店与搜刮经济 | `chapter4_shop.json`、`chapter4_rewards.json` | 配置读入；已冻结库存和搜刮按原本局账本继续 |
+| 永久解锁条件 | `resources/config/unlocks.json` | 稳定ID匹配资格；不会直接发放条目 |
+| 剧情与音频 | `resources/dialogue/`、`campaign_music.json` | 按现有呈现接线；本次整理不改原文与运行音乐 |
+
+效果与藏品表是真正的生成输入，运行时JSON是生成物，禁止反向手改两套。每次改表后先生成，再 `--check` 核对。已有条目优先停用并保留ID；硬删除需同步前置、Boss掉落、解锁及固定池引用。新机制不只是一段文字，仍需实现运行时行为和对应测试。
+
+```powershell
+python _tools/data/build_effects_json.py
+python _tools/data/build_collectibles_json.py
+python _tools/data/build_effects_json.py --check
+python _tools/data/build_collectibles_json.py --check
+```
+
+## 房间与运行时职责
+
+| 职责 | 主要脚本 |
+|---|---|
+| 二三层路线、保障与兼容快照 | `scene/world/early_floor_route.gd` |
+| 第一层局部随机、早层商店／事件／搜刮出口 | `scene/world/early_floor_flow.gd`、`scene/world/floor_start_room.gd` |
+| 第四层路线与门战 | `scene/chapter4/chapter4_route.gd`、`scene/chapter4/chapter4_room.gd`、`scene/chapter4/chapter4_battle.gd` |
+| 第五层独立试玩与驻军／堡垒／残骸 | `scene/chapter5/chapter5_preview_route.gd`、`scene/chapter5/chapter5_room.gd`、`scene/chapter5/chapter5_battle.gd` |
+| 本局纯数据与检查点 | `scene/systems/game_state.gd` |
+| 档案、银行与永久资格 | `scene/systems/save_manager.gd`、`scene/economy/shop_progress.gd`、`scene/systems/permanent_unlocks.gd` |
+| 三人队伍、角色行为与AI | `scene/squad/mainline_squad.gd`、`scene/actors/player.gd`、`scene/actors/squad_actor.gd`、`scene/actors/skull_actor.gd`及独立AI |
+| 效果抽取／藏品目录与联动 | `scene/items/effect_pool_engine.gd`、`scene/items/effect_catalog.gd`、`scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd` |
+| 交易、事件与奖励 | `scene/chapter4/chapter4_shop.gd`、`scene/chapter4/chapter4_event.gd`、`scene/chapter4/chapter4_rewards.gd` |
+| 插曲计划、目标与账本 | `scene/systems/battle_interlude.gd`、`scene/systems/battle_interlude_task.gd` |
+| 换房、标题、对白与终局 | `scene/world/room_transition.gd`、`scene/world/room_fade.gd`、`scene/world/room_presentation.gd`、`scene/systems/campaign_dialogue.gd`、`scene/chapter4/chapter4_finale.gd` |
+| 设置、窗口与特效 | `scene/systems/game_settings.gd`、`scene/ui/menu_style.gd`、`scene/systems/audio_manager.gd`、`scene/effects/pixel_fx.gd` |
+
+表内脚本按职责分布在 `scene/` 子目录。新增房间需登记身份、路径、难度、结算键和正确的章节适配；招募、路线推进、清场、永久统计分别维护，不靠一条线性场景数组代表完整战役。
+
+### 房内波次
+
+数据层次为 `LevelConfig → WaveConfig[] → SpawnGroup[] → SpawnEntry[]`。房间实际 `level_config` 指向哪份资源就读哪份，编号不代表顺序：例如二层竞技场使用 `floor2_level_3`，暗渠使用 `floor2_level_4`。波次数组才决定有效顺序，不把仅有ext_resource声明的旧波计入。
+
+SpawnGroup设置出生点、巡逻路线、开始错峰与是否追击；SpawnEntry指定敌人场景和数量。检查点保存在实际场景，脚本按体型／地面与飞行通行规则选路。驻守、召唤、插曲与援军在基础配兵外单列。
+
+第一层五图整池为4/4/5/5/6波、316敌；二层原七图整池38波573敌，三层原八图整池50波955敌，均不是一局必经总量。增加挑战图或调整波数后，以实际资源统计并同步需要这些指标的测试。
+
+第四／五层使用各自战场调度，不能把普通WaveSpawner的清波规则套给驻军、堡垒卫队、门权与Boss。暂停、延迟出生与短暂坠毁的生命周期也要纳入完成条件。
+
+## 文件布局与资源变更
+
+| 内容 | 路径与规则 |
+|---|---|
+| 运行时场景／脚本 | `scene/`；章节场景使用已有子目录，不另造平行版本 |
+| 敌人场景／配置／行为 | `resources/enemies/<阵营>/`，阵营common／reunion／sarkaz／drone |
+| 运行资源 | `resources/`；源素材与开发文档不得被运行时依赖 |
+| 原画、参考与生成源 | `art_source/`，按来源与用途保存；许可和素材清单不能按临时报告删除 |
+| 文档 | `docs/`；只维护索引、开发、玩法、效果、藏品、资产、验证七份主文档 |
+| 机器输入／素材清单 | 保留现有JSON供工具读取；没有人维护的报告输出不留docs |
+| 工具 | `_tools/`，pack/build/seed生成，audit/report只读分析，check/verify验证，test/probe回归 |
+| 草稿、日志、截图、构建和工具输出 | 项目外 `D:\myproject\_artifacts\<topic>\` |
+
+文件名只用 `A-Za-z0-9._-`；根目录只保留玩家README、AGENTS、CHANGELOG及工程配置；新文本小于60 KB。不用final/new/copy/backup/日期副本维护现行版本。历史交给Git，不把已结束阶段稿和旧报告继续堆入docs。旧阶段覆盖器、一次性路径迁移与第四层旧地图生产链已退役，直接维护保存场景与现行配置，不恢复旧配方覆盖地图。
+
+移动资源前跑 `python _tools/maintenance/audit_paths.py`；移动或改名场景另跑 `python _tools/maintenance/audit_derived_names.py`。派生basename常影响剧情、小队和标题，静态res路径不报错不能证明安全。清退先跑 `python _tools/maintenance/report_orphans.py`，人工复核动态拼接和文件名主干，删除图片同步处理.import。移动带class_name脚本后先刷新导入缓存再跑专项。
+
+`_tools/_waves_before_rebalance/` 是还原工具输入，保留。冻结备份 `D:\git-backups\arkdays.git` 仅在用户确认大改完成后更新，锚点为 `stable-5level-v1`；本次文档整理不更新该镜像。
+
+## 编码问题排查与防治
+
+### GDScript写入
+
+所有文本UTF-8无BOM。禁止PowerShell直接写.gd；用base64+Python，例如 `_tools/maintenance/write_gd.py`。函数体普通变量写 `var x: Type = expr`，禁止普通 `:=` 推断；const和明确as转换按现行例外。文件头用 `## =====`，函数上方用途文档，注释与代码不同行。修改后用钩子检查并在Godot重开脚本标签页。
+
+### 常见真实故障
+
+| 现象 | 处理 |
+|---|---|
+| Cannot infer type／Unexpected Indent／乱码／BOM解析失败 | 显式类型；检查注释代码合并和编码，base64写入前归一化换行，避免CRCRLF |
+| Godot 4.7缺少map_get | 直接将RID传给map_get_path，参考enemy重寻路实现 |
+| 移动class_name脚本后仍报旧路径 | 先导入刷新global_script_class_cache，再判定源码问题 |
+| 命令行工具提前编译autoload依赖导致整串角色“缺方法” | 测试在运行阶段动态load，使用Node与call/get入口，避免preload Enemy／Player链 |
+| Lambda capture freed | 延迟回调保存实例ID或WeakRef，不能靠回调体内检查拦住捕获阶段的错误 |
+| 传入已释放对象时在函数体前报错 | 生命周期边界先接Variant，验证有效性与类型，再调用强类型逻辑 |
+| .tres参数写了却不生效 | resource块先绑定script，再写导出属性，用真实ResourceLoader核实 |
+| 强类型数组set后静默不符 | assign到已声明数组；对Array[String]清空用原位clear，避免无类型[]替换 |
+| 半心跨房消失 | 生命、伤害、信号与快照保留float，不int截断 |
+| 物理回调中改碰撞／加Area2D报flushing queries | 逻辑锁即时，物理属性set_deferred，带物理节点的出生call_deferred |
+| 出口有图无反应 | 确认CollisionShape2D实际add_child入树、层掩码正确，检查剧情锁与输入条件 |
+| 特效被地面盖住 | 显式层级与节点顺序；角色与道具按脚底Y排序，不能整层抬高道具 |
+| 高台换台后旧回调改坏新占位 | 下台／死亡解除旧tree_exiting绑定，检查重复连接和占位身份 |
+| 敌人死后不释放、波次永久卡住 | 必须的死亡清理先于可选音效，保留幂等兜底；字段契约用audit_config_fields.py检查 |
+| 队友上下方向避墙不一致 | 碰撞中心在节点下方，导航、射线、落点统一用真实身体偏移和半径 |
+| shader导入没报错但运行不显示 | 用实际材质场景验证；shader注释用//，检查内置量作用域与参数名，防止静默无效 |
+| release进入房间卡住 | 排查零时长Tween无限循环与无效属性；窗口版实际进入游戏验证，不能只跑headless |
+| 高粒子场景卡顿 | 先测CPU与物理查询，危险预测复用查询对象、缓存墙体和落点，固定帧率测完整玩法时间 |
+| 退出报告资源残留 | 停BGM并清播放器stream，核查静态缓存持有依赖；区分测试收尾问题和战斗错误 |
+
+新增本局字段必须同时加入 `RUN_SAVE_FIELDS`、捕获／恢复和 `reset_run()`。永久档案按槽位隔离，不能把玩家进度写到一个全局user文件。继续游戏重建入场检查点，不序列化节点、敌人和弹体；已发生交易与领取不能回退重发。
+
+## 检查与文档职责
+
+`_tools\check.cmd` 覆盖导入、全脚本编译、冒烟、钩子自测、文档链接、结构与退役路径；`python _tools/maintenance/verify_docs.py` 核对文档预算和唯一维护表。数据表另有隔离测试，具体命令见[验证说明](validation.md)。
+
+合并或清退文档时，同时修复代码注释、生成器输入、输出目的地和索引；临时报告默认输出项目外。当前文档不重复记录每次测试通过数量，未完成的试玩与已知问题在验证说明维护。
+
+检查Git状态，保留用户既有改动；提交用Conventional Commits。更新记录只写有意义的最终变化并合并到未发布；纯润色和试错不逐条追加。源码／资源／表格／UI原名都以用户本次授权范围为界。

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://cbngw7rf4plty"]
+
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://dp512t0cuspe5" path="res://resources/animation/drone/enemy_drone_yaoguai_frames.tres" id="2"]
+[ext_resource type="Resource" uid="uid://cv2gxhkuoc207" path="res://resources/pickups/pickup_speed.tres" id="drop_0"]
+[ext_resource type="Resource" uid="uid://bf47cxqhin4tg" path="res://resources/pickups/pickup_rapid.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_ally_heal.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("1")
+max_hp = 7
+display_name = "妖怪"
+move_speed = 78.0
+collision_radius = 4.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([5.0, 4.0, 2.0])
+pickup_drop_chance = 0.23

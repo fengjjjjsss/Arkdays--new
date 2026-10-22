@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PickupConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/pickups/icons/icon_slow.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pickup_type = 8
+display_name = "滞缓力场 · 6秒减速区"
+drop_weight = 6.0
+duration = 0.0
+fire_rate_multiplier = 0.5
+slow_field_multiplier = 0.4
+slow_field_radius = 80.0
+slow_field_duration = 6.0
+icon_texture = ExtResource("2")

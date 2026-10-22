@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="OperatorBossConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/common/operator_boss_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/operator_bosses/texas_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+enemy_type = 4
+collision_radius = 6.0
+touch_damage = 0.0
+scales_with_room_multiplier = false
+move_animation_name = &"idle_right"
+death_animation_name = &"down_right"
+pickup_drop_chance = 0.0
+enemy_frames = ExtResource("2")
+display_name = "德克萨斯"
+max_hp = 300
+defense = 1.5
+magic_resistance = 0.5
+move_speed = 46.0
+boss_id = "texas"
+muzzle_offset = Vector2(0, -12)
+first_skill_delay = 8.0
+skill_windup = 0.0
+skill_duration = 10.0
+skill_cooldown = 15.0
+attack_range = 26.0
+attack_interval = 1.2
+attack_count = 0
+skill_attack_count = 0
+melee_damage = 1.5
+melee_kind = &"melee"
+melee_reach = 26.0
+melee_arc_degrees = 120.0
+melee_hit_time = 0.3
+dash_distance = 64.0
+dash_seconds = 0.25
+dash_cooldown = 5.0
+dash_min_range = 48.0
+dash_max_range = 128.0
+field_radius = 80.0
+sword_rate = 10.0
+sword_warning = 0.45
+sword_fall = 0.25
+sword_hit_radius = 10.0
+sword_damage = 1.0
+sword_stun = 0.5
+sword_hit_lockout = 0.6

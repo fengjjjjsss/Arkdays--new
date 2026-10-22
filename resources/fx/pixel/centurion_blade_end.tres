@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://b0co3hwb0m2t1"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_65agv"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_2lpud"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_3bqjd"]
+
+[sub_resource type="Gradient" id="Gradient_ky3tf"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.5, 0.78, 0.92)
+colors = PackedColorArray(1, 0.6901961, 0.5411765, 1, 1, 0.2901961, 0.18039216, 1, 0.8784314, 0.078431375, 0.12156863, 1, 0.23921569, 0.019607844, 0.0627451, 1, 0.23921569, 0.019607844, 0.0627451, 0.4)
+
+[sub_resource type="Resource" id="Resource_062sm"]
+script = ExtResource("1_65agv")
+amount = 8
+lifetime = 0.3
+lifetime_random = 0.5
+emission_radius = 3.0
+spread = 70.0
+speed_min = 40.0
+damping = 120.0
+size_max = 1.0
+ramp = SubResource("Gradient_ky3tf")
+sprite = 2
+
+[sub_resource type="Gradient" id="Gradient_ob82f"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.55)
+colors = PackedColorArray(0, 0, 0, 0, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.6901961, 0.5411765, 1)
+
+[sub_resource type="Resource" id="Resource_qbspl"]
+script = ExtResource("3_3bqjd")
+mode = 3
+radius = 6.0
+duration = 0.12
+ramp = SubResource("Gradient_ob82f")
+
+[resource]
+script = ExtResource("2_2lpud")
+id = &"centurion_blade_end"
+base_radius = 10.0
+shapes = Array[ExtResource("3_3bqjd")]([SubResource("Resource_qbspl")])
+emitters = Array[ExtResource("1_65agv")]([SubResource("Resource_062sm")])

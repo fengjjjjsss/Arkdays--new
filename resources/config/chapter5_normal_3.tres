@@ -1,0 +1,326 @@
+[gd_resource type="Resource" script_class="Chapter5EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter5_encounter_config.gd" id="1_j13yn"]
+
+[resource]
+script = ExtResource("1_j13yn")
+garrisons = Array[Dictionary]([{
+"code": "P",
+"gate": "Blue1",
+"hold": [184.0, 328.0],
+"id": "G0",
+"roster": Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"]),
+"seed": 70300,
+"template": "weak_squad_police4"
+}, {
+"code": "L",
+"gate": "Blue3",
+"hold": [344.0, 312.0],
+"id": "G1",
+"roster": Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]),
+"seed": 70301,
+"template": "strong_squad_arts_master1_yaoguai4"
+}, {
+"code": "B",
+"gate": "Blue5",
+"hold": [584.0, 216.0],
+"id": "G2",
+"roster": Array[String](["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]),
+"seed": 70302,
+"template": "weak_phalanx_ranged6"
+}])
+initial_supports = Array[Dictionary]([{
+"point": [88.0, 104.0],
+"template": "c5_support_assault"
+}, {
+"point": [88.0, 152.0],
+"template": "c5_support_shield"
+}, {
+"point": [88.0, 280.0],
+"template": "c5_support_mortar"
+}, {
+"point": [88.0, 312.0],
+"template": "c5_support_antiair"
+}])
+interlude_candidates = Array[Dictionary]([{
+"code": "A",
+"gate": "Blue0",
+"interlude": "elite_air_escort",
+"replaces": "strong_group_heli1_weilong2_arts_master2",
+"slot": 0,
+"status": "P4 whitelisted (battle_interludes.json floor 5)",
+"wave": 2
+}, {
+"code": "J",
+"gate": "Blue2",
+"interlude": "elite_air_escort",
+"replaces": "c5_strong_group_elite_air8",
+"slot": 0,
+"status": "P4 whitelisted (battle_interludes.json floor 5)",
+"wave": 4
+}])
+tactics_notes = {
+"fortresses": {},
+"garrison_actors": 15.0,
+"gates": {
+"Blue0": {
+"cell": [10.0, 3.0],
+"player_path_cells": 16.0,
+"post_route": "hold_key",
+"role": "front",
+"route": ["north_lane", "center"],
+"route_cells": 23.0,
+"second_approach": true,
+"spawn": [10.0, 6.0],
+"spawn_clear_5x5": true
+},
+"Blue1": {
+"cell": [10.0, 22.0],
+"player_path_cells": 15.0,
+"post_route": "hold_key",
+"role": "front",
+"route": ["south_lane", "center"],
+"route_cells": 18.0,
+"second_approach": true,
+"spawn": [10.0, 19.0],
+"spawn_clear_5x5": true
+},
+"Blue2": {
+"cell": [21.0, 3.0],
+"player_path_cells": 27.0,
+"post_route": "hold_key",
+"role": "flank",
+"route": ["north_lane", "west_facility"],
+"route_cells": 16.0,
+"second_approach": true,
+"spawn": [21.0, 6.0],
+"spawn_clear_5x5": false
+},
+"Blue3": {
+"cell": [21.0, 22.0],
+"player_path_cells": 26.0,
+"post_route": "squad_doctrine",
+"role": "flank",
+"route": ["south_lane", "west_south"],
+"route_cells": 15.0,
+"second_approach": true,
+"spawn": [21.0, 19.0],
+"spawn_clear_5x5": false
+},
+"Blue4": {
+"cell": [32.0, 13.0],
+"player_path_cells": 36.0,
+"post_route": "squad_doctrine",
+"role": "flank",
+"route": ["east_field", "center"],
+"route_cells": 13.0,
+"second_approach": true,
+"spawn": [29.0, 13.0],
+"spawn_clear_5x5": false
+},
+"Blue5": {
+"cell": [38.0, 13.0],
+"player_path_cells": 42.0,
+"post_route": "hold_key",
+"role": "deep",
+"route": ["east_field", "center"],
+"route_cells": 19.0,
+"second_approach": true,
+"spawn": [35.0, 13.0],
+"spawn_clear_5x5": true
+}
+},
+"interludes": [{
+"gate": "Blue0",
+"id": "f5_normal_3_air_w3",
+"replaces": "strong_group_heli1_weilong2_arts_master2",
+"template": "c5_interlude_air_escort8",
+"theme": "elite_air_escort",
+"wave": 3.0
+}, {
+"gate": "Blue2",
+"id": "f5_normal_3_air_w5",
+"replaces": "c5_strong_group_elite_air8",
+"template": "c5_interlude_air_escort8",
+"theme": "elite_air_escort",
+"wave": 5.0
+}],
+"open_ratio": 56.7,
+"open_target": 76.0,
+"peak_wave": 19.0,
+"platforms": [{
+"blind_share": 91.3,
+"cell": [15.0, 4.0],
+"checkpoints": [],
+"coverage_share": 8.7
+}, {
+"blind_share": 85.8,
+"cell": [28.0, 5.0],
+"checkpoints": ["east_field"],
+"coverage_share": 14.2
+}, {
+"blind_share": 87.6,
+"cell": [15.0, 20.0],
+"checkpoints": ["center"],
+"coverage_share": 12.4
+}, {
+"blind_share": 83.3,
+"cell": [28.0, 19.0],
+"checkpoints": ["east_field"],
+"coverage_share": 16.7
+}],
+"walkable": 854.0,
+"warnings": [],
+"wave_actors": 75.0
+}
+room_id = "c5_normal_3"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["strong_squad_weilong2"],
+"Blue1": [],
+"Blue2": ["weak_squad_police4"],
+"Blue3": [],
+"Blue4": ["strong_squad_arts_master1_yaoguai4"],
+"Blue5": []
+},
+"hostile_count": 11.0,
+"name": "01 · 接敌展开",
+"rosters": {
+"Blue0": [Array[String](["weilong", "weilong"])],
+"Blue1": [],
+"Blue2": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])],
+"Blue3": [],
+"Blue4": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue5": []
+},
+"seeds": {
+"Blue0": [53000.0],
+"Blue1": [],
+"Blue2": [53002.0],
+"Blue3": [],
+"Blue4": [53004.0],
+"Blue5": []
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["strong_squad_arts_master1_yaoguai4"],
+"Blue2": [],
+"Blue3": ["strong_squad_rhodes5"],
+"Blue4": [],
+"Blue5": ["weak_squad_police4"]
+},
+"hostile_count": 14.0,
+"name": "02 · 侧翼交错",
+"rosters": {
+"Blue0": [],
+"Blue1": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue2": [],
+"Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue4": [],
+"Blue5": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [53011.0],
+"Blue2": [],
+"Blue3": [53013.0],
+"Blue4": [],
+"Blue5": [53015.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_group_heli1_weilong2_arts_master2"],
+"Blue1": [],
+"Blue2": ["strong_phalanx_mixed8"],
+"Blue3": [],
+"Blue4": ["strong_squad_weilong2"],
+"Blue5": []
+},
+"hostile_count": 15.0,
+"name": "03 · 火力压制",
+"rosters": {
+"Blue0": [Array[String](["helicopter", "weilong", "weilong", "arts_master", "arts_master"])],
+"Blue1": [],
+"Blue2": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
+"Blue3": [],
+"Blue4": [Array[String](["weilong", "weilong"])],
+"Blue5": []
+},
+"seeds": {
+"Blue0": [53020.0],
+"Blue1": [],
+"Blue2": [53022.0],
+"Blue3": [],
+"Blue4": [53024.0],
+"Blue5": []
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["strong_group_heli1_police4"],
+"Blue2": [],
+"Blue3": ["c5_strong_squad_mortar_suppress5"],
+"Blue4": [],
+"Blue5": ["c5_strong_phalanx_shell_cover6"]
+},
+"hostile_count": 16.0,
+"name": "04 · 主力投入",
+"rosters": {
+"Blue0": [],
+"Blue1": [Array[String](["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"])],
+"Blue2": [],
+"Blue3": [Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue4": [],
+"Blue5": [Array[String](["c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "police_ranged", "police_ranged"])]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [53031.0],
+"Blue2": [],
+"Blue3": [53033.0],
+"Blue4": [],
+"Blue5": [53035.0]
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": ["c5_strong_group_elite_air8"],
+"Blue3": [],
+"Blue4": ["strong_squad_rhodes5"],
+"Blue5": ["c5_strong_group_commander6"]
+},
+"hostile_count": 19.0,
+"name": "05 · 战线转折",
+"rosters": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue3": [],
+"Blue4": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue5": [Array[String](["rhodes_defender", "c5_rhodes_defender_elite", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_sniper"])]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [53042.0],
+"Blue3": [],
+"Blue4": [53044.0],
+"Blue5": [53045.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["north_lane", "center"],
+"Blue1": ["south_lane", "center"],
+"Blue2": ["north_lane", "west_facility"],
+"Blue3": ["south_lane", "west_south"],
+"Blue4": ["east_field", "center"],
+"Blue5": ["east_field", "center"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 19
+theme = "开阔空地间三段完整钢墙与两片相通的大型废墟遮挡岛；南北两条飞行走廊交叉，每处至少一个可移动避让方向。"

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="Chapter4BattleRules" format=3 uid="uid://c86y1i76n7m2l"]
+
+[ext_resource type="Script" uid="uid://b7fk7kijp8k10" path="res://resources/config/chapter4_battle_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")

@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://gou8oaeid3pj"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" uid="uid://cfwc8pmd8liwu" path="res://resources/enemies/common/enemy_boss.tscn" id="4_boss"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_fast.tscn" id="5_fast"]
+[ext_resource type="PackedScene" uid="uid://bpivkcjixx40b" path="res://resources/enemies/common/enemy_bomber.tscn" id="6_bomber"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_reward.tscn" id="7_reward"]
+
+[sub_resource type="Resource" id="Entry_boss"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_boss")
+
+[sub_resource type="Resource" id="Group_boss"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_boss")])
+patrol_points = Array[String](["W1", "W2", "W6", "W5", "W4", "W1"])
+patrol_loops = 6
+
+[sub_resource type="Resource" id="Entry_fast_a"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 6
+
+[sub_resource type="Resource" id="Group_fast_a"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint3"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_a")])
+patrol_points = Array[String](["W1", "W2", "W3", "W4", "W1"])
+patrol_loops = 1
+
+[sub_resource type="Resource" id="Entry_bomber_a"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("6_bomber")
+count = 4
+
+[sub_resource type="Resource" id="Group_bomber_a"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_bomber_a")])
+patrol_points = Array[String](["W1", "W6", "W4", "W2"])
+patrol_loops = 1
+
+[sub_resource type="Resource" id="Entry_fast_b"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 6
+
+[sub_resource type="Resource" id="Group_fast_b"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint4"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_b")])
+patrol_points = Array[String](["W1", "W4", "W5", "W6", "W2", "W1"])
+patrol_loops = 1
+
+[sub_resource type="Resource" id="Entry_reward"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("7_reward")
+count = 6
+
+[sub_resource type="Resource" id="Group_reward"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint3"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_reward")])
+patrol_points = Array[String](["W1", "W4", "W3", "W2", "W1"])
+patrol_loops = 1
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 4-8 - 源石巨兽降临"
+delay_before_start = 6.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_boss"), SubResource("Group_fast_a"), SubResource("Group_bomber_a"), SubResource("Group_fast_b"), SubResource("Group_reward")])

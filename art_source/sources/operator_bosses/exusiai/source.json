@@ -1,0 +1,50 @@
+[
+  {
+    "name": "char_103_angel.atlas",
+    "path": "spine/char_103_angel/char_103_angel/Front/char_103_angel.atlas",
+    "sha": "55c2ff326bebf91410b317d819afa28dba69fe91",
+    "size": 3706,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_103_angel/char_103_angel/Front/char_103_angel.atlas?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.atlas",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/55c2ff326bebf91410b317d819afa28dba69fe91",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.atlas",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_103_angel/char_103_angel/Front/char_103_angel.atlas?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/55c2ff326bebf91410b317d819afa28dba69fe91",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.atlas"
+    }
+  },
+  {
+    "name": "char_103_angel.png",
+    "path": "spine/char_103_angel/char_103_angel/Front/char_103_angel.png",
+    "sha": "5719d1ffb2abde36d602c119a61b5c95ac356a9b",
+    "size": 53044,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_103_angel/char_103_angel/Front/char_103_angel.png?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.png",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/5719d1ffb2abde36d602c119a61b5c95ac356a9b",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.png",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_103_angel/char_103_angel/Front/char_103_angel.png?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/5719d1ffb2abde36d602c119a61b5c95ac356a9b",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.png"
+    }
+  },
+  {
+    "name": "char_103_angel.skel",
+    "path": "spine/char_103_angel/char_103_angel/Front/char_103_angel.skel",
+    "sha": "cc7dd722ca75ab83ccfa696ee54eddb97630b9be",
+    "size": 52531,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_103_angel/char_103_angel/Front/char_103_angel.skel?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.skel",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/cc7dd722ca75ab83ccfa696ee54eddb97630b9be",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.skel",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_103_angel/char_103_angel/Front/char_103_angel.skel?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/cc7dd722ca75ab83ccfa696ee54eddb97630b9be",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_103_angel/char_103_angel/Front/char_103_angel.skel"
+    }
+  }
+]

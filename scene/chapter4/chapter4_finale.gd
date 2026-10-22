@@ -1,0 +1,170 @@
+## ===== 第四层终局：警戒对白、撤退、中央蓝门、米莎与未完待续 =====
+extends Node
+
+var phase: String = "waiting" ## waiting/intro/combat/outro/gate/fade/misha/continued。
+var _room: Node2D = null ## 仅挂在第四层最终Boss房。
+var _gate: Chapter4Door = null ## 实际中央八叶蓝门。
+var _entrance: Area2D = null ## 仅战后开放，实际主控进入触发。
+var _guide: CanvasLayer = null ## 战后简短引导。
+var _overlay: CanvasLayer = null ## 黑幕与未完待续结尾。
+var _black: ColorRect = null ## 两秒缓慢渐黑。
+var _fade_started: int = 0 ## 真实时钟不受开发加速影响。
+const FADE_SECONDS: float = 2.0
+
+## 保持终局叙事处理，不依赖被冻结的房间。
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_room = get_parent() as Node2D
+
+## 第一波敌人生成前播放，重试沿用已看标记。
+func play_intro() -> void:
+	phase = "intro"
+	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, "chapter4_boss_intro")
+	if is_inside_tree():
+		phase = "combat"
+
+## 最后共享血条与余敌清除后接撤退对白，不走VICTORY。
+func battle_finished() -> void:
+	if phase in ["outro", "gate", "fade", "misha", "continued"]:
+		return
+	phase = "outro"
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, "chapter4_boss_outro")
+	if not is_inside_tree() or not is_instance_valid(_room):
+		return
+	_open_central_gate()
+
+## 通过实际Boss规则定位中央门，复用原蓝门视觉并增加战后入口。
+func _open_central_gate() -> void:
+	var battle: Node = _room.get_node("WaveSpawner")
+	var rules: Resource = battle.get("boss_rules") as Resource
+	for door: Node in _room.get("door_list"):
+		if str(door.get("gate_id")) == str(rules.get("central_gate_id")):
+			_gate = door as Chapter4Door
+			break
+	if _gate == null:
+		push_error("Finale central gate missing")
+		return
+	_gate.restore_enemy_control()
+	_gate.get("_label").text = "进入中央蓝门"
+	for projectile: Node in get_tree().get_nodes_in_group("enemy_bullet"):
+		if _room.is_ancestor_of(projectile):
+			projectile.queue_free()
+	_entrance = Area2D.new()
+	_entrance.name = "FinaleEntrance"
+	_entrance.collision_layer = 0
+	_entrance.collision_mask = 2
+	_entrance.position = _gate.position + Vector2(0, 28)
+	var shape: CollisionShape2D = CollisionShape2D.new()
+	var rectangle: RectangleShape2D = RectangleShape2D.new()
+	rectangle.size = Vector2(float(_gate.door_columns) * 16.0, 40)
+	shape.shape = rectangle
+	_entrance.add_child(shape)
+	_room.add_child(_entrance)
+	_entrance.body_entered.connect(_on_entered)
+	_guide = CanvasLayer.new()
+	_guide.layer = 96
+	add_child(_guide)
+	var label: Label = Label.new()
+	label.text = "进入中央蓝门"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", preload("res://resources/font/IPix.ttf"))
+	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_color_override("font_color", Color("71dce8"))
+	_guide.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	label.offset_left = -240
+	label.offset_right = 240
+	label.offset_top = -72
+	label.offset_bottom = -36
+	phase = "gate"
+
+## 队友、支援和战斗期间误触均不能提前进入结尾。
+func _on_entered(body: Node) -> void:
+	if phase != "gate" or get_tree().paused or body == null or not body.is_in_group("player"):
+		return
+	var squad: Node = _room.get_node("MainlineSquad")
+	if not bool(squad.call("can_exit", body)):
+		return
+	phase = "fade"
+	_start_fade.call_deferred()
+
+## 冻结战场并保留碰撞注册；接下来只有叙事和结尾按钮继续运行。
+func _start_fade() -> void:
+	_guide.hide()
+	var squad: Node = _room.get_node("MainlineSquad")
+	squad.call("save_party")
+	squad.set("cinematic", true)
+	for body: Node in _room.find_children("*", "CollisionObject2D", true, false):
+		(body as CollisionObject2D).disable_mode = CollisionObject2D.DISABLE_MODE_MAKE_STATIC
+	_room.process_mode = Node.PROCESS_MODE_DISABLED
+	_overlay = CanvasLayer.new()
+	_overlay.name = "CampaignEnding"
+	_overlay.layer = 120
+	add_child(_overlay)
+	_black = ColorRect.new()
+	_black.color = Color(0, 0, 0, 0)
+	_overlay.add_child(_black)
+	_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade_started = Time.get_ticks_msec()
+
+## 真时间两秒渐黑，黑幕后再播放米莎，不与战后引导抢镜。
+func _process(_delta: float) -> void:
+	if phase != "fade" or _black == null:
+		return
+	var progress: float = clampf(float(Time.get_ticks_msec() - _fade_started) / (FADE_SECONDS * 1000.0), 0.0, 1.0)
+	_black.color.a = progress
+	if progress >= 1.0:
+		phase = "misha"
+		_finish_story.call_deferred()
+
+## 米莎完整说完后显示TO BE CONTINUED，提供重新开始出口。
+func _finish_story() -> void:
+	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, "chapter4_ending")
+	if not is_inside_tree():
+		return
+	phase = "continued"
+	var center: CenterContainer = CenterContainer.new()
+	_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 28)
+	center.add_child(column)
+	var title: Label = Label.new()
+	title.name = "ToBeContinued"
+	title.text = "TO BE CONTINUED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", preload("res://resources/font/IPix.ttf"))
+	title.add_theme_font_size_override("font_size", 38)
+	column.add_child(title)
+	var restart: Button = Button.new()
+	restart.name = "OpenSummary"
+	restart.text = "查看行动档案"
+	restart.add_theme_font_override("font", preload("res://resources/font/IPix.ttf"))
+	restart.add_theme_font_size_override("font_size", 18)
+	restart.pressed.connect(_restart)
+	column.add_child(restart)
+	restart.grab_focus()
+
+## 黑屏后屏蔽战斗输入；未完待续仍支持键盘确认重新开局。
+func _input(event: InputEvent) -> void:
+	if phase not in ["fade", "misha", "continued"]:
+		return
+	if phase == "continued":
+		if event is InputEventMouse:
+			return
+		if event.is_action_pressed("ui_accept"):
+			_restart()
+	## 重新开局可能已立即换场，离树后不再访问视口。
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
+
+## 通关：生成胜利档案、删除本局存档并清空成长与剧情标记，进入结算画面（可再来一局）。
+func _restart() -> void:
+	if phase == "summary":
+		return
+	phase = "summary"
+	get_tree().paused = false
+	get_node("/root/SaveManager").call("end_run", true)

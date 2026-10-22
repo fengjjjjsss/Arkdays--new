@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://bv73jwvkm7dkl"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "窄路上按 F 切回紧密阵型；有人倒地，先清掉身边的敌人再靠近救援。"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "我可以登上高台提供火力压制。地上按space上高台，台上用 E 发射榴弹，WASD 移准心。"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "我的普通近战攻击砍不到无人机，需要拾取穿甲弹后的突刺攻击。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+note = "沙塬坂技巧提示"

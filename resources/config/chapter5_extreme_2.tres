@@ -1,0 +1,600 @@
+[gd_resource type="Resource" script_class="Chapter5EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter5_encounter_config.gd" id="1_jkabd"]
+
+[resource]
+script = ExtResource("1_jkabd")
+tier = "extreme"
+garrisons = Array[Dictionary]([{
+"code": "P",
+"gate": "Blue0",
+"hold": [120.0, 40.0],
+"id": "G0",
+"roster": Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"]),
+"seed": 71000,
+"template": "weak_squad_police4"
+}, {
+"code": "E",
+"gate": "Blue2",
+"hold": [392.0, 24.0],
+"id": "G1",
+"roster": Array[String](["c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "police_ranged", "police_ranged"]),
+"seed": 71001,
+"template": "c5_strong_phalanx_shell_cover6"
+}, {
+"code": "Q",
+"gate": "Blue4",
+"hold": [632.0, 408.0],
+"id": "G2",
+"roster": Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"]),
+"seed": 71002,
+"template": "c5_strong_squad_mortar_suppress5"
+}, {
+"code": "K",
+"gate": "Blue5",
+"hold": [632.0, 248.0],
+"id": "G3",
+"roster": Array[String](["rhodes_defender", "c5_rhodes_defender_elite", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_sniper"]),
+"seed": 71003,
+"template": "c5_strong_group_commander6"
+}, {
+"code": "F",
+"gate": "Blue7",
+"hold": [840.0, 232.0],
+"id": "G4",
+"roster": Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"]),
+"seed": 71004,
+"template": "c5_strong_phalanx_artillery8"
+}, {
+"code": "K",
+"gate": "Blue9",
+"hold": [1064.0, 184.0],
+"id": "G5",
+"roster": Array[String](["rhodes_defender", "c5_rhodes_defender_elite", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_sniper"]),
+"seed": 71005,
+"template": "c5_strong_group_commander6"
+}])
+initial_supports = Array[Dictionary]([{
+"point": [72.0, 280.0],
+"template": "c5_support_assault"
+}, {
+"point": [120.0, 280.0],
+"template": "c5_support_shield"
+}, {
+"point": [72.0, 312.0],
+"template": "c5_support_mortar"
+}, {
+"point": [120.0, 312.0],
+"template": "c5_support_antiair"
+}, {
+"point": [136.0, 152.0],
+"template": "c5_support_assault"
+}, {
+"point": [136.0, 200.0],
+"template": "c5_support_shield"
+}, {
+"point": [168.0, 264.0],
+"template": "c5_support_mortar"
+}, {
+"point": [168.0, 312.0],
+"template": "c5_support_antiair"
+}])
+interlude_candidates = Array[Dictionary]([{
+"code": "T",
+"gate": "Blue0",
+"interlude": "elite_supply_convoy",
+"replaces": "c5_strong_group_elite_car6",
+"slot": 0,
+"status": "P4 whitelisted (battle_interludes.json floor 5)",
+"wave": 2
+}, {
+"code": "X",
+"gate": "Blue3",
+"interlude": "breach_column",
+"replaces": "c5_strong_squad_breach5",
+"slot": 0,
+"status": "P4 whitelisted (battle_interludes.json floor 5)",
+"wave": 1
+}, {
+"code": "J",
+"gate": "Blue5",
+"interlude": "elite_air_escort",
+"replaces": "c5_strong_group_elite_air8",
+"slot": 0,
+"status": "P4 whitelisted (battle_interludes.json floor 5)",
+"wave": 3
+}])
+tactics_notes = {
+"fortresses": {
+"F0": {
+"covered_cells_in_range": 56.0,
+"door": [29.0, 20.0],
+"facing": "N",
+"fire_cells_360": 140.0,
+"fire_share": 10.2,
+"guard": "bay2",
+"kind": "sandstone",
+"wreck_rect_px": [440.0, 364.8, 488.0, 396.8],
+"wreck_spawn_margin_px": 80.8
+},
+"F1": {
+"covered_cells_in_range": 24.0,
+"door": [64.0, 24.0],
+"facing": "W",
+"fire_cells_360": 128.0,
+"fire_share": 9.3,
+"guard": "east_end",
+"kind": "steel",
+"wreck_rect_px": [1064.0, 380.8, 1112.0, 412.8],
+"wreck_spawn_margin_px": 12.0
+}
+},
+"garrison_actors": 35.0,
+"gates": {
+"Blue0": {
+"cell": [4.0, 4.0],
+"player_path_cells": 22.0,
+"post_route": "hold_key",
+"role": "front",
+"route": ["bay1_north", "bay1", "start_field"],
+"route_cells": 24.0,
+"second_approach": true,
+"spawn": [7.0, 4.0],
+"spawn_clear_5x5": true
+},
+"Blue1": {
+"cell": [4.0, 25.0],
+"player_path_cells": 23.0,
+"post_route": "hold_key",
+"role": "front",
+"route": ["bay1_south", "bay1", "start_field"],
+"route_cells": 23.0,
+"second_approach": true,
+"spawn": [7.0, 25.0],
+"spawn_clear_5x5": false
+},
+"Blue2": {
+"cell": [21.0, 2.0],
+"player_path_cells": 29.0,
+"post_route": "hold_key",
+"role": "flank",
+"route": ["bay2", "s2_main"],
+"route_cells": 23.0,
+"second_approach": true,
+"spawn": [24.0, 2.0],
+"spawn_clear_5x5": false
+},
+"Blue3": {
+"cell": [29.0, 19.0],
+"player_path_cells": 30.0,
+"post_route": "hold_key",
+"role": "flank",
+"route": ["bay2", "s2_main"],
+"route_cells": 12.0,
+"second_approach": true,
+"spawn": [29.0, 16.0],
+"spawn_clear_5x5": true
+},
+"Blue4": {
+"cell": [36.0, 25.0],
+"player_path_cells": 43.0,
+"post_route": "hold_key",
+"role": "flank",
+"route": ["s3_main", "bay2"],
+"route_cells": 29.0,
+"second_approach": true,
+"spawn": [39.0, 25.0],
+"spawn_clear_5x5": false
+},
+"Blue5": {
+"cell": [37.0, 13.0],
+"player_path_cells": 38.0,
+"post_route": "hold_key",
+"role": "flank",
+"route": ["s3_main", "bay2"],
+"route_cells": 20.0,
+"second_approach": true,
+"spawn": [37.0, 16.0],
+"spawn_clear_5x5": true
+},
+"Blue6": {
+"cell": [49.0, 2.0],
+"player_path_cells": 57.0,
+"post_route": "squad_doctrine",
+"role": "flank",
+"route": ["bay3", "s3_main"],
+"route_cells": 33.0,
+"second_approach": true,
+"spawn": [52.0, 2.0],
+"spawn_clear_5x5": false
+},
+"Blue7": {
+"cell": [53.0, 12.0],
+"player_path_cells": 55.0,
+"post_route": "hold_key",
+"role": "deep",
+"route": ["s4_main", "bay3"],
+"route_cells": 20.0,
+"second_approach": true,
+"spawn": [53.0, 9.0],
+"spawn_clear_5x5": false
+},
+"Blue8": {
+"cell": [64.0, 22.0],
+"player_path_cells": 70.0,
+"post_route": "hold_key",
+"role": "deep",
+"route": ["bay4", "s4_main"],
+"route_cells": 29.0,
+"second_approach": true,
+"spawn": [64.0, 25.0],
+"spawn_clear_5x5": false
+},
+"Blue9": {
+"cell": [67.0, 9.0],
+"player_path_cells": 68.0,
+"post_route": "hold_key",
+"role": "deep",
+"route": ["east_end", "bay4"],
+"route_cells": 13.0,
+"second_approach": true,
+"spawn": [64.0, 9.0],
+"spawn_clear_5x5": false
+}
+},
+"interludes": [{
+"evac_gate": "Blue2",
+"gate": "Blue0",
+"id": "f5_extreme_2_convoy_w3",
+"replaces": "c5_strong_group_elite_car6",
+"route": ["bay1_north"],
+"route_cells": 21.0,
+"template": "c5_interlude_supply_convoy8",
+"theme": "elite_supply_convoy",
+"wave": 3.0
+}, {
+"gate": "Blue3",
+"id": "f5_extreme_2_breach_w2",
+"replaces": "c5_strong_squad_breach5",
+"template": "c5_interlude_breach_column5",
+"theme": "breach_column",
+"wave": 2.0
+}, {
+"gate": "Blue5",
+"id": "f5_extreme_2_air_w4",
+"replaces": "c5_strong_group_elite_air8",
+"template": "c5_interlude_air_escort8",
+"theme": "elite_air_escort",
+"wave": 4.0
+}],
+"open_ratio": 53.3,
+"open_target": 58.0,
+"peak_wave": 49.0,
+"platforms": [{
+"blind_share": 86.5,
+"cell": [9.0, 10.0],
+"checkpoints": ["start_field", "bay1", "bay1_north"],
+"coverage_share": 13.5
+}, {
+"blind_share": 91.6,
+"cell": [19.0, 13.0],
+"checkpoints": ["bay1", "bay2"],
+"coverage_share": 8.4
+}, {
+"blind_share": 87.7,
+"cell": [33.0, 18.0],
+"checkpoints": ["bay2", "s3_main"],
+"coverage_share": 12.3
+}, {
+"blind_share": 91.4,
+"cell": [49.0, 12.0],
+"checkpoints": ["s4_main", "bay4"],
+"coverage_share": 8.6
+}, {
+"blind_share": 87.0,
+"cell": [63.0, 18.0],
+"checkpoints": ["bay4", "east_end"],
+"coverage_share": 13.0
+}, {
+"blind_share": 96.1,
+"cell": [68.0, 3.0],
+"checkpoints": [],
+"coverage_share": 3.9
+}],
+"walkable": 1376.0,
+"warnings": [],
+"wave_actors": 198.0
+}
+room_id = "c5_extreme_2"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["c5_strong_squad_hound_elite6"],
+"Blue1": [],
+"Blue2": ["weak_squad_police4"],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [],
+"Blue6": ["c5_weak_squad_mortar_cover5"],
+"Blue7": [],
+"Blue8": [],
+"Blue9": ["strong_squad_rhodes5"]
+},
+"hostile_count": 20.0,
+"name": "01 · 接敌展开",
+"rosters": {
+"Blue0": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
+"Blue1": [],
+"Blue2": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [],
+"Blue6": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue7": [],
+"Blue8": [],
+"Blue9": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])]
+},
+"seeds": {
+"Blue0": [60000.0],
+"Blue1": [],
+"Blue2": [60002.0],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [],
+"Blue6": [60006.0],
+"Blue7": [],
+"Blue8": [],
+"Blue9": [60009.0]
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["c5_weak_group_wasteland10"],
+"Blue2": [],
+"Blue3": ["c5_strong_squad_breach5"],
+"Blue4": [],
+"Blue5": [],
+"Blue6": [],
+"Blue7": ["strong_phalanx_mixed8"],
+"Blue8": [],
+"Blue9": []
+},
+"hostile_count": 23.0,
+"name": "02 · 侧翼交错",
+"rosters": {
+"Blue0": [],
+"Blue1": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_hound_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_hound_elite", "police_ranged", "police_ranged"])],
+"Blue2": [],
+"Blue3": [Array[String](["c5_shelled_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_shelled_elite"])],
+"Blue4": [],
+"Blue5": [],
+"Blue6": [],
+"Blue7": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
+"Blue8": [],
+"Blue9": []
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [60011.0],
+"Blue2": [],
+"Blue3": [60013.0],
+"Blue4": [],
+"Blue5": [],
+"Blue6": [],
+"Blue7": [60017.0],
+"Blue8": [],
+"Blue9": []
+}
+}, {
+"gates": {
+"Blue0": ["c5_strong_group_elite_car6"],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [],
+"Blue4": ["c5_strong_phalanx_artillery8"],
+"Blue5": [],
+"Blue6": [],
+"Blue7": [],
+"Blue8": ["c5_strong_phalanx_shell_cover6"],
+"Blue9": []
+},
+"hostile_count": 20.0,
+"name": "03 · 火力压制",
+"rosters": {
+"Blue0": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [],
+"Blue4": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue5": [],
+"Blue6": [],
+"Blue7": [],
+"Blue8": [Array[String](["c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "police_ranged", "police_ranged"])],
+"Blue9": []
+},
+"seeds": {
+"Blue0": [60020.0],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [],
+"Blue4": [60024.0],
+"Blue5": [],
+"Blue6": [],
+"Blue7": [],
+"Blue8": [60028.0],
+"Blue9": []
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": ["c5_strong_squad_hound_elite6"],
+"Blue3": [],
+"Blue4": [],
+"Blue5": ["c5_strong_group_elite_air8"],
+"Blue6": [],
+"Blue7": [],
+"Blue8": [],
+"Blue9": ["c5_strong_squad_mortar_suppress5"]
+},
+"hostile_count": 19.0,
+"name": "04 · 主力投入",
+"rosters": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue6": [],
+"Blue7": [],
+"Blue8": [],
+"Blue9": [Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"])]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [60032.0],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [60035.0],
+"Blue6": [],
+"Blue7": [],
+"Blue8": [],
+"Blue9": [60039.0]
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["c5_boss_exusiai_group"],
+"Blue2": [],
+"Blue3": ["c5_boss_texas_group"],
+"Blue4": [],
+"Blue5": [],
+"Blue6": ["strong_squad_rhodes5"],
+"Blue7": [],
+"Blue8": ["c5_strong_phalanx_artillery8"],
+"Blue9": []
+},
+"hostile_count": 49.0,
+"name": "05 · 战线转折",
+"rosters": {
+"Blue0": [],
+"Blue1": [Array[String](["enemy_exusiai", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper_elite", "rhodes_sniper_elite", "rhodes_sniper_elite", "rhodes_sniper_elite", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
+"Blue2": [],
+"Blue3": [Array[String](["enemy_texas", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee_elite", "rhodes_melee_elite", "rhodes_melee_elite", "rhodes_melee_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
+"Blue4": [],
+"Blue5": [],
+"Blue6": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue7": [],
+"Blue8": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue9": []
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [60041.0],
+"Blue2": [],
+"Blue3": [60043.0],
+"Blue4": [],
+"Blue5": [],
+"Blue6": [60046.0],
+"Blue7": [],
+"Blue8": [60048.0],
+"Blue9": []
+}
+}, {
+"gates": {
+"Blue0": ["c5_strong_group_elite_air8"],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [],
+"Blue4": ["c5_strong_group_elite_car6"],
+"Blue5": [],
+"Blue6": [],
+"Blue7": ["strong_phalanx_mixed8"],
+"Blue8": [],
+"Blue9": ["strong_squad_arts_master1_yaoguai4"]
+},
+"hostile_count": 27.0,
+"name": "06 · 纵深反击",
+"rosters": {
+"Blue0": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [],
+"Blue4": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue5": [],
+"Blue6": [],
+"Blue7": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
+"Blue8": [],
+"Blue9": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])]
+},
+"seeds": {
+"Blue0": [60050.0],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [],
+"Blue4": [60054.0],
+"Blue5": [],
+"Blue6": [],
+"Blue7": [60057.0],
+"Blue8": [],
+"Blue9": [60059.0]
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": ["c5_weak_group_wasteland10"],
+"Blue3": [],
+"Blue4": [],
+"Blue5": ["c5_strong_group_mech_artillery8"],
+"Blue6": [],
+"Blue7": [],
+"Blue8": ["c5_strong_group_elite_air11"],
+"Blue9": ["weak_group_rhodes11"]
+},
+"hostile_count": 40.0,
+"name": "07 · 最终压阵",
+"rosters": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_hound_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_hound_elite", "police_ranged", "police_ranged"])],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [Array[String](["police_melee", "police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue6": [],
+"Blue7": [],
+"Blue8": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue9": [Array[String](["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"])]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [60062.0],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [60065.0],
+"Blue6": [],
+"Blue7": [],
+"Blue8": [60068.0],
+"Blue9": [60069.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["bay1_north", "bay1", "start_field"],
+"Blue1": ["bay1_south", "bay1", "start_field"],
+"Blue2": ["bay2", "s2_main"],
+"Blue3": ["bay2", "s2_main"],
+"Blue4": ["s3_main", "bay2"],
+"Blue5": ["s3_main", "bay2"],
+"Blue6": ["bay3", "s3_main"],
+"Blue7": ["s4_main", "bay3"],
+"Blue8": ["bay4", "s4_main"],
+"Blue9": ["east_end", "bay4"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 49
+theme = "五段错位长廊（主廊北-南-北交替、各带一条2–6格并行支路）由四片开阔战斗湾连接；西段两处后方口袋只向东开口，追兵须绕长环线，东段守军短线阻击。"

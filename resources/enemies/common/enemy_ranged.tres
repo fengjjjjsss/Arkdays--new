@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://pa2mlywi6b85"]
+
+[ext_resource type="SpriteFrames" uid="uid://dfruifbhbhak6" path="res://resources/animation/enemy/enemy_ranged_frames.tres" id="1_frames"]
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="2_script"]
+[ext_resource type="Resource" uid="uid://bf47cxqhin4tg" path="res://resources/pickups/pickup_rapid.tres" id="drop_0"]
+[ext_resource type="Resource" uid="uid://d2gk3iluhbur4" path="res://resources/pickups/pickup_spiral.tres" id="drop_1"]
+[ext_resource type="Resource" uid="uid://cxr4ytclstf0f" path="res://resources/pickups/pickup_medkit.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("2_script")
+touch_damage = 0.5
+enemy_type = 5
+display_name = "远程施法者"
+max_hp = 2
+move_speed = 50.0
+collision_radius = 6.0
+enemy_frames = ExtResource("1_frames")
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([5.0, 2.0, 2.0])
+metadata/_custom_type_script = "uid://cg63mnnonjaxs"
+pickup_drop_chance = 0.23

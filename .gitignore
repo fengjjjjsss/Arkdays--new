@@ -1,0 +1,43 @@
+# Godot local cache and export credentials
+.godot/
+/android/
+.export_credentials.cfg
+~*.dll
+
+# Exported builds
+/_build/
+/build/
+/dist/
+*.exe
+*.pck
+*.zip
+
+# Python caches and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node dependencies
+node_modules/
+
+# Local editor settings
+.vscode/
+.idea/
+*.code-workspace
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Tool artifacts
+/_tools/**/*.log
+/_tools/pickup_camera_evidence/

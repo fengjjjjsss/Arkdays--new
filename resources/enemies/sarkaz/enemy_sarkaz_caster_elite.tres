@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/sarkaz/enemy_sarkaz_caster_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_silence_field.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_spiral.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_ally_heal.tres" id="drop_2"]
+
+[resource]
+script = ExtResource("1")
+magic_resistance = 2.0
+enemy_type = 0
+display_name = "精英萨卡兹术士"
+max_hp = 22
+move_speed = 28.0
+collision_radius = 5.0
+touch_damage = 1
+defense = 1
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([3.0, 2.0, 4.0])
+pickup_drop_chance = 0.38
+is_elite = true
+elite_hp_multiplier = 1.0
+elite_damage_multiplier = 1.0
+elite_scale = 1.15

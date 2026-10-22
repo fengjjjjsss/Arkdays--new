@@ -1,0 +1,36 @@
+[
+  {
+    "asset": "hound",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1000_gopro.png",
+    "kind": "Arknights original reference; rights remain with Hypergryph"
+  },
+  {
+    "asset": "soldier",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1002_nsabr.png",
+    "kind": "Arknights original reference; rights remain with Hypergryph"
+  },
+  {
+    "asset": "scavenger",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1030_wteeth.png",
+    "kind": "Arknights original reference; rights remain with Hypergryph"
+  },
+  {
+    "asset": "rioter",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1027_mob.png",
+    "kind": "Arknights original reference; rights remain with Hypergryph"
+  },
+  {
+    "asset": "caster",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1011_wizard.png",
+    "kind": "Arknights original reference; rights remain with Hypergryph"
+  },
+  {
+    "asset": "skullshatterer",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1500_skulsr.png",
+    "kind": "Arknights original reference; rights remain with Hypergryph"
+  },
+  {
+    "asset": "map reference",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/mapreview/main_01-10.png"
+  }
+]

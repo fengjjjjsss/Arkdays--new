@@ -1,0 +1,741 @@
+## ===== Enemy-compatible chapter-four infantry, vehicles and temporary support =====
+extends Enemy
+class_name Chapter4Actor
+
+signal actor_defeated(actor: Enemy)
+var team: String = "enemy" ## Support never belongs to the party or enemy groups.
+var actor_data: Chapter4ActorConfig = null ## Editable per-kind combat resource.
+var formation_unit: Node2D = null ## Weak scene-tree ownership, no room API requirement.
+var formation_offset: Vector2 = Vector2.ZERO ## Stable slot measured from unit anchor.
+var combat_target: Node2D = null ## Live player or temporary opposing actor.
+var _attack_left: float = 0.0 ## Weapon cooldown.
+var _scan_left: float = 0.0 ## Bound target scans to five per second.
+var _platform_seek_left: float = 0.0 ## Bound route searches to combat scanning frequency.
+var _platform_destination: Vector2 = Vector2(INF, INF) ## Cached ground approach, never the elevated body.
+var weapon: Node = null ## Animation-gated, finite and independently reloaded weapons.
+var _flight: RefCounted = preload("res://resources/enemies/drone/flight_clearance.gd").new() ## Shared flight clearance, independent of ground routing.
+var _trace_left: float = 0.0 ## Visible shot feedback duration.
+var _trace_end: Vector2 = Vector2.ZERO ## Local trace destination.
+var _blasted: bool = false ## 第五层自爆虫：主动自爆与死亡爆炸只结算一次。
+var _clear_check_left: float = 0.0 ## 清障判断节流（秒）。
+var _cached_blocker: Node2D = null ## 上次判定的堵路残骸。
+var _clear_revision: int = -1 ## 障碍变化立即使清障缓存失效。
+var _clear_target_id: int = 0 ## 战斗目标改变时重新选择堵路口。
+var _clear_goal: Vector2 = Vector2(INF, INF) ## 缓存对应的实际任务／战斗目标。
+var _clear_approach: Vector2 = Vector2(INF, INF) ## 当前侧可达的清障接近点。
+var _combat_approach: Vector2 = Vector2(INF, INF) ## 目标中心不可达但可在同侧接敌的合法站位。
+var support_hp_bonus: float = 0.0 ## 佣兵/感召II：当前已计入的生命上限加值；变化时按差量调整，保留已损失生命。
+var support_speed_bonus: float = 0.0 ## 佣兵/感召II：移速加成比例，在基础速度上读取一次，不逐帧累乘。
+var _drew_dynamic: bool = false ## 上一次重画是否画过射击轨迹/炮击预警/引信圈（结束后还要再擦一次）。
+var _line_target_id: int = 0 ## 起手视线缓存对应的目标实例。
+var _line_ok: bool = false ## 起手视线缓存结果。
+var _line_left: float = 0.0 ## 起手视线缓存剩余秒数。
+var _line_from: Vector2 = Vector2(INF, INF) ## 缓存时自身位置；移动超过阈值即重测。
+var _line_to: Vector2 = Vector2(INF, INF) ## 缓存时目标位置；移动超过阈值即重测。
+const LINE_CACHE_SECONDS: float = 0.1 ## 起手视线最长复用时间。
+const LINE_CACHE_SLACK: float = 6.0 ## 双方位移不超过此距离（px）才复用视线结果。
+static var _candidate_frame: int = -1 ## 索敌候选名单所在的物理帧。
+static var _hostile_candidates: Array[Node] = [] ## 本帧 enemy 组（友方单位索敌用）。
+static var _friendly_candidates: Array[Node] = [] ## 本帧 player + chapter4_support 组（敌方单位索敌用）。
+
+## Construct the exact child names required by Enemy without a parallel scene copy.
+func _init() -> void:
+	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
+	sprite.name = "AnimatedSprite2D"
+	var blink: ShaderMaterial = ShaderMaterial.new()
+	blink.shader = preload("res://resources/enemies/common/chapter4_actor.gdshader")
+	sprite.material = blink
+	add_child(sprite)
+	var body_shape: CollisionShape2D = CollisionShape2D.new()
+	body_shape.name = "CollisionShape2D"
+	body_shape.shape = CircleShape2D.new()
+	add_child(body_shape)
+	var hit_area: Area2D = Area2D.new()
+	hit_area.name = "ToachDamageArea"
+	hit_area.collision_layer = 8
+	hit_area.collision_mask = 0
+	add_child(hit_area)
+	var hit_shape: CollisionShape2D = CollisionShape2D.new()
+	hit_shape.name = "CollisionShape2D"
+	hit_shape.shape = CircleShape2D.new()
+	hit_area.add_child(hit_shape)
+	collision_layer = 4
+	collision_mask = 1 | 16
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+## Configure before entering the tree; air collision and faction are correct from first frame.
+func configure(data: Chapter4ActorConfig, faction: String, unit: Node2D, slot: Vector2) -> void:
+	actor_data = data
+	config = data
+	team = faction
+	formation_unit = unit
+	formation_offset = slot
+	is_air = data.flying
+	set_meta(&"chapter4_can_mount", data.can_mount)
+	set_meta(&"chapter4_actor", true)
+	collision_layer = 4 | (0 if is_air else 256 if team == "enemy" else 128)
+	collision_mask = 0 if is_air else 1 | 16 | (128 if team == "enemy" else 256)
+	var area: Area2D = get_node("ToachDamageArea") as Area2D
+	area.collision_layer = 8 if team == "enemy" else 0
+
+## Reuse health, shader and damage compatibility; remove inherited hostile registration for support.
+func _ready() -> void:
+	super._ready()
+	if team != "enemy":
+		remove_from_group(&"enemy")
+		add_to_group(&"chapter4_support")
+	else:
+		add_to_group(&"chapter4_hostile")
+	animated_sprite.scale = Vector2(actor_data.visual_width, 1.0) * actor_data.visual_scale * (actor_data.elite_scale if is_elite else 1.0)
+	if team != "enemy":
+		current_hp *= actor_data.support_health_multiplier
+		_refresh_support_bonus()
+		var stealth_seconds: float = ReinforcementCatalog.entry_stealth_seconds(_unit_template())
+		if stealth_seconds > 0.0:
+			apply_stealth(stealth_seconds) ## 奇兵：从实际入场开始计时，排队不消耗
+	animated_sprite.offset = actor_data.visual_offset
+	if is_air:
+		animated_sprite.position.y = -7.0
+		animated_sprite.z_index = 4
+	if team != "enemy":
+		animated_sprite.modulate = Color(0.7, 1.0, 0.8)
+	if actor_data.actor_id == "helicopter":
+		configure_damage_volume(Vector2(52.25, 25.25), Vector2(9.625, -19.625))
+	elif actor_data.actor_id == "armored_car":
+		configure_damage_volume(Vector2(54.0, 45.0), Vector2(0.0, -22.5))
+	weapon = preload("res://scene/chapter4/chapter4_weapon.gd").new()
+	weapon.setup(self, actor_data)
+	add_child(weapon)
+	_attack_left = 0.4
+	throttle_partial_routes = true ## 每帧经 _repath_if_needed 推进计时，到不了目标点的路线走完后按间隔重算。
+	queue_redraw() ## 空中阴影只需画一次；之后仅动态绘制时逐帧重画。
+
+## 所属编队模板；脱离编队时为空。
+func _unit_template() -> String:
+	return str(formation_unit.get("template_id")) if is_instance_valid(formation_unit) else ""
+
+## 佣兵/感召II：重算我方支援成员加成；生命按差量增减（不复活、不回满、不因增减循环刷血），移速只存比例。
+func _refresh_support_bonus() -> void:
+	if is_dead or actor_data == null:
+		return
+	var bonus: Dictionary = ReinforcementCatalog.member_bonus(_unit_template(), str(actor_data.actor_id))
+	support_speed_bonus = maxf(0.0, float(bonus["speed"]))
+	var hp_bonus: float = maxf(0.0, float(bonus["hp"]))
+	if is_equal_approx(hp_bonus, support_hp_bonus):
+		return
+	var change: float = hp_bonus - support_hp_bonus
+	support_hp_bonus = hp_bonus
+	current_hp = current_hp + change if change > 0.0 else maxf(current_hp + change, minf(current_hp, 0.5))
+
+## 我方支援成员的移速加成在基础速度链之后乘一次。
+func _get_speed() -> float:
+	return super._get_speed() * (1.0 + support_speed_bonus)
+
+## Keep formation and march goals active between combat bursts; never teleport around obstacles.
+func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
+	var layer: int = 4 | (0 if is_air or on_platform else 256 if team == "enemy" else 128)
+	if collision_layer != layer:
+		collision_layer = layer ## 写物理层会通知物理服务器，只在真正变化时写。
+	_line_left = maxf(0.0, _line_left - delta)
+	if team != "enemy":
+		_refresh_support_bonus()
+	_sync_elite_outline()
+	_advance_effect_status(delta)
+	_update_external_slow(delta)
+	status.update(delta)
+	_update_hit_blink(delta)
+	_attack_left = maxf(0.0, _attack_left - delta * status.weaken_attack_multiplier() * preload("res://scene/chapter5/chapter5_boss_auras.gd").attack_rate_scale(self))
+	_platform_seek_left = maxf(0.0, _platform_seek_left - delta)
+	_trace_left = maxf(0.0, _trace_left - delta)
+	var dynamic_draw: bool = _needs_dynamic_draw()
+	if dynamic_draw or _drew_dynamic:
+		queue_redraw() ## 空中阴影是静态的；只有轨迹/预警/引信在画或刚结束时才逐帧重画。
+	_drew_dynamic = dynamic_draw
+	_scan_left -= delta
+	if typeof(combat_target) != TYPE_NIL and not target_is_alive(combat_target):
+		combat_target = null
+		_scan_left = 0.0
+	if _scan_left <= 0.0:
+		combat_target = choose_target()
+		_scan_left = 0.2
+	if status.is_stunned():
+		velocity = Vector2.ZERO
+		return
+	if on_platform and (not target_is_alive(combat_target) or global_position.distance_to(combat_target.global_position) > actor_data.attack_range or not _line_clear(combat_target.global_position)):
+		var platform_ref: WeakRef = get_meta(&"tactical_platform", null) as WeakRef
+		var platform: TacticalPlatform = platform_ref.get_ref() as TacticalPlatform if platform_ref != null else null
+		if is_instance_valid(platform):
+			platform.force_dismount(self)
+	var destination: Vector2 = formation_goal()
+	var combat: bool = target_is_alive(combat_target)
+	var strict_formation: bool = _entering_blue_gate() or _on_mission() or is_instance_valid(formation_unit) and (formation_unit.holds_march_order() or formation_unit.get("_formation") != "loose" or (formation_unit.get("cover_position") as Vector2).is_finite())
+	if is_air and not _flight.can_hover(self, global_position) and weapon != null:
+		weapon.cancel()
+	var clearing: bool = combat and combat_target.has_method(&"receive_wreck_damage")
+	if combat and actor_data.attacks_enabled:
+		var distance: float = _target_reach(combat_target)
+		if actor_data.min_attack_range > 0.0 and distance < actor_data.min_attack_range:
+			## 第五层迫击炮：迫近后转移到最小射程外，不起手也不凭空换步枪。
+			destination = global_position + combat_target.global_position.direction_to(global_position) * actor_data.min_attack_range
+		elif distance <= actor_data.attack_range and _attack_line_ok(combat_target):
+			var gate: int = _attack_gate()
+			if (gate < 0 and _attack_left <= 0.0) or gate > 0:
+				perform_attack(combat_target)
+			if not strict_formation or global_position.distance_to(destination) < 8.0:
+				destination = global_position
+		elif not clearing and not _on_mission() and _combat_approach.is_finite():
+			destination = _combat_approach
+		elif clearing:
+			destination = _clear_approach if _clear_approach.is_finite() else combat_target.call(&"nearest_point", global_position) as Vector2 ## 清障走到当前侧可达的边缘。
+		elif actor_data.ranged and not strict_formation:
+			destination = combat_target.global_position + combat_target.global_position.direction_to(global_position) * actor_data.attack_range * 0.75
+		elif not strict_formation:
+			destination = combat_target.global_position
+	if combat and team == "enemy" and actor_data.can_mount and not on_platform:
+		if _platform_seek_left <= 0.0:
+			_platform_destination = _platform_approach()
+			_platform_seek_left = 0.2
+		var approach: Vector2 = _platform_destination
+		if approach.is_finite():
+			destination = approach
+	if is_air:
+		destination = _flight.movement_goal(self, destination)
+	if on_platform or (weapon != null and weapon.kind in ["mortar", "fuse"]):
+		velocity = Vector2.ZERO ## 迫击炮架炮与自爆引信期间原地预警。
+	else:
+		var direction: Vector2 = Vector2.ZERO
+		if global_position.distance_to(destination) > 3.0:
+			if is_air:
+				direction = global_position.direction_to(destination)
+			else:
+				_repath_if_needed(delta, destination)
+				direction = _compute_move_direction(delta, destination)
+		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, delta * 720.0)
+		var move_speed: float = _get_speed()
+		if is_air:
+			move_speed = minf(move_speed, global_position.distance_to(destination) / maxf(delta, 0.0001))
+		velocity = direction * move_speed + _knockback_velocity
+		move_and_slide()
+	_sync_animation()
+
+## Return the unit's moving slot; close combat may temporarily break rank.
+## P4运输车优先走编队给出的独立任务目标（路线检查点→撤离点）。
+func formation_goal() -> Vector2:
+	if _entering_blue_gate():
+		return formation_unit.get("objective_position") as Vector2
+	if _on_mission():
+		var mission: Vector2 = formation_unit.call(&"mission_goal", self) as Vector2
+		if mission.is_finite():
+			return mission
+	if is_instance_valid(formation_unit):
+		return formation_unit.get("anchor_position") + formation_offset
+	return global_position
+
+## 是否为所属编队的独立运输成员（不追击、不离开运输路线，仍按射程自卫）。
+func _on_mission() -> bool:
+	return is_instance_valid(formation_unit) and formation_unit.has_method(&"is_mission_actor") and bool(formation_unit.call(&"is_mission_actor", self))
+
+## 编队攻击日程：-1 不受管理，0 暂缓，1 放行。
+func _attack_gate() -> int:
+	if is_instance_valid(formation_unit) and formation_unit.has_method(&"attack_gate"):
+		return int(formation_unit.call(&"attack_gate", self))
+	return -1
+
+## Near the blue entrance, release formation offsets and finish the last metres on foot.
+func _entering_blue_gate() -> bool:
+	if team != "support" or not is_instance_valid(formation_unit) or formation_unit.get("tactical_mode") != "enter_blue":
+		return false
+	var entrance: Vector2 = formation_unit.get("objective_position") as Vector2
+	return entrance.is_finite() and global_position.distance_to(entrance) <= 64.0
+
+## Reuse the ground grid at the actual room root instead of the immediate unit parent.
+func _uses_chapter3_ground_routes() -> bool:
+	if is_air or on_platform:
+		return false
+	if _ground_routes == null:
+		var room: Node = get_parent()
+		while room != null and room.get_node_or_null("GroundTileMapLayer") == null:
+			room = room.get_parent()
+		_ground_routes = GROUND_ROUTES.for_room(room)
+	return _ground_routes != null
+
+## Search only opposing factions; temporary support remains targetable by all new hostiles.
+func choose_target() -> Node2D:
+	var candidates: Array[Node] = _scan_candidates(team != "enemy")
+	var preferred: Node2D = null
+	if is_instance_valid(formation_unit):
+		var preference: WeakRef = formation_unit.get("priority_target") as WeakRef
+		preferred = preference.get_ref() as Node2D if preference != null else null
+	var nearest: Node2D = null
+	var best: float = INF
+	var acquisition_squared: float = actor_data.acquisition_range * actor_data.acquisition_range
+	for candidate: Node in candidates:
+		var actor: Node2D = candidate as Node2D
+		if not target_is_alive(actor):
+			continue
+		if team == "enemy" and actor.is_in_group(&"chapter4_support") and actor.has_method("is_stealthed") and bool(actor.call("is_stealthed")):
+			continue ## 奇兵：隐匿中的我方支援兵不被敌方编队主动锁定
+		if not actor_data.ranged and (actor.get("is_air") == true or actor.get("on_platform") == true or actor.get("is_elevated") == true):
+			continue
+		if actor_data.weapon_mode == "mortar" and actor.get("is_air") == true:
+			continue ## 曲射炮弹只落地，不对空。
+		var distance: float = global_position.distance_squared_to(actor.global_position)
+		if distance > acquisition_squared:
+			continue
+		var elevated: bool = team == "enemy" and _target_is_elevated(actor)
+		if actor == preferred and not elevated:
+			nearest = actor
+			break
+		var effective_distance: float = sqrt(distance) + (ELEVATED_TARGET_DISTANCE_PENALTY if elevated else 0.0)
+		var score: float = effective_distance * effective_distance
+		if actor == preferred:
+			score *= 0.6 ## 高台优先目标保留软偏好，不能绕过高台降权。
+		if score < best:
+			best = score
+			nearest = actor
+	var blocker: Node2D = _blocking_wreck(nearest)
+	return blocker if blocker != null else nearest
+
+## 索敌候选名单每个物理帧只向场景树取一次，同帧所有单位共用（名单里已死/已释放的由 target_is_alive 过滤）；
+## 同帧内有单位入组或离组（组人数变化）就重取，脚本测试里刚生成的单位当帧即可被选中。
+func _scan_candidates(hostiles: bool) -> Array[Node]:
+	var tree: SceneTree = get_tree()
+	var frame: int = Engine.get_physics_frames()
+	var stale: bool = tree.get_node_count_in_group(&"enemy") != _hostile_candidates.size() \
+		or tree.get_node_count_in_group(&"player") + tree.get_node_count_in_group(&"chapter4_support") != _friendly_candidates.size()
+	if frame != _candidate_frame or stale:
+		_candidate_frame = frame
+		_hostile_candidates = get_tree().get_nodes_in_group(&"enemy")
+		_friendly_candidates = get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(&"chapter4_support")
+	return _hostile_candidates if hostiles else _friendly_candidates
+
+## 是否有需要逐帧重画的动态绘制：射击轨迹、迫击炮落点预警或自爆引信。
+func _needs_dynamic_draw() -> bool:
+	if _trace_left > 0.0:
+		return true
+	if weapon == null or actor_data == null or actor_data.weapon_mode.is_empty():
+		return false
+	return (weapon.call("telegraph_point") as Vector2).is_finite() or float(weapon.call("fuse_progress")) >= 0.0
+
+## Accept stale references before Node2D type checks, then reject removed or dead targets.
+func target_is_alive(actor: Variant) -> bool:
+	if not is_instance_valid(actor) or not actor is Node2D:
+		return false
+	if actor.is_queued_for_deletion():
+		return false
+	if actor.get("is_dead") == true or actor.get("is_downed") == true:
+		return false
+	return actor.get("current_hp") == null or float(actor.get("current_hp")) > 0.0
+
+## Begin a weapon animation; contact never substitutes for an authored melee swing.
+func perform_attack(target: Variant) -> void:
+	if not actor_data.attacks_enabled or not target_is_alive(target) or weapon == null or weapon.busy():
+		return
+	var reach: float = _target_reach(target)
+	if reach > actor_data.attack_range or reach < actor_data.min_attack_range or not _attack_line_ok(target):
+		return
+	if weapon.begin(target):
+		_attack_left = actor_data.attack_interval
+		if is_instance_valid(formation_unit) and formation_unit.has_method(&"note_attack_begun"):
+			formation_unit.call(&"note_attack_begun", self)
+
+## 截击：敌方单位的武器本轮尚未首次释放时取消（步兵近战/远程、载具炮击同一入口）；临时支援不受影响。
+func try_interrupt_basic_attack() -> bool:
+	return team == "enemy" and not is_dead and weapon != null and bool(weapon.call("try_interrupt"))
+
+## Apply melee only after windup, rechecking reach, wall cover and target lifetime.
+func _release_melee(target: Variant) -> void:
+	if not target_is_alive(target) or _target_reach(target) > actor_data.attack_range or not _attack_line_ok(target):
+		return
+	var point: Vector2 = target.global_position
+	if target.has_method(&"receive_wreck_damage"):
+		target.call(&"receive_wreck_damage", actor_data.attack_damage + outgoing_damage_bonus(), &"direct", team)
+	elif target is Player:
+		target.take_damage(actor_data.attack_damage + outgoing_damage_bonus(), &"direct")
+	elif target.has_method("receive_boss_damage") and team != "enemy":
+		target.call("receive_boss_damage", actor_data.attack_damage, self, &"direct", false, 1.0)
+	elif target.has_method("take_unit_damage"):
+		target.call("take_unit_damage", actor_data.attack_damage + outgoing_damage_bonus(), &"direct", team)
+	elif team != "enemy" and target is Enemy:
+		target._take_damage(actor_data.attack_damage, null, &"direct")
+	_trace_end = to_local(point)
+	_trace_left = 0.14
+
+## Unit attacks preserve Enemy defense while preventing same-team damage.
+func take_unit_damage(amount: float, kind: StringName, attacker_team: String) -> void:
+	if attacker_team == team:
+		return
+	## 支援兵在安洁莉娜领域内：防御/法抗结算后固定+0.5，零伤害不触发。
+	var field_bonus: float = OPERATOR_FIELDS.damage_bonus(self)
+	if field_bonus > 0.0 and not is_dead:
+		var reduced: float = resolve_received_damage(amount, kind)
+		if reduced > 0.0:
+			_apply_resolved_damage(reduced + field_bonus, null, kind)
+		return
+	super._take_damage(amount, null, kind)
+
+## Player weapons cannot hurt friendly support, including area effects that iterate Enemy nodes.
+func _take_damage(amount: float, source: Player = null, kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0) -> void:
+	if team != "enemy" and is_instance_valid(source):
+		return
+	super._take_damage(amount, source, kind, ignore_defense, defense_scale)
+
+## Death releases platform and formation membership; support bypasses enemy kill listeners and drops.
+func _die() -> void:
+	if is_dead:
+		return
+	if team == "enemy":
+		_grant_collectible_kill_reward() ## actor_defeated 可能触发房间释放，先入账；父类共用幂等标记。
+		_trigger_collectible_elite_death() ## C022 同理先结算，父类幂等标记防重复。
+	if weapon != null:
+		weapon.cancel()
+	set_deferred("collision_layer", 4) ## Death pose must not block opposing soldiers.
+	if actor_data.weapon_mode == "self_destruct":
+		_release_blast() ## 被击杀沿原型死亡爆炸；主动自爆已结算时幂等跳过。
+	if actor_data.actor_id in ["helicopter", "armored_car"]:
+		var wreck: Node2D = preload("res://scene/chapter4/chapter4_vehicle_wreck.gd").new()
+		wreck.configure(self)
+		var effect_parent: Node = self
+		while effect_parent.get_parent() != null and effect_parent.get_parent() != get_tree().root:
+			effect_parent = effect_parent.get_parent()
+		effect_parent.add_child(wreck)
+		wreck.global_position = global_position
+		animated_sprite.hide()
+	actor_defeated.emit(self)
+	if team == "enemy":
+		super._die()
+	else:
+		is_dead = true
+		remove_from_group(&"chapter4_support")
+		velocity = Vector2.ZERO
+		touch_damage_area.set_deferred("monitoring", false)
+		_play_death_animation()
+		get_tree().create_timer(DEATH_RELEASE_FALLBACK).timeout.connect(queue_free)
+
+## Support never drops pickups, even on death animation callbacks.
+## 敌军委托父类统一概率：原掉落与W赏金之后只施加一次藏品加成，保留大奖特例。
+func _try_drop_pickup(point: Vector2 = Vector2(INF, INF)) -> void:
+	if team == "enemy":
+		super._try_drop_pickup(point)
+
+## Existing touch callbacks must not deal extra body damage beside the configured weapon.
+func _on_touch_body_entered(_body: Node2D) -> void:
+	pass
+
+## Actively approach a free firing platform; stop seeking once the combat target is gone.
+func _platform_approach() -> Vector2:
+	if not target_is_alive(combat_target):
+		return Vector2(INF, INF)
+	var best: float = INF
+	var destination: Vector2 = Vector2(INF, INF)
+	for node: Node in get_tree().get_nodes_in_group(&"tactical_platform"):
+		var platform: TacticalPlatform = node as TacticalPlatform
+		if platform == null or platform.destroyed or (platform.occupant != null and is_instance_valid(platform.occupant.get_ref())):
+			continue
+		if is_instance_valid(formation_unit) and not formation_unit.allows_platform(platform.global_position):
+			continue
+		if platform.global_position.distance_to(combat_target.global_position) > actor_data.attack_range:
+			continue
+		var firing_query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(platform.global_position, combat_target.global_position, 1)
+		firing_query.exclude = [get_rid()]
+		if not get_world_2d().direct_space_state.intersect_ray(firing_query).is_empty():
+			continue
+		var distance: float = global_position.distance_to(platform.global_position)
+		if distance > actor_data.acquisition_range:
+			continue
+		if distance <= platform.interaction_radius and _line_clear(platform.global_position):
+			if platform.try_mount_enemy(self):
+				return global_position
+		var approach: Vector2 = platform.global_position
+		var cost: float = distance
+		if _uses_chapter3_ground_routes():
+			var path: PackedVector2Array = _ground_routes.call("find_path", global_position, platform.global_position)
+			if path.is_empty() or path[path.size()-1].distance_to(platform.global_position) > platform.interaction_radius:
+				continue
+			approach = path[path.size()-1]
+			cost = global_position.distance_to(path[0])
+			for index: int in range(1, path.size()):
+				cost += path[index-1].distance_to(path[index])
+		if cost < best:
+			best = cost
+			destination = approach
+	return destination
+
+## 射程/刀距：大块目标（残骸、堡垒）按表面距离，其余按中心距离（第四层原口径）。
+func _target_reach(target: Node2D) -> float:
+	if target.has_method(&"surface_distance"):
+		return float(target.call(&"surface_distance", global_position))
+	return global_position.distance_to(target.global_position)
+
+## 清障：有敌但没有可达接敌路时也开路；正常可交战或有绕路时保持战斗优先。
+func _blocking_wreck(target: Node2D = null) -> Node2D:
+	if is_air or on_platform or not actor_data.attacks_enabled or not is_instance_valid(formation_unit):
+		return null
+	var wrecks: Array[Node] = get_tree().get_nodes_in_group(&"chapter5_wreck")
+	if wrecks.is_empty() or not _uses_chapter3_ground_routes():
+		_cached_blocker = null
+		_clear_approach = Vector2(INF, INF)
+		_combat_approach = Vector2(INF, INF)
+		return null
+	if target != null and _target_reach(target) <= actor_data.attack_range and _target_reach(target) >= actor_data.min_attack_range and _attack_line_ok(target):
+		_cached_blocker = null
+		_combat_approach = Vector2(INF, INF)
+		return null
+	var goal: Vector2 = target.global_position if target != null else formation_unit.get("goal_position") as Vector2
+	if target == null and bool(formation_unit.call(&"checkpoints_pending")):
+		var route: PackedVector2Array = formation_unit.get("checkpoint_route") as PackedVector2Array
+		goal = route[int(formation_unit.get("checkpoint_index"))]
+	var target_id: int = target.get_instance_id() if target != null else 0
+	var version: int = int(_ground_routes.get("revision"))
+	_clear_check_left -= 0.2
+	if _clear_check_left > 0.0 and _clear_revision == version and _clear_target_id == target_id and _clear_goal.distance_to(goal) < 8.0:
+		return _cached_blocker if is_instance_valid(_cached_blocker) and not bool(_cached_blocker.get("is_dead")) else null
+	_clear_check_left = 1.0
+	_clear_revision = version
+	_clear_target_id = target_id
+	_clear_goal = goal
+	_cached_blocker = null
+	_clear_approach = Vector2(INF, INF)
+	_combat_approach = Vector2(INF, INF)
+	if global_position.distance_to(goal) < 3.0 or not (_ground_routes.call("find_path", global_position, goal) as PackedVector2Array).is_empty():
+		return null
+	var ground_ref: WeakRef = _ground_routes.get("_ground") as WeakRef
+	var ground: TileMapLayer = ground_ref.get_ref() as TileMapLayer if ground_ref != null else null
+	if ground == null:
+		return null
+	var clear_grid: AStarGrid2D = _wreckless_grid(wrecks)
+	var from_cell: Vector2i = _ground_routes.call("nearest_open", global_position) as Vector2i
+	if target != null:
+		_combat_approach = _reachable_attack_position(target, ground, from_cell)
+		if _combat_approach.is_finite():
+			return null
+	var to_cell: Vector2i = _ground_routes.call("nearest_open", goal) as Vector2i
+	var path: Array[Vector2i] = clear_grid.get_id_path(from_cell, to_cell)
+	for cell: Vector2i in path:
+		for node: Node in wrecks:
+			if not is_instance_valid(node) or node.get("is_dead") == true or not (node.get("blocked_cells") as Array).has(cell):
+				continue
+			var approach: Vector2 = _reachable_wreck_edge(node as Node2D, ground, from_cell)
+			if approach.is_finite():
+				_cached_blocker = node as Node2D
+				_clear_approach = approach
+				return _cached_blocker
+	return null
+
+## 在当前可达连通区寻找合法攻击站位，不能因为走不到目标中心就误拆掩体。
+func _reachable_attack_position(target: Node2D, ground: TileMapLayer, start: Vector2i) -> Vector2:
+	var actual: AStarGrid2D = _ground_routes.get("grid") as AStarGrid2D
+	var pending: Array[Vector2i] = [start]
+	var seen: Dictionary = {start: true}
+	var index: int = 0
+	while index < pending.size():
+		var cell: Vector2i = pending[index]
+		index += 1
+		var point: Vector2 = ground.to_global(ground.map_to_local(cell))
+		var aim: Vector2 = target.call("nearest_point", point) as Vector2 if target.has_method(&"nearest_point") else target.global_position
+		var distance: float = point.distance_to(aim)
+		if distance <= actor_data.attack_range - 4.0 and distance >= actor_data.min_attack_range + 4.0:
+			if actor_data.weapon_mode == "mortar":
+				return point
+			var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(point, aim, 1)
+			query.exclude = [get_rid()]
+			var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
+			if hit.is_empty() or hit.get("collider") == target:
+				return point
+		for offset: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = cell + offset
+			if actual.is_in_boundsv(next) and not actual.is_point_solid(next) and not seen.has(next):
+				seen[next] = true
+				pending.append(next)
+	return Vector2(INF, INF)
+
+## 按动态版本共享只移除残骸的查询网格；静态墙、高台与活堡垒保持阻挡，不临时改真实网格。
+func _wreckless_grid(wrecks: Array[Node]) -> AStarGrid2D:
+	var version: int = int(_ground_routes.get("revision"))
+	var cached: AStarGrid2D = _ground_routes.get_meta(&"wreckless_grid") as AStarGrid2D if _ground_routes.has_meta(&"wreckless_grid") else null
+	if cached != null and int(_ground_routes.get_meta(&"wreckless_revision", -1)) == version:
+		return cached
+	var actual: AStarGrid2D = _ground_routes.get("grid") as AStarGrid2D
+	var dynamic: Dictionary = _ground_routes.get("_dynamic_blocks") as Dictionary
+	var walls: Dictionary = _ground_routes.get("_static_solid") as Dictionary
+	var wreck_counts: Dictionary = {}
+	for node: Node in wrecks:
+		if not is_instance_valid(node) or node.get("is_dead") == true:
+			continue
+		for cell: Vector2i in node.get("blocked_cells") as Array:
+			wreck_counts[cell] = int(wreck_counts.get(cell, 0)) + 1
+	cached = AStarGrid2D.new()
+	cached.region = actual.region
+	cached.cell_size = actual.cell_size
+	cached.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	cached.update()
+	for y: int in range(actual.region.position.y, actual.region.end.y):
+		for x: int in range(actual.region.position.x, actual.region.end.x):
+			var cell: Vector2i = Vector2i(x, y)
+			cached.set_point_solid(cell, walls.has(cell) or int(dynamic.get(cell, 0)) > int(wreck_counts.get(cell, 0)))
+	_ground_routes.set_meta(&"wreckless_grid", cached)
+	_ground_routes.set_meta(&"wreckless_revision", version)
+	return cached
+
+## 找到当前侧可走且对残骸表面无遮挡的邻格，避免选另一区无关残骸或隔墙接近点。
+func _reachable_wreck_edge(wreck: Node2D, ground: TileMapLayer, from_cell: Vector2i) -> Vector2:
+	var actual: AStarGrid2D = _ground_routes.get("grid") as AStarGrid2D
+	var best: float = INF
+	var answer: Vector2 = Vector2(INF, INF)
+	for blocked: Vector2i in wreck.get("blocked_cells") as Array:
+		for offset: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var cell: Vector2i = blocked + offset
+			if not actual.is_in_boundsv(cell) or actual.is_point_solid(cell):
+				continue
+			var point: Vector2 = ground.to_global(ground.map_to_local(cell))
+			var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(point, wreck.call("nearest_point", point) as Vector2, 1)
+			query.exclude = [get_rid(), (wreck as CollisionObject2D).get_rid()]
+			if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+				continue
+			var route: Array[Vector2i] = actual.get_id_path(from_cell, cell)
+			if not route.is_empty() and float(route.size()) < best:
+				best = float(route.size())
+				answer = point
+	return answer
+
+## 起手视线：迫击炮曲射越过掩体；其余沿直射/近战视线（打残骸时排除残骸自身）。
+## 同一目标在 0.1 秒内、双方都没走开 6px 时复用上次射线结果（大批单位同屏时每帧射线是主要开销）。
+func _attack_line_ok(target: Node2D) -> bool:
+	if actor_data.weapon_mode == "mortar":
+		return true ## 迫击炮只配地面炮手，曲射越过掩体，不需要直射视线。
+	var id: int = target.get_instance_id()
+	if _line_left > 0.0 and id == _line_target_id and global_position.distance_to(_line_from) <= LINE_CACHE_SLACK and target.global_position.distance_to(_line_to) <= LINE_CACHE_SLACK:
+		return _line_ok
+	var ok: bool = false
+	if target.has_method(&"surface_distance"):
+		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, target.call(&"nearest_point", global_position) as Vector2, 1)
+		query.exclude = [get_rid(), (target as CollisionObject2D).get_rid()]
+		ok = get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	else:
+		ok = _line_clear(target.global_position)
+	_line_target_id = id
+	_line_ok = ok
+	_line_left = LINE_CACHE_SECONDS
+	_line_from = global_position
+	_line_to = target.global_position
+	return ok
+
+## 第五层自爆：引信走完后按原型爆炸并以正常战斗死亡退场（击杀归属保留最后伤害来源）。
+func self_destruct() -> void:
+	if is_dead:
+		return
+	_release_blast()
+	current_hp = 0.0
+	_die()
+
+## 一次性爆炸：沿原型友伤（周围敌我地面与空中单位、玩家与残骸都吃），墙体遮挡，不连锁新爆炸。
+func _release_blast() -> void:
+	if _blasted:
+		return
+	_blasted = true
+	var radius: float = actor_data.explode_radius
+	var blast: float = boss_aura_damage(resolve_outgoing_damage(actor_data.explode_damage), &"explosion")
+	if radius <= 0.0 or blast <= 0.0 or not is_inside_tree():
+		return
+	var origin: Vector2 = global_position
+	var effect_parent: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
+	PixelFx.explosion(effect_parent, origin, radius)
+	_play_sfx(AudioManager.SFX_EXPLOSION, -4.0)
+	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	var candidates: Array[Node] = get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(&"chapter4_support") + get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"chapter5_wreck")
+	for candidate: Node in candidates:
+		var body: Node2D = candidate as Node2D
+		if body == null or body == self or not is_instance_valid(body) or body.get("is_dead") == true or body.get("is_downed") == true:
+			continue
+		var aim: Vector2 = body.call(&"nearest_point", origin) as Vector2 if body.has_method(&"nearest_point") else body.global_position
+		if origin.distance_to(aim) > radius:
+			continue
+		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(origin, aim, 1)
+		if body is CollisionObject2D:
+			query.exclude = [(body as CollisionObject2D).get_rid()]
+		if not space.intersect_ray(query).is_empty():
+			continue
+		if body.has_method(&"receive_wreck_damage"):
+			body.call(&"receive_wreck_damage", blast, &"explosion", team)
+		elif body is Player:
+			if team == "enemy":
+				(body as Player).take_damage(blast, &"explosion")
+		elif body.has_method(&"take_unit_damage") and body.get("team") != team:
+			body.call(&"take_unit_damage", blast, &"explosion", team)
+		elif body is Enemy:
+			CollectibleCombat.begin_suppressed()
+			(body as Enemy)._take_damage(blast, null, &"explosion")
+			CollectibleCombat.end_suppressed()
+
+## Walls intercept melee and firing traces; platform bodies occupy their separate layer.
+func _line_clear(destination: Vector2) -> bool:
+	if is_air and not _flight.can_hover(self, global_position):
+		return false
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, destination, 1)
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+## Preserve non-looping attack feedback, then resume existing move frames.
+func _sync_animation() -> void:
+	if weapon != null and weapon.busy():
+		return
+	if animated_sprite.animation == &"attack" and animated_sprite.is_playing():
+		return
+	if animated_sprite.sprite_frames.has_animation(&"move"):
+		animated_sprite.play(&"move")
+		if velocity.length() < 1.0:
+			animated_sprite.pause()
+	if absf(velocity.x) > 1.0:
+		animated_sprite.flip_h = (velocity.x > 0.0) if actor_data.attack_faces_left else (velocity.x < 0.0)
+
+## Air shadows and short melee strike feedback; ranged attacks have their own sprites.
+func _draw() -> void:
+	if actor_data != null and is_air:
+		draw_rect(Rect2(-6, 2, 12, 3), Color(0, 0, 0, 0.3))
+	if _trace_left > 0.0:
+		draw_line(Vector2.ZERO, _trace_end, Color(0.75,0.85,1.0) if actor_data.ranged else Color(1.0,0.7,0.3), 1.0)
+	if weapon != null and actor_data != null and not actor_data.weapon_mode.is_empty():
+		var mark: Vector2 = weapon.call("telegraph_point") as Vector2
+		if mark.is_finite():
+			## 迫击炮架炮预警：落点十字与淡色圈，飞行阶段再由炮弹本体画完整预警圈。
+			var local: Vector2 = to_local(mark)
+			draw_arc(local, actor_data.shell_radius, 0.0, TAU, 24, Color(1.0, 0.55, 0.2, 0.45), 1.0)
+			draw_line(local + Vector2(-4, 0), local + Vector2(4, 0), Color(1.0, 0.7, 0.3, 0.9), 1.0)
+			draw_line(local + Vector2(0, -4), local + Vector2(0, 4), Color(1.0, 0.7, 0.3, 0.9), 1.0)
+		var fuse: float = float(weapon.call("fuse_progress"))
+		if fuse >= 0.0:
+			## 自爆引信：红色收缩圈按真实爆炸半径预警，闪烁加快。
+			var blink: bool = int(fuse * 10.0 + fuse * fuse * 12.0) % 2 == 0
+			draw_arc(Vector2.ZERO, actor_data.explode_radius, 0.0, TAU, 32, Color(1.0, 0.25, 0.15, 0.85 if blink else 0.35), 1.0)
+			draw_circle(Vector2.ZERO, actor_data.explode_radius * fuse, Color(1.0, 0.3, 0.1, 0.12))
+
+## Chapter-four elites retain their base role armor, unlike older fixed-armor elites.
+func get_defense() -> float:
+	return maxf(0.0, actor_data.defense + _room_enemy_stat_bonus(&"enemy_defense_bonus") + incoming_defense_bonus() - status.defense_reduction()) if actor_data != null else super.get_defense()
+
+## Use the existing red elite appearance without an oversized duplicate body.
+func _apply_elite_visual() -> void:
+	if is_elite:
+		animated_sprite.modulate = config.elite_tint
+		var material: ShaderMaterial = animated_sprite.material as ShaderMaterial
+		material.set_shader_parameter(&"outline_enabled", true)
+		material.set_shader_parameter(&"outline_color", Color(1.0, 0.2, 0.12))
+
+## Boss光环弱引用仅本房有效，普通房仍返回零加成。
+func boss_controller() -> Node:
+	if not has_meta(&"chapter4_boss_controller"):
+		return null
+	var reference: WeakRef = get_meta(&"chapter4_boss_controller") as WeakRef
+	return reference.get_ref() as Node if reference != null else null
+
+## 临时我方小兵不享受敌方伤害光环。
+func outgoing_damage_bonus(kind: StringName = &"direct") -> float:
+	var battle: Node = boss_controller()
+	return (float(battle.call("boss_damage_bonus", self)) if team == "enemy" and is_instance_valid(battle) else 0.0) + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(self, kind)
+
+## 物防光环只增强敌方成员，法术抗性保持自身数值。
+func incoming_defense_bonus() -> float:
+	var battle: Node = boss_controller()
+	return (float(battle.call("boss_defense_bonus", self)) if team == "enemy" and is_instance_valid(battle) else 0.0) + preload("res://scene/chapter5/chapter5_boss_auras.gd").defense_bonus(self)

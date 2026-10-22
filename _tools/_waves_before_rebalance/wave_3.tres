@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://2vt6qwnahe3s"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_fast.tscn" id="5_fast"]
+
+[sub_resource type="Resource" id="Entry_fast_lower"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 10
+
+[sub_resource type="Resource" id="Group_cross_from_spawn2"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_lower")])
+patrol_points = Array[String](["CP5", "CP8"])
+patrol_loops = 1
+
+[sub_resource type="Resource" id="Entry_fast_upper"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 10
+
+[sub_resource type="Resource" id="Group_cross_from_spawn1"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_upper")])
+patrol_points = Array[String](["CP6", "CP7"])
+patrol_loops = 1
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 3 - CP5678 Crossing"
+delay_before_start = 4.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_cross_from_spawn2"), SubResource("Group_cross_from_spawn1")])

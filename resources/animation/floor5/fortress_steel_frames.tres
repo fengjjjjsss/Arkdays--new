@@ -1,0 +1,78 @@
+[gd_resource type="SpriteFrames" load_steps=21 format=3]
+
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/fortress_steel_idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/fortress_steel_fire.png" id="fire"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/fortress_steel_door.png" id="door"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/fortress_steel_damage.png" id="damage"]
+
+[sub_resource type="AtlasTexture" id="idle_0"]
+atlas = ExtResource("idle")
+region = Rect2(0, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="idle_1"]
+atlas = ExtResource("idle")
+region = Rect2(80, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="idle_2"]
+atlas = ExtResource("idle")
+region = Rect2(160, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="idle_3"]
+atlas = ExtResource("idle")
+region = Rect2(240, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="fire_0"]
+atlas = ExtResource("fire")
+region = Rect2(0, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="fire_1"]
+atlas = ExtResource("fire")
+region = Rect2(80, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="fire_2"]
+atlas = ExtResource("fire")
+region = Rect2(160, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="fire_3"]
+atlas = ExtResource("fire")
+region = Rect2(240, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="door_0"]
+atlas = ExtResource("door")
+region = Rect2(0, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="door_1"]
+atlas = ExtResource("door")
+region = Rect2(80, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="door_2"]
+atlas = ExtResource("door")
+region = Rect2(160, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="door_3"]
+atlas = ExtResource("door")
+region = Rect2(240, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="damage_0"]
+atlas = ExtResource("damage")
+region = Rect2(0, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="damage_1"]
+atlas = ExtResource("damage")
+region = Rect2(80, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="damage_2"]
+atlas = ExtResource("damage")
+region = Rect2(160, 0, 80, 80)
+
+[sub_resource type="AtlasTexture" id="damage_3"]
+atlas = ExtResource("damage")
+region = Rect2(240, 0, 80, 80)
+
+[resource]
+animations = [
+{"frames": [{"duration": 1.0, "texture": SubResource("idle_0")}, {"duration": 1.0, "texture": SubResource("idle_1")}, {"duration": 1.0, "texture": SubResource("idle_2")}, {"duration": 1.0, "texture": SubResource("idle_3")}], "loop": true, "name": &"idle", "speed": 4.00},
+{"frames": [{"duration": 1.0, "texture": SubResource("fire_0")}, {"duration": 1.0, "texture": SubResource("fire_1")}, {"duration": 1.0, "texture": SubResource("fire_2")}, {"duration": 1.0, "texture": SubResource("fire_3")}], "loop": false, "name": &"fire", "speed": 10.00},
+{"frames": [{"duration": 1.0, "texture": SubResource("door_0")}, {"duration": 1.0, "texture": SubResource("door_1")}, {"duration": 1.0, "texture": SubResource("door_2")}, {"duration": 1.0, "texture": SubResource("door_3")}], "loop": false, "name": &"door", "speed": 6.00},
+{"frames": [{"duration": 1.0, "texture": SubResource("damage_0")}, {"duration": 1.0, "texture": SubResource("damage_1")}, {"duration": 1.0, "texture": SubResource("damage_2")}, {"duration": 1.0, "texture": SubResource("damage_3")}], "loop": false, "name": &"damage", "speed": 5.00}
+]

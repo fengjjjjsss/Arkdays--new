@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "enemy_id": "enemy_1501_demonk",
+  "enemy_name": "Sarkaz Centurion / 萨卡兹百夫长",
+  "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1501_demonk.png",
+  "source_provenance": "Original Arknights enemy illustration mirrored by fexli/ArknightsResource; reference only. Animation poses reconstructed with ImageGen.",
+  "reference": "art_source/references/floor3/centurion_original.png",
+  "reference_sha256": "e5d4edbc18f688fc7d709099ab191cf683b924758b97c252499a56044dbef012",
+  "generated_source": "art_source/generated/floor3/centurion_imagegen.png",
+  "generated_sha256": "ce9693578c47ab696a451fb5a0bad19182bc45aca7a255553a76c2d502613bc3",
+  "output": "resources/texture/floor3/centurion.png",
+  "sha256": "d798070beb2506e9c539bdc1d9da8311beb3f259e92f0ab605e3288cd6074541",
+  "preview": "D:/myproject/_artifacts/character_tile_details/centurion_preview.png",
+  "sheet_px": [
+    1024,
+    64
+  ],
+  "frame_px": [
+    64,
+    64
+  ],
+  "frame_count": 16,
+  "frames": [
+    "front_walk_0",
+    "front_walk_1",
+    "back_walk_0",
+    "back_walk_1",
+    "left_walk_0",
+    "left_walk_1",
+    "right_walk_0",
+    "right_walk_1",
+    "plant_windup",
+    "plant",
+    "slash_windup",
+    "slash",
+    "charge_windup",
+    "spin_0",
+    "spin_1",
+    "down"
+  ],
+  "foot_anchor": [
+    32,
+    58
+  ],
+  "source_crops": [
+    [
+      94,
+      76,
+      286,
+      298
+    ],
+    [
+      389,
+      76,
+      581,
+      298
+    ],
+    [
+      735,
+      71,
+      931,
+      302
+    ],
+    [
+      1009,
+      71,
+      1214,
+      302
+    ],
+    [
+      126,
+      350,
+      323,
+      567
+    ],
+    [
+      384,
+      350,
+      627,
+      572
+    ],
+    [
+      727,
+      358,
+      941,
+      575
+    ],
+    [
+      1019,
+      360,
+      1236,
+      573
+    ],
+    [
+      127,
+      633,
+      282,
+      883
+    ],
+    [
+      432,
+      693,
+      580,
+      902
+    ],
+    [
+      699,
+      643,
+      909,
+      887
+    ],
+    [
+      984,
+      704,
+      1297,
+      889
+    ],
+    [
+      38,
+      965,
+      314,
+      1133
+    ],
+    [
+      371,
+      958,
+      651,
+      1150
+    ],
+    [
+      721,
+      956,
+      973,
+      1150
+    ],
+    [
+      984,
+      1020,
+      1277,
+      1157
+    ]
+  ],
+  "frame_bounds": [
+    [
+      9,
+      18,
+      44,
+      58
+    ],
+    [
+      9,
+      18,
+      44,
+      58
+    ],
+    [
+      20,
+      16,
+      56,
+      58
+    ],
+    [
+      17,
+      16,
+      54,
+      58
+    ],
+    [
+      18,
+      19,
+      54,
+      58
+    ],
+    [
+      7,
+      18,
+      51,
+      58
+    ],
+    [
+      18,
+      19,
+      57,
+      58
+    ],
+    [
+      14,
+      19,
+      53,
+      58
+    ],
+    [
+      17,
+      13,
+      45,
+      58
+    ],
+    [
+      18,
+      20,
+      45,
+      58
+    ],
+    [
+      8,
+      14,
+      46,
+      58
+    ],
+    [
+      6,
+      24,
+      63,
+      58
+    ],
+    [
+      1,
+      27,
+      51,
+      58
+    ],
+    [
+      2,
+      23,
+      53,
+      58
+    ],
+    [
+      17,
+      23,
+      63,
+      58
+    ],
+    [
+      6,
+      33,
+      59,
+      58
+    ]
+  ],
+  "scale": 0.18181818181818182,
+  "palette_colors": 32,
+  "alpha_values": [
+    0,
+    255
+  ],
+  "resize": "nearest",
+  "palette_method": "32 colors median cut, no dithering",
+  "tool": "image_gen.imagegen",
+  "prompt": "INITIAL GENERATION:\nUse case: style-transfer. Asset type: game boss transparent pixel sprite sheet.\nReference image 1 is ORIGINAL Arknights Sarkaz Centurion enemy illustration, not an ordinary swordsman: preserve angular black iron helmet with two short swept outward horns, rectangular facemask with paired round silver rivets and concealed face, large dark shoulder armor, long charcoal open coat with pale vertical straps, armored boots, broad massive silver/black greatsword. Reference image 2 only indicates this project's tiny pixel-art visual language. Never copy the ordinary soldier as boss.\nCreate one exact 4-column by 4-row sprite action sheet on truly transparent canvas with evenly spaced equal cells and generous blank gutters, no text, no grid lines, no floor/shadows. Each sprite consistent body scale and design, head-to-feet about 40 conceptual game pixels tall and 28 wide, presented as enlarged hard-edged pixel clusters, limited dark grey, silver, pale cloth palette. Every cell contains one full-body sprite and entire sword without clipping or cell overlap. Camera overhead three-quarter game view.\nRow 1 columns 1-4: FRONT walking left foot forward; FRONT walking right foot forward; BACK walking left foot forward; BACK walking right foot forward.\nRow 2 columns 1-4: LEFT walking left foot forward; LEFT walking right foot forward; RIGHT walking left foot forward; RIGHT walking right foot forward.\nRow 3 columns 1-4: facing slightly right/front, raise greatsword vertically preparing insertion; thrust sword point down into ground with hands on hilt; draw sword back preparing slash; broad horizontal greatsword slash followthrough.\nRow 4 columns 1-4: low braced charge windup sword held outward; spin slash sword toward left; spin slash sword toward right; collapsed defeated body lying on ground with fallen sword.\nAll walking foot baselines equal. Need distinguish back from front, left from right. No glow or fire baked onto normal armor, effects rendered separately by game. No text/watermarks/labels/other objects, no soft rendering/gradient/antialiasing; authentic readable low resolution pixel art.\n\nFINAL EDIT:\nundefined\n",
+  "source_sheet_px": [
+    1312,
+    1199
+  ],
+  "source_body_x": [
+    220,
+    514,
+    802,
+    1090,
+    204,
+    523,
+    805,
+    1117,
+    210,
+    509,
+    830,
+    1090,
+    221,
+    536,
+    806,
+    1130
+  ],
+  "frame_body_anchors": [
+    [
+      31.91,
+      58
+    ],
+    [
+      31.73,
+      58
+    ],
+    [
+      32.18,
+      58
+    ],
+    [
+      31.73,
+      58
+    ],
+    [
+      32.18,
+      58
+    ],
+    [
+      32.27,
+      58
+    ],
+    [
+      32.18,
+      58
+    ],
+    [
+      31.82,
+      58
+    ],
+    [
+      32.09,
+      58
+    ],
+    [
+      32.0,
+      58
+    ],
+    [
+      31.82,
+      58
+    ],
+    [
+      25.27,
+      58
+    ],
+    [
+      34.27,
+      58
+    ],
+    [
+      32.0,
+      58
+    ],
+    [
+      32.45,
+      58
+    ],
+    [
+      32.5,
+      58
+    ]
+  ],
+  "anchor_method": "Reviewed body center, sword excluded; bounded to keep entire weapon inside cell",
+  "enemy_identity_url": "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/enemy_handbook_table.json",
+  "armour_contrast": "1.14 above channel value 26; shadows and pixel clusters preserved"
+}

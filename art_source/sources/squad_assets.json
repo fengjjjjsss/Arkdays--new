@@ -1,0 +1,1153 @@
+{
+  "roles": {
+    "w": {
+      "body_height_px": 64,
+      "cell_px": 128,
+      "foot_anchor_px": [
+        64,
+        96
+      ],
+      "palette_limit": 96,
+      "bounds": [
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          39,
+          40,
+          54,
+          56
+        ],
+        [
+          41,
+          52,
+          54,
+          44
+        ],
+        [
+          21,
+          59,
+          76,
+          37
+        ],
+        [
+          18,
+          65,
+          89,
+          31
+        ],
+        [
+          41,
+          32,
+          45,
+          64
+        ],
+        [
+          43,
+          32,
+          43,
+          64
+        ],
+        [
+          41,
+          32,
+          52,
+          64
+        ],
+        [
+          37,
+          32,
+          52,
+          64
+        ]
+      ],
+      "texture_sha256": "6658033de306f07931ce8b76238e1519b9fd90da63326a63ba50f6691d3273ca",
+      "actions": {
+        "normal_up": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "armed_up": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "normal_down": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "armed_down": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "normal_left": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "armed_left": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "normal_right": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "armed_right": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "idle_down": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "idle_up": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "idle_right": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "idle_left": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "down": {
+          "frames": 4,
+          "speed_fps": 8.0,
+          "loop": false
+        },
+        "downed": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "death": {
+          "frames": 4,
+          "speed_fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "kingslayer": {
+      "body_height_px": 64,
+      "cell_px": 128,
+      "foot_anchor_px": [
+        64,
+        96
+      ],
+      "palette_limit": 96,
+      "bounds": [
+        [
+          43,
+          33,
+          43,
+          63
+        ],
+        [
+          43,
+          33,
+          43,
+          63
+        ],
+        [
+          42,
+          33,
+          46,
+          63
+        ],
+        [
+          41,
+          33,
+          45,
+          63
+        ],
+        [
+          43,
+          33,
+          43,
+          63
+        ],
+        [
+          42,
+          33,
+          44,
+          63
+        ],
+        [
+          41,
+          33,
+          45,
+          63
+        ],
+        [
+          43,
+          33,
+          43,
+          63
+        ],
+        [
+          38,
+          33,
+          46,
+          63
+        ],
+        [
+          39,
+          33,
+          46,
+          63
+        ],
+        [
+          39,
+          33,
+          46,
+          63
+        ],
+        [
+          40,
+          33,
+          44,
+          63
+        ],
+        [
+          40,
+          33,
+          45,
+          63
+        ],
+        [
+          40,
+          33,
+          45,
+          63
+        ],
+        [
+          40,
+          33,
+          46,
+          63
+        ],
+        [
+          40,
+          33,
+          44,
+          63
+        ],
+        [
+          38,
+          32,
+          48,
+          64
+        ],
+        [
+          38,
+          32,
+          55,
+          64
+        ],
+        [
+          38,
+          32,
+          55,
+          64
+        ],
+        [
+          38,
+          32,
+          53,
+          64
+        ],
+        [
+          38,
+          32,
+          51,
+          64
+        ],
+        [
+          38,
+          32,
+          56,
+          64
+        ],
+        [
+          38,
+          32,
+          57,
+          64
+        ],
+        [
+          38,
+          32,
+          54,
+          64
+        ],
+        [
+          42,
+          33,
+          47,
+          63
+        ],
+        [
+          38,
+          33,
+          51,
+          63
+        ],
+        [
+          37,
+          33,
+          52,
+          63
+        ],
+        [
+          40,
+          33,
+          49,
+          63
+        ],
+        [
+          42,
+          33,
+          47,
+          63
+        ],
+        [
+          38,
+          33,
+          51,
+          63
+        ],
+        [
+          34,
+          33,
+          55,
+          63
+        ],
+        [
+          38,
+          33,
+          51,
+          63
+        ],
+        [
+          41,
+          33,
+          45,
+          63
+        ],
+        [
+          40,
+          33,
+          55,
+          63
+        ],
+        [
+          41,
+          35,
+          50,
+          61
+        ],
+        [
+          40,
+          34,
+          49,
+          62
+        ],
+        [
+          40,
+          35,
+          51,
+          61
+        ],
+        [
+          42,
+          36,
+          50,
+          60
+        ],
+        [
+          41,
+          34,
+          48,
+          62
+        ],
+        [
+          41,
+          33,
+          45,
+          63
+        ],
+        [
+          40,
+          33,
+          46,
+          63
+        ],
+        [
+          37,
+          33,
+          57,
+          63
+        ],
+        [
+          34,
+          32,
+          57,
+          64
+        ],
+        [
+          34,
+          33,
+          57,
+          63
+        ],
+        [
+          35,
+          33,
+          62,
+          63
+        ],
+        [
+          35,
+          32,
+          60,
+          64
+        ],
+        [
+          35,
+          32,
+          56,
+          64
+        ],
+        [
+          40,
+          33,
+          46,
+          63
+        ],
+        [
+          38,
+          32,
+          48,
+          64
+        ],
+        [
+          36,
+          36,
+          57,
+          60
+        ],
+        [
+          39,
+          36,
+          55,
+          60
+        ],
+        [
+          31,
+          36,
+          63,
+          60
+        ],
+        [
+          33,
+          36,
+          62,
+          60
+        ],
+        [
+          30,
+          36,
+          61,
+          60
+        ],
+        [
+          38,
+          36,
+          55,
+          60
+        ],
+        [
+          38,
+          32,
+          48,
+          64
+        ],
+        [
+          42,
+          33,
+          47,
+          63
+        ],
+        [
+          35,
+          34,
+          57,
+          62
+        ],
+        [
+          37,
+          32,
+          55,
+          64
+        ],
+        [
+          37,
+          33,
+          64,
+          63
+        ],
+        [
+          35,
+          34,
+          57,
+          62
+        ],
+        [
+          33,
+          34,
+          56,
+          62
+        ],
+        [
+          35,
+          33,
+          53,
+          63
+        ],
+        [
+          42,
+          33,
+          47,
+          63
+        ],
+        [
+          32,
+          43,
+          52,
+          53
+        ],
+        [
+          33,
+          51,
+          57,
+          45
+        ],
+        [
+          39,
+          51,
+          57,
+          45
+        ],
+        [
+          37,
+          40,
+          51,
+          56
+        ],
+        [
+          42,
+          47,
+          50,
+          49
+        ],
+        [
+          41,
+          45,
+          45,
+          51
+        ],
+        [
+          44,
+          46,
+          45,
+          50
+        ],
+        [
+          41,
+          45,
+          50,
+          51
+        ],
+        [
+          37,
+          42,
+          54,
+          54
+        ],
+        [
+          35,
+          50,
+          52,
+          46
+        ],
+        [
+          42,
+          52,
+          52,
+          44
+        ],
+        [
+          39,
+          41,
+          53,
+          55
+        ],
+        [
+          36,
+          43,
+          53,
+          53
+        ],
+        [
+          36,
+          48,
+          56,
+          48
+        ],
+        [
+          38,
+          53,
+          52,
+          43
+        ],
+        [
+          38,
+          43,
+          53,
+          53
+        ],
+        [
+          29,
+          45,
+          68,
+          51
+        ],
+        [
+          20,
+          51,
+          79,
+          45
+        ],
+        [
+          19,
+          61,
+          86,
+          35
+        ],
+        [
+          11,
+          67,
+          96,
+          29
+        ],
+        [
+          41,
+          33,
+          45,
+          63
+        ],
+        [
+          40,
+          33,
+          46,
+          63
+        ],
+        [
+          42,
+          33,
+          47,
+          63
+        ],
+        [
+          38,
+          32,
+          48,
+          64
+        ]
+      ],
+      "texture_sha256": "56504336a5d1f239a1b887ab19a3e5037829883ef31a113e75acfe6c0289d5c1",
+      "actions": {
+        "normal_down": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "sprint_down": {
+          "frames": 8,
+          "speed_fps": 21.0,
+          "loop": true
+        },
+        "attack_down": {
+          "frames": 8,
+          "speed_fps": 25.0,
+          "loop": false
+        },
+        "dodge_down": {
+          "frames": 4,
+          "speed_fps": 10.0,
+          "loop": false
+        },
+        "sprint_dodge_down": {
+          "frames": 4,
+          "speed_fps": 16.0,
+          "loop": false
+        },
+        "normal_up": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "sprint_up": {
+          "frames": 8,
+          "speed_fps": 21.0,
+          "loop": true
+        },
+        "attack_up": {
+          "frames": 8,
+          "speed_fps": 25.0,
+          "loop": false
+        },
+        "dodge_up": {
+          "frames": 4,
+          "speed_fps": 10.0,
+          "loop": false
+        },
+        "sprint_dodge_up": {
+          "frames": 4,
+          "speed_fps": 16.0,
+          "loop": false
+        },
+        "normal_left": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "sprint_left": {
+          "frames": 8,
+          "speed_fps": 21.0,
+          "loop": true
+        },
+        "attack_left": {
+          "frames": 8,
+          "speed_fps": 25.0,
+          "loop": false
+        },
+        "dodge_left": {
+          "frames": 4,
+          "speed_fps": 10.0,
+          "loop": false
+        },
+        "sprint_dodge_left": {
+          "frames": 4,
+          "speed_fps": 16.0,
+          "loop": false
+        },
+        "normal_right": {
+          "frames": 8,
+          "speed_fps": 13.5,
+          "loop": true
+        },
+        "sprint_right": {
+          "frames": 8,
+          "speed_fps": 21.0,
+          "loop": true
+        },
+        "attack_right": {
+          "frames": 8,
+          "speed_fps": 25.0,
+          "loop": false
+        },
+        "dodge_right": {
+          "frames": 4,
+          "speed_fps": 10.0,
+          "loop": false
+        },
+        "sprint_dodge_right": {
+          "frames": 4,
+          "speed_fps": 16.0,
+          "loop": false
+        },
+        "idle_down": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "idle_up": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "idle_right": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "idle_left": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        },
+        "down": {
+          "frames": 4,
+          "speed_fps": 8.0,
+          "loop": false
+        },
+        "downed": {
+          "frames": 1,
+          "speed_fps": 1.0,
+          "loop": false
+        }
+      }
+    },
+    "skullshatterer": {
+      "body_height_px": 64,
+      "cell_px": 128,
+      "foot_anchor_px": [
+        64,
+        96
+      ],
+      "palette_limit": 96,
+      "bounds": [
+        [
+          29,
+          32,
+          73,
+          64
+        ],
+        [
+          29,
+          32,
+          73,
+          64
+        ],
+        [
+          29,
+          32,
+          73,
+          64
+        ],
+        [
+          44,
+          49,
+          74,
+          47
+        ]
+      ],
+      "texture_sha256": "84c4e794cb4f9c83c3932808e11642d14005651c7242505080eb9981c261de0e",
+      "actions": {
+        "move": {
+          "frames": 4,
+          "speed_fps": 7.0,
+          "loop": true
+        },
+        "death": {
+          "frames": 1,
+          "speed_fps": 4.0,
+          "loop": false
+        }
+      }
+    }
+  },
+  "sources": {
+    "art_source/sources/w_move_source.png": "4414f76618026ce0fc30d0a1760019930243ee9a95956f3c55d5a65240f53c09",
+    "art_source/sources/kingslayer_move_source.png": "df3ec1d514150f14d73a3739ee6e6b5e6d0661f8fc202180277c119c46d8b5ce",
+    "art_source/sources/kingslayer_attack_source.png": "216a7f81a848544857f71ad1ecc6b3393c7be30bfcb79b86c8effb7c4417882e",
+    "art_source/sources/kingslayer_source.png": "20016639115534951ea370dfd017e966c92e0cf74ef5f3d4d1e21d227893266b",
+    "art_source/sources/reunion_source_v2.png": "cea803d8dc6c6fc38d53cea710df3885bffea0964d25479a35967f36f9d55345",
+    "art_source/generated/squad/kingslayer_attack.png": "70278dc8acbe39bcfb53dbcceeb9f0afab5726518e7fa07aff0fa4345bd18c9e",
+    "art_source/generated/squad/w_walk.png": "366dcaad5b9ae11e3352f2bf65b0ba4c18f90506becf4b4d86f347c054dd1c78",
+    "art_source/generated/squad/kingslayer_walk.png": "f477f02129069480f9bd8b10f971eba5e9cf51716f5b8867ffebd31e87f6a4e8",
+    "art_source/generated/squad/standing.png": "7d6909b0766714188d41c6b2016833a5cdffdde64c67d125b32980cda466857c"
+  },
+  "kingslayer_attack_edit": {
+    "kind": "imagegen_character_identity_and_continuous_attack_repair",
+    "input": "art_source/sources/kingslayer_attack_source.png",
+    "output": "art_source/generated/squad/kingslayer_attack.png",
+    "layout": "4 rows x 8 columns: down, up, left, right; animated arms and blades retained; no added effects",
+    "neutral_endpoints": [
+      0,
+      7
+    ],
+    "neutral_source": "matching directional idle",
+    "legacy_roll_source_rows": [
+      4,
+      6,
+      7,
+      5
+    ],
+    "identity_reference": "art_source/generated/squad/kingslayer_walk.png",
+    "prompt": "Match the reviewed walking character hood, hair, mask and detailed costume; four rows down/up/left/right, eight continuous dagger slash poses, neutral/windup/drawback/impact/extension/followthrough/retract/neutral; preserve animated shoulders/arms/weapon, short dagger only, no trails, fixed foot baseline and genuine transparent gutters."
+  },
+  "walk_edit": {
+    "kind": "imagegen_leg_cycle_repair",
+    "frames": 8,
+    "leg_opening_degrees": [
+      0,
+      22,
+      45,
+      22,
+      0,
+      22,
+      45,
+      22
+    ],
+    "alternating_feet": true,
+    "passing_frames": [
+      0,
+      4
+    ],
+    "w_rows": [
+      "up",
+      "down",
+      "left",
+      "right"
+    ],
+    "kingslayer_rows": [
+      "down",
+      "up",
+      "left",
+      "right"
+    ]
+  },
+  "standing_edit": {
+    "source": "art_source/generated/squad/standing.png",
+    "layout": [
+      4,
+      2
+    ],
+    "roles": [
+      "w",
+      "kingslayer"
+    ],
+    "directions": [
+      "down",
+      "up",
+      "right",
+      "left"
+    ],
+    "pose": "balanced feet slightly apart",
+    "walk_speed_multiplier": 1.5
+  },
+  "upper_body_stabilization": {
+    "method": "directional master pixels shared by eight walking frames and idle",
+    "direction_body_height_px": 64,
+    "w_split_y": 80,
+    "kingslayer_split_y": 78,
+    "walk_fps": 13.5,
+    "sprint_fps": 21.0,
+    "source_images_preserved": true,
+    "reason": "remove independently redrawn face/costume and foot-centroid lateral jitter; preserve leg cycle"
+  },
+  "skull_coat_repair": {
+    "method": "source-palette coat panels behind existing alpha",
+    "reference": "art_source/sources/reunion_source.png",
+    "standing_frames": [
+      0,
+      1,
+      2
+    ],
+    "preserved": "hood, face, mask, hands, feet, death pose and source originals"
+  }
+}

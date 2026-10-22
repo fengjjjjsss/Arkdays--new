@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/reunion/reunion_hound_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_speed.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_shield.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_medkit.tres" id="drop_2"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "c5_hound_elite"
+display_name = "猎犬 · 精英"
+max_hp = 2
+move_speed = 79.2
+defense = 0.0
+touch_damage = 0.0
+collision_radius = 4.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "death"
+is_elite = true
+elite_hp_multiplier = 1.8
+elite_damage_multiplier = 1.0
+elite_scale = 1.1
+elite_tint = Color(1.25, 0.65, 0.6, 1)
+attack_damage = 1.0
+attack_interval = 1.0
+attack_range = 16.0
+ranged = false
+flying = false
+can_mount = false
+attacks_enabled = true
+visual_scale = 1.0
+formation_spacing = 16.0
+pickup_drop_chance = 0.13
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([6.0, 2.0, 1.0])

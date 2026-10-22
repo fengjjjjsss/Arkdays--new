@@ -1,0 +1,103 @@
+[gd_resource type="TileSet" format=3 uid="uid://4n4i226vy6m6"]
+
+[ext_resource type="Texture2D" uid="uid://b3pt1j0jaugap" path="res://resources/texture/floor4/lungmen_static.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://5tp25280r71w" path="res://resources/texture/floor4/lungmen_dynamic.png" id="2"]
+
+[sub_resource type="NavigationPolygon" id="Nav"]
+vertices = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
+agent_radius = 0.0
+
+[sub_resource type="TileSetAtlasSource" id="Static"]
+texture = ExtResource("1")
+0:0/0 = 0
+0:0/0/navigation_layer_0/polygon = SubResource("Nav")
+0:0/0/custom_data_0 = "concrete_plain"
+1:0/0 = 0
+1:0/0/navigation_layer_0/polygon = SubResource("Nav")
+1:0/0/custom_data_0 = "slate_paving"
+2:0/0 = 0
+2:0/0/navigation_layer_0/polygon = SubResource("Nav")
+2:0/0/custom_data_0 = "asphalt_cracked"
+3:0/0 = 0
+3:0/0/navigation_layer_0/polygon = SubResource("Nav")
+3:0/0/custom_data_0 = "hazard_plate"
+0:1/0 = 0
+0:1/0/navigation_layer_0/polygon = SubResource("Nav")
+0:1/0/custom_data_0 = "drain"
+1:1/0 = 0
+1:1/0/navigation_layer_0/polygon = SubResource("Nav")
+1:1/0/custom_data_0 = "cable_floor"
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:1/0/custom_data_0 = "equipment_block"
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:1/0/custom_data_0 = "recessed_shaft"
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:2/0/custom_data_0 = "wall_n"
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:2/0/custom_data_0 = "wall_s"
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:2/0/custom_data_0 = "wall_w"
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:2/0/custom_data_0 = "wall_e"
+0:3/0 = 0
+0:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:3/0/custom_data_0 = "wall_nw"
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:3/0/custom_data_0 = "wall_ne"
+2:3/0 = 0
+2:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:3/0/custom_data_0 = "wall_sw"
+3:3/0 = 0
+3:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:3/0/custom_data_0 = "wall_se"
+
+[sub_resource type="TileSetAtlasSource" id="Dynamic"]
+texture = ExtResource("2")
+0:0/animation_columns = 4
+0:0/animation_speed = 6.0
+0:0/animation_frame_0/duration = 1.0
+0:0/animation_frame_1/duration = 1.0
+0:0/animation_frame_2/duration = 1.0
+0:0/animation_frame_3/duration = 1.0
+0:0/0 = 0
+0:0/0/custom_data_0 = "red_spawn_gate"
+0:1/animation_columns = 4
+0:1/animation_speed = 6.0
+0:1/animation_frame_0/duration = 1.0
+0:1/animation_frame_1/duration = 1.0
+0:1/animation_frame_2/duration = 1.0
+0:1/animation_frame_3/duration = 1.0
+0:1/0 = 0
+0:1/0/custom_data_0 = "cyan_signal"
+0:2/animation_columns = 4
+0:2/animation_speed = 6.0
+0:2/animation_frame_0/duration = 1.0
+0:2/animation_frame_1/duration = 1.0
+0:2/animation_frame_2/duration = 1.0
+0:2/animation_frame_3/duration = 1.0
+0:2/0 = 0
+0:2/0/custom_data_0 = "vent_fan"
+0:3/animation_columns = 4
+0:3/animation_speed = 6.0
+0:3/animation_frame_0/duration = 1.0
+0:3/animation_frame_1/duration = 1.0
+0:3/animation_frame_2/duration = 1.0
+0:3/animation_frame_3/duration = 1.0
+0:3/0 = 0
+0:3/0/custom_data_0 = "electric_conduit"
+
+[resource]
+physics_layer_0/collision_layer = 1
+navigation_layer_0/layers = 1
+custom_data_layer_0/name = "purpose"
+custom_data_layer_0/type = 4
+sources/0 = SubResource("Static")
+sources/1 = SubResource("Dynamic")

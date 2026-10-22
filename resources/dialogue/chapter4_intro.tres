@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://d4ch4intr0lm"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "消息确认了，罗德岛和龙门联手了。"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "哎呀，对手一下多了一整座城。"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "也有好消息：我的整合运动部下到龙门了。"
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "红门是我们的，弟兄们会从那里出来支援。"
+
+[sub_resource type="Resource" id="Line_5"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "蓝门是敌方据点，敌人从那里涌出来。"
+
+[sub_resource type="Resource" id="Line_6"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "护着支援走进蓝门，人够了就能占下。"
+
+[sub_resource type="Resource" id="Line_7"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "占下的门归我们，也会派出支援~"
+
+[sub_resource type="Resource" id="Line_8"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "敌人守在门边没人拦，门会被夺回去。"
+
+[sub_resource type="Resource" id="Line_9"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "蓝门全占下，再清掉残敌，这里就归我们了。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5"), SubResource("Line_6"), SubResource("Line_7"), SubResource("Line_8"), SubResource("Line_9")])
+note = "第四章开场：罗德岛与龙门合作；碎骨部下来援；红门/蓝门/占领/夺回/夺门胜利教学"

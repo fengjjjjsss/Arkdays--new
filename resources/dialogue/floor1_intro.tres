@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3]
+
+[ext_resource type="Script" path="res://resources/dialogue/dialogue_script.gd" id="1"]
+[ext_resource type="Script" path="res://resources/dialogue/dialogue_line.gd" id="2"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2")
+speaker = "W"
+text = "先熟悉一下手里的武器，前面可不会等你慢慢练。"
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2")
+speaker = "W"
+text = "WASD 移动，方向键射击。准备好了，就从右侧出口出发。"
+
+[resource]
+script = ExtResource("1")
+lines = Array[ExtResource("2")]([SubResource("Line_0"), SubResource("Line_1")])
+note = "第一层初始房：基本移动与射击"

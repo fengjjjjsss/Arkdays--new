@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://c25q6g88o6wfg"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_shelled.tscn" id="6_shelled"]
+[ext_resource type="PackedScene" uid="uid://bpivkcjixx40b" path="res://resources/enemies/common/enemy_bomber.tscn" id="7_bomber"]
+
+[sub_resource type="Resource" id="Entry_shelled_a"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("6_shelled")
+count = 6
+
+[sub_resource type="Resource" id="Group_upper"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_shelled_a")])
+patrol_points = Array[String](["W2", "W1", "W4", "W5", "W10"])
+
+[sub_resource type="Resource" id="Entry_shelled_b"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("6_shelled")
+count = 6
+
+[sub_resource type="Resource" id="Group_lower"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint4"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_shelled_b")])
+patrol_points = Array[String](["W5", "W4", "W1", "W2", "W10"])
+
+[sub_resource type="Resource" id="Entry_bomber"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("7_bomber")
+count = 3
+
+[sub_resource type="Resource" id="Group_direct"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_bomber")])
+patrol_points = Array[String](["W1", "N1", "N2", "W6", "W3"])
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 2-5 - Elite Vanguard"
+delay_before_start = 5.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_upper"), SubResource("Group_lower"), SubResource("Group_direct")])

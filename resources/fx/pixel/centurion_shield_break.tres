@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://d17f7pm5rpndi"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_xragw"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_fsxaw"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_1ttbs"]
+
+[sub_resource type="Gradient" id="Gradient_jroyo"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.6, 0.9)
+colors = PackedColorArray(0.5411765, 0.5411765, 0.6039216, 1, 0.22745098, 0.22745098, 0.28235295, 1, 0.08235294, 0.08235294, 0.10980392, 1, 0.08235294, 0.08235294, 0.10980392, 0.4)
+
+[sub_resource type="Resource" id="Resource_fnney"]
+script = ExtResource("1_xragw")
+amount = 18
+lifetime = 0.7
+lifetime_random = 0.3
+emission_radius = 18.0
+speed_min = 50.0
+speed_max = 120.0
+gravity = Vector2(0, 160)
+damping = 50.0
+size_max = 1.0
+ramp = SubResource("Gradient_jroyo")
+sprite = 1
+
+[sub_resource type="Gradient" id="Gradient_mnpmc"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.5, 0.8)
+colors = PackedColorArray(0, 0, 0, 0, 0.08235294, 0.08235294, 0.10980392, 1, 0.22745098, 0.22745098, 0.28235295, 1, 0.5411765, 0.5411765, 0.6039216, 1)
+
+[sub_resource type="Resource" id="Resource_jh1n8"]
+script = ExtResource("3_1ttbs")
+mode = 3
+radius = 14.0
+duration = 0.1
+ramp = SubResource("Gradient_mnpmc")
+z_offset = 2
+
+[sub_resource type="Resource" id="Resource_r3wmj"]
+script = ExtResource("3_1ttbs")
+mode = 2
+radius = 40.0
+ramp = SubResource("Gradient_mnpmc")
+noise_scale = 3.0
+noise_amount = 0.5
+noise_speed = 3.0
+
+[resource]
+script = ExtResource("2_fsxaw")
+id = &"centurion_shield_break"
+base_radius = 30.0
+shapes = Array[ExtResource("3_1ttbs")]([SubResource("Resource_jh1n8"), SubResource("Resource_r3wmj")])
+emitters = Array[ExtResource("1_xragw")]([SubResource("Resource_fnney")])
+amount_scale_limit = Vector2(1, 1)

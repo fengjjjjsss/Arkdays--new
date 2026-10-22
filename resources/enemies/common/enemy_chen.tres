@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+[ext_resource type="Script" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/boss_chen_frames.tres" id="2"]
+[resource]
+script = ExtResource("1")
+enemy_type = 4
+display_name = "陈"
+max_hp = 260
+defense = 1.5
+magic_resistance = 1
+move_speed = 40.0
+collision_radius = 6.0
+touch_damage = 0.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+move_animation_name = &"move_front"
+death_animation_name = &"down"
+pickup_drop_chance = 0.0

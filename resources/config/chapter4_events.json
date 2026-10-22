@@ -1,0 +1,30 @@
+{
+  "dispute": {
+    "health_cost": 0.5,
+    "ingots_by_chapter": {
+      "4": 12,
+      "5": 14,
+      "6": 16
+    }
+  },
+  "workshop": {
+    "wash_price": 4,
+    "restructure_uses": 1
+  },
+  "lottery": {
+    "price": 2,
+    "weights": {
+      "ingot": 25,
+      "heal": 30,
+      "shield": 20,
+      "empty": 22,
+      "jackpot": 3
+    },
+    "ingots": 1,
+    "heal": 0.5,
+    "shield": 0.5,
+    "choices": 3
+  },
+  "interaction_radius": 27.0,
+  "confirmation_seconds": 5.0
+}

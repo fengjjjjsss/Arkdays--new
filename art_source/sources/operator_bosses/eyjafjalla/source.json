@@ -1,0 +1,50 @@
+[
+  {
+    "name": "char_180_amgoat.atlas",
+    "path": "spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.atlas",
+    "sha": "520451c0f8600ce11e9f462661f9ce02b56b8a8f",
+    "size": 6910,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.atlas?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.atlas",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/520451c0f8600ce11e9f462661f9ce02b56b8a8f",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.atlas",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.atlas?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/520451c0f8600ce11e9f462661f9ce02b56b8a8f",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.atlas"
+    }
+  },
+  {
+    "name": "char_180_amgoat.png",
+    "path": "spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.png",
+    "sha": "d1c3268f3ef997eb64c95a18d5c8d046ad9f1e81",
+    "size": 78514,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.png?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.png",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/d1c3268f3ef997eb64c95a18d5c8d046ad9f1e81",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.png",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.png?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/d1c3268f3ef997eb64c95a18d5c8d046ad9f1e81",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.png"
+    }
+  },
+  {
+    "name": "char_180_amgoat.skel",
+    "path": "spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.skel",
+    "sha": "b89bc472d80b8b1b24fdad652989adf0973672a5",
+    "size": 190563,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.skel?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.skel",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/b89bc472d80b8b1b24fdad652989adf0973672a5",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.skel",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.skel?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/b89bc472d80b8b1b24fdad652989adf0973672a5",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_180_amgoat/char_180_amgoat/Front/char_180_amgoat.skel"
+    }
+  }
+]

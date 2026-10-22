@@ -1,0 +1,109 @@
+[gd_resource type="TileSet" format=3 uid="uid://c3v02jwxhdxwa"]
+
+[ext_resource type="Texture2D" uid="uid://db0ayyl8g7fha" path="res://resources/texture/tiles_basic.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://cagrfrq12vqc3" path="res://resources/texture/floor2/chernobog_tiles.png" id="2"]
+
+[sub_resource type="NavigationPolygon" id="Nav"]
+vertices = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
+agent_radius = 0.0
+
+[sub_resource type="TileSetAtlasSource" id="Atlas0"]
+resource_name = "原有空间站瓦片"
+texture = ExtResource("1")
+0:0/0 = 0
+0:0/0/navigation_layer_0/polygon = SubResource("Nav")
+0:0/0/custom_data_0 = "原有瓦片 0,0"
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:0/0/custom_data_0 = "原有瓦片 1,0"
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:0/0/custom_data_0 = "原有瓦片 2,0"
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:1/0/custom_data_0 = "原有瓦片 0,1"
+1:1/0 = 0
+1:1/0/navigation_layer_0/polygon = SubResource("Nav")
+1:1/0/custom_data_0 = "原有瓦片 1,1"
+2:1/0 = 0
+2:1/0/navigation_layer_0/polygon = SubResource("Nav")
+2:1/0/custom_data_0 = "原有瓦片 2,1"
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:2/0/custom_data_0 = "原有瓦片 0,2"
+1:2/0 = 0
+1:2/0/navigation_layer_0/polygon = SubResource("Nav")
+1:2/0/custom_data_0 = "原有瓦片 1,2"
+2:2/0 = 0
+2:2/0/navigation_layer_0/polygon = SubResource("Nav")
+2:2/0/custom_data_0 = "原有瓦片 2,2"
+0:3/0 = 0
+0:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:3/0/custom_data_0 = "原有瓦片 0,3"
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:3/0/custom_data_0 = "原有瓦片 1,3"
+2:3/0 = 0
+2:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:3/0/custom_data_0 = "原有瓦片 2,3"
+
+[sub_resource type="TileSetAtlasSource" id="Atlas1"]
+resource_name = "废城补充瓦片 · 16px"
+texture = ExtResource("2")
+0:0/0 = 0
+0:0/0/navigation_layer_0/polygon = SubResource("Nav")
+0:0/0/custom_data_0 = "废城地面"
+1:0/0 = 0
+1:0/0/navigation_layer_0/polygon = SubResource("Nav")
+1:0/0/custom_data_0 = "道路虚线"
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:0/0/custom_data_0 = "混凝土墙"
+3:0/0 = 0
+3:0/0/navigation_layer_0/polygon = SubResource("Nav")
+3:0/0/custom_data_0 = "碎石地面"
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:1/0/custom_data_0 = "上墙沿"
+1:1/0 = 0
+1:1/0/navigation_layer_0/polygon = SubResource("Nav")
+1:1/0/custom_data_0 = "警戒地面"
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:1/0/custom_data_0 = "下墙沿"
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:1/0/custom_data_0 = "左墙沿"
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:2/0/custom_data_0 = "左上墙角"
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:2/0/custom_data_0 = "右上墙角"
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:2/0/custom_data_0 = "左下墙角"
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:2/0/custom_data_0 = "右下墙角"
+0:3/0 = 0
+0:3/0/navigation_layer_0/polygon = SubResource("Nav")
+0:3/0/custom_data_0 = "补给区地面"
+1:3/0 = 0
+1:3/0/navigation_layer_0/polygon = SubResource("Nav")
+1:3/0/custom_data_0 = "金属地面"
+2:3/0 = 0
+2:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:3/0/custom_data_0 = "右墙沿"
+3:3/0 = 0
+3:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:3/0/custom_data_0 = "木箱障碍"
+
+[resource]
+physics_layer_0/collision_layer = 1
+navigation_layer_0/layers = 1
+custom_data_layer_0/name = "用途"
+custom_data_layer_0/type = 4
+sources/0 = SubResource("Atlas0")
+sources/1 = SubResource("Atlas1")

@@ -1,0 +1,88 @@
+{
+  "development_values": true,
+  "prices": {
+    "health": 5,
+    "shield": 4,
+    "collectible": 18,
+    "effect3": 10,
+    "effect4": 16,
+    "effect5": 24,
+    "wash": 8,
+    "refresh": 5
+  },
+  "weights": {
+    "health": 20,
+    "shield": 20,
+    "collectible": 25,
+    "effect3": 20,
+    "effect4": 15,
+    "effect5": 12
+  },
+  "better_weights": {
+    "health": 10,
+    "shield": 10,
+    "collectible": 35,
+    "effect3": 10,
+    "effect4": 25,
+    "effect5": 30
+  },
+  "bank_unlocks": [
+    {
+      "threshold": 50,
+      "label": "解锁刷新",
+      "features": {
+        "refreshes": 1
+      }
+    },
+    {
+      "threshold": 100,
+      "label": "更多商品",
+      "features": {
+        "stock_min": 5,
+        "stock_max": 6
+      }
+    },
+    {
+      "threshold": 200,
+      "label": "更好商品",
+      "features": {
+        "effect5": true
+      }
+    },
+    {
+      "threshold": 350,
+      "label": "更多刷新",
+      "features": {
+        "refreshes": 3
+      }
+    },
+    {
+      "threshold": 500,
+      "label": "更多且更好商品",
+      "features": {
+        "stock_min": 6,
+        "stock_max": 7,
+        "better": true
+      }
+    }
+  ],
+  "bank": {
+    "max_deposit": 14,
+    "free_withdrawals": 3,
+    "jam_peak_chance": 1.0,
+    "jam_curve_power": 2.0
+  },
+  "membership": {
+    "weights": {
+      "collectible": 35,
+      "effect3": 10,
+      "effect4": 35,
+      "effect5": 30
+    },
+    "rarity_multipliers": {
+      "普通": 1.0,
+      "稀有": 2.0,
+      "特殊": 3.0
+    }
+  }
+}

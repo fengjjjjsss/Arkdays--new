@@ -1,0 +1,50 @@
+[
+  {
+    "name": "char_102_texas.atlas",
+    "path": "spine/char_102_texas/char_102_texas/Front/char_102_texas.atlas",
+    "sha": "ec1d33ea00747de49542856f5f7431d181ffd7ab",
+    "size": 4903,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_102_texas/char_102_texas/Front/char_102_texas.atlas?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.atlas",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/ec1d33ea00747de49542856f5f7431d181ffd7ab",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.atlas",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_102_texas/char_102_texas/Front/char_102_texas.atlas?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/ec1d33ea00747de49542856f5f7431d181ffd7ab",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.atlas"
+    }
+  },
+  {
+    "name": "char_102_texas.png",
+    "path": "spine/char_102_texas/char_102_texas/Front/char_102_texas.png",
+    "sha": "d9014f5057bc8c86a4b5f65ab00564e166fa301f",
+    "size": 65126,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_102_texas/char_102_texas/Front/char_102_texas.png?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.png",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/d9014f5057bc8c86a4b5f65ab00564e166fa301f",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.png",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_102_texas/char_102_texas/Front/char_102_texas.png?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/d9014f5057bc8c86a4b5f65ab00564e166fa301f",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.png"
+    }
+  },
+  {
+    "name": "char_102_texas.skel",
+    "path": "spine/char_102_texas/char_102_texas/Front/char_102_texas.skel",
+    "sha": "2c161b14178ee39e568e432c43bedc9c50c85491",
+    "size": 187826,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_102_texas/char_102_texas/Front/char_102_texas.skel?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.skel",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/2c161b14178ee39e568e432c43bedc9c50c85491",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.skel",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_102_texas/char_102_texas/Front/char_102_texas.skel?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/2c161b14178ee39e568e432c43bedc9c50c85491",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_102_texas/char_102_texas/Front/char_102_texas.skel"
+    }
+  }
+]

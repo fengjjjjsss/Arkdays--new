@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/rhodes_reserve_sniper_frames.tres" id="2"]
+
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/rhodes_reserve_sniper_hair_dark_gray_frames.tres" id="hair_dark_gray"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/rhodes_reserve_sniper_hair_dark_blue_frames.tres" id="hair_dark_blue"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/rhodes_reserve_sniper_hair_pale_yellow_frames.tres" id="hair_pale_yellow"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/rhodes_reserve_sniper_hair_pink_frames.tres" id="hair_pink"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/rhodes_reserve_sniper_hair_dark_brown_frames.tres" id="hair_dark_brown"]
+
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_pierce.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_rapid.tres" id="drop_1"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "rhodes_sniper"
+display_name = "罗德岛预备狙击手"
+max_hp = 12
+move_speed = 34.0
+defense = 0.0
+touch_damage = 0.0
+collision_radius = 6.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "down"
+attack_damage = 1.5
+attack_interval = 1.6
+attack_range = 150.0
+ranged = true
+flying = false
+can_mount = true
+attacks_enabled = true
+visual_scale = 0.365625
+visual_offset = Vector2(0, -32)
+hair_variants = Array[SpriteFrames]([ExtResource("hair_dark_gray"), ExtResource("hair_dark_blue"), ExtResource("hair_pale_yellow"), ExtResource("hair_pink"), ExtResource("hair_dark_brown")])
+projectile_anchor = Vector2(185, 149)
+
+pickup_drop_chance = 0.10
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1")])
+pickup_drop_weights = Array[float]([5.0, 3.0])

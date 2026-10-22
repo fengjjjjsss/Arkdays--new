@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_b1jj7"]
+
+[resource]
+script = ExtResource("1_b1jj7")
+room_id = "normal_1"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": ["weak_squad_police4"],
+"Blue2": ["weak_squad_rhodes3"],
+"Blue3": []
+},
+"hostile_count": 11.0,
+"name": "01 · 接敌",
+"ranged_count": 5.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue1": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue3": []
+},
+"seeds": {
+"Blue0": [10000.0],
+"Blue1": [10001.0],
+"Blue2": [10002.0],
+"Blue3": []
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": ["weak_squad_police4"]
+},
+"hostile_count": 14.0,
+"name": "02 · 侧翼推进",
+"ranged_count": 10.0,
+"rosters": {
+"Blue0": [],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": [["police_melee", "police_melee", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [10200.0],
+"Blue2": [10201.0],
+"Blue3": [10202.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_phalanx_mixed8"],
+"Blue1": ["strong_squad_rhodes5"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": []
+},
+"hostile_count": 17.0,
+"name": "03 · 交叉火力",
+"ranged_count": 8.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue2": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": []
+},
+"seeds": {
+"Blue0": [10300.0],
+"Blue1": [10301.0],
+"Blue2": [10302.0],
+"Blue3": []
+}
+}, {
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": [],
+"Blue3": ["weak_group_car1_police6"]
+},
+"hostile_count": 17.0,
+"name": "04 · 纵深压迫",
+"ranged_count": 12.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [],
+"Blue3": [["armored_car", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [10402.0],
+"Blue1": [10401.0],
+"Blue2": [],
+"Blue3": [10400.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["west_bay", "dispatch"],
+"Blue1": ["east_bay", "dispatch"],
+"Blue2": ["west_bay", "crossing"],
+"Blue3": ["east_bay", "crossing"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 17
+theme = "矩形公交停车场，上下两条车棚屏蔽红门；左右双侧湾绕行，中心隔栏分割交叉火力。"

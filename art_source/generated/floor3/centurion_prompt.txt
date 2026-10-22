@@ -1,0 +1,12 @@
+INITIAL GENERATION:
+Use case: style-transfer. Asset type: game boss transparent pixel sprite sheet.
+Reference image 1 is ORIGINAL Arknights Sarkaz Centurion enemy illustration, not an ordinary swordsman: preserve angular black iron helmet with two short swept outward horns, rectangular facemask with paired round silver rivets and concealed face, large dark shoulder armor, long charcoal open coat with pale vertical straps, armored boots, broad massive silver/black greatsword. Reference image 2 only indicates this project's tiny pixel-art visual language. Never copy the ordinary soldier as boss.
+Create one exact 4-column by 4-row sprite action sheet on truly transparent canvas with evenly spaced equal cells and generous blank gutters, no text, no grid lines, no floor/shadows. Each sprite consistent body scale and design, head-to-feet about 40 conceptual game pixels tall and 28 wide, presented as enlarged hard-edged pixel clusters, limited dark grey, silver, pale cloth palette. Every cell contains one full-body sprite and entire sword without clipping or cell overlap. Camera overhead three-quarter game view.
+Row 1 columns 1-4: FRONT walking left foot forward; FRONT walking right foot forward; BACK walking left foot forward; BACK walking right foot forward.
+Row 2 columns 1-4: LEFT walking left foot forward; LEFT walking right foot forward; RIGHT walking left foot forward; RIGHT walking right foot forward.
+Row 3 columns 1-4: facing slightly right/front, raise greatsword vertically preparing insertion; thrust sword point down into ground with hands on hilt; draw sword back preparing slash; broad horizontal greatsword slash followthrough.
+Row 4 columns 1-4: low braced charge windup sword held outward; spin slash sword toward left; spin slash sword toward right; collapsed defeated body lying on ground with fallen sword.
+All walking foot baselines equal. Need distinguish back from front, left from right. No glow or fire baked onto normal armor, effects rendered separately by game. No text/watermarks/labels/other objects, no soft rendering/gradient/antialiasing; authentic readable low resolution pixel art.
+
+FINAL EDIT:
+undefined

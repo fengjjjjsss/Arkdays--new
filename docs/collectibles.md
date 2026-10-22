@@ -1,0 +1,134 @@
+# 藏品：唯一维护表
+
+本文是藏品名称、说明、数值、投放开关及目录字段的唯一维护源；[运行时 JSON](../resources/config/collectibles.json)由本表生成，不手改。正式目录 C001–C057；C019、C037停用，另有可重复的兜底热水壶。来源字段空缺表示沿用运行时默认通用来源，最低层空缺表示沿用运行时默认；空缺与显式值严格区分。
+
+修改下表后运行 `python _tools/data/build_collectibles_json.py`，检查一致性用 `python _tools/data/build_collectibles_json.py --check`（只读）。先检查 `git diff`，再按开发指南运行回归。参数和说明各自独立，修改数值时同步玩家说明。表格机器列使用合法 JSON；`—`仅表示“未设置来源/最低层字段”，其余字段须保留。JSON 内竖线写成 `\u007c`，名称/说明内不要直接写竖线或换行。其他字段列完整保存图标、唯一性、阶段、背景小字、Boss身份与兜底标记等；禁止在列间重复同一字段。
+
+删除一行会从新生成目录移除定义，**不等于停用**；暂缓投放优先将启用列设为 `false`，保留 ID 和旧档识别。ID 是存档身份，不因改名而改 ID，不复用旧 ID。删除前检查旧档藏品、永久解锁与脚本固定引用；若 Boss 固定掉落仍引用此 ID，生成器拒绝，必须同时明确修改下方 `boss_drops`。停用保留固定引用，其实际发放需运行时回归验证。生成器仅转换和检查目录，不提供存档迁移。新增效果类型/参数不能凭本表自动实现行为，仍需代码接线与相应回归。
+
+## 全局配置
+
+此 JSON 块不含藏品行；保留版本、稀有度权重和 Boss 掉落概率/速度阈值。Boss 引用必须指向下表现存 ID。
+
+<!-- collectible-metadata -->
+
+```json
+{
+  "version": 1,
+  "development_values": true,
+  "rarity_weights": {
+    "普通": 1.0,
+    "稀有": 0.5,
+    "特殊": 0.2
+  },
+  "boss_drops": {
+    "min_chance": 0.2,
+    "max_chance": 0.95,
+    "fast_seconds": 30.0,
+    "slow_seconds": 180.0,
+    "bosses": {
+      "pompeii": {
+        "collectible_ids": [
+          "C034"
+        ],
+        "fast_seconds": 30.0,
+        "slow_seconds": 150.0
+      },
+      "skullshatterer": {
+        "collectible_ids": [
+          "C035"
+        ],
+        "fast_seconds": 45.0,
+        "slow_seconds": 210.0
+      },
+      "sarkaz_centurion": {
+        "collectible_ids": [
+          "C036"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      }
+    }
+  }
+}
+```
+
+## 藏品列表
+
+<!-- collectible-table -->
+| ID | 名称 | 稀有度 | 说明 | 效果类型 | 参数 JSON | 启用 | 来源 JSON | 最低层 JSON | 其他字段 JSON |
+|---|---|---|---|---|---|---|---|---|---|
+| C001 | 旧车票 | 普通 | 清空战斗房间后，全队各恢复0.5生命值。 | clear_heal | {"clear_heal":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c001.tres","unique":true,"phase":1} |
+| C002 | 交通罚单 | 普通 | 当前主控角色攻击力+0.5，随主控切换生效。 | controlled_attack | {"attack_bonus":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c002.tres","unique":true,"phase":1} |
+| C003 | 红色臂章 | 普通 | 敌人掉落即时道具的概率增加4个百分点。 | drop_chance | {"drop_chance_bonus":0.04} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c003.tres","unique":true,"phase":1} |
+| C004 | 旧军饷 | 普通 | 困难地图基础源石锭+20%，高难地图+40%。 | base_ingots | {"hard_multiplier_bonus":0.2,"extreme_multiplier_bonus":0.4} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c004.tres","unique":true,"phase":1} |
+| C005 | 近卫局徽章 | 稀有 | 全队护盾被单次攻击击破时，该次溢出伤害不扣生命；无护盾时不触发。 | shield_guard | {} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c005.tres","unique":true,"phase":1} |
+| C006 | 叉烧饭 | 普通 | 每次治疗事件的恢复量+0.5。 | healing | {"heal_bonus":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c006.tres","unique":true,"phase":1} |
+| C007 | 医疗记录 | 普通 | 清空困难或高难战斗地图后，全队各恢复0.5生命值。 | hard_clear_heal | {"hard_clear_heal":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c007.tres","unique":true,"phase":1} |
+| C008 | 旧式护甲 | 普通 | 全队最大护盾+1。 | shield_capacity | {"shield_capacity_bonus":1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c008.tres","unique":true,"phase":1} |
+| C009 | 佣兵磨刀石 | 普通 | 全队攻击力+0.5。 | attack | {"attack_bonus":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c009.tres","unique":true,"phase":1} |
+| C010 | 破旧军靴 | 普通 | 全队移动速度+10%。 | movement | {"move_speed_bonus":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c010.tres","unique":true,"phase":1} |
+| C011 | 医疗补给 | 普通 | 全队最大生命值+1。 | health_capacity | {"max_health_bonus":1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c011.tres","unique":true,"phase":1} |
+| C012 | 战地电池 | 普通 | 全队主动技能冷却时间缩短10%。 | skill_cooldown | {"skill_cooldown_reduction":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c012.tres","unique":true,"phase":1} |
+| C013 | 夜市零钱 | 普通 | 每次进入商店时额外获得5源石锭。 | store_entry | {"ingots":5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c013.tres","unique":true,"phase":3} |
+| C014 | 乌萨斯旧报 | 普通 | 击杀精英敌人时额外获得3源石锭。 | elite_kill | {"elite_kill_ingots":3} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c014.tres","unique":true,"phase":1} |
+| C015 | 地下账本 | 稀有 | 每清空一个战斗房间，额外获得5源石锭。 | clear_ingots | {"clear_ingots":5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c015.tres","unique":true,"phase":1} |
+| C016 | 购物券 | 普通 | 商店角色效果价格降低10%。 | effect_discount | {"discount":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c016.tres","unique":true,"phase":3} |
+| C017 | 罗德岛通行证 | 普通 | 商店藏品价格降低10%。 | collectible_discount | {"discount":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c017.tres","unique":true,"phase":3} |
+| C018 | 旧地图 | 普通 | 每占领一个据点，结算时额外获得2源石锭。 | point_ingots | {"point_ingots":2} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c018.tres","unique":true,"phase":1} |
+| C019 | 战利品清单 | 稀有 | 全据点占领奖励出现藏品的概率提高。 | collectible_weight | {"weight_multiplier":1.5} | false | — | — | {"icon_path":"res://resources/texture/collectibles/c019.tres","unique":true,"phase":3} |
+| C020 | 萨卡兹钱币 | 普通 | 清空战斗房间后，有20%概率额外获得10源石锭。 | clear_lottery | {"chance":0.2,"ingots":10} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c020.tres","unique":true,"phase":1} |
+| C021 | 博士终端 | 稀有 | 切换主控后，新主控当前技能冷却减少1秒。 | switch_cooldown | {"seconds":1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c021.tres","unique":true,"phase":2} |
+| C022 | 无名骨笛 | 稀有 | 击杀精英敌人后，附近敌人进入3秒虚弱。 | elite_weakness | {"seconds":3,"radius":96,"weakness_tier":1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c022.tres","unique":true,"phase":2} |
+| C023 | 交接指令 | 普通 | 切换主控后，原主控下一次攻击伤害+1。 | switch_attack | {"damage":1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c023.tres","unique":true,"phase":2} |
+| C024 | 战场共鸣 | 稀有 | 同一敌人在3秒内受三名角色攻击时，额外受到2点伤害；每敌人每3秒最多一次。 | team_resonance | {"window":3,"damage":2,"cooldown":3} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c024.tres","unique":true,"phase":2} |
+| C025 | 残缺名单 | 稀有 | 主控命中敌人后，另外两名角色对其伤害提高10%，持续3秒。 | team_mark | {"seconds":3,"damage_bonus":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c025.tres","unique":true,"phase":2} |
+| C026 | 旧式引信 | 普通 | 全队爆炸范围扩大15%。 | explosion_radius | {"radius_bonus":0.15} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c026.tres","unique":true,"phase":2} |
+| C027 | 灰烬王冠 | 特殊 | 主控攻击力+1；非主控防御力-0.5。 | dual_control | {"attack_bonus":1,"uncontrolled_defense_penalty":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c027.tres","unique":true,"phase":3} |
+| C028 | 血色合同 | 特殊 | 高难地图基础源石锭翻倍；普通地图不提供基础源石锭。 | dual_base_ingots | {"extreme_multiplier":2,"normal_multiplier":0} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c028.tres","unique":true,"phase":3} |
+| C029 | 破损药箱 | 特殊 | 清空战斗房间后全队各恢复1生命；战斗中治疗量减半。 | dual_healing | {"clear_heal":1,"combat_heal_multiplier":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c029.tres","unique":true,"phase":3} |
+| C030 | 过载核心 | 特殊 | 全队攻击力+1；最大护盾-1。 | dual_attack | {"attack_bonus":1,"shield_capacity_bonus":-1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c030.tres","unique":true,"phase":3} |
+| C031 | 危险协议 | 特殊 | 全据点占领后额外一次三选一角色效果；据点占领速度降低25%。 | dual_capture | {"effect_size":3,"capture_speed_penalty":0.25} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c031.tres","unique":true,"phase":3} |
+| C032 | 战争遗物 | 特殊 | 即时道具掉落概率增加8个百分点；精英敌人生命值提高25%。 | dual_drop | {"drop_chance_bonus":0.08,"elite_health_bonus":0.25} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c032.tres","unique":true,"phase":3} |
+| C033 | 钱袋 | 稀有 | 每枚当前持有的源石锭提供0.4%全队攻速，最高16%；消费后动态降低。 | ingot_attack_speed | {"attack_speed_per_ingot":0.004,"attack_speed_cap":0.16} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c033.tres","unique":true,"phase":4} |
+| C034 | 不熄余烬 | 特殊 | 全队攻击施加持续法术燃烧；燃烧敌人死亡时，将剩余燃烧传播给附近敌人。 | spreading_burn | {"seconds":3.0,"tick_seconds":1.0,"damage":0.5,"spread_radius":64.0,"max_seconds":6.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c034.tres","unique":true,"phase":4,"boss_id":"pompeii"} |
+| C035 | 破碎面罩 | 特殊 | 碎骨榴弹命中破防敌人时有25%概率留下延时爆炸，W与弑君者攻击可提前引爆。 | secondary_explosion | {"chance":0.25,"fuse_seconds":2.0,"radius":40.0,"damage":1.5} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c035.tres","unique":true,"phase":4,"boss_id":"skullshatterer"} |
+| C036 | 萨卡兹魔剑 | 特殊 | 主控攻击有15%概率生成魔剑；队友攻击同一目标时触发法术追击。 | sarkaz_sword | {"chance":0.15,"seconds":4.0,"damage":1.5,"speed":240.0,"cooldown":1.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c036.tres","unique":true,"phase":4,"boss_id":"sarkaz_centurion"} |
+| C037 | 断旗 | 特殊 | 暂不投放：击杀后有概率留下吸引敌人的战旗，三人合击触发范围冲击。 | battle_standard | {"chance":0.15,"seconds":4.0,"radius":64.0,"damage":1.0,"cooldown":2.0} | false | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c037.tres","unique":true,"phase":4,"boss_id":"unreleased_sarkaz_boss"} |
+| C038 | 黑市会员卡 | 稀有 | 后续商店额外提供1个角色效果或藏品槽位，额外槽位更容易出现稀有商品。 | shop_membership | {"extra_slots":1} | true | "shop" | — | {"icon_path":"res://resources/texture/collectibles/c038.tres","unique":true,"phase":4} |
+| C039 | 空弹匣 | 稀有 | 全队攻速提高15%，攻击力降低0.25。 | dual_attack_speed | {"attack_speed_bonus":0.15,"attack_bonus":-0.25} | true | "shop" | — | {"icon_path":"res://resources/texture/collectibles/c039.tres","unique":true,"phase":4} |
+| C040 | 怀表 | 稀有 | 切换后新主控无敌0.6秒；当前无敌结束前再次切换不触发、不延长。 | switch_invulnerability | {"invulnerability_duration":0.6} | true | "shop" | — | {"icon_path":"res://resources/texture/collectibles/c040.tres","unique":true,"phase":4} |
+| C041 | 旧式军号 | 稀有 | 三名角色在2秒内攻击同一敌人，使其在2秒内受到的伤害提高10%。 | team_vulnerability | {"window":2.0,"seconds":2.0,"damage_bonus":0.1} | true | "shop" | — | {"icon_path":"res://resources/texture/collectibles/c041.tres","unique":true,"phase":4} |
+| C042 | 源石吊坠 | 稀有 | 全队技能冷却缩短10%，受到的法术伤害提高10%。 | dual_skill_cooldown | {"skill_cooldown_reduction":0.1,"arts_damage_taken_bonus":0.1} | true | "shop" | — | {"icon_path":"res://resources/texture/collectibles/c042.tres","unique":true,"phase":4} |
+| C043 | 保险凭证 | 普通 | 每次首次进入战斗房间，全队获得0.5护盾，不超过各自护盾上限。 | room_shield | {"room_shield":0.5} | true | "shop" | — | {"icon_path":"res://resources/texture/collectibles/c043.tres","unique":true,"phase":4} |
+| C044 | 调兵密令 | 稀有 | 支援轮次间隔减少2秒。第四层起投放。 | support_interval_reduction | {"support_interval_reduction":2} | true | "general" | 4 | {"icon_path":"res://resources/texture/collectibles/c019.tres","unique":true,"phase":5} |
+| C045 | 扩编名册 | 稀有 | 每支支援小队额外加入1名该队基础兵。第四层起投放。 | support_squad_extra_members | {"support_squad_extra_members":1} | true | "general" | 4 | {"icon_path":"res://resources/texture/collectibles/c019.tres","unique":true,"phase":5} |
+| C046 | 战地止血带 | 普通 | 救援倒地队友所需时间减少1秒。 | rescue_duration_reduction | {"rescue_duration_reduction":1.0} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c046.tres","unique":true,"phase":5} |
+| C047 | 应急保温毯 | 稀有 | 队友被救起后的无敌时间延长1.5秒；清场起身同样生效。 | revive_invulnerability_bonus | {"revive_invulnerability_bonus":1.5} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c047.tres","unique":true,"phase":5} |
+| C048 | 未被接受的停火书 | 普通 | 敌方实体弹飞行速度降低15%，最远射程不变；反射后恢复原速。不影响友弹、激光和落点轰炸。 | hostile_projectile_speed_reduction | {"hostile_projectile_speed_reduction":0.15} | true | "general" | — | {"flavor_text":"送信人没有回来，信却退回来了。","icon_path":"res://resources/texture/collectibles/c048.tres","unique":true,"phase":5} |
+| C049 | 切尔诺伯格路障牌 | 普通 | 普通敌人正常移动速度降低10%，精英降低5%；Boss与技能位移不受影响。与已有减速取更强者。 | enemy_move_slow | {"enemy_move_slow":0.1,"elite_move_slow":0.05} | true | "general" | — | {"flavor_text":"禁止通行。禁令背面，刻着另一条出城的路。","icon_path":"res://resources/texture/collectibles/c049.tres","unique":true,"phase":5} |
+| C050 | 断裂的镣铐 | 普通 | 弑君者近战或碎骨刺刀实际命中尚未破防的敌人后，施加1级破防；本次伤害先结算，不连续叠层。 | melee_initial_break | {"melee_initial_break_levels":1} | true | "general" | — | {"flavor_text":"锁已经断了，手腕上的痕迹还在。","icon_path":"res://resources/texture/collectibles/c050.tres","unique":true,"phase":5} |
+| C051 | 整合运动旧调令 | 稀有 | 第四层起，每扇友方红门每次自然援军请求有7%概率追加一支本次抽中的小队；多支时随机复制其中一支，包含等级与扩编。信标召唤不触发。 | natural_support_duplicate | {"natural_support_duplicate_chance":0.07} | true | "general" | 4 | {"flavor_text":"没有印章。约定的地方，仍有人赶来。","icon_path":"res://resources/texture/collectibles/c051.tres","unique":true,"phase":5} |
+| C052 | 感染者互助名册 | 稀有 | 医疗道具结算时，拾取者用不完的治疗转给96px内缺血最多的一名存活队友；不救倒地、不转护盾。 | medkit_overflow_share | {"medkit_overflow_share_radius":96.0} | true | "general" | — | {"flavor_text":"名单上没有健康的人，只有暂时还能照顾别人的人。","icon_path":"res://resources/texture/collectibles/c052.tres","unique":true,"phase":5} |
+| C053 | 乌萨斯镇暴背心 | 特殊 | 全队防御+1，正常移动速度降低15%；不改变翻滚和技能位移。 | riot_vest | {"defense_bonus":1.0,"normal_move_multiplier":0.85} | true | "general" | — | {"flavor_text":"它保护过谁，又被谁穿着举起盾牌？","icon_path":"res://resources/texture/collectibles/c053.tres","unique":true,"phase":5} |
+| C054 | 萨卡兹改装电容 | 特殊 | 全队技能充能时间减少20%，防御-0.5；允许负防御。 | modified_capacitor | {"skill_cooldown_reduction":0.2,"defense_penalty":0.5} | true | "general" | — | {"flavor_text":"雇主只付一次钱，佣兵得让它多撑几场。","icon_path":"res://resources/texture/collectibles/c054.tres","unique":true,"phase":5} |
+| C055 | 佣兵改装匣 | 稀有 | 扳机过载、状态强化与穿甲弹持续时间延长50%；震荡弹伤害提高50%。 | pickup_armament | {"armament_duration_bonus":0.5,"shockwave_damage_bonus":0.5} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c055.tres","unique":true,"phase":6} |
+| C056 | 罗德岛急救挎包 | 稀有 | 应急再生、急救支援的治疗量+0.5；战术力场、协同护盾的护盾恢复量+0.5，不超过护盾上限。 | pickup_medical | {"medical_pickup_bonus":0.5,"shield_pickup_bonus":0.5} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c056.tres","unique":true,"phase":6} |
+| C057 | 战术接线盘 | 稀有 | 疾行注射、滞缓力场与静默领域持续时间延长50%；紧急增援信标每轮额外增加1名基础援兵；战术电池额外恢复1格技能，不超过容量上限。 | pickup_tactical | {"tactical_duration_bonus":0.5,"beacon_extra_members":1,"battery_extra_charges":1} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c057.tres","unique":true,"phase":6} |
+| hot_water_kettle | 热水壶 | 普通 | 暂无实际效果。藏品池耗尽时可重复获得。 | placeholder | {} | true | — | — | {"icon_path":"res://resources/texture/rewards/hot_water_kettle.png","unique":false,"fallback_only":true,"phase":0} |
+<!-- /collectible-table -->
+
+## 结算与实现边界
+
+- 藏品归本局队伍，跨房及入房检查点继续保留，新局清空；正式全员倒地结束本局。C002随当前主控切换；伤害加成沿用角色既有倍率。唯一藏品不重复获得，热水壶仅池耗尽兜底。
+- 正式存档局的永久解锁资格、奖励/商店/事件来源限制仍由运行时筛选；目录启用不等于无条件发放。Boss首杀解锁及掉落资格走现有流程；开发测试不代表正式资格。
+- 清场效果仅战斗房结算，队伍救援后合并治疗一次。C006只增强真实治疗事件，不凭空产生治疗；C029按战斗治疗口径减半。C004仅修正基础币并向下取整；C014仅真实精英死亡，按出生身份防重复；C018按结算时我方据点数。C020按房间种子保存结果，不因重开界面或继续而重掷；清场币受房间结算账本保护。
+- C048只减敌方实体弹速、相应延长寿命以保持射程；发射时快照，反射恢复原速，不影响激光、落点轰炸或友弹。C049与现有外部减速取更强者，不改Boss/技能位移。C050只在真实近战伤害受理后对原未破防且仍存活目标施加一次破防。
+- C051仅自然援军请求掷骰，复制本轮一支完整小队，信标不触发且不递归。C052医疗主包只算一次加成，先自疗，再在帧末转交余量给范围内缺血最多的存活队友；广域半包不再次转交，不救倒地、不转护盾。
+- C053只降低正常移速，不改变翻滚与技能位移；C054沿用技能冷却加法与既有下限，防御扣减允许负数，碎骨上下台冷却排除C054。
+- C055/C056/C057在独立道具副本上增强一次，广域随后按角色原规则减半。C056先提高基础治疗/护盾，C006随后加成、C029再减半；不增加清房治疗。C057信标整轮仅增加一名基础援兵，与C045每队扩编分开；电池保留已有进度并满格截断。
+- 背景小字由其他字段的 `flavor_text` 控制，只在完整藏品详情独立显示。图标从 `icon_path` 引用，世界像素采样与现有 Atlas/独立图资源保持。
+
+运行时入口是 `scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd`，角色命中与切人由既有事件钩子接入。离线表测试：`python _tools/data/test_collectible_table.py`；数值一致不代表自然游玩平衡。功能回归见 `_tools/tests/items/test_collectibles.gd`、`test_collectible_links.gd`、`test_collectible_pools.gd`、`test_collectible_boss_drops.gd`、`test_p2_collectibles.gd`、`test_pickup_collectibles.gd`，统一验证流程见[开发指南](development_guide.md)。
+
+美术打包器 `_tools/assets/pack_collectible_expansion.py`、`pack_rescue_collectibles.py`、`pack_p2_collectibles.py`、`pack_pickup_collectibles.py`仅处理图集/Atlas及预览报告，不生成藏品目录，避免形成第二个数值源。

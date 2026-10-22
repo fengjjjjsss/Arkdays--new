@@ -1,0 +1,6852 @@
+{
+  "schema_version": 7,
+  "floor": 2,
+  "title": "第二层：切尔诺伯格废城 · 整合运动",
+  "collaboration": {
+	"DSH": "原版布局与只读复核；扩展版真实headless只读复核已完成，采纳门簇净空/驻守重叠/窄路折返/高速压力等实证修正",
+	"Codex": "七战斗图、三安全房、门簇实际出怪、初始守卫、窄路、Boss近战与Godot回归"
+  },
+  "source_of_truth": {
+	"runtime": "scene/floor2_*.tscn、scene/floor1/floor1_reward.tscn及resources/config/*.tres；Godot编辑后直接读取已保存瓦片",
+	"layout_seed": "rooms[].layout；build_floor2_scenes.py可重建，会覆盖手工场景修改",
+	"waves": "resources/config/floor2_wave_*.tres；JSON waves记录实际生成编排",
+	"behavior": "resources/enemies/reunion/reunion_enemy.gd / skullshatterer.gd / floor2_room.gd",
+	"art": "docs/floor2_asset_manifest.json"
+  },
+  "grid_contract": {
+	"cols": 32,
+	"rows": 24,
+	"tile": 16,
+	"px": [
+	  512,
+	  384
+	],
+	"cell_order": "[col,row]；中心坐标=(col*16+8,row*16+8)",
+	"chars": {
+	  "#": "原有碰撞墙",
+	  ".": "可通行地面"
+	},
+	"passage_rule": "主路至少3格；N1/N2专用两格通道；全部通行格、marker和门簇可达；原地板墙块必须全不透明"
+  },
+  "room_chain": [
+	"map4",
+	"floor1_reward",
+	"floor2_street",
+	"floor2_canal",
+	"floor2_yard",
+	"floor2_reward1",
+	"floor2_depot",
+	"floor2_junction",
+	"floor2_foundry",
+	"floor2_reward2",
+	"floor2_arena",
+    "victory"
+  ],
+  "rooms": [
+	{
+	  "id": "street",
+	  "role": "battlefield",
+	  "title": "1-1 废城封锁线",
+	  "prefix": "1-1",
+	  "scene": "res://scene/floor2/floor2_street.tscn",
+	  "level_config": "res://resources/config/floor2_level_1.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "intent": "断裂主街、建筑侧巷、东部封锁岗和南部绕行支路；北环与南环在中央路口切换；建筑/货架接入边界，打断连续矩形外环，迫使两处内部绕行",
+	  "layout": [
+		"################################",
+		"#....................#######...#",
+		"#....................#######...#",
+		"#....................#######...#",
+		"#...########...###...#######...#",
+		"#...########...###...#######...#",
+		"#..............###...#######...#",
+		"#....................#######...#",
+		"#...########.........#######...#",
+		"#...####.............#######...#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#.......................####...#",
+		"#...######..............####...#",
+		"#...######..............####...#",
+		"#...######..............####...#",
+		"#...######...########...####...#",
+		"#...######...########...####...#",
+		"#...######...########...####...#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		15,
+		12
+	  ],
+	  "player_px": [
+		248,
+		200
+	  ],
+	  "gate_cell": [
+		15,
+		21
+	  ],
+	  "gate_px": [
+		248,
+		344
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			7,
+			11
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  6,
+			  10
+			],
+			[
+			  7,
+			  10
+			],
+			[
+			  8,
+			  10
+			]
+		  ],
+		  "px": [
+			120,
+			184
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			18,
+			2
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  17,
+			  1
+			],
+			[
+			  18,
+			  1
+			],
+			[
+			  19,
+			  1
+			]
+		  ],
+		  "px": [
+			296,
+			40
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			27,
+			11
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  26,
+			  10
+			],
+			[
+			  27,
+			  10
+			],
+			[
+			  28,
+			  10
+			]
+		  ],
+		  "px": [
+			440,
+			184
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			11,
+			21
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  10,
+			  20
+			],
+			[
+			  11,
+			  20
+			],
+			[
+			  12,
+			  20
+			]
+		  ],
+		  "px": [
+			184,
+			344
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			15,
+			2
+		  ],
+		  "px": [
+			248,
+			40
+		  ],
+		  "where": "北部绕行街"
+		},
+		"W2": {
+		  "cell": [
+			29,
+			11
+		  ],
+		  "px": [
+			472,
+			184
+		  ],
+		  "where": "东部封锁岗外路"
+		},
+		"W3": {
+		  "cell": [
+			15,
+			21
+		  ],
+		  "px": [
+			248,
+			344
+		  ],
+		  "where": "南部出口街"
+		},
+		"W4": {
+		  "cell": [
+			2,
+			11
+		  ],
+		  "px": [
+			40,
+			184
+		  ],
+		  "where": "西侧巷"
+		},
+		"W5": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "px": [
+			248,
+			184
+		  ],
+		  "where": "断裂主街交汇"
+		},
+		"W6": {
+		  "cell": [
+			19,
+			8
+		  ],
+		  "px": [
+			312,
+			136
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点"
+		},
+		"W7": {
+		  "cell": [
+			11,
+			16
+		  ],
+		  "px": [
+			184,
+			264
+		  ],
+		  "where": "西南绕行支路"
+		},
+		"W8": {
+		  "cell": [
+			21,
+			11
+		  ],
+		  "px": [
+			344,
+			184
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点"
+		},
+		"N1": {
+		  "cell": [
+			4,
+			6
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			72,
+			104
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			11,
+			7
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			184,
+			120
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+          "W5"
+		],
+		[
+		  "N1",
+		  "N2",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W8",
+          "W3"
+		],
+		[
+		  "N2",
+		  "N1",
+          "W4"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "入口清剿",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "basic",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "入口清剿 · 增援反扑",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N1",
+				"N2",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "fast",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭 · 增援反扑",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"N2",
+				"N1",
+                "W4"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 2
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 5
+				},
+				{
+				  "enemy": "bomber",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力 · 增援反扑",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "bomber",
+				  "count": 2
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"N2",
+				"N1",
+                "W4"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑 · 增援反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N1",
+				"N2",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "fast",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "据点合围",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N1",
+				"N2",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "basic",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "据点合围 · 增援反扑",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 2
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"N2",
+				"N1",
+                "W4"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 2
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 10,
+	  "enemy_total": 102,
+	  "camera_zoom": 1.5,
+	  "design_revision": "2026-10-02 七战斗图、内部成簇出怪口、窄路与驻点术士",
+	  "surface_zones": [
+		{
+		  "rect": [
+			12,
+			1,
+			20,
+			22
+		  ],
+		  "surface": "road"
+		},
+		{
+		  "rect": [
+			1,
+			10,
+			30,
+			12
+		  ],
+		  "surface": "road"
+		},
+		{
+		  "rect": [
+			18,
+			7,
+			30,
+			15
+		  ],
+		  "surface": "hazard"
+		}
+	  ],
+	  "narrow_passages": [
+		{
+		  "rect": [
+			4,
+			6,
+			11,
+			7
+		  ],
+		  "width_tiles": 2,
+		  "route": [
+			"N1",
+            "N2"
+		  ],
+		  "intent": "猎狗和小型源石虫穿墙突击，主运输路线仍至少三格宽"
+		}
+	  ],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W6"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W8"
+		}
+	  ],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			21,
+			3
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			7,
+			5
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			17,
+			6
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			23,
+			8
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			25,
+			14
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			8,
+			16
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			5,
+			18
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			4,
+			19
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "next_scene": "res://scene/floor2/floor2_canal.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "difficulty_revision": "2026-10-03 按房间重排登场进度、降低堆怪、加入精英"
+	},
+	{
+	  "id": "canal",
+	  "role": "battlefield",
+	  "title": "1-2 排水暗渠",
+	  "intent": "阶梯状暗渠轮廓、三段横向排水桥与内壁排水口；南北转接平台之间利用两格涵洞突击",
+	  "scene": "res://scene/floor2/floor2_canal.tscn",
+	  "layout": [
+		"################################",
+		"################################",
+		"##.................#############",
+		"##.................#############",
+		"##.................#############",
+		"##.................#############",
+		"##.........####..............###",
+		"##.........####..............###",
+		"##.........####..............###",
+		"##.........####..............###",
+		"########..........####.......###",
+		"########.....................###",
+		"########.....................###",
+		"########..........####.......###",
+		"###...............####.......###",
+		"###.....#####................###",
+		"###.....#####................###",
+		"###.....#####................###",
+		"###.....#####...........########",
+		"###.....................########",
+		"###.....................########",
+		"###.....................########",
+		"################################",
+        "################################"
+	  ],
+	  "player_cell": [
+		8,
+		3
+	  ],
+	  "gate_cell": [
+		20,
+		19
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			8,
+			3
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			136,
+			56
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			27,
+			10
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			440,
+			168
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			22,
+			20
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			360,
+			328
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			4,
+			15
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			72,
+			248
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			248,
+			184
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			12,
+			4
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			200,
+			72
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			6,
+			18
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			104,
+			296
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			24,
+			15
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			392,
+			248
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			18,
+			11
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			296,
+			184
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			21,
+			12
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			344,
+			200
+		  ]
+		}
+	  },
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			6,
+			8
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  5,
+			  7
+			],
+			[
+			  6,
+			  7
+			],
+			[
+			  7,
+			  7
+			]
+		  ],
+		  "px": [
+			104,
+			136
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			25,
+			9
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  24,
+			  8
+			],
+			[
+			  25,
+			  8
+			],
+			[
+			  26,
+			  8
+			]
+		  ],
+		  "px": [
+			408,
+			152
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			16,
+			19
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  15,
+			  18
+			],
+			[
+			  16,
+			  18
+			],
+			[
+			  17,
+			  18
+			]
+		  ],
+		  "px": [
+			264,
+			312
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			15,
+			4
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  14,
+			  3
+			],
+			[
+			  15,
+			  3
+			],
+			[
+			  16,
+			  3
+			]
+		  ],
+		  "px": [
+			248,
+			72
+		  ]
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			30,
+			22
+		  ],
+		  "surface": "original_floor"
+		},
+		{
+		  "rect": [
+			8,
+			8,
+			25,
+			16
+		  ],
+		  "surface": "metal"
+		}
+	  ],
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "narrow_passages": [
+		{
+		  "rect": [
+			18,
+			11,
+			21,
+			12
+		  ],
+		  "width_tiles": 2,
+		  "route": [
+			"N1",
+            "N2"
+		  ],
+		  "intent": "猎狗和小型源石虫穿墙突击，主运输路线仍至少三格宽"
+		}
+	  ],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W6"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W8"
+		}
+	  ],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			19,
+			3
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			19,
+			4
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			19,
+			5
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			11,
+			7
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			13,
+			9
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			6,
+			12
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			21,
+			14
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			12,
+			17
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "level_config": "res://resources/config/floor2_level_4.tres",
+	  "prefix": "1-2",
+	  "player_px": [
+		136,
+		56
+	  ],
+	  "gate_px": [
+		328,
+		312
+	  ],
+	  "camera_zoom": 1.5,
+	  "design_revision": "2026-10-02 七战斗图、内部成簇出怪口、窄路与驻点术士",
+	  "next_scene": "res://scene/floor2/floor2_yard.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint4",
+		  "route": [
+			"N1",
+			"N2",
+            "W8"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W5"
+		  ]
+		}
+	  ],
+	  "waves": [
+		{
+		  "name": "入口清剿",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "basic",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "入口清剿 · 增援反扑",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N1",
+				"N2",
+                "W8"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "fast",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭 · 增援反扑",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"N2",
+				"N1",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 2
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 5
+				},
+				{
+				  "enemy": "bomber",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力 · 增援反扑",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "bomber",
+				  "count": 2
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"N2",
+				"N1",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑 · 增援反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N1",
+				"N2",
+                "W8"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "fast",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "enemy_total": 78,
+	  "wave_count": 8,
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+          "W5"
+		],
+		[
+		  "N1",
+		  "N2",
+          "W8"
+		],
+		[
+		  "W2",
+		  "W8",
+          "W3"
+		],
+		[
+		  "N2",
+		  "N1",
+          "W5"
+		]
+	  ],
+	  "difficulty_revision": "2026-10-03 按房间重排登场进度、降低堆怪、加入精英"
+	},
+	{
+	  "id": "yard",
+	  "role": "battlefield",
+	  "title": "1-3 货运堆场",
+	  "intent": "错位集装箱遮挡远程火力，装卸门簇围绕中央吊装区，箱体两格贯通通道让小型单位抄近路",
+	  "scene": "res://scene/floor2/floor2_yard.tscn",
+	  "layout": [
+		"################################",
+		"#..............................#",
+		"#..............................#",
+		"#...............#######........#",
+		"#....######.....#######........#",
+		"#....######.....#######........#",
+		"#...............#######........#",
+		"#..............................#",
+		"#....######....................#",
+		"#....######....................#",
+		"#..............................#",
+		"#..............................#",
+		"#.................########.....#",
+		"#.................########.....#",
+		"#.................########.....#",
+		"#....#######......########.....#",
+		"#....#######......########.....#",
+		"#....#######...................#",
+		"#....#######...................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		14,
+		11
+	  ],
+	  "gate_cell": [
+		15,
+		21
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			8,
+			2
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			136,
+			40
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			27,
+			10
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			440,
+			168
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			23,
+			20
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			376,
+			328
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			3,
+			7
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			56,
+			120
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			248,
+			184
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			14,
+			2
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			232,
+			40
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			8,
+			20
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			136,
+			328
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			27,
+			15
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			440,
+			248
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			5,
+			6
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			88,
+			104
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			10,
+			7
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			168,
+			120
+		  ]
+		}
+	  },
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			13,
+			4
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  12,
+			  3
+			],
+			[
+			  13,
+			  3
+			],
+			[
+			  14,
+			  3
+			]
+		  ],
+		  "px": [
+			216,
+			72
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			27,
+			10
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  26,
+			  9
+			],
+			[
+			  27,
+			  9
+			],
+			[
+			  28,
+			  9
+			]
+		  ],
+		  "px": [
+			440,
+			168
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			14,
+			18
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  13,
+			  17
+			],
+			[
+			  14,
+			  17
+			],
+			[
+			  15,
+			  17
+			]
+		  ],
+		  "px": [
+			232,
+			296
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			3,
+			11
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  2,
+			  10
+			],
+			[
+			  3,
+			  10
+			],
+			[
+			  4,
+			  10
+			]
+		  ],
+		  "px": [
+			56,
+			184
+		  ]
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			30,
+			22
+		  ],
+		  "surface": "metal"
+		},
+		{
+		  "rect": [
+			12,
+			7,
+			17,
+			20
+		  ],
+		  "surface": "road"
+		}
+	  ],
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "narrow_passages": [
+		{
+		  "rect": [
+			5,
+			6,
+			10,
+			7
+		  ],
+		  "width_tiles": 2,
+		  "route": [
+			"N1",
+            "N2"
+		  ],
+		  "intent": "猎狗和小型源石虫穿墙突击，主运输路线仍至少三格宽"
+		}
+	  ],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W6"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W8"
+		}
+	  ],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			16,
+			4
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			8,
+			5
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			16,
+			6
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			8,
+			9
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			25,
+			13
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			19,
+			15
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			8,
+			16
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			24,
+			16
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "level_config": "res://resources/config/floor2_level_5.tres",
+	  "prefix": "1-3",
+	  "player_px": [
+		232,
+		184
+	  ],
+	  "gate_px": [
+		248,
+		344
+	  ],
+	  "camera_zoom": 1.5,
+	  "design_revision": "2026-10-02 七战斗图、内部成簇出怪口、窄路与驻点术士",
+	  "next_scene": "res://scene/floor2/floor2_reward1.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint4",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "waves": [
+		{
+		  "name": "入口清剿",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				},
+				{
+				  "enemy": "basic",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "入口清剿 · 增援反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N1",
+				"N2",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 6
+				},
+				{
+				  "enemy": "fast",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭 · 增援反扑",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N2",
+				"N1",
+                "W4"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 5
+				},
+				{
+				  "enemy": "bomber",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力 · 增援反扑",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "bomber",
+				  "count": 3
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N2",
+				"N1",
+                "W4"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑 · 增援反扑",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N1",
+				"N2",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "fast",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "enemy_total": 92,
+	  "wave_count": 8,
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+          "W5"
+		],
+		[
+		  "N1",
+		  "N2",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W8",
+          "W3"
+		],
+		[
+		  "N2",
+		  "N1",
+          "W4"
+		]
+	  ],
+	  "difficulty_revision": "2026-10-03 按房间重排登场进度、降低堆怪、加入精英"
+	},
+	{
+	  "id": "reward1",
+	  "role": "safe_room",
+	  "title": "前线补给",
+	  "prefix": "reward1",
+	  "scene": "res://scene/floor2/floor2_reward1.tscn",
+	  "level_config": null,
+	  "spawner_enabled": false,
+	  "battlefield": false,
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "intent": "中央补给区与直接横向通路；四处补给架限定区域，外围可自由绕行",
+	  "layout": [
+		"################################",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		3,
+		11
+	  ],
+	  "player_px": [
+		56,
+		184
+	  ],
+	  "gate_cell": [
+		28,
+		11
+	  ],
+	  "gate_px": [
+		456,
+		184
+	  ],
+	  "spawn_cells": [],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			15,
+			2
+		  ],
+		  "px": [
+			248,
+			40
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W2": {
+		  "cell": [
+			28,
+			5
+		  ],
+		  "px": [
+			456,
+			88
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W3": {
+		  "cell": [
+			15,
+			21
+		  ],
+		  "px": [
+			248,
+			344
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W4": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "px": [
+			248,
+			184
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W5": {
+		  "cell": [
+			3,
+			5
+		  ],
+		  "px": [
+			56,
+			88
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W6": {
+		  "cell": [
+			3,
+			18
+		  ],
+		  "px": [
+			56,
+			296
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W7": {
+		  "cell": [
+			28,
+			18
+		  ],
+		  "px": [
+			456,
+			296
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W8": {
+		  "cell": [
+			15,
+			8
+		  ],
+		  "px": [
+			248,
+			136
+		  ],
+		  "where": "安全房补给区"
+		}
+	  },
+	  "routes": {},
+	  "waves": [],
+	  "wave_count": 0,
+	  "enemy_total": 0,
+	  "reward_offer": [
+		"本局伤害+1",
+		"本局移速+15%",
+        "恢复全部生命+2护盾"
+	  ],
+	  "choice_count": 3,
+	  "note": "保留 WaveSpawner，但 enabled=false；选择一项后解锁原有传送门。",
+	  "camera_zoom": [
+		1.5,
+		1.5
+	  ],
+	  "design_revision": "2026-10-01 分区和循环路线重做，保留既有波次和W序列",
+	  "surface_zones": [
+		{
+		  "rect": [
+			11,
+			7,
+			20,
+			16
+		  ],
+		  "surface": "supply"
+		},
+		{
+		  "rect": [
+			1,
+			10,
+			30,
+			12
+		  ],
+		  "surface": "original_floor"
+		}
+	  ],
+	  "initial_guards": [],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/floor2/floor2_depot.tscn"
+	},
+	{
+	  "id": "depot",
+	  "role": "battlefield",
+	  "title": "1-4 废弃仓库",
+	  "prefix": "1-4",
+	  "scene": "res://scene/floor2/floor2_depot.tscn",
+	  "level_config": "res://resources/config/floor2_level_2.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "intent": "错位纵横货架、北部中转横廊、南部装卸广场及两条侧通道；长货架遮挡远程视线但两端联通；建筑/货架接入边界，打断连续矩形外环，迫使两处内部绕行",
+	  "layout": [
+		"################################",
+		"#..........#######.............#",
+		"#..........#######.............#",
+		"#..........#######.............#",
+		"#....###...#######....#####....#",
+		"########...#######....#####....#",
+		"########...#######....#####....#",
+		"########..............#####....#",
+		"#....###.......................#",
+		"#....###.......................#",
+		"#....###......###..............#",
+		"#.............###..............#",
+		"#.............###....#######...#",
+		"#....................#######...#",
+		"#...#######..........#######...#",
+		"#...#######...###....#######...#",
+		"#...#######...###....#######...#",
+		"#...#######...###..............#",
+		"#...#######...###..............#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		19,
+		14
+	  ],
+	  "player_px": [
+		312,
+		232
+	  ],
+	  "gate_cell": [
+		15,
+		21
+	  ],
+	  "gate_px": [
+		248,
+		344
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			8,
+			2
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  7,
+			  1
+			],
+			[
+			  8,
+			  1
+			],
+			[
+			  9,
+			  1
+			]
+		  ],
+		  "px": [
+			136,
+			40
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			20,
+			2
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  19,
+			  1
+			],
+			[
+			  20,
+			  1
+			],
+			[
+			  21,
+			  1
+			]
+		  ],
+		  "px": [
+			328,
+			40
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			24,
+			9
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  23,
+			  8
+			],
+			[
+			  24,
+			  8
+			],
+			[
+			  25,
+			  8
+			]
+		  ],
+		  "px": [
+			392,
+			152
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			20,
+			20
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  19,
+			  19
+			],
+			[
+			  20,
+			  19
+			],
+			[
+			  21,
+			  19
+			]
+		  ],
+		  "px": [
+			328,
+			328
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			19,
+			2
+		  ],
+		  "px": [
+			312,
+			40
+		  ],
+		  "where": "北部装卸湾东绕行口"
+		},
+		"W2": {
+		  "cell": [
+			29,
+			11
+		  ],
+		  "px": [
+			472,
+			184
+		  ],
+		  "where": "东侧装卸通道"
+		},
+		"W3": {
+		  "cell": [
+			15,
+			21
+		  ],
+		  "px": [
+			248,
+			344
+		  ],
+		  "where": "南部装卸广场"
+		},
+		"W4": {
+		  "cell": [
+			2,
+			11
+		  ],
+		  "px": [
+			40,
+			184
+		  ],
+		  "where": "西侧边通道"
+		},
+		"W5": {
+		  "cell": [
+			15,
+			8
+		  ],
+		  "px": [
+			248,
+			136
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点"
+		},
+		"W6": {
+		  "cell": [
+			29,
+			5
+		  ],
+		  "px": [
+			472,
+			88
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点"
+		},
+		"W7": {
+		  "cell": [
+			9,
+			8
+		  ],
+		  "px": [
+			152,
+			136
+		  ],
+		  "where": "错位货架间通道"
+		},
+		"W8": {
+		  "cell": [
+			20,
+			19
+		  ],
+		  "px": [
+			328,
+			312
+		  ],
+		  "where": "南部广场东入口"
+		},
+		"N1": {
+		  "cell": [
+			14,
+			13
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			232,
+			216
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			16,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			264,
+			232
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+          "W5"
+		],
+		[
+		  "N1",
+		  "N2",
+          "W8"
+		],
+		[
+		  "W2",
+		  "W8",
+          "W3"
+		],
+		[
+		  "N2",
+		  "N1",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "入口清剿",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				},
+				{
+				  "enemy": "basic",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "入口清剿 · 增援反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N1",
+				"N2",
+                "W8"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 6
+				},
+				{
+				  "enemy": "fast",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭 · 增援反扑",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N2",
+				"N1",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 5
+				},
+				{
+				  "enemy": "bomber",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力 · 增援反扑",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "bomber",
+				  "count": 3
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N2",
+				"N1",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑 · 增援反扑",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N1",
+				"N2",
+                "W8"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "fast",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 5
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "据点合围",
+		  "count": 21,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N1",
+				"N2",
+                "W8"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "basic",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "据点合围 · 增援反扑",
+		  "count": 21,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N2",
+				"N1",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 10,
+	  "enemy_total": 121,
+	  "camera_zoom": 1.5,
+	  "design_revision": "2026-10-02 七战斗图、内部成簇出怪口、窄路与驻点术士",
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			30,
+			22
+		  ],
+		  "surface": "metal"
+		},
+		{
+		  "rect": [
+			1,
+			19,
+			30,
+			22
+		  ],
+		  "surface": "original_floor"
+		},
+		{
+		  "rect": [
+			8,
+			7,
+			21,
+			9
+		  ],
+		  "surface": "hazard"
+		}
+	  ],
+	  "narrow_passages": [
+		{
+		  "rect": [
+			14,
+			13,
+			16,
+			14
+		  ],
+		  "width_tiles": 2,
+		  "route": [
+			"N1",
+            "N2"
+		  ],
+		  "intent": "猎狗和小型源石虫穿墙突击，主运输路线仍至少三格宽"
+		}
+	  ],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W5"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W6"
+		}
+	  ],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			11,
+			3
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			11,
+			5
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			11,
+			6
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			22,
+			7
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			14,
+			12
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			4,
+			15
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			7,
+			16
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			7,
+			17
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "next_scene": "res://scene/floor2/floor2_junction.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W8"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint4",
+		  "route": [
+			"N2",
+			"N1",
+            "W5"
+		  ]
+		}
+	  ],
+	  "difficulty_revision": "2026-10-03 按房间重排登场进度、降低堆怪、加入精英"
+	},
+	{
+	  "id": "junction",
+	  "role": "battlefield",
+	  "title": "1-5 断桥枢纽",
+	  "intent": "十字形断桥和不对称桥头平台；长视线由桥墩切断，北部双门和东西桥头包夹，桥墩检修缝可小型单位穿越",
+	  "scene": "res://scene/floor2/floor2_junction.tscn",
+	  "layout": [
+		"################################",
+		"##########............##########",
+		"##########............##########",
+		"##########............##########",
+		"####..................##########",
+		"####.......####.......##########",
+		"####..................##########",
+		"#..............................#",
+		"#..........####................#",
+		"#..........####................#",
+		"#....####......................#",
+		"#....####......................#",
+		"#....####.........#####........#",
+		"#....####.........#####........#",
+		"#.................#####........#",
+		"#.................#####........#",
+		"#..............................#",
+		"####........................####",
+		"####........................####",
+		"##########..................####",
+		"##########..................####",
+		"##########..................####",
+		"##########............##########",
+        "################################"
+	  ],
+	  "player_cell": [
+		14,
+		11
+	  ],
+	  "gate_cell": [
+		15,
+		20
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			8,
+			5
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			136,
+			88
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			27,
+			10
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			440,
+			168
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			23,
+			20
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			376,
+			328
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			3,
+			12
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			56,
+			200
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			248,
+			184
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			13,
+			3
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			216,
+			56
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			8,
+			17
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			136,
+			280
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			24,
+			15
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			392,
+			248
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			11,
+			6
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			184,
+			104
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			14,
+			7
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			232,
+			120
+		  ]
+		}
+	  },
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			16,
+			3
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  15,
+			  2
+			],
+			[
+			  16,
+			  2
+			],
+			[
+			  17,
+			  2
+			]
+		  ],
+		  "px": [
+			264,
+			56
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			3,
+			8
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  2,
+			  7
+			],
+			[
+			  3,
+			  7
+			],
+			[
+			  4,
+			  7
+			]
+		  ],
+		  "px": [
+			56,
+			136
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			27,
+			14
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  26,
+			  13
+			],
+			[
+			  27,
+			  13
+			],
+			[
+			  28,
+			  13
+			]
+		  ],
+		  "px": [
+			440,
+			232
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			23,
+			19
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  22,
+			  18
+			],
+			[
+			  23,
+			  18
+			],
+			[
+			  24,
+			  18
+			]
+		  ],
+		  "px": [
+			376,
+			312
+		  ]
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			30,
+			22
+		  ],
+		  "surface": "original_floor"
+		},
+		{
+		  "rect": [
+			10,
+			1,
+			21,
+			22
+		  ],
+		  "surface": "road"
+		},
+		{
+		  "rect": [
+			1,
+			10,
+			30,
+			13
+		  ],
+		  "surface": "metal"
+		}
+	  ],
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "narrow_passages": [
+		{
+		  "rect": [
+			11,
+			6,
+			14,
+			7
+		  ],
+		  "width_tiles": 2,
+		  "route": [
+			"N1",
+            "N2"
+		  ],
+		  "intent": "猎狗和小型源石虫穿墙突击，主运输路线仍至少三格宽"
+		}
+	  ],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W6"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W8"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W2"
+		}
+	  ],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			3,
+			3
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			25,
+			3
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			27,
+			4
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			3,
+			6
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			13,
+			9
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			5,
+			13
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			19,
+			14
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			28,
+			18
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "level_config": "res://resources/config/floor2_level_6.tres",
+	  "prefix": "1-5",
+	  "player_px": [
+		232,
+		184
+	  ],
+	  "gate_px": [
+		248,
+		328
+	  ],
+	  "camera_zoom": 1.5,
+	  "design_revision": "2026-10-02 七战斗图、内部成簇出怪口、窄路与驻点术士",
+	  "next_scene": "res://scene/floor2/floor2_foundry.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N2",
+			"N1",
+            "W1"
+		  ]
+		}
+	  ],
+	  "waves": [
+		{
+		  "name": "入口清剿",
+		  "count": 19,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				},
+				{
+				  "enemy": "basic",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 6
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "入口清剿 · 增援反扑",
+		  "count": 19,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 6
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"N1",
+				"N2",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 7
+				},
+				{
+				  "enemy": "fast",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭 · 增援反扑",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N2",
+				"N1",
+                "W1"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 7
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 5
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 5
+				},
+				{
+				  "enemy": "bomber",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力 · 增援反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "caster",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "bomber",
+				  "count": 4
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑",
+		  "count": 23,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N2",
+				"N1",
+                "W1"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 6
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑 · 增援反扑",
+		  "count": 23,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"N1",
+				"N2",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "fast",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "enemy_total": 107,
+	  "wave_count": 8,
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+          "W5"
+		],
+		[
+		  "N1",
+		  "N2",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W8",
+          "W3"
+		],
+		[
+		  "N2",
+		  "N1",
+          "W1"
+		]
+	  ],
+	  "difficulty_revision": "2026-10-03 按房间重排登场进度、降低堆怪、加入精英"
+	},
+	{
+	  "id": "foundry",
+	  "role": "battlefield",
+	  "title": "1-6 冶炼车间",
+	  "intent": "偏心炉组、上下输送线与侧面检修口；两组术士驻守长线，源石虫和自爆虫从炉间缝隙施压，装卸区提供换位空间",
+	  "scene": "res://scene/floor2/floor2_foundry.tscn",
+	  "layout": [
+		"################################",
+		"#.........................######",
+		"#.........................######",
+		"#................#####....######",
+		"#.....######.....#####....######",
+		"#.....######.....#####.........#",
+		"#................#####.........#",
+		"#................#####.........#",
+		"#.....######.....#####.........#",
+		"#.....######...................#",
+		"#..............................#",
+		"#..............................#",
+		"#....................#####.....#",
+		"#....................#####.....#",
+		"#.......######.......#####.....#",
+		"#.......######.......#####.....#",
+		"#.......######.......#####.....#",
+		"#.......######.................#",
+		"#.......######.................#",
+		"#..............................#",
+		"#######........................#",
+		"#######........................#",
+		"#######........................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		15,
+		10
+	  ],
+	  "gate_cell": [
+		27,
+		20
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			8,
+			2
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			136,
+			40
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			27,
+			11
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			440,
+			184
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			23,
+			20
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			376,
+			328
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			4,
+			12
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			72,
+			200
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			248,
+			184
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			15,
+			5
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			248,
+			88
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			6,
+			18
+		  ],
+		  "where": "主路或运输口检查点",
+		  "px": [
+			104,
+			296
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			27,
+			15
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点",
+		  "px": [
+			440,
+			248
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			6,
+			6
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			104,
+			104
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			11,
+			7
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			184,
+			120
+		  ]
+		}
+	  },
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			14,
+			3
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  13,
+			  2
+			],
+			[
+			  14,
+			  2
+			],
+			[
+			  15,
+			  2
+			]
+		  ],
+		  "px": [
+			232,
+			56
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			28,
+			9
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  27,
+			  8
+			],
+			[
+			  28,
+			  8
+			],
+			[
+			  29,
+			  8
+			]
+		  ],
+		  "px": [
+			456,
+			152
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			17,
+			19
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  16,
+			  18
+			],
+			[
+			  17,
+			  18
+			],
+			[
+			  18,
+			  18
+			]
+		  ],
+		  "px": [
+			280,
+			312
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			3,
+			12
+		  ],
+		  "where": "建筑内侧运输或排水口",
+		  "gate_cells": [
+			[
+			  2,
+			  11
+			],
+			[
+			  3,
+			  11
+			],
+			[
+			  4,
+			  11
+			]
+		  ],
+		  "px": [
+			56,
+			200
+		  ]
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			30,
+			22
+		  ],
+		  "surface": "metal"
+		},
+		{
+		  "rect": [
+			13,
+			1,
+			16,
+			22
+		  ],
+		  "surface": "hazard"
+		},
+		{
+		  "rect": [
+			1,
+			10,
+			30,
+			12
+		  ],
+		  "surface": "road"
+		}
+	  ],
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "narrow_passages": [
+		{
+		  "rect": [
+			6,
+			6,
+			11,
+			7
+		  ],
+		  "width_tiles": 2,
+		  "route": [
+			"N1",
+            "N2"
+		  ],
+		  "intent": "猎狗和小型源石虫穿墙突击，主运输路线仍至少三格宽"
+		}
+	  ],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W6"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W8"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W2"
+		}
+	  ],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			26,
+			3
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			28,
+			4
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			20,
+			5
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			20,
+			7
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			9,
+			9
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			23,
+			14
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			22,
+			15
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			21,
+			16
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "level_config": "res://resources/config/floor2_level_7.tres",
+	  "prefix": "1-6",
+	  "player_px": [
+		248,
+		168
+	  ],
+	  "gate_px": [
+		440,
+		328
+	  ],
+	  "camera_zoom": 1.5,
+	  "design_revision": "2026-10-02 七战斗图、内部成簇出怪口、窄路与驻点术士",
+	  "next_scene": "res://scene/floor2/floor2_reward2.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint4",
+		  "route": [
+			"N1",
+			"N2",
+            "W6"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "waves": [
+		{
+		  "name": "入口清剿",
+		  "count": 19,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				},
+				{
+				  "enemy": "basic",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 6
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "入口清剿 · 增援反扑",
+		  "count": 19,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 6
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N1",
+				"N2",
+                "W6"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 7
+				},
+				{
+				  "enemy": "fast",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "涵洞突袭 · 增援反扑",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N2",
+				"N1",
+                "W4"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 7
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 5
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 5
+				},
+				{
+				  "enemy": "bomber",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "交叉火力 · 增援反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "caster",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "bomber",
+				  "count": 4
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑",
+		  "count": 23,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"N2",
+				"N1",
+                "W4"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 6
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "运输口反扑 · 增援反扑",
+		  "count": 23,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N1",
+				"N2",
+                "W6"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "fast",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "enemy_total": 108,
+	  "wave_count": 8,
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+          "W5"
+		],
+		[
+		  "N1",
+		  "N2",
+          "W6"
+		],
+		[
+		  "W2",
+		  "W8",
+          "W3"
+		],
+		[
+		  "N2",
+		  "N1",
+          "W4"
+		]
+	  ],
+	  "difficulty_revision": "2026-10-03 按房间重排登场进度、降低堆怪、加入精英"
+	},
+	{
+	  "id": "reward2",
+	  "role": "safe_room",
+	  "title": "战前整备",
+	  "prefix": "reward2",
+	  "scene": "res://scene/floor2/floor2_reward2.tscn",
+	  "level_config": null,
+	  "spawner_enabled": false,
+	  "battlefield": false,
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "intent": "战前整备区和贯通出口的主走廊；不增加战斗或奖励规则",
+	  "layout": [
+		"################################",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#....#####............#####....#",
+		"#....#####............#####....#",
+		"#....#####............#####....#",
+		"#....#####............#####....#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#....#####............#####....#",
+		"#....#####............#####....#",
+		"#....#####............#####....#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		3,
+		11
+	  ],
+	  "player_px": [
+		56,
+		184
+	  ],
+	  "gate_cell": [
+		28,
+		11
+	  ],
+	  "gate_px": [
+		456,
+		184
+	  ],
+	  "spawn_cells": [],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			15,
+			2
+		  ],
+		  "px": [
+			248,
+			40
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W2": {
+		  "cell": [
+			28,
+			5
+		  ],
+		  "px": [
+			456,
+			88
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W3": {
+		  "cell": [
+			15,
+			21
+		  ],
+		  "px": [
+			248,
+			344
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W4": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "px": [
+			248,
+			184
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W5": {
+		  "cell": [
+			3,
+			5
+		  ],
+		  "px": [
+			56,
+			88
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W6": {
+		  "cell": [
+			3,
+			18
+		  ],
+		  "px": [
+			56,
+			296
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W7": {
+		  "cell": [
+			28,
+			18
+		  ],
+		  "px": [
+			456,
+			296
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W8": {
+		  "cell": [
+			15,
+			8
+		  ],
+		  "px": [
+			248,
+			136
+		  ],
+		  "where": "安全房补给区"
+		}
+	  },
+	  "routes": {},
+	  "waves": [],
+	  "wave_count": 0,
+	  "enemy_total": 0,
+	  "reward_offer": [
+		"本局伤害+1",
+		"本局射速+20%",
+        "恢复全部生命+2护盾"
+	  ],
+	  "choice_count": 3,
+	  "note": "保留 WaveSpawner，但 enabled=false；选择一项后解锁原有传送门。",
+	  "camera_zoom": [
+		1.5,
+		1.5
+	  ],
+	  "design_revision": "2026-10-01 分区和循环路线重做，保留既有波次和W序列",
+	  "surface_zones": [
+		{
+		  "rect": [
+			11,
+			7,
+			20,
+			16
+		  ],
+		  "surface": "supply"
+		},
+		{
+		  "rect": [
+			1,
+			10,
+			30,
+			12
+		  ],
+		  "surface": "original_floor"
+		}
+	  ],
+	  "initial_guards": [],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/floor2/floor2_arena.tscn"
+	},
+	{
+	  "id": "arena",
+	  "role": "battlefield",
+	  "title": "1-7 碎骨决战",
+	  "prefix": "1-7",
+	  "scene": "res://scene/floor2/floor2_arena.tscn",
+	  "level_config": "res://resources/config/floor2_level_3.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "intent": "分段看台掩体外环、南北缺口与左右穿越捷径；中央14×9格净场用于榴弹28px和144px冲锋",
+	  "layout": [
+		"################################",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#.....######........######.....#",
+		"#.....######........######.....#",
+		"#.....######........######.....#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#....###.......................#",
+		"#....###................###....#",
+		"#....###................###....#",
+		"#....###................###....#",
+		"#....###................###....#",
+		"#....###................###....#",
+		"#....###................###....#",
+		"#..........#..#######...###....#",
+		"#..........#..#######..........#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		15,
+		13
+	  ],
+	  "player_px": [
+		248,
+		216
+	  ],
+	  "gate_cell": [
+		15,
+		21
+	  ],
+	  "gate_px": [
+		248,
+		344
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			15,
+			3
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  14,
+			  2
+			],
+			[
+			  15,
+			  2
+			],
+			[
+			  16,
+			  2
+			]
+		  ],
+		  "px": [
+			248,
+			56
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			27,
+			9
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  26,
+			  8
+			],
+			[
+			  27,
+			  8
+			],
+			[
+			  28,
+			  8
+			]
+		  ],
+		  "px": [
+			440,
+			152
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			3,
+			9
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  2,
+			  8
+			],
+			[
+			  3,
+			  8
+			],
+			[
+			  4,
+			  8
+			]
+		  ],
+		  "px": [
+			56,
+			152
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			21,
+			21
+		  ],
+		  "where": "围绕战术区域布置的入口",
+		  "gate_cells": [
+			[
+			  20,
+			  20
+			],
+			[
+			  21,
+			  20
+			],
+			[
+			  22,
+			  20
+			]
+		  ],
+		  "px": [
+			344,
+			344
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			12,
+			2
+		  ],
+		  "px": [
+			200,
+			40
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点"
+		},
+		"W2": {
+		  "cell": [
+			29,
+			11
+		  ],
+		  "px": [
+			472,
+			184
+		  ],
+		  "where": "东部外环"
+		},
+		"W3": {
+		  "cell": [
+			15,
+			21
+		  ],
+		  "px": [
+			248,
+			344
+		  ],
+		  "where": "南部出口环"
+		},
+		"W4": {
+		  "cell": [
+			2,
+			11
+		  ],
+		  "px": [
+			40,
+			184
+		  ],
+		  "where": "西部外环"
+		},
+		"W5": {
+		  "cell": [
+			15,
+			12
+		  ],
+		  "px": [
+			248,
+			200
+		  ],
+		  "where": "Boss核心场"
+		},
+		"W6": {
+		  "cell": [
+			15,
+			5
+		  ],
+		  "px": [
+			248,
+			88
+		  ],
+		  "where": "北部宽缺口"
+		},
+		"W7": {
+		  "cell": [
+			9,
+			19
+		  ],
+		  "px": [
+			152,
+			312
+		  ],
+		  "where": "西南缺口"
+		},
+		"W8": {
+		  "cell": [
+			21,
+			11
+		  ],
+		  "px": [
+			344,
+			184
+		  ],
+		  "where": "远离刷怪门底的掩体边驻守点"
+		},
+		"N1": {
+		  "cell": [
+			12,
+			18
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			200,
+			296
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			13,
+			19
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			216,
+			312
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W8",
+          "W3"
+		],
+		[
+		  "N1",
+		  "N2",
+          "W3"
+		],
+		[
+		  "N2",
+		  "N1",
+          "W7"
+		],
+		[
+		  "W1",
+		  "W6",
+		  "W8",
+		  "W2",
+		  "W7",
+		  "W3",
+		  "W7",
+		  "W4",
+		  "W5",
+          "W1"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "核心警戒",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				},
+				{
+				  "enemy": "caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 6
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "核心警戒 · 增援反扑",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "soldier",
+				  "count": 6
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W4",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "basic",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 6
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "决战封锁",
+		  "count": 25,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 5
+				},
+				{
+				  "enemy": "caster",
+				  "count": 4
+				},
+				{
+				  "enemy": "bomber",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"N1",
+				"N2",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "shelled",
+				  "count": 4
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "决战封锁 · 增援反扑",
+		  "count": 25,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "bomber",
+				  "count": 4
+				},
+				{
+				  "enemy": "caster",
+				  "count": 4
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N2",
+				"N1",
+                "W7"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "scavenger",
+				  "count": 3
+				},
+				{
+				  "enemy": "shelled",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "破阵合围",
+		  "count": 24,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W8",
+                "W3"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "scavenger",
+				  "count": 4
+				},
+				{
+				  "enemy": "basic",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"N2",
+				"N1",
+                "W7"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "fast",
+				  "count": 6
+				},
+				{
+				  "enemy": "hound",
+				  "count": 6
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "BOSS 碎骨",
+		  "count": 1,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+				"W8",
+				"W2",
+				"W7",
+				"W3",
+				"W7",
+				"W4",
+				"W5",
+                "W1"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "boss",
+				  "count": 1
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 6,
+	  "enemy_total": 83,
+	  "camera_zoom": 1.5,
+	  "design_revision": "2026-10-02 七战斗图、内部成簇出怪口、窄路与驻点术士",
+	  "surface_zones": [
+		{
+		  "rect": [
+			9,
+			8,
+			22,
+			16
+		  ],
+		  "surface": "original_floor"
+		},
+		{
+		  "rect": [
+			12,
+			1,
+			19,
+			7
+		  ],
+		  "surface": "hazard"
+		},
+		{
+		  "rect": [
+			8,
+			18,
+			10,
+			22
+		  ],
+		  "surface": "hazard"
+		}
+	  ],
+	  "narrow_passages": [
+		{
+		  "rect": [
+			12,
+			18,
+			13,
+			19
+		  ],
+		  "width_tiles": 2,
+		  "route": [
+			"N1",
+            "N2"
+		  ],
+		  "intent": "猎狗和小型源石虫穿墙突击，主运输路线仍至少三格宽"
+		}
+	  ],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W1"
+		},
+		{
+		  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+		  "checkpoint": "W8"
+		}
+	  ],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			6,
+			6
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			22,
+			6
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			10,
+			7
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			5,
+			12
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			26,
+			13
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			6,
+			15
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			24,
+			16
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			26,
+			17
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "next_scene": "res://scene/chapter3/chapter3_reward0.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint3",
+		  "route": [
+			"N1",
+			"N2",
+            "W3"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint4",
+		  "route": [
+			"N2",
+			"N1",
+            "W7"
+		  ]
+		}
+	  ],
+	  "difficulty_revision": "2026-10-03 按房间重排登场进度、降低堆怪、加入精英"
+	}
+  ],
+  "enemy_roster": [
+	{
+	  "key": "hound",
+	  "name": "猎狗",
+	  "hp": 2,
+	  "move_speed": 105.0,
+	  "collision_radius": 4.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_reunion_hound.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_reunion_hound.tres",
+	  "bite_distance": 12,
+	  "close_contact_behavior": "保留速度105，贴近减速停在咬击距离，身体重叠时退回外侧",
+	  "bite_area_radius": 6.5
+	},
+	{
+	  "key": "soldier",
+	  "name": "士兵",
+	  "hp": 5,
+	  "move_speed": 40.0,
+	  "collision_radius": 5.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_reunion_soldier.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_reunion_soldier.tres"
+	},
+	{
+	  "key": "scavenger",
+	  "name": "拾荒者",
+	  "hp": 7,
+	  "move_speed": 32.0,
+	  "collision_radius": 5.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_reunion_scavenger.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_reunion_scavenger.tres"
+	},
+	{
+	  "key": "rioter",
+	  "name": "暴徒",
+	  "hp": 10,
+	  "move_speed": 28.0,
+	  "collision_radius": 6.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_reunion_rioter.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_reunion_rioter.tres"
+	},
+	{
+	  "key": "caster",
+	  "name": "术士",
+	  "hp": 4,
+	  "move_speed": 30.0,
+	  "collision_radius": 5.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_reunion_caster.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_reunion_caster.tres"
+	},
+	{
+	  "key": "skullshatterer",
+	  "name": "碎骨",
+	  "hp": 160,
+	  "move_speed": 32.0,
+	  "collision_radius": 7.0,
+	  "touch_damage": 2,
+	  "scene": "res://resources/enemies/sarkaz/enemy_skullshatterer.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_skullshatterer.tres"
+	},
+	{
+	  "key": "floor2_fast",
+	  "name": "高速源石虫 · 第二层",
+	  "hp": 2,
+	  "move_speed": 130.0,
+	  "collision_radius": 5.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_floor2_fast.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_floor2_fast.tres",
+	  "drop_chance": 0.3,
+	  "drop_pool": [
+		"medkit",
+		"battery",
+        "speed"
+	  ],
+	  "origin": "继承第一层enemy_fast美术与行为，独立覆盖第二层数值和补给池"
+	}
+  ],
+  "boss": {
+	"hp": 160,
+	"phase_health": [
+	  104,
+	  56
+	],
+	"move_speed_multipliers": [
+	  1,
+	  1.6,
+	  1.85
+	],
+	"attack_interval": [
+	  3,
+	  2.6,
+	  2.2
+	],
+	"sequence": "榴弹独立冷却；普通技能槽交替枪弹/冲刺，第一阶段仅枪弹；近战和派生由独立状态控制",
+	"grenade": {
+	  "warning": 1.2,
+	  "radius": 28,
+	  "damage": 2,
+	  "phase_count": [
+		3,
+		2,
+		4
+	  ],
+	  "side_offset": 48,
+	  "wall_blocks_damage": true,
+	  "stationary_shoot_windup": 0.35,
+	  "stationary_shoot_recovery": 0.25,
+	  "min_landing_separation": 16,
+	  "requires_walkable_floor": true,
+	  "world_space_explosion": true,
+	  "phase_radius": [
+		28,
+		28,
+		44
+	  ],
+	  "phase_warning": [
+		1.2,
+		1.2,
+		1.6
+	  ],
+	  "phase_cooldown": [
+		2.0,
+		3.8,
+		7.0
+	  ],
+	  "phase_targeting": [
+		"玩家锁点+三角散布",
+		"玩家锁点+侧点",
+        "起手玩家位置为圆心，半径160px内随机四个可走格"
+	  ],
+	  "first_phase_noncollinear": true,
+	  "last_phase_random_min_separation": 64,
+	  "fire_animation": "朝天炮口闪光与上升像素榴弹",
+	  "last_phase_random_radius": 160,
+	  "last_phase_random_center": "起手锁定的玩家世界位置",
+	  "landing_moves_after_warning": false,
+	  "last_phase_forced_player_landing": false,
+	  "last_phase_circle_center_locked_on_windup": true
+	},
+	"fan": {
+	  "phase_count": [
+		3,
+		5,
+		7
+	  ],
+	  "spacing_degrees": 16,
+	  "phase_speed": [
+		95,
+		105,
+		115
+	  ],
+	  "damage": 1
+	},
+	"charge": {
+	  "available_from_phase": 2,
+	  "warning": 0.9,
+	  "distance": 144,
+	  "speed": 180,
+	  "direction_locked": false,
+	  "clipped_to_wall": true,
+	  "arrow_warning": false,
+	  "warning_animation": "原地下蹲",
+	  "circle_body_sweep": true,
+	  "initial_heading_locked": true,
+	  "max_turn_degrees": 30,
+	  "turn_speed_degrees_per_second": 75,
+	  "per_physics_frame_circle_sweep": true,
+	  "run_animation": "身体前倾+错相左右脚"
+	},
+	"death": "取消全部弹幕、榴弹、冲锋与近战横扫；无击杀后爆炸",
+	"melee": {
+	  "trigger_distance": 44,
+	  "warning": 0.75,
+	  "radius": 38,
+	  "sector_degrees": 120,
+	  "damage": 2,
+	  "phase_cooldown": [
+		3.6,
+		3.3,
+		3.0
+	  ],
+	  "stationary_recovery": 0.35,
+	  "direction_locked": true,
+	  "wall_blocks_damage": true,
+	  "blocked_during_charge_or_pending_grenade": true,
+	  "original_attack_grace": 1.0,
+	  "swing_duration": 0.35,
+	  "swing_before_impact": 0.0875,
+	  "remaining_stationary_recovery": 0.2625,
+	  "phase_trigger_distance": [
+		44,
+		44,
+		54
+	  ],
+	  "phase_radius": [
+		38,
+		38,
+		48
+	  ],
+	  "tip_trail": "两端尖细、中间饱满、内凹弧的黑色月牙"
+	},
+	"move_speed": [
+	  32,
+	  51.2,
+	  59.2
+	],
+	"navigation": {
+	  "algorithm": "AStarGrid2D四向格心",
+	  "point_distance": 2,
+	  "physical_radius_check": true,
+	  "teleport_escape": false,
+	  "assault_and_last_stand_chase_player": true,
+	  "chase_after_patrol": true
+	},
+	"animation": {
+	  "script": "res://scene/actors/skullshatterer_visual.gd",
+	  "body": "复用原身体像素帧，独立炮管绘制",
+	  "windup": "下蹲",
+	  "fire": "枪弹瞄准抬枪；榴弹朝天炮口闪光/上升弹丸",
+	  "melee": "挥动武器与枪尖黑色像素月牙",
+	  "assault_phase": "加装刺刀",
+	  "last_stand": "环绕黑焰",
+	  "death": "关闭武器及黑焰，恢复原死亡帧",
+	  "weapon": "一像素杂色色簇，尺寸85%，旋转逐像素取整",
+	  "charge": "身体前倾快跑、左右脚交替"
+	},
+	"last_phase_combo": {
+	  "after": [
+		"charge",
+        "slash"
+	  ],
+	  "followup": [
+		"charge",
+        "slash"
+	  ],
+	  "maximum_total_attacks": 3,
+	  "pause_after_sequence": 1.6,
+	  "charge_windup": 0.55,
+	  "slash_windup": 0.45,
+	  "slash_requires_distance": 54,
+	  "slash_requires_sight": true,
+	  "ranged_during_pause_allowed": true,
+	  "ranged_cannot_clear_pause": true,
+	  "neutral_frame_resets_after_pause": true,
+	  "requires_actual_movement_to_reset": false
+	}
+  },
+  "drop_table": {
+	"hound": {
+	  "chance": 0.12,
+	  "pool": [
+		"medkit",
+        "battery"
+	  ],
+	  "selection": "等权，成功时只掉一个"
+	},
+	"soldier": {
+	  "chance": 0.18,
+	  "pool": [
+		"medkit",
+		"battery",
+        "rapid"
+	  ],
+	  "selection": "等权，成功时只掉一个"
+	},
+	"scavenger": {
+	  "chance": 0.6,
+	  "pool": [
+		"medkit",
+		"battery",
+		"rapid",
+        "speed"
+	  ],
+	  "selection": "等权，成功时只掉一个"
+	},
+	"rioter": {
+	  "chance": 0.35,
+	  "pool": [
+		"medkit",
+		"battery",
+		"damage",
+        "speed"
+	  ],
+	  "selection": "等权，成功时只掉一个"
+	},
+	"caster": {
+	  "chance": 0.25,
+	  "pool": [
+		"battery",
+		"rapid",
+        "spiral"
+	  ],
+	  "selection": "等权，成功时只掉一个"
+	},
+	"skullshatterer": {
+	  "chance": 1.0,
+	  "pool": [
+		"medkit",
+		"battery",
+        "damage"
+	  ],
+	  "selection": "等权，成功时只掉一个"
+	}
+  },
+  "items": {
+	"medkit": "缺少生命时恢复1HP",
+	"battery": "恢复2护盾，上限3",
+	"damage": "本局子弹伤害+1，bonus上限3；重试回到入房值",
+	"old_items": "保留speed/rapid/spiral/shield，speed仅改变移速"
+  },
+  "reward_rooms": {
+	"choices": 3,
+	"claim": "每房只选一次，选择后开门；已领取房间重访直接开门",
+	"reward1": [
+	  "伤害+1",
+	  "移速+15%",
+      "生命全恢复+2护盾"
+	],
+	"reward2": [
+	  "伤害+1",
+	  "射速+20%",
+      "生命全恢复+2护盾"
+	],
+	"caps": {
+	  "damage_bonus": 3,
+	  "speed_bonus": 0.45,
+	  "fire_bonus": 0.6
+	},
+	"input": [
+	  "鼠标",
+	  "数字1/2/3",
+      "键盘焦点/手柄UI导航"
+	],
+	"floor1_reward": [
+	  "伤害+1",
+	  "移速+15%",
+      "生命全恢复+2护盾"
+	]
+  },
+  "state": {
+	"room_entry": "所有子节点ready后保存HP/护盾/本局属性/奖励领取集合",
+	"retry": "还原入房快照，保留此前房间升级，撤销本房掉落；不改变已有巡逻检查点系统",
+	"new_run": "胜利后再来或F1跳关清空本局数据"
+  },
+  "tiles": {
+	"walls": "原有瓦片.png",
+	"floors": "按主街/金属装卸/警戒缺口/原有镶框核心/补给区明确分区，不做随机散点装饰",
+	"gates": "原动态红门16×32四帧4fps；每战斗图4战术入口，每入口3扇门与3实际出生位置，出口单门",
+	"editor": "GroundTileMapLayer直接绘制，Overlay保留红门；已有baked数据不被运行时level_builder覆盖"
+  },
+  "audio": {
+	"battle_and_reward": "复用alt",
+	"boss": "复用boss",
+	"sfx": "原AudioManager"
+  },
+  "validation": {
+	"combat": "python _tools/run_floor2_combat.py",
+	"flow": "python _tools/run_floor2_flow.py",
+	"render": "python _tools/run_floor2_flow.py --render",
+	"coverage": "运行combat/flow harness检查实际房间链、波次、门簇轮流出怪、初始守卫登记、窄路导航、奖励与重试；构建器检查全部地板连通、门簇可达和实际贴图alpha；新增八方向贴脸枪口补段、单次伤害、薄墙阻挡、猎狗间距、Boss窄路无瞬移和像素动作实机渲染；末阶段玩家160px圈内随机四点、三段派生与冷却休息、冲刺75°/s和±30°限幅、逐帧动态墙",
+	"manual_balance": "仍需真人试玩评估难度和掉落体感",
+	"boss_tactics": "godot --headless --path . --script res://_tools/tests/combat/test_boss_tactics.gd（也包含于run_floor2_combat.py）"
+  },
+  "review_fixes": [
+	"UI过早保存入房HP护盾，改deferred并验证原5地图重试",
+	"拾荒者恢复类掉落降低至60%池内50%（每只恢复类概率30%）",
+	"镜头zoom1.5完整显示红门",
+    "奖励标题使用干净room_title，并聚焦首个可用选项"
+  ],
+  "visual_revision": {
+	"date": "2026-10-02",
+	"sprites": "基于玩家W比例重画低细节大头像素精灵，统一32px帧；metrics及prompts见manifest",
+	"ui": "resources/ui/floor2_shared_theme.tres，Label/Button明确IPix字体；正文16px/标题20px",
+	"maps": "2026-10-02扩展为七战斗图、三安全房；dark atlas (0,3)/(1,3)透明墙块不再使用；暗渠/断桥/冶炼为非矩形轮廓"
+  },
+  "first_floor_rooms": [
+	{
+	  "id": "floor1_reward",
+	  "role": "safe_room",
+	  "title": "第一层 · 行军补给",
+	  "prefix": "reward1",
+	  "scene": "res://scene/floor1/floor1_reward.tscn",
+	  "level_config": null,
+	  "spawner_enabled": false,
+	  "battlefield": false,
+	  "grid": {
+		"cols": 32,
+		"rows": 24,
+		"tile": 16,
+		"px": [
+		  512,
+		  384
+		]
+	  },
+	  "intent": "中央补给区与直接横向通路；四处补给架限定区域，外围可自由绕行",
+	  "layout": [
+		"################################",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#.....#####..........#####.....#",
+		"#..............................#",
+		"#..............................#",
+		"#..............................#",
+        "################################"
+	  ],
+	  "player_cell": [
+		3,
+		11
+	  ],
+	  "player_px": [
+		56,
+		184
+	  ],
+	  "gate_cell": [
+		28,
+		11
+	  ],
+	  "gate_px": [
+		456,
+		184
+	  ],
+	  "spawn_cells": [],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			15,
+			2
+		  ],
+		  "px": [
+			248,
+			40
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W2": {
+		  "cell": [
+			28,
+			5
+		  ],
+		  "px": [
+			456,
+			88
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W3": {
+		  "cell": [
+			15,
+			21
+		  ],
+		  "px": [
+			248,
+			344
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W4": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "px": [
+			248,
+			184
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W5": {
+		  "cell": [
+			3,
+			5
+		  ],
+		  "px": [
+			56,
+			88
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W6": {
+		  "cell": [
+			3,
+			18
+		  ],
+		  "px": [
+			56,
+			296
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W7": {
+		  "cell": [
+			28,
+			18
+		  ],
+		  "px": [
+			456,
+			296
+		  ],
+		  "where": "安全房补给区"
+		},
+		"W8": {
+		  "cell": [
+			15,
+			8
+		  ],
+		  "px": [
+			248,
+			136
+		  ],
+		  "where": "安全房补给区"
+		}
+	  },
+	  "routes": {},
+	  "waves": [],
+	  "wave_count": 0,
+	  "enemy_total": 0,
+	  "reward_offer": [
+		"本局伤害+1",
+		"本局移速+15%",
+        "恢复全部生命+2护盾"
+	  ],
+	  "choice_count": 3,
+	  "note": "保留 WaveSpawner，但 enabled=false；选择一项后解锁原有传送门。",
+	  "camera_zoom": [
+		1.5,
+		1.5
+	  ],
+	  "design_revision": "2026-10-01 分区和循环路线重做，保留既有波次和W序列",
+	  "surface_zones": [
+		{
+		  "rect": [
+			11,
+			7,
+			20,
+			16
+		  ],
+		  "surface": "supply"
+		},
+		{
+		  "rect": [
+			1,
+			10,
+			30,
+			12
+		  ],
+		  "surface": "original_floor"
+		}
+	  ],
+	  "initial_guards": [],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/floor2/floor2_street.tscn",
+	  "reward_id": "floor1_reward"
+	}
+  ],
+  "player_projectile": {
+	"muzzle_distance": 18,
+	"sweep_from_player_center": true,
+	"continuous_world_and_enemy_query": true,
+	"one_hit_per_projectile": true
+  },
+  "wave_roster_note": "波次阵容由 _tools/data/rebalance_waves.py 生成；本文件的 waves 数组是历史生成记录，以 resources/config/floor2_wave_*.tres 为准。重新运行 _tools/extend_floor2_chapter.py 会按本文件的基础编排覆盖波次。"
+}

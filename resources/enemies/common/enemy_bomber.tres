@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://mdari6it422t"]
+
+[ext_resource type="SpriteFrames" uid="uid://8bpiuamlccsx" path="res://resources/animation/enemy/enemy_bomber_frames.tres" id="1_dmrur"]
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="5_7pxth"]
+[ext_resource type="Resource" uid="uid://d3hihgjuioe7d" path="res://resources/pickups/pickup_shield.tres" id="drop_0"]
+[ext_resource type="Resource" uid="uid://cxr4ytclstf0f" path="res://resources/pickups/pickup_medkit.tres" id="drop_1"]
+[ext_resource type="Resource" uid="uid://d2gk3iluhbur4" path="res://resources/pickups/pickup_spiral.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("5_7pxth")
+touch_damage = 0.5
+enemy_type = 3
+display_name = "自爆敌人"
+max_hp = 2
+move_speed = 15.0
+enemy_frames = ExtResource("1_dmrur")
+explode_on_death = true
+explode_damage = 1.0
+explode_radius = 30.0
+pickup_drop_chance = 0.38
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([3.0, 3.0, 1.0])
+metadata/_custom_type_script = "uid://cg63mnnonjaxs"

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/lungmen_police_ranged_frames.tres" id="2"]
+
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_rapid.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_pierce.tres" id="drop_1"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "police_ranged"
+display_name = "龙门远程警员"
+max_hp = 14
+move_speed = 32.0
+defense = 1.5
+touch_damage = 0.0
+collision_radius = 6.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "down"
+attack_damage = 1.5
+attack_interval = 1.6
+attack_range = 145.0
+ranged = true
+flying = false
+can_mount = false
+attacks_enabled = true
+visual_scale = 0.9
+visual_offset = Vector2(0, -13)
+projectile_anchor = Vector2(43, 33)
+
+pickup_drop_chance = 0.08
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1")])
+pickup_drop_weights = Array[float]([5.0, 3.0])

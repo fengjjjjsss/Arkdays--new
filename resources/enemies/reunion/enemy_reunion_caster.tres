@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/reunion/reunion_caster_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_pierce.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_spiral.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_medkit.tres" id="drop_2"]
+
+[resource]
+script = ExtResource("1")
+magic_resistance = 1.0
+enemy_type = 5
+display_name = "术士"
+max_hp = 8
+move_speed = 30.0
+collision_radius = 5.0
+touch_damage = 1
+enemy_frames = ExtResource("2")
+
+pickup_drop_chance = 0.23
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([5.0, 3.0, 2.0])

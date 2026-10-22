@@ -1,0 +1,16 @@
+#!/bin/sh
+# ARKdays! pre-commit hook
+#   1. AGENTS.md .gd 铁律：无 BOM / 函数体内无 `var x :=` / 注释不合并行
+#   2. AGENTS.md 文件落盘规则：构建产物 / 目录归属 / 命名 / 超长文本
+# Installed per-repo via:  git config core.hooksPath _tools/git-hooks
+repo="$(git rev-parse --show-toplevel)"
+status=0
+
+gd_files="$(git diff --cached --name-only --diff-filter=ACM -- '*.gd')"
+if [ -n "$gd_files" ]; then
+	python "$repo/_tools/git-hooks/check_gd.py" $gd_files || status=1
+fi
+
+python "$repo/_tools/git-hooks/check_layout.py" || status=1
+
+exit $status

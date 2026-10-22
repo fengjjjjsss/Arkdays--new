@@ -1,0 +1,121 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://d1dnyn3wpvyf7"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_swcl7"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_6cufw"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_el5af"]
+
+[sub_resource type="Gradient" id="Gradient_1uqe8"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.5, 0.78, 0.92)
+colors = PackedColorArray(1, 0.6901961, 0.5411765, 1, 1, 0.2901961, 0.18039216, 1, 0.8784314, 0.078431375, 0.12156863, 1, 0.23921569, 0.019607844, 0.0627451, 1, 0.23921569, 0.019607844, 0.0627451, 0.4)
+
+[sub_resource type="Resource" id="Resource_lb48i"]
+script = ExtResource("1_swcl7")
+amount = 8
+lifetime = 0.3
+emission_radius = 4.0
+spread = 75.0
+speed_min = 50.0
+speed_max = 100.0
+gravity = Vector2(0, 160)
+size_max = 1.0
+ramp = SubResource("Gradient_1uqe8")
+sprite = 2
+z_offset = 3
+
+[sub_resource type="Gradient" id="Gradient_bgc1b"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.4, 0.75, 0.9)
+colors = PackedColorArray(1, 0.2901961, 0.18039216, 1, 0.8784314, 0.078431375, 0.12156863, 1, 0.54901963, 0.015686275, 0.07450981, 0.6, 0.23921569, 0.019607844, 0.0627451, 0.3)
+
+[sub_resource type="Resource" id="Resource_1e6h8"]
+script = ExtResource("1_swcl7")
+amount = 10
+delay = 0.08
+lifetime = 0.7
+lifetime_random = 0.5
+emission_radius = 8.0
+spread = 20.0
+speed_max = 70.0
+gravity = Vector2(0, -20)
+damping = 20.0
+size_max = 1.0
+ramp = SubResource("Gradient_bgc1b")
+z_offset = 2
+
+[sub_resource type="Gradient" id="Gradient_ob82f"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.5, 0.85)
+colors = PackedColorArray(0.23921569, 0.019607844, 0.0627451, 1, 0.078431375, 0.011764706, 0.03137255, 1, 0.078431375, 0.011764706, 0.03137255, 0.35)
+
+[sub_resource type="Resource" id="Resource_q3bet"]
+script = ExtResource("1_swcl7")
+amount = 5
+delay = 0.35
+lifetime = 0.6
+lifetime_random = 0.3
+emission_radius = 6.0
+spread = 25.0
+speed_min = 6.0
+speed_max = 16.0
+gravity = Vector2(0, -12)
+damping = 5.0
+size_min = 2.0
+ramp = SubResource("Gradient_ob82f")
+z_offset = -1
+
+[sub_resource type="Gradient" id="Gradient_cn4f6"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.45, 0.7, 0.88)
+colors = PackedColorArray(0, 0, 0, 0, 0.23921569, 0.019607844, 0.0627451, 1, 0.54901963, 0.015686275, 0.07450981, 1, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.41568628, 0.2901961, 1)
+
+[sub_resource type="Resource" id="Resource_jx4dh"]
+script = ExtResource("3_el5af")
+mode = 2
+radius = 19.0
+duration = 0.22
+ramp = SubResource("Gradient_cn4f6")
+noise_scale = 2.0
+noise_amount = 0.4
+noise_speed = 3.0
+ring_width = 2.0
+ring_power = 2.4
+z_offset = -1
+
+[sub_resource type="Gradient" id="Gradient_uen05"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.08, 0.2, 0.34, 0.55, 0.75, 0.9)
+colors = PackedColorArray(0, 0, 0, 0, 0.078431375, 0.011764706, 0.03137255, 1, 0.23921569, 0.019607844, 0.0627451, 1, 0.54901963, 0.015686275, 0.07450981, 1, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.2901961, 0.18039216, 1, 1, 0.6901961, 0.5411765, 1)
+
+[sub_resource type="Resource" id="Resource_8rhr5"]
+script = ExtResource("3_el5af")
+mode = 7
+radius = 13.0
+duration = 0.6
+grow = 0.14
+ramp = SubResource("Gradient_uen05")
+noise_scale = 3.5
+noise_amount = 0.3
+noise_speed = 2.2
+height = 40.0
+cool_power = 2.0
+
+[sub_resource type="Gradient" id="Gradient_wknqn"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.55)
+colors = PackedColorArray(0, 0, 0, 0, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.6901961, 0.5411765, 1)
+
+[sub_resource type="Resource" id="Resource_dtooj"]
+script = ExtResource("3_el5af")
+mode = 3
+radius = 9.0
+duration = 0.08
+ramp = SubResource("Gradient_wknqn")
+z_offset = 2
+
+[resource]
+script = ExtResource("2_6cufw")
+id = &"centurion_pillar"
+base_radius = 14.4
+shapes = Array[ExtResource("3_el5af")]([SubResource("Resource_jx4dh"), SubResource("Resource_8rhr5"), SubResource("Resource_dtooj")])
+emitters = Array[ExtResource("1_swcl7")]([SubResource("Resource_lb48i"), SubResource("Resource_1e6h8"), SubResource("Resource_q3bet")])

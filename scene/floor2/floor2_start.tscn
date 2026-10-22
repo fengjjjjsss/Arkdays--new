@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scene/floor2/floor2_reward1.tscn" id="1"]
+[ext_resource type="Script" path="res://scene/world/floor_start_room.gd" id="2"]
+
+[node name="floor2_start" instance=ExtResource("1")]
+script = ExtResource("2")
+start_floor = 2
+room_title = "废城前哨 · 初始房"
+reward_id = ""
+
+[node name="LevelGate" parent="." index="1"]
+next_level_path = "res://scene/floor2/floor2_street.tscn"

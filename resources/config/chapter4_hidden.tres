@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_1in4c"]
+
+[resource]
+script = ExtResource("1_1in4c")
+room_id = "hidden"
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 0
+theme = "黑蓑：六座高台与整合运动遗体围绕中央战区，只有驻场Boss。"

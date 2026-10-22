@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://bxase4ne67iyy"]
+
+[ext_resource type="SpriteFrames" uid="uid://bnamehaftl4h" path="res://resources/animation/enemy/enemy_basic_frames.tres" id="1_ca4gr"]
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="5_mboub"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_speed.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_rapid.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_spiral.tres" id="drop_2"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_shield.tres" id="drop_3"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_medkit.tres" id="drop_4"]
+
+[resource]
+script = ExtResource("5_mboub")
+touch_damage = 0.5
+display_name = "奖励小怪"
+move_speed = 20.0
+collision_radius = 6.0
+enemy_frames = ExtResource("1_ca4gr")
+pickup_drop_chance = 1.0
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2"), ExtResource("drop_3"), ExtResource("drop_4")])

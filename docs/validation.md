@@ -1,0 +1,97 @@
+# 验证与待验收事项
+
+本页维护可复现验证入口、证据边界及尚未完成的验收。运行目录为 `D:/myproject/arkdays-new`，输出统一写 `D:/myproject/_artifacts/<topic>/`；实际代码、配置和本次命令输出优先于历史报告。旧通过数量、旧窗口截图和旧平衡样本不表示当前工作区已经重新通过。
+
+## 基础检查
+
+纯文档改动运行：
+
+```powershell
+python _tools/maintenance/check_doc_links.py
+python _tools/maintenance/verify_docs.py
+git diff --check
+git status --short
+```
+
+代码或资源改动运行 `_tools\check.cmd`，再按范围补专项。该入口使用本机 `D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe`，依次导入、全量脚本编译、180帧主场景冒烟、注释钩子自测、文档链接、结构与退役路径检查、Git状态。导入会更新Godot缓存；冒烟只是启动检查，不证明战役流程。改注释检查器前后均跑 `python _tools/git-hooks/test_check_gd.py`。改GDScript后在Godot重开相应脚本标签页。
+
+本机Godot不在PATH时，用以下PowerShell变量替代后文 `godot`：
+
+```powershell
+$godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
+& $godotExe --headless --path . --script res://_tools/maintenance/verify_scripts.gd
+```
+
+必须同时检查退出码、真实结果行、失败数、`ERROR`／`SCRIPT ERROR`及资源残留；不能只看PASS字样或进程退出0。解析错误可在未触发预期测试时仍退出0。记录命令、当前版本/差异、种子、场景、实际执行/跳过项、日志路径和限制。
+
+## 专项入口
+
+下表脚本均在 `_tools/`。统一运行入口是 `python _tools/testing/validation_runner.py <测试组> [名字过滤]`，用 `--list` 查看已登记组和用例；没有匹配、缺少脚本、超时、缺少完成证据或出现运行错误都会失败。每例独立启动Godot，保留进程隔离；日志默认写项目外 `_artifacts/validation/`，可用 `--output-dir` 指定外部目录。单项也可用 `godot --headless --path . --script res://_tools/<文件>.gd`；GPU专项需窗口渲染。
+
+| 范围 | 入口与验证目标 |
+|---|---|
+| 效果整套 | `python _tools/data/build_effects_json.py --check`；`python _tools/testing/validation_runner.py effects`。可附名字过滤，例如 `skull`；核对选中了预期项目 |
+| 救援、盒子与迷彩 | `test_rescue_collectibles.gd`、`test_w_box.gd`、`test_skull_camouflage.gd`：救援时长/保护、盒子命中阈值与遮挡、诱饵、台上闪避和III代价 |
+| 即时道具与撤收 | `test_p2_collectibles.gd`、`test_skull_withdrawal.gd`、`test_pickup_collectibles.gd`、`test_reinforcements.gd`：敌我弹体与减速、医疗余量去重、双援军冻结、撤收真实扣血/合法下台、C055–57 |
+| 截击、裂伤与转进 | `test_kingslayer_chains.gd`、`test_skull_redeployment.gd`、`test_box_relay.gd`：真实准备取消、流血结算、换台令牌、盒子近战与一次终结；截击与裂伤共用夹具但分别重建房间 |
+| 战斗插曲 | `test_battle_interludes.gd`：前三层/第四层冻结计划、审核槽替换、实际出生/攻击/取消、奖励去重和既有随机源隔离；第五层另见统一套件 |
+| 普通池与五选一 | `test_standard_effect_pool.gd`、`test_standard_pool_claims.gd`、`test_special5_effect_pool.gd`、`test_effect_pool_engine.gd`：普通3/4同档随机、基础角色防饿死、系列防重、商店真实购买；特殊五选一验证同种子确定性、请求不变、角色/稀有度资格和耗尽，不锁历史候选清单或旧结果SHA |
+| 角色扩展机制 | `test_character_effect_expansion.gd`：揭瓦、交接、佣兵、看破、超会心、挑战者、奇兵、瞬爆、重炮、重刃、优势枪位、感召，已加入 `effects` 组 |
+| 藏品 | `python _tools/testing/validation_runner.py collectibles`：目录/图标、来源隔离、唯一领取、耗尽兜底和效果联动。候选数来自现行配置，不复写旧版本总数 |
+| 本局/档案/银行 | `test_save_system.gd`、`test_permanent_unlocks.gd`、`test_state_pickup_lifecycle.gd`、`test_mainline_squad.gd`：入场检查点、保存/继续/新局、槽位隔离、银行与钱包崩溃窗口、全员倒地终局 |
+| 选路/章首 | `test_early_floor_routes.gd`、`test_early_route_guarantees.gd`、`test_chapter4_route.gd`、`test_floor_start.gd`、`test_route_presentation.gd`：配额、不重图、商店/奖励保证、旧快照、标题/出口身份 |
+| 四层经济/剧情 | `test_chapter4_rewards.gd`、`test_chapter4_shop.gd`、`test_event_transactions.gd`、`test_event_live_confirmation.gd`、`test_event_flow_repair.gd`、`test_campaign_dialogue.gd`、`test_story_sequence.gd` |
+| 第二/三层真实资源与战斗 | `validation_runner.py floor2-combat`、`validation_runner.py floor2-flow`、`validation_runner.py chapter3`；自然流程仍用 `run_chapter3_flow.py`。单项 `test_early_hp_resources.gd`、`test_chapter3_enemies.gd`、`test_chapter3_attacks_v2.gd`、`test_chapter3_drop_profiles.gd`、`test_spell_damage.gd`。不要将旧配置文字统计当实际ResourceLoader值 |
+| Boss | `validation_runner.py centurion`、`test_heisuo_boss.gd`、`test_chapter4_heisuo_room.gd`、`test_chapter4_boss_actors.gd`、`test_chapter4_boss_battle.gd`、`test_chapter4_finale.gd`、`test_operator_boss_combat.gd`；百夫长自然观察单独选 `centurion-observe-fresh` 或 `centurion-observe-grown` |
+| 第四层门战 | `test_chapter4_units.gd`、`test_chapter4_weapon_patterns.gd`、`test_chapter4_battle.gd`、`test_chapter4_scene_pool.gd`、`test_chapter4_drops.gd`、`test_chapter4_revision.gd`：真实攻击、出生/占领、坠毁等待、固定场景和小池 |
+| 第四层视觉与高台 | `python _tools/testing/validation_runner.py chapter4-focused`；`test_chapter4_visual_lifecycle.gd`统一门标记、刀线、斩光和雨的来源/取消/寿命；`test_chapter4_platforms.gd`统一驻留处决与真实自动上台/下台 |
+| 第五层 | `python _tools/testing/validation_runner.py chapter5`，可附过滤。包含层级平衡、Boss集团、兵种、堡垒残骸、调度、出生保护、清障、地图池和插曲；缺项不跳过，核对planned与failed |
+| 第五层光环/性能 | `test_chapter5_boss_auras.gd`、`test_chapter5_aura_schedule.gd`、`test_chapter5_aura_rates.gd`；`report_chapter5_frame_cost.gd`用于密集场景成本观察，记录平均/P95/最慢帧和单位数，旧机器样本不代替本次测量 |
+| 导航/队友AI | `test_squad_builds.gd`、`test_caster_laser_ai.gd`、`test_chapter3_ground_routes.gd`、`test_chapter3_platform.gd`、`test_skull_ai.gd`、`test_level_gate_physics.gd`、`test_elevated_target_priority.gd`。保留真实物理与身体偏移，不以瞬移/移除碰撞修测试 |
+| 开发入口 | `test_dev_room_picker.gd`、`test_chapter4_dev_flow.gd`：实际按钮绑定、跳波和隐藏尾段；断言须读取当前注册表，不沿用旧固定房间数 |
+
+普通进程包装已合并；`run_chapter3_flow.py`、组合压测及AI观测保留专用参数和结果后处理，部分Godot观察脚本仍写 `.godot/` 中间JSON，外部日志不表示脚本内部没有缓存输出。纯预览、截图、素材展台和旧像素对比工具已清退；混合测试仅保留机制、状态和必要的内存图像测量，不保存截图。
+
+普通断言共用 `test_harness.gd` 的计数和带文件路径的失败输出；不重复维护每份测试的同一段 `_check`。新用例按机制命名；重复输入用数据循环，保留存档、物理、确定性与失败不覆盖等行为检查。历史地图坐标/总数属于设计快照，不能冒充通用规则；复杂夹具保留独立入口，不为减少文件数堆成巨型测试。
+
+战役数据报告统一使用 `python _tools/reports/campaign_report.py waves|rooms|difficulty`，支持 `--filter`；`hotspots --pacing <观察JSON>` 必须提供实际记录。解析以现行场景引用及资源数组为准；互斥分支汇总不等于一局总数，静态规模不等于难度平衡。旧种子供应估算已退役，不据历史地图JSON推断当前掉落。
+
+全流程单轮可复现：
+
+```powershell
+godot --headless --path . --script res://_tools/tests/world/test_campaign_flow.gd -- --seed=731 --branch=1 --fade
+```
+
+可加 `--no-occupation` 对照。此夹具使用真实场景、招募、出口、搜刮和终局控制器，但含开发跳波、加速对白、出口定位及模拟占领，属于流程接通。`seed`控制全局随机源，生产路线仍可能使用时间种子，回放需保留日志中的实际路线快照。使用隔离测试用户目录，检查专项是否会保存档案，避免对玩家真实槽位做破坏性实验。
+
+## 视觉、音频与重建风险
+
+素材重建入口见[素材维护](assets.md)。所有pack/build/rebuild脚本可能写运行PNG、tres、配置或场景；`--qa`是否纯读须查具体实现，尤其 `pack_floor5_assets.py --qa`仍执行打包。`build_effects_json.py --check`只查生成一致性，去掉 `--check`会写配置。`rebuild_items.py`会写掉落资源；不能为了验证重跑全项目生成器覆盖用户地图。
+
+- Python资源一致性：`python _tools/assets/test_squad_asset_consistency.py`；`node _tools/assets/verify_operator_bosses.cjs`。后者需原生源及Node依赖，审计结果写项目外。
+- Godot资源/动画：`test_squad_presentation.gd`、`test_operator_boss_assets.gd`、`test_chapter4_animation_resources.gd`、`test_arts_master.gd`。
+- 真实窗口/合成：`test_chapter4_dragon_path.gd`、`test_pixel_fx.gd`、`test_enemy_projectile_feedback.gd`、`test_window_display.gd`。headless无法代替真实合成、窗口缩放和动态观感；仅在内存中测量，不保存取景图。
+- 商店采样验收：`godot --path . --script res://_tools/tests/ui/test_shop_furniture_pixels.gd`；保留碰撞、交互点及Atlas采样防漏色，去掉预览拼板。headless版明确跳GPU，不能写成像素验收通过。
+- 音乐：`test_campaign_music.gd`验证房型选曲、循环、清单哈希与同曲不重启；主观危险/安全氛围、鼓点残留与接缝仍需实际试听。
+
+## 尚未完成的自然与窗口验收
+
+P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正文的“未实施”安排重复开发。以下是仍需实际验收的事项，完成一项再按本次证据更新状态：
+
+1. P1救援/引信/诱饵/迷彩与P2藏品/撤收、P3截击/裂伤/转进/接力的自然试玩调参；检查低投入队员职责、高台生存、盒子触发反馈、医疗/救援节奏和负面代价。自动边界用例不证明投入收益合理。
+2. P4四种编队的自然交战、含插曲整房流程、窗口视觉与运输/急射反馈。旧交接列“14个槽逐个真实出生”尚未结案；虽有后续大型插曲专项记录，需按当前脚本逐项确认覆盖关系后才能勾销，不能从旧通过总数推定全完成。
+3. P5普通奖励的窗口领取/商店购买与自然路线分布：三角色是否仍会饿死、数值/机制实际占比、前置链可达性、前三层稀有度限制与首次清房惊喜I教学例外。特殊五选一保留原算法，别按旧计划未更正正文取消教学。
+4. 12新系列的窗口操作和自然平衡：共用高台、交接失败/成功反馈、倒地/离台清理、近战/榴弹/子弹边界、援军范围与死亡结算；专项通过不代替手感确认。
+5. 正式四层连续自然游玩：不同路线压力、补给/经济/效果链、三人构筑、AI救援/卡墙/残局、Boss难度与最终通关。编译通过、跳波接通、自然通关分别报告。
+6. 第五层尚无自然AI托管观察或手动完整验收：双垒争夺/三线壁垒的拉锯攻坚，各战斗类型的完整试玩，追猎/空战/拥堵/强构筑首波占门速度；记录通关时间、损血、夺回次数、同屏数、队列、最慢帧及实际掉落/源石锭路线。难图/高难开阔率偏高的旧设计风险需试玩判断，不能仅因缩图通过校验就关闭。
+7. 第五层荒原会战B1无开场驻军，可能被开局援军过早占领并压制其后波V槽；运输完全堵死后“清障再撤离”未构造完整验证；精英自爆虫15移速使X/U编队行军偏慢；弑君者对空尚未设计。玩家队友AI不主动清障，主要由双方人形编队处理或玩家手动清障。
+8. 第五层动态装饰长期稳定性、晶簇上半淡化/遮挡在多站位的观感、Boss集团高密度自然战斗及光环同屏开销仍待观察。独立试玩不含正式章节奖励、商店/事件/奖励房，不接第四层终局；这些正式接续规则尚未确定。
+
+## 保留待核实的旧风险
+
+- 四层旧自然AI样本中，弑君者 `floor1_0/skull_platform`构筑反向频率超过阈值；旧测试最长卡墙较短也不能抹掉这一失败。需要用当前AI和相同场景重新观察，别直接放宽阈值。
+- 绕过标题等待契约、让剧情跨标题结束可能触发旧冻结快照覆盖；正式路线未复现不等于API边界已验证安全。
+- 旧事件流程退出曾报告两资源残留，第四层战场/固定场景也有类似退出告警；第五层已对音频播放器收尾做过修正，但不能据此认为旧四层问题全部消失。专项重跑后按当前日志结案。
+- 旧 `test_dev_room_picker`、`test_chapter4_dev_flow`曾因房间数/标签断言过时失败，较新的章节文档又记录通过；当前断言和当前注册表需重新核对，不能无条件称仍失败或已无风险。
+- 高台、缓存、同帧入组/释放、弱引用、共享Resource污染、延迟出兵和取消后掉落都是新增内容必查边界；性能优化必须保留规则等价性。无错误退出、流程胜利与自然平衡是不同证据。
+- 旧整理记录曾出现已退役文件被外部流程重写，来源未明；若再现先看Git状态及 `check_retired_paths.py`，不要直接全量暂存。`rebuild_items.py`与Godot重存资源还曾因uid/字段顺序漂移，应用生成结果前须看差异，不能为测试抹掉uid。

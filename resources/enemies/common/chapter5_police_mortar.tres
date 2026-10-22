@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor5/lungmen_police_mortar_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_silence_field.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_tactical_battery.tres" id="drop_1"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "c5_police_mortar"
+display_name = "龙门军警 · 炮"
+max_hp = 12
+move_speed = 28.0
+defense = 1.5
+magic_resistance = 0.5
+touch_damage = 0.0
+collision_radius = 6.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "down"
+attack_damage = 0.0
+shell_damage = 2.5
+attack_interval = 6.5
+attack_range = 240.0
+acquisition_range = 260.0
+ranged = true
+flying = false
+can_mount = false
+attacks_enabled = true
+visual_scale = 0.9
+visual_offset = Vector2(0, -13)
+shell_radius = 28.0
+shell_count = 1
+shell_flight_min = 0.7
+shell_flight_max = 0.7
+weapon_mode = "mortar"
+min_attack_range = 64.0
+pickup_drop_chance = 0.13
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1")])
+pickup_drop_weights = Array[float]([3.0, 2.0])

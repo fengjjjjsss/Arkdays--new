@@ -1,0 +1,1363 @@
+{
+ "schema": 1,
+ "sources": {
+  "art_source/generated/floor5/enemies/fortress_sandstone.png": "1509e2ec3def9db78ed224d228814d2bb896aed6fb39c3924d89940d78bc7764",
+  "art_source/generated/floor5/enemies/fortress_steel.png": "762547e706b3de61ea199528e07e9bb80044e5458a602fb089dad9c7e065db48",
+  "art_source/generated/floor5/enemies/lungmen_armored_car_elite.png": "648d567a3b9153376319c04b768b52f260b5504fd7b80d9c48f5f2753be07878",
+  "art_source/generated/floor5/enemies/lungmen_helicopter_elite.png": "0b2572c72135cb8c7dcfcc500754fab7e97d073d02ca096bbf948f7585370722",
+  "art_source/generated/floor5/enemies/lungmen_police_mortar.png": "13cfc4abd8853375242c761183d96dd314089d13aef06a43fe4f13cbff9c31f0",
+  "art_source/generated/floor5/tiles/wasteland_decor.png": "b3dd76813cd1be74b00bacda0e1be83387fadfef1cb799d5f8ef6fd62bcadbb3",
+  "art_source/generated/floor5/tiles/wasteland_props.png": "b5146b59973675f74c6d3d0117e627eaa3b2e43d3c5478bb2521f281d1e3b57c",
+  "art_source/generated/floor5/tiles/wasteland_tiles.png": "c985f7e7e176dccb955c150dd0a42d9766aeabc4c8dd8daf5db999aa99ed53d4"
+ },
+ "static": {
+  "source": "tiles/wasteland_tiles.png",
+  "gutters_px": {
+   "x": [
+    0,
+    157,
+    314,
+    471,
+    627,
+    784,
+    941,
+    1098,
+    1254
+   ],
+   "y": [
+    0,
+    156,
+    312,
+    471,
+    624,
+    783,
+    940,
+    1095,
+    1254
+   ]
+  },
+  "grid": [
+   8,
+   9
+  ],
+  "tile_px": 16,
+  "rows": [
+   "sand",
+   "sand_marked",
+   "stone",
+   "steel_floor",
+   "sandstone_wall",
+   "steel_wall",
+   "deck",
+   "road",
+   "derived_wall_tops"
+  ],
+  "colours": 48,
+  "derived": "row 9: sandstone/steel wall tops repeated from authored module rows",
+  "sha256": "aafdd78251d725c41755119123fdd6451c0a154684640a56c7ab6bfdaff39cbc"
+ },
+ "blend": {
+  "materials": [
+   "sand",
+   "stone",
+   "road"
+  ],
+  "variants": 3,
+  "masks": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   20,
+   24,
+   28,
+   32,
+   33,
+   40,
+   41,
+   48,
+   56,
+   64,
+   65,
+   66,
+   67,
+   80,
+   96,
+   97,
+   112,
+   128,
+   130,
+   132,
+   134,
+   144,
+   148,
+   160,
+   176,
+   192,
+   194,
+   208,
+   224,
+   240
+  ],
+  "tile_px": 16,
+  "rule": "higher-priority material fringes over lower-priority neighbours; runtime layer built by scene/floor5_ground_blend.gd",
+  "sha256": "2a95d2ff61d488e791bab6f84cacd57f9a6fc4fb337b6b7b5a6bbb8ead880b2e"
+ },
+ "dynamic_extents_px": {
+  "dust_wisp": [
+   139,
+   143
+  ],
+  "vent_smoke": [
+   77,
+   142
+  ],
+  "lamp_amber": [
+   72,
+   131
+  ],
+  "lamp_red": [
+   72,
+   132
+  ],
+  "vent_ember": [
+   100,
+   60
+  ],
+  "crystal_glint": [
+   112,
+   114
+  ]
+ },
+ "dynamic": {
+  "source": "tiles/wasteland_decor.png",
+  "rows": [
+   "flowing_sand",
+   "sand_whirl",
+   "dust_wisp",
+   "vent_smoke",
+   "lamp_amber",
+   "lamp_red",
+   "vent_ember",
+   "crystal_glint"
+  ],
+  "frames_per_row": 8,
+  "tile_px": 16,
+  "source_crops_px": {
+   "flowing_sand": [
+    [
+     34,
+     36,
+     167,
+     169
+    ],
+    [
+     183,
+     36,
+     317,
+     169
+    ],
+    [
+     335,
+     36,
+     469,
+     169
+    ],
+    [
+     485,
+     36,
+     619,
+     169
+    ],
+    [
+     636,
+     36,
+     770,
+     169
+    ],
+    [
+     785,
+     36,
+     919,
+     169
+    ],
+    [
+     937,
+     36,
+     1071,
+     169
+    ],
+    [
+     1087,
+     36,
+     1220,
+     169
+    ]
+   ],
+   "sand_whirl": [
+    [
+     34,
+     185,
+     167,
+     317
+    ],
+    [
+     183,
+     185,
+     316,
+     317
+    ],
+    [
+     335,
+     185,
+     469,
+     317
+    ],
+    [
+     485,
+     185,
+     618,
+     317
+    ],
+    [
+     636,
+     185,
+     770,
+     317
+    ],
+    [
+     785,
+     185,
+     919,
+     317
+    ],
+    [
+     938,
+     185,
+     1071,
+     317
+    ],
+    [
+     1087,
+     185,
+     1220,
+     317
+    ]
+   ],
+   "dust_wisp": [
+    [
+     35,
+     314,
+     167,
+     449
+    ],
+    [
+     183,
+     314,
+     316,
+     449
+    ],
+    [
+     335,
+     314,
+     469,
+     449
+    ],
+    [
+     486,
+     314,
+     618,
+     442
+    ],
+    [
+     636,
+     314,
+     773,
+     449
+    ],
+    [
+     785,
+     314,
+     924,
+     449
+    ],
+    [
+     938,
+     314,
+     1071,
+     456
+    ],
+    [
+     1087,
+     314,
+     1220,
+     457
+    ]
+   ],
+   "vent_smoke": [
+    [
+     63,
+     543,
+     135,
+     616
+    ],
+    [
+     213,
+     515,
+     286,
+     616
+    ],
+    [
+     365,
+     486,
+     439,
+     616
+    ],
+    [
+     515,
+     474,
+     592,
+     616
+    ],
+    [
+     668,
+     476,
+     740,
+     616
+    ],
+    [
+     818,
+     490,
+     891,
+     616
+    ],
+    [
+     969,
+     537,
+     1043,
+     616
+    ],
+    [
+     1121,
+     553,
+     1195,
+     616
+    ]
+   ],
+   "lamp_amber": [
+    [
+     64,
+     642,
+     135,
+     772
+    ],
+    [
+     214,
+     642,
+     285,
+     772
+    ],
+    [
+     366,
+     642,
+     436,
+     772
+    ],
+    [
+     516,
+     642,
+     588,
+     772
+    ],
+    [
+     667,
+     642,
+     737,
+     772
+    ],
+    [
+     818,
+     642,
+     888,
+     772
+    ],
+    [
+     969,
+     642,
+     1040,
+     773
+    ],
+    [
+     1121,
+     642,
+     1191,
+     773
+    ]
+   ],
+   "lamp_red": [
+    [
+     64,
+     792,
+     135,
+     923
+    ],
+    [
+     214,
+     792,
+     285,
+     923
+    ],
+    [
+     366,
+     792,
+     436,
+     923
+    ],
+    [
+     516,
+     792,
+     588,
+     923
+    ],
+    [
+     666,
+     792,
+     737,
+     924
+    ],
+    [
+     818,
+     792,
+     888,
+     923
+    ],
+    [
+     969,
+     792,
+     1040,
+     923
+    ],
+    [
+     1121,
+     792,
+     1191,
+     923
+    ]
+   ],
+   "vent_ember": [
+    [
+     50,
+     982,
+     150,
+     1042
+    ],
+    [
+     201,
+     982,
+     300,
+     1042
+    ],
+    [
+     352,
+     982,
+     452,
+     1042
+    ],
+    [
+     503,
+     982,
+     603,
+     1042
+    ],
+    [
+     652,
+     982,
+     752,
+     1042
+    ],
+    [
+     803,
+     982,
+     903,
+     1042
+    ],
+    [
+     954,
+     982,
+     1054,
+     1042
+    ],
+    [
+     1105,
+     982,
+     1205,
+     1042
+    ]
+   ],
+   "crystal_glint": [
+    [
+     50,
+     1097,
+     159,
+     1207
+    ],
+    [
+     197,
+     1097,
+     304,
+     1207
+    ],
+    [
+     352,
+     1099,
+     454,
+     1208
+    ],
+    [
+     495,
+     1098,
+     603,
+     1207
+    ],
+    [
+     650,
+     1099,
+     758,
+     1208
+    ],
+    [
+     797,
+     1099,
+     909,
+     1210
+    ],
+    [
+     949,
+     1099,
+     1058,
+     1213
+    ],
+    [
+     1098,
+     1099,
+     1204,
+     1207
+    ]
+   ]
+  },
+  "sha256": "902722cb828e024dee2e2d76b7d48726acc1c4d0c916349a910291d9c275dc0e"
+ },
+ "props": {
+  "source": "art_source/generated/floor5/tiles/wasteland_props.png",
+  "source_sha256": "b5146b59973675f74c6d3d0117e627eaa3b2e43d3c5478bb2521f281d1e3b57c",
+  "scale": 0.2,
+  "items": {
+   "crystal_tall_0": {
+    "size_px": [
+     51,
+     80
+    ],
+    "sha256": "e8b5a5e0fa21988cb78efe59362825c1045130463b0ff987f59517582f2192b3",
+    "source_crop_px": [
+     41,
+     20,
+     295,
+     419
+    ]
+   },
+   "crystal_tall_1": {
+    "size_px": [
+     49,
+     55
+    ],
+    "sha256": "117ca81f254bb0767123e91d3c4207697e940c4d13ce7bc8f29e81a0253160f5",
+    "source_crop_px": [
+     356,
+     138,
+     600,
+     414
+    ]
+   },
+   "crystal_tall_2": {
+    "size_px": [
+     42,
+     81
+    ],
+    "sha256": "4d282d575f15d604c35e971f5ae79dce329de1f65700627c394a1b624f6f4ba5",
+    "source_crop_px": [
+     679,
+     15,
+     891,
+     419
+    ]
+   },
+   "crystal_tall_3": {
+    "size_px": [
+     50,
+     62
+    ],
+    "sha256": "0b6c211c6662015341ebf18858cdddbe32ae3682a6a04d17930381cbaecd6ce3",
+    "source_crop_px": [
+     970,
+     109,
+     1218,
+     419
+    ]
+   },
+   "crystal_low_0": {
+    "size_px": [
+     51,
+     34
+    ],
+    "sha256": "49eaf1c5961df4458ef0ac9beec76410f70989ca7b9dc930b0f2f6fd10a545a1",
+    "source_crop_px": [
+     40,
+     498,
+     295,
+     669
+    ]
+   },
+   "crystal_low_1": {
+    "size_px": [
+     48,
+     34
+    ],
+    "sha256": "c46eb3f4d864abaa45a55b9e22c7491d045128b7dce6c9d235eb890bc10c04b9",
+    "source_crop_px": [
+     360,
+     483,
+     599,
+     655
+    ]
+   },
+   "crystal_low_2": {
+    "size_px": [
+     45,
+     32
+    ],
+    "sha256": "165fc329a5ca38a8c65f024b23304a8e7c6e652659cbdffb66d1b441110e6420",
+    "source_crop_px": [
+     664,
+     515,
+     889,
+     674
+    ]
+   },
+   "crystal_low_3": {
+    "size_px": [
+     54,
+     30
+    ],
+    "sha256": "bf85259fa18b8e00367c7487605d4e060ea01d800a3aa3e623515668b7814b39",
+    "source_crop_px": [
+     959,
+     520,
+     1230,
+     668
+    ]
+   },
+   "wreck_transport": {
+    "size_px": [
+     58,
+     33
+    ],
+    "sha256": "f5c8876669568d76fee97a8f5361e74328a608cccd38487021a58041c68e8e30",
+    "source_crop_px": [
+     21,
+     767,
+     311,
+     932
+    ]
+   },
+   "wreck_helicopter": {
+    "size_px": [
+     58,
+     43
+    ],
+    "sha256": "24a004803c107f3a0ef1805dcf8e8f809ba2ec8128b8337747fb98d7e6ecd80e",
+    "source_crop_px": [
+     337,
+     718,
+     627,
+     933
+    ]
+   },
+   "wreck_engine": {
+    "size_px": [
+     56,
+     32
+    ],
+    "sha256": "26a61f35b8c9ec0a92057fb343a2f4f3d428ef39a1b147fc989378a785ce3dcf",
+    "source_crop_px": [
+     636,
+     771,
+     915,
+     933
+    ]
+   },
+   "wreck_barricade": {
+    "size_px": [
+     58,
+     36
+    ],
+    "sha256": "229cc306074c2148e6616a7902b7ce4c6506bd8dd6eadae2e5748672742739c8",
+    "source_crop_px": [
+     947,
+     759,
+     1237,
+     941
+    ]
+   },
+   "ruin_sandstone_corner": {
+    "size_px": [
+     48,
+     49
+    ],
+    "sha256": "683eefd1e0fe0b4c5f29c281df62d5e8259b897b000c0d09d5182efd624b0785",
+    "source_crop_px": [
+     49,
+     982,
+     288,
+     1227
+    ]
+   },
+   "ruin_steel_corner": {
+    "size_px": [
+     52,
+     50
+    ],
+    "sha256": "44f17d1052963e9641ec28a9c3fcf8f974fbbacfe70a1a26b31cdd69c85adc13",
+    "source_crop_px": [
+     343,
+     973,
+     605,
+     1223
+    ]
+   },
+   "ruin_checkpoint": {
+    "size_px": [
+     51,
+     45
+    ],
+    "sha256": "c655446b096597b48e55fe184ce98f89da274d12d895579c123a2055eb428b79",
+    "source_crop_px": [
+     643,
+     988,
+     900,
+     1214
+    ]
+   },
+   "ruin_foundation": {
+    "size_px": [
+     52,
+     48
+    ],
+    "sha256": "69e6de57d1b7a69700436bff8dc039456e05f7df10882be8e22bdcacfdcf632b",
+    "source_crop_px": [
+     966,
+     982,
+     1227,
+     1224
+    ]
+   }
+  },
+  "anchor": "bottom-centre of each PNG is the ground foot"
+ },
+ "fortress_steel": {
+  "source": "art_source/generated/floor5/enemies/fortress_steel.png",
+  "source_sha256": "762547e706b3de61ea199528e07e9bb80044e5458a602fb089dad9c7e065db48",
+  "scale": 0.24489795918367346,
+  "frame_px": [
+   80,
+   80
+  ],
+  "anchor_px": [
+   40,
+   74
+  ],
+  "source_crops_px": {
+   "idle": [
+    [
+     10,
+     37,
+     304,
+     274
+    ],
+    [
+     323,
+     37,
+     617,
+     274
+    ],
+    [
+     637,
+     37,
+     931,
+     274
+    ],
+    [
+     950,
+     37,
+     1244,
+     274
+    ]
+   ],
+   "fire": [
+    [
+     10,
+     351,
+     304,
+     588
+    ],
+    [
+     323,
+     351,
+     617,
+     588
+    ],
+    [
+     637,
+     351,
+     931,
+     588
+    ],
+    [
+     950,
+     351,
+     1244,
+     588
+    ]
+   ],
+   "door": [
+    [
+     10,
+     664,
+     304,
+     901
+    ],
+    [
+     323,
+     664,
+     617,
+     901
+    ],
+    [
+     637,
+     664,
+     931,
+     901
+    ],
+    [
+     950,
+     664,
+     1244,
+     901
+    ]
+   ],
+   "damage": [
+    [
+     10,
+     978,
+     304,
+     1215
+    ],
+    [
+     322,
+     956,
+     617,
+     1215
+    ],
+    [
+     631,
+     978,
+     934,
+     1216
+    ],
+    [
+     945,
+     978,
+     1251,
+     1221
+    ]
+   ]
+  },
+  "sha256": {
+   "idle": "06822764b025cf182d38a4607bedfac7b740dc70db3ddc7bb4e952eeaddbff9c",
+   "fire": "10870b0978a9982b7dc69430b2f19c7ccd60290b6c590e28fad4c94907a4a371",
+   "door": "6874a72db5db4883a596f8ea3656b5a70914998dc6d83fa3ee54f63303a2312f",
+   "damage": "fa7ef847b1972ca3179a15b017c2fd34f604db7ad50a7dc9e84957e2a9c1670b"
+  },
+  "note": "damage/3 is the rubble pose reused by the persistent fortress wreck"
+ },
+ "fortress_sandstone": {
+  "source": "art_source/generated/floor5/enemies/fortress_sandstone.png",
+  "source_sha256": "1509e2ec3def9db78ed224d228814d2bb896aed6fb39c3924d89940d78bc7764",
+  "scale": 0.2408026755852843,
+  "frame_px": [
+   80,
+   80
+  ],
+  "anchor_px": [
+   40,
+   74
+  ],
+  "source_crops_px": {
+   "idle": [
+    [
+     7,
+     45,
+     306,
+     283
+    ],
+    [
+     321,
+     45,
+     620,
+     283
+    ],
+    [
+     634,
+     45,
+     933,
+     283
+    ],
+    [
+     948,
+     45,
+     1247,
+     283
+    ]
+   ],
+   "fire": [
+    [
+     7,
+     358,
+     306,
+     596
+    ],
+    [
+     321,
+     358,
+     620,
+     596
+    ],
+    [
+     634,
+     358,
+     933,
+     596
+    ],
+    [
+     948,
+     358,
+     1247,
+     596
+    ]
+   ],
+   "door": [
+    [
+     7,
+     672,
+     306,
+     910
+    ],
+    [
+     321,
+     672,
+     620,
+     910
+    ],
+    [
+     634,
+     673,
+     933,
+     910
+    ],
+    [
+     948,
+     672,
+     1247,
+     910
+    ]
+   ],
+   "damage": [
+    [
+     7,
+     985,
+     306,
+     1224
+    ],
+    [
+     321,
+     985,
+     619,
+     1224
+    ],
+    [
+     630,
+     1024,
+     933,
+     1224
+    ],
+    [
+     948,
+     1078,
+     1244,
+     1227
+    ]
+   ]
+  },
+  "sha256": {
+   "idle": "23d966568dbcbc6cfa3c4674abdbeea481f6aed18827f47f89c0a3c2c71df1af",
+   "fire": "d58f95670ae4442cb110fb01792a464d069dd06f85fc061cc8b3c40f8b48e9fe",
+   "door": "25be7e231ca23abfb3e680c0c59e403ee872475d9daea112b2d004c9d0cfb9f6",
+   "damage": "98a71d9f154c7eaf72ccd920606fbbc8a8e310e4b34545fe9ba0bc0aa3d49456"
+  },
+  "note": "damage/3 is the rubble pose reused by the persistent fortress wreck"
+ },
+ "lungmen_police_mortar": {
+  "source": "art_source/generated/floor5/enemies/lungmen_police_mortar.png",
+  "source_sha256": "13cfc4abd8853375242c761183d96dd314089d13aef06a43fe4f13cbff9c31f0",
+  "scale": 0.13471502590673576,
+  "frame_px": [
+   64,
+   64
+  ],
+  "anchor_px": [
+   32,
+   45
+  ],
+  "body_height_px": 26,
+  "source_crops_px": {
+   "move": [
+    [
+     35,
+     28,
+     182,
+     221
+    ],
+    [
+     263,
+     19,
+     415,
+     222
+    ],
+    [
+     479,
+     26,
+     626,
+     222
+    ],
+    [
+     695,
+     19,
+     843,
+     221
+    ],
+    [
+     928,
+     20,
+     1073,
+     222
+    ],
+    [
+     1150,
+     23,
+     1297,
+     221
+    ],
+    [
+     1367,
+     26,
+     1512,
+     222
+    ],
+    [
+     1595,
+     24,
+     1745,
+     222
+    ]
+   ],
+   "attack_full": [
+    [
+     51,
+     246,
+     194,
+     444
+    ],
+    [
+     242,
+     292,
+     424,
+     444
+    ],
+    [
+     463,
+     293,
+     660,
+     444
+    ],
+    [
+     692,
+     278,
+     876,
+     444
+    ],
+    [
+     918,
+     290,
+     1099,
+     444
+    ],
+    [
+     1124,
+     295,
+     1297,
+     444
+    ],
+    [
+     1347,
+     284,
+     1542,
+     444
+    ],
+    [
+     1581,
+     289,
+     1758,
+     444
+    ]
+   ],
+   "idle": [
+    [
+     43,
+     444,
+     177,
+     665
+    ],
+    [
+     265,
+     444,
+     398,
+     665
+    ],
+    [
+     487,
+     444,
+     625,
+     665
+    ],
+    [
+     709,
+     444,
+     842,
+     665
+    ],
+    [
+     930,
+     444,
+     1064,
+     665
+    ],
+    [
+     1151,
+     444,
+     1285,
+     665
+    ],
+    [
+     1373,
+     444,
+     1541,
+     665
+    ],
+    [
+     1584,
+     444,
+     1729,
+     665
+    ]
+   ],
+   "down": [
+    [
+     40,
+     692,
+     201,
+     864
+    ],
+    [
+     250,
+     716,
+     455,
+     864
+    ],
+    [
+     467,
+     727,
+     661,
+     860
+    ],
+    [
+     679,
+     749,
+     890,
+     864
+    ],
+    [
+     902,
+     773,
+     1111,
+     866
+    ],
+    [
+     1118,
+     778,
+     1338,
+     866
+    ],
+    [
+     1346,
+     789,
+     1553,
+     863
+    ],
+    [
+     1560,
+     796,
+     1768,
+     865
+    ]
+   ]
+  },
+  "sha256": {
+   "move": "a83a6d356580089dfbdcc2a61f0a5493e143acfbbdbf6c5614a8f03c19513ce4",
+   "attack": "379713e483ec9f22070471f0aff91cd61b69b3dd31b845844e503b3a49480da0",
+   "recover": "fd769daf55f8dbeb485442b2967f2bf9b5019becf712cb6e01a0ffb9cecab2f9",
+   "idle": "5e1f39ad98afb3e1e3f151e6f311c139b76210d1280ec6e08470d60c5e95b7fc",
+   "down": "f3bda2e97178da639cf97e9a85489565b41f9ac02912d9421899daf6401b410e"
+  },
+  "attack": "frames 0..5 at 6.67fps = 0.9s warned windup; release on muzzle-flash frame"
+ },
+ "lungmen_helicopter_elite": {
+  "source": "art_source/generated/floor5/enemies/lungmen_helicopter_elite.png",
+  "source_sha256": "0b2572c72135cb8c7dcfcc500754fab7e97d073d02ca096bbf948f7585370722",
+  "crop_logic": "_tools/pack_floor4_enemies.py (lungmen_helicopter)",
+  "scale": 0.970873786407767,
+  "scale_drift_vs_floor4": 0.01904761904761909,
+  "frame_px": [
+   384,
+   384
+  ],
+  "anchor_px": [
+   192,
+   252
+  ],
+  "sha256": {
+   "idle": "a8bd13998058be5b4088afd18150c47a02d596814d13ceacb3d50af67f725be0",
+   "attack": "4e8d8374b2f2d03d8161ee341729c0e5eeb07e87df98a72282cf94b634aa6bea",
+   "move": "bc1faf8655bd7e9e6932412bc7f63772a144609a0f3dc21494b359436a7f146e",
+   "down": "6b30197e128d5fee9190a0bf3667bd055664d55baa36ffc10eff30f2c5198821"
+  }
+ },
+ "lungmen_armored_car_elite": {
+  "source": "art_source/generated/floor5/enemies/lungmen_armored_car_elite.png",
+  "source_sha256": "648d567a3b9153376319c04b768b52f260b5504fd7b80d9c48f5f2753be07878",
+  "crop_logic": "_tools/pack_floor4_enemies.py (lungmen_armored_car)",
+  "scale": 0.2403846153846154,
+  "scale_drift_vs_floor4": 0.0,
+  "frame_px": [
+   96,
+   96
+  ],
+  "anchor_px": [
+   48,
+   63
+  ],
+  "sha256": {
+   "idle": "5b7f9555a63cf4f0835f69d9608c601fee8a3b2753d11a91729dd9da48905203",
+   "attack": "70a660b123ec3a5abbb81eb49c25af738054a99f73d639f7ba08ca236a7fa3fb",
+   "move": "f6a56352cefe225dff22ae2e35395148e7aecc651a085eeb44617df8b40d8d92"
+  }
+ },
+ "qa": {
+  "floor_seams": {
+   "sand": {
+    "mean_edge_delta": 9.88,
+    "mean_inner_delta": 7.69
+   },
+   "sand_marked": {
+    "mean_edge_delta": 19.03,
+    "mean_inner_delta": 22.68
+   },
+   "stone": {
+    "mean_edge_delta": 22.88,
+    "mean_inner_delta": 46.54
+   },
+   "steel_floor": {
+    "mean_edge_delta": 32.71,
+    "mean_inner_delta": 27.07
+   },
+   "road": {
+    "mean_edge_delta": 9.96,
+    "mean_inner_delta": 21.49
+   }
+  },
+  "dynamic_loops": {
+   "flowing_sand": {
+    "wrap_delta": 5084,
+    "max_step_delta": 3159,
+    "mean_step_delta": 2362
+   },
+   "sand_whirl": {
+    "wrap_delta": 3580,
+    "max_step_delta": 2952,
+    "mean_step_delta": 2607
+   },
+   "dust_wisp": {
+    "wrap_delta": 18570,
+    "max_step_delta": 42112,
+    "mean_step_delta": 27916
+   },
+   "vent_smoke": {
+    "wrap_delta": 5388,
+    "max_step_delta": 20775,
+    "mean_step_delta": 12247
+   },
+   "lamp_amber": {
+    "wrap_delta": 2366,
+    "max_step_delta": 3280,
+    "mean_step_delta": 2584
+   },
+   "lamp_red": {
+    "wrap_delta": 1535,
+    "max_step_delta": 5321,
+    "mean_step_delta": 2987
+   },
+   "vent_ember": {
+    "wrap_delta": 5636,
+    "max_step_delta": 6413,
+    "mean_step_delta": 5203
+   },
+   "crystal_glint": {
+    "wrap_delta": 7472,
+    "max_step_delta": 14693,
+    "mean_step_delta": 12178
+   }
+  },
+  "failures": []
+ }
+}

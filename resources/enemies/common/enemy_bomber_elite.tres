@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://dg2an4rf8bulw"]
+
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://8bpiuamlccsx" path="res://resources/animation/enemy/enemy_bomber_frames.tres" id="2"]
+[ext_resource type="Resource" uid="uid://d3hihgjuioe7d" path="res://resources/pickups/pickup_shield.tres" id="drop_0"]
+[ext_resource type="Resource" uid="uid://cxr4ytclstf0f" path="res://resources/pickups/pickup_medkit.tres" id="drop_1"]
+[ext_resource type="Resource" uid="uid://d2gk3iluhbur4" path="res://resources/pickups/pickup_spiral.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("1")
+touch_damage = 0.5
+enemy_type = 3
+display_name = "精英自爆虫"
+max_hp = 2
+move_speed = 15.0
+enemy_frames = ExtResource("2")
+explode_on_death = true
+explode_damage = 1.0
+explode_radius = 44.0
+is_elite = true
+elite_damage_multiplier = 1.0
+elite_hp_multiplier = 2.5
+elite_scale = 1.25
+pickup_drop_chance = 1.0
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([5.0, 5.0, 2.0])

@@ -1,0 +1,1864 @@
+{
+  "frame_size": 192,
+  "anchor_px": [
+    96,
+    144
+  ],
+  "body_height_px": 64,
+  "leg_scale": 0.8,
+  "left": "horizontal mirror of right; no back views",
+  "tool": "native Spine 3.8 rig; original textures; eight selected keys; procedural new move and Exusiai skill",
+  "characters": {
+    "exusiai": {
+      "label": "能天使",
+      "scale": 0.16576421372204334,
+      "source_box": {
+        "x": -199,
+        "y": -58,
+        "w": 363,
+        "h": 455
+      },
+      "actions": {
+        "idle": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.125,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.25,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.375,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.5,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.625,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.75,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.875,
+              "action": "idle"
+            }
+          ],
+          "source_box": {
+            "x": -199,
+            "y": -58,
+            "w": 363,
+            "h": 455
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "5c9a29e1a6add2ab814e0efe2a9f0b5c83257d855b112121bf84c206d37bf2d8"
+        },
+        "move": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.125,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.25,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.375,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.5,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.625,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.75,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.875,
+              "action": "move"
+            }
+          ],
+          "source_box": {
+            "x": -199,
+            "y": -58,
+            "w": 363,
+            "h": 462
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "a4dbf28e255d1135c31557d1a33c973a6dac2f9b1a055c097400ac0565ce8bdd",
+          "movement": "narrow alternating step with crossing feet and planted stance",
+          "kinematics": [
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                142.26359546108358
+              ],
+              "F_L_Foot": [
+                3.852537636674029,
+                48.356685486871626
+              ],
+              "F_R_Leg": [
+                -6.14746082093797,
+                136.73671874802184
+              ],
+              "F_R_Foot": [
+                -0.14746217594804278,
+                31.356685191707456
+              ]
+            },
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                143.76359546108358
+              ],
+              "F_L_Foot": [
+                27.89416833121476,
+                43.377500882537106
+              ],
+              "F_R_Leg": [
+                -6.147460820937969,
+                138.23671874802184
+              ],
+              "F_R_Foot": [
+                -24.18909283309561,
+                31.356684520826995
+              ]
+            },
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                145.26359546108358
+              ],
+              "F_L_Foot": [
+                37.85253824143406,
+                31.356685602720475
+              ],
+              "F_R_Leg": [
+                -6.1474608209379715,
+                139.73671874802184
+              ],
+              "F_R_Foot": [
+                -34.14746229904223,
+                31.356684257601167
+              ]
+            },
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                143.76359546108358
+              ],
+              "F_L_Foot": [
+                27.894168658342718,
+                31.35668530650925
+              ],
+              "F_R_Leg": [
+                -6.147460820937969,
+                138.23671874802184
+              ],
+              "F_R_Foot": [
+                -24.189092981993863,
+                43.37750032074839
+              ]
+            },
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                142.26359546108358
+              ],
+              "F_L_Foot": [
+                3.852537911094629,
+                31.35668475777655
+              ],
+              "F_R_Leg": [
+                -6.14746082093797,
+                136.73671874802184
+              ],
+              "F_R_Foot": [
+                -0.1474623944858635,
+                48.3566861897242
+              ]
+            },
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                143.76359546108358
+              ],
+              "F_L_Foot": [
+                -20.189092691777436,
+                31.356684306028306
+              ],
+              "F_R_Leg": [
+                -6.147460820937969,
+                138.23671874802184
+              ],
+              "F_R_Foot": [
+                23.89416827086181,
+                43.377501251265016
+              ]
+            },
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                145.26359546108358
+              ],
+              "F_L_Foot": [
+                -30.147461918758403,
+                31.35668452122364
+              ],
+              "F_R_Leg": [
+                -6.1474608209379715,
+                139.73671874802184
+              ],
+              "F_R_Foot": [
+                33.852538129076336,
+                31.356685722749702
+              ]
+            },
+            {
+              "F_L_Leg": [
+                9.852539179062028,
+                143.76359546108358
+              ],
+              "F_L_Foot": [
+                -20.189093088821004,
+                43.37749960792869
+              ],
+              "F_R_Leg": [
+                -6.147460820937969,
+                138.23671874802184
+              ],
+              "F_R_Foot": [
+                23.89416854791604,
+                31.356685542220916
+              ]
+            }
+          ]
+        },
+        "attack": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0.55,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.24,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.3,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.34,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0.9,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0.4,
+              "action": "attack"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "action": "attack"
+            }
+          ],
+          "source_box": {
+            "x": -199,
+            "y": -58,
+            "w": 363,
+            "h": 455
+          },
+          "frames": 8,
+          "unique": 7,
+          "loop": true,
+          "sha256": "c198940cb478a176c2927d86a60ba0f559d1adde84691a10de856dbd328e0b3c"
+        },
+        "skill": {
+          "samples": [
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0,
+              "recoil": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0.25,
+              "recoil": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0.7,
+              "recoil": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 1,
+              "recoil": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 1,
+              "recoil": -4,
+              "action": "skill"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0.72,
+              "recoil": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0.28,
+              "recoil": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Attack",
+              "time": 0,
+              "blend": 0,
+              "recoil": 0,
+              "action": "skill"
+            }
+          ],
+          "source_box": {
+            "x": -199,
+            "y": -58,
+            "w": 363,
+            "h": 455
+          },
+          "frames": 8,
+          "unique": 7,
+          "loop": true,
+          "sha256": "0b93ed36de6d5798282475cffa6c9f4d653ac1c7226721baf799b413b0be3a69"
+        },
+        "down": {
+          "samples": [
+            {
+              "clip": "Die",
+              "time": 0,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.12,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.25,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.4,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.55,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.7,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.85,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 1,
+              "action": "down"
+            }
+          ],
+          "source_box": {
+            "x": -199,
+            "y": -58,
+            "w": 363,
+            "h": 455
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": false,
+          "sha256": "1db350db2c9e48432592a9f2f9a9778120ea9b697b4df32c4e6a32773e9c223c"
+        }
+      },
+      "source_sha256": {
+        "char_103_angel.skel": "b3d4b609b4124008f0e5a0bd6d0c9300aa3ce7826bc23d6236b101e5168ef20b",
+        "char_103_angel.atlas": "f7681fde1becf4e67b005f592086006b358b6277b829669011a7dc1b96507492",
+        "char_103_angel.png": "13741e9bab7bd62bbfa8cc39e4c54ee3bc6b1e7ff05d6712a2f3e058c5558b10"
+      }
+    },
+    "eyjafjalla": {
+      "label": "艾雅法拉",
+      "scale": 0.15241532269580765,
+      "source_box": {
+        "x": -243,
+        "y": -106,
+        "w": 574,
+        "h": 602
+      },
+      "actions": {
+        "idle": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.375,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.75,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.125,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.5,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.875,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 2.25,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 2.625,
+              "action": "idle"
+            }
+          ],
+          "source_box": {
+            "x": -243,
+            "y": -106,
+            "w": 574,
+            "h": 602
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "d3c6c1abc9802c4d3faec8100c83077bd2cbde31315710faebf92c37a23b2efb"
+        },
+        "move": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.125,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.25,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.375,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.5,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.625,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.75,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.875,
+              "action": "move"
+            }
+          ],
+          "source_box": {
+            "x": -243,
+            "y": -106,
+            "w": 574,
+            "h": 602
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "1370a80a95df6d84cfd355ee15e71a5acf9c07dd503d40d62ba75f6b0de1f87a",
+          "movement": "narrow alternating step with crossing feet and planted stance",
+          "kinematics": [
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                149.93273925781241
+              ],
+              "F_L_shose": [
+                2.4515402539281936,
+                41.574043597136765
+              ],
+              "F_R_thigh": [
+                -7.5484619515085125,
+                153.71499633789054
+              ],
+              "F_R_shose": [
+                -1.548460814203942,
+                24.5740421047482
+              ]
+            },
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                151.43273925781241
+              ],
+              "F_L_shose": [
+                26.493171048483504,
+                36.59485701641623
+              ],
+              "F_R_thigh": [
+                -7.548461951508512,
+                155.21499633789054
+              ],
+              "F_R_shose": [
+                -25.590092162575647,
+                24.574043628281515
+              ]
+            },
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                152.93273925781241
+              ],
+              "F_L_shose": [
+                36.45153904542757,
+                24.574040176883955
+              ],
+              "F_R_thigh": [
+                -7.5484619515085125,
+                156.71499633789054
+              ],
+              "F_R_shose": [
+                -35.548461873483056,
+                24.574044039501047
+              ]
+            },
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                151.43273925781241
+              ],
+              "F_L_shose": [
+                26.4931696466409,
+                24.574041076075062
+              ],
+              "F_R_thigh": [
+                -7.548461951508512,
+                155.21499633789054
+              ],
+              "F_R_shose": [
+                -25.590091043956186,
+                36.594859524512685
+              ]
+            },
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                149.93273925781241
+              ],
+              "F_L_shose": [
+                2.451538668396555,
+                24.57404290899393
+              ],
+              "F_R_thigh": [
+                -7.5484619515085125,
+                153.71499633789054
+              ],
+              "F_R_shose": [
+                -1.5484591243791712,
+                41.57404278361798
+              ]
+            },
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                151.43273925781241
+              ],
+              "F_L_shose": [
+                -21.590092420156182,
+                24.574044173734336
+              ],
+              "F_R_thigh": [
+                -7.548461951508512,
+                155.21499633789054
+              ],
+              "F_R_shose": [
+                22.493171624692355,
+                36.59485627667442
+              ]
+            },
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                152.93273925781241
+              ],
+              "F_L_shose": [
+                -31.54846160438354,
+                24.574044214742173
+              ],
+              "F_R_thigh": [
+                -7.5484619515085125,
+                156.71499633789054
+              ],
+              "F_R_shose": [
+                32.451539357616966,
+                24.574039278555674
+              ]
+            },
+            {
+              "F_L_thigh": [
+                8.451538048491487,
+                151.43273925781241
+              ],
+              "F_L_shose": [
+                -21.590091524957273,
+                36.59486021625946
+              ],
+              "F_R_thigh": [
+                -7.548461951508512,
+                155.21499633789054
+              ],
+              "F_R_shose": [
+                22.493170102882182,
+                24.57404023998248
+              ]
+            }
+          ]
+        },
+        "attack": {
+          "samples": [
+            {
+              "clip": "Attack",
+              "time": 0,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.14400000572204588,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.31200001239776615,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.48000001907348633,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.6600000262260437,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.8400000333786011,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 1.0320000410079957,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 1.2000000476837158,
+              "action": "attack"
+            }
+          ],
+          "source_box": {
+            "x": -243,
+            "y": -106,
+            "w": 574,
+            "h": 602
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "596991bb5a79d0e80042b3a3d349171edd38065c60c39b97c739052ae2839a30"
+        },
+        "skill": {
+          "samples": [
+            {
+              "clip": "Skill_Start",
+              "time": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill_Start",
+              "time": 0.6400000095367432,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill_Start",
+              "time": 1.2800000190734864,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill_Loop",
+              "time": 0.18000000715255737,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill_Loop",
+              "time": 0.7800000309944153,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill_End",
+              "time": 0.4,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill_End",
+              "time": 1.2,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill_End",
+              "time": 2,
+              "action": "skill"
+            }
+          ],
+          "source_box": {
+            "x": -243,
+            "y": -106,
+            "w": 574,
+            "h": 602
+          },
+          "frames": 8,
+          "unique": 7,
+          "loop": true,
+          "sha256": "07a85f2b501176dffa775e4645514b39424dfc874091357b1397d7ddf6df5fc2"
+        },
+        "down": {
+          "samples": [
+            {
+              "clip": "Die",
+              "time": 0,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.14400000572204588,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.30000001192092896,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.48000001907348633,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.6600000262260437,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.8400000333786011,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 1.0200000405311584,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 1.2000000476837158,
+              "action": "down"
+            }
+          ],
+          "source_box": {
+            "x": -243,
+            "y": -106,
+            "w": 574,
+            "h": 602
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": false,
+          "sha256": "19cf13efb6cccf0688a473b098224713442eb110e99a4892844a7160a5ed9086"
+        }
+      },
+      "source_sha256": {
+        "char_180_amgoat.skel": "1d073e4dd525f03df49733977521ae7ad6a9298e59d2de96fbef1863de3b048e",
+        "char_180_amgoat.atlas": "1a7274e092a978a6bc331c57ed8265dd68b8d67efbb79b34294edce28fea93c7",
+        "char_180_amgoat.png": "2404584074a24509232f1775b727faef0fa2bace3d69f8893e36961dae604926"
+      }
+    },
+    "texas": {
+      "label": "德克萨斯",
+      "scale": 0.1544221934728957,
+      "source_box": {
+        "x": -229,
+        "y": -240,
+        "w": 436,
+        "h": 755
+      },
+      "actions": {
+        "idle": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.25,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.5,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.75,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.25,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.5,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.75,
+              "action": "idle"
+            }
+          ],
+          "source_box": {
+            "x": -229,
+            "y": -240,
+            "w": 436,
+            "h": 755
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "4ed8bbb3e8782449811b012c59dd64f254b76b4a62802b0d400e511ab6a5e46f"
+        },
+        "move": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.125,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.25,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.375,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.5,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.625,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.75,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.875,
+              "action": "move"
+            }
+          ],
+          "source_box": {
+            "x": -229,
+            "y": -240,
+            "w": 433,
+            "h": 755
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "a9e3b98498d7a9832010f1bbb8cc61d72d2c52f36de02e2eda87b29b670646ec",
+          "movement": "narrow alternating step with crossing feet and planted stance",
+          "kinematics": [
+            {
+              "F_L_Leg": [
+                7.173354572553107,
+                156.0271844353745
+              ],
+              "F_L_Foot": [
+                1.1733530270367538,
+                51.2453234513499
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                155.89212485616096
+              ],
+              "F_R_Foot": [
+                -2.8266464667552036,
+                34.24532362053523
+              ]
+            },
+            {
+              "F_L_Leg": [
+                7.173354572553108,
+                157.5271844353745
+              ],
+              "F_L_Foot": [
+                25.214983553753495,
+                46.2661396476276
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                157.39212485616096
+              ],
+              "F_R_Foot": [
+                -26.868276998004234,
+                34.24532258628359
+              ]
+            },
+            {
+              "F_L_Leg": [
+                7.173354572553109,
+                159.0271844353745
+              ],
+              "F_L_Foot": [
+                35.173353696828784,
+                34.24532507950326
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                158.89212485616096
+              ],
+              "F_R_Foot": [
+                -36.826646403033756,
+                34.24532252322726
+              ]
+            },
+            {
+              "F_L_Leg": [
+                7.173354572553108,
+                157.5271844353745
+              ],
+              "F_L_Foot": [
+                25.214984156494594,
+                34.245324326628165
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                157.39212485616096
+              ],
+              "F_R_Foot": [
+                -26.868277436004824,
+                46.26613774878746
+              ]
+            },
+            {
+              "F_L_Leg": [
+                7.173354572553107,
+                156.0271844353745
+              ],
+              "F_L_Foot": [
+                1.1733535427298456,
+                34.24532302397105
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                155.89212485616096
+              ],
+              "F_R_Foot": [
+                -2.8266470696481463,
+                51.24532413990656
+              ]
+            },
+            {
+              "F_L_Leg": [
+                7.173354572553108,
+                157.5271844353745
+              ],
+              "F_L_Foot": [
+                -22.868277070908206,
+                34.245322330419256
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                157.39212485616096
+              ],
+              "F_R_Foot": [
+                21.21498341263079,
+                46.26614015017
+              ]
+            },
+            {
+              "F_L_Leg": [
+                7.173354572553109,
+                159.0271844353745
+              ],
+              "F_L_Foot": [
+                -32.82664637104499,
+                34.2453228944659
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                158.89212485616096
+              ],
+              "F_R_Foot": [
+                31.173353764011004,
+                34.24532620563795
+              ]
+            },
+            {
+              "F_L_Leg": [
+                7.173354572553108,
+                157.5271844353745
+              ],
+              "F_L_Foot": [
+                -22.8682775641762,
+                46.26613715951992
+              ],
+              "F_R_Leg": [
+                -8.826645427446891,
+                157.39212485616096
+              ],
+              "F_R_Foot": [
+                21.21498412475549,
+                34.24532504068803
+              ]
+            }
+          ]
+        },
+        "attack": {
+          "samples": [
+            {
+              "clip": "Attack_Start",
+              "time": 0,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack_Start",
+              "time": 0.4,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack_Loop",
+              "time": 0.23,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack_Loop",
+              "time": 0.33,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack_Loop",
+              "time": 0.467,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack_Loop",
+              "time": 0.6,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack_Loop",
+              "time": 0.8,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack_End",
+              "time": 0.5,
+              "action": "attack"
+            }
+          ],
+          "source_box": {
+            "x": -229,
+            "y": -240,
+            "w": 436,
+            "h": 755
+          },
+          "frames": 8,
+          "unique": 7,
+          "loop": true,
+          "sha256": "02a43a6da380957d7c0d797f5f866123b28a2825c73e66a8cc6525da6c11cd0d"
+        },
+        "skill": {
+          "samples": [
+            {
+              "clip": "Skill",
+              "time": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill",
+              "time": 0.2600000095367432,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill",
+              "time": 0.5416666865348816,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill",
+              "time": 0.8666666984558106,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill",
+              "time": 1.1916667103767395,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill",
+              "time": 1.5166667222976684,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill",
+              "time": 1.8416667342185973,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill",
+              "time": 2.1666667461395264,
+              "action": "skill"
+            }
+          ],
+          "source_box": {
+            "x": -229,
+            "y": -240,
+            "w": 436,
+            "h": 755
+          },
+          "frames": 8,
+          "unique": 7,
+          "loop": true,
+          "sha256": "3028a24d70efde01a72f308b7bb4bcd6b85524789d79e9204f5944636f0527e8"
+        },
+        "down": {
+          "samples": [
+            {
+              "clip": "Die",
+              "time": 0,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.12,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.25,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.4,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.55,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.7,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.85,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 1,
+              "action": "down"
+            }
+          ],
+          "source_box": {
+            "x": -229,
+            "y": -240,
+            "w": 436,
+            "h": 755
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": false,
+          "sha256": "8dd6b5ea59a70d395d710771937462ccd22ae8136bfde1d85e13885dc17d8a31"
+        }
+      },
+      "source_sha256": {
+        "char_102_texas.skel": "cd7ac17b3b3247ff503237b7f45982e248a6f8679470fa70b6b3918e530b8615",
+        "char_102_texas.atlas": "3785e07447193b846b3160bd713a1976daf82505b7c88149c374aaa3deb113af",
+        "char_102_texas.png": "bc6185232600106dc273d8778a3bd1ea1a61e8a486f10b1a8804ccf877f2249d"
+      }
+    },
+    "angelina": {
+      "label": "安洁莉娜",
+      "scale": 0.15100227522569998,
+      "source_box": {
+        "x": -273,
+        "y": -52,
+        "w": 711,
+        "h": 612
+      },
+      "actions": {
+        "idle": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.25,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.5,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 0.75,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.25,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.5,
+              "action": "idle"
+            },
+            {
+              "clip": "Idle",
+              "time": 1.75,
+              "action": "idle"
+            }
+          ],
+          "source_box": {
+            "x": -273,
+            "y": -52,
+            "w": 711,
+            "h": 612
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "f9fd69c57bf1349247a835c946a7b9ed2f940787dcd8692dbf85f828207bff0f"
+        },
+        "move": {
+          "samples": [
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.125,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.25,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.375,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.5,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.625,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.75,
+              "action": "move"
+            },
+            {
+              "clip": "Idle",
+              "time": 0,
+              "phase": 0.875,
+              "action": "move"
+            }
+          ],
+          "source_box": {
+            "x": -273,
+            "y": -52,
+            "w": 711,
+            "h": 612
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "829d982605a28619a0b5c9a69af3981f7b2387cfac366bc4e94e402fa5f01610",
+          "movement": "sidesaddle staff flight",
+          "kinematics": [
+            {
+              "F_L_Leg": [
+                -28.595210978253668,
+                200.2814612629804
+              ],
+              "F_L_Foot": [
+                17.609949500611357,
+                121.66466636870217
+              ],
+              "F_R_Leg": [
+                -38.59521097825367,
+                196.2814612629804
+              ],
+              "F_R_Foot": [
+                -4.583827094853145,
+                108.29606743030845
+              ],
+              "F_Waist": [
+                -33.59521097825367,
+                202.2814612629804
+              ],
+              "F_Weapon": [
+                -33.59521097825367,
+                186.2814612629804
+              ]
+            },
+            {
+              "F_L_Leg": [
+                -28.595211142338528,
+                203.81699516891314
+              ],
+              "F_L_Foot": [
+                20.422828274705488,
+                124.40050745355133
+              ],
+              "F_R_Leg": [
+                -38.59521114233853,
+                199.81699516891314
+              ],
+              "F_R_Foot": [
+                -1.9474370966987689,
+                110.65661480893657
+              ],
+              "F_Waist": [
+                -33.59521114233853,
+                205.81699516891314
+              ],
+              "F_Weapon": [
+                -33.59521114233853,
+                189.81699516891314
+              ]
+            },
+            {
+              "F_L_Leg": [
+                -28.595211210304704,
+                205.2814612629804
+              ],
+              "F_L_Foot": [
+                21.51803416656858,
+                124.45681676867133
+              ],
+              "F_R_Leg": [
+                -38.595211210304704,
+                201.2814612629804
+              ],
+              "F_R_Foot": [
+                -1.1497988599550677,
+                110.59607624191901
+              ],
+              "F_Waist": [
+                -33.595211210304704,
+                207.2814612629804
+              ],
+              "F_Weapon": [
+                -33.595211210304704,
+                191.2814612629804
+              ]
+            },
+            {
+              "F_L_Leg": [
+                -28.595211142338528,
+                203.81699516891314
+              ],
+              "F_L_Foot": [
+                20.22512027301611,
+                121.72817811028904
+              ],
+              "F_R_Leg": [
+                -38.59521114233853,
+                199.81699516891314
+              ],
+              "F_R_Foot": [
+                -2.6964331595474818,
+                108.08378804930484
+              ],
+              "F_Waist": [
+                -33.59521114233853,
+                205.81699516891314
+              ],
+              "F_Weapon": [
+                -33.59521114233853,
+                189.81699516891314
+              ]
+            },
+            {
+              "F_L_Leg": [
+                -28.595210978253668,
+                200.2814612629804
+              ],
+              "F_L_Foot": [
+                17.330376558192796,
+                117.88580570854316
+              ],
+              "F_R_Leg": [
+                -38.59521097825367,
+                196.2814612629804
+              ],
+              "F_R_Foot": [
+                -5.642959927156397,
+                104.65791038031115
+              ],
+              "F_Waist": [
+                -33.59521097825367,
+                202.2814612629804
+              ],
+              "F_Weapon": [
+                -33.59521097825367,
+                186.2814612629804
+              ]
+            },
+            {
+              "F_L_Leg": [
+                -28.59521081416881,
+                196.74592735704766
+              ],
+              "F_L_Foot": [
+                14.561497173746458,
+                115.25238180993595
+              ],
+              "F_R_Leg": [
+                -38.59521081416881,
+                192.74592735704766
+              ],
+              "F_R_Foot": [
+                -8.222092444964705,
+                102.39042261672188
+              ],
+              "F_Waist": [
+                -33.59521081416881,
+                198.74592735704766
+              ],
+              "F_Weapon": [
+                -33.59521081416881,
+                182.74592735704766
+              ]
+            },
+            {
+              "F_L_Leg": [
+                -28.59521074620264,
+                195.2814612629804
+              ],
+              "F_L_Foot": [
+                13.510291496806715,
+                115.29846548476361
+              ],
+              "F_R_Leg": [
+                -38.59521074620264,
+                191.2814612629804
+              ],
+              "F_R_Foot": [
+                -8.962475807789808,
+                102.54399650161774
+              ],
+              "F_Waist": [
+                -33.59521074620264,
+                197.2814612629804
+              ],
+              "F_Weapon": [
+                -33.59521074620264,
+                181.2814612629804
+              ]
+            },
+            {
+              "F_L_Leg": [
+                -28.59521081416881,
+                196.74592735704766
+              ],
+              "F_L_Foot": [
+                14.759205169618648,
+                117.92471116008369
+              ],
+              "F_R_Leg": [
+                -38.59521081416881,
+                192.74592735704766
+              ],
+              "F_R_Foot": [
+                -7.473096385494792,
+                104.96324938969103
+              ],
+              "F_Waist": [
+                -33.59521081416881,
+                198.74592735704766
+              ],
+              "F_Weapon": [
+                -33.59521081416881,
+                182.74592735704766
+              ]
+            }
+          ]
+        },
+        "attack": {
+          "samples": [
+            {
+              "clip": "Attack",
+              "time": 0,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.1600000047683716,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.3466666769981384,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.5333333492279053,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.7333333551883698,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 0.9333333611488341,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 1.1466667008399962,
+              "action": "attack"
+            },
+            {
+              "clip": "Attack",
+              "time": 1.3333333730697632,
+              "action": "attack"
+            }
+          ],
+          "source_box": {
+            "x": -273,
+            "y": -52,
+            "w": 711,
+            "h": 612
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": true,
+          "sha256": "72485fa5c91f1be1e8d52e64ed2a29e6878143b607b92ab5a48807b6c56e3292"
+        },
+        "skill": {
+          "samples": [
+            {
+              "clip": "Skill2_Begin",
+              "time": 0,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill2_Begin",
+              "time": 0.26666667461395266,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill2_Begin",
+              "time": 0.5333333492279053,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill2_Loop",
+              "time": 0.07000000029802322,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill2_Loop",
+              "time": 0.3033333346247673,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill2_End",
+              "time": 0.1,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill2_End",
+              "time": 0.3,
+              "action": "skill"
+            },
+            {
+              "clip": "Skill2_End",
+              "time": 0.5,
+              "action": "skill"
+            }
+          ],
+          "source_box": {
+            "x": -273,
+            "y": -52,
+            "w": 711,
+            "h": 612
+          },
+          "frames": 8,
+          "unique": 7,
+          "loop": true,
+          "sha256": "f30fc6f69ff6363ec4bb5ec7e06b5a763b3e41ad44dbbbac50d1685f25a0adf9"
+        },
+        "down": {
+          "samples": [
+            {
+              "clip": "Die",
+              "time": 0,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.12,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.25,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.4,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.55,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.7,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 0.85,
+              "action": "down"
+            },
+            {
+              "clip": "Die",
+              "time": 1,
+              "action": "down"
+            }
+          ],
+          "source_box": {
+            "x": -273,
+            "y": -52,
+            "w": 711,
+            "h": 612
+          },
+          "frames": 8,
+          "unique": 8,
+          "loop": false,
+          "sha256": "ece6c7ff2ef65c8a5eac971d2db650a928f165f94c1e519243164448050f08e4"
+        }
+      },
+      "source_sha256": {
+        "char_291_aglina.skel": "75a61e750bba28b6cbf18af359c95894212e707eae8428eb4275c0497193fa05",
+        "char_291_aglina.atlas": "38cd6d54c5132a96703cd6aa882d2e050762079242c5da7012604a832e2e1aa3",
+        "char_291_aglina.png": "0c6c9cd8f010440f700dd24587be7888eeb9f22da11f00d7f73b744ed0c676c6"
+      }
+    }
+  }
+}

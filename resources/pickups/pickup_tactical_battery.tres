@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PickupConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/pickups/atlas/pickup_rapid.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+pickup_type = 13
+display_name = "战术电池"
+drop_weight = 5.0
+duration = 0.0
+icon_texture = ExtResource("2")

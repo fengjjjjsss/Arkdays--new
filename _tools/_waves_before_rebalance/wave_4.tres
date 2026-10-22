@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://fapgphrxktor"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_basic.tscn" id="4_basic"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_fast.tscn" id="5_fast"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_shelled.tscn" id="6_shelled"]
+[ext_resource type="PackedScene" uid="uid://bpivkcjixx40b" path="res://resources/enemies/common/enemy_bomber.tscn" id="7_bomber"]
+
+[sub_resource type="Resource" id="Entry_basic_upper"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_basic")
+count = 4
+
+[sub_resource type="Resource" id="Entry_shelled_upper"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("6_shelled")
+count = 2
+
+[sub_resource type="Resource" id="Group_upper_far"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_basic_upper"), SubResource("Entry_shelled_upper")])
+patrol_points = Array[String](["CP9", "CP10", "CP3", "CP4"])
+
+[sub_resource type="Resource" id="Entry_fast_right"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 4
+
+[sub_resource type="Resource" id="Entry_bomber_right"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("7_bomber")
+count = 2
+
+[sub_resource type="Resource" id="Group_right_loop"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint4"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_right"), SubResource("Entry_bomber_right")])
+patrol_points = Array[String](["CP1", "CP4", "CP8", "CP6"])
+
+[sub_resource type="Resource" id="Entry_shelled_lower"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("6_shelled")
+count = 2
+
+[sub_resource type="Resource" id="Entry_bomber_lower"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("7_bomber")
+count = 2
+
+[sub_resource type="Resource" id="Group_lower_elite"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_shelled_lower"), SubResource("Entry_bomber_lower")])
+patrol_points = Array[String](["CP11", "CP12", "CP14", "CP13", "CP15"])
+patrol_loops = 1
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 4 - Spiral Showcase"
+delay_before_start = 5.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_upper_far"), SubResource("Group_right_loop"), SubResource("Group_lower_elite")])

@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-02",
+  "tool": "built-in image_gen",
+  "reference": {
+    "character": "明日方舟原版敌方弑君者",
+    "url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1502_crowns.png",
+    "repository": "https://github.com/fexli/ArknightsResource",
+    "local": "art_source/references/squad/kingslayer_original.png",
+    "use": "外观参考，游戏动作由ImageGen生成"
+  },
+  "kingslayer": {
+    "source": "art_source/sources/kingslayer_source.png",
+    "packed": "resources/texture/squad/kingslayer.png",
+    "animations": "resources/animation/squad/kingslayer_frames.tres",
+    "prompt": "Create a production pixel-art sprite atlas for a 2D top-down game. Reference 1 is the ORIGINAL ENEMY Kingslayer from Arknights (red-orange hair, charcoal hood, masked face with silver-white cross/jaw detail, gray coat, black trousers, orange glove, single dagger). Reference 2 is the existing W sprite atlas: match its bold dark outline, large chibi head, small body, limited colors and crisp pixel clusters. Exactly 8 columns and 8 rows of identical square cells, no gutters, labels, grid lines, ground shadows or background. Transparent background. 1024x1024 overall; each cell128x128 is a crisp enlarged 32x32 logical sprite. Logical body 16-20 pixels wide and22 tall, all consistently centered at feet baseline26. Rows0,1,2,3: down toward viewer, right, up away, left. In each of these rows cols0-3 are four distinct walking phases; cols4-7 are one dagger slash cycle: ready, windup, wide slash bright blade arc, recover. Rows4,5,6,7 have same directional order down,right,up,left: cols0-3 are four distinct tumbling dodge/roll phases (crouch, tucked forward roll, sideways tucked rotation, recover standing). Cols4-7 are four progressive knockdown phases: stagger, falling, collapsed, final lying motionless side/prone. Keep red hair and mask recognizable in every frame. A real downed body, no gore/gibs. No smoke on this sheet (black mist is separate runtime layer). Do not draw multiple characters inside one cell. All64 cells occupied, same character, clean hard pixels and true alpha.",
+    "cells": "8x8, logical32x32, down/right/up/left movement, slash, roll and down; sprint adds runtime mist and pose afterimages"
+  },
+  "w_down": {
+    "edit_target": "art_source/references/squad/w_edit_base.png",
+    "edit_target_origin": "resources/texture/W.png 原有第一排4个32x32像素帧，最近邻8倍放大后作为直接编辑底稿。只改姿势，不重设角色。",
+    "source": "art_source/sources/w_down_source.png",
+    "packed": "resources/texture/squad/w_down.png",
+    "animations": "resources/animation/squad/w_down_frames.tres",
+    "prompt": "EDIT THIS EXISTING PIXEL SPRITE SHEET, DO NOT CREATE A NEW CHARACTER OR NEW ART STYLE. The input is the actual in-game W, enlarged exactly8x by nearest-neighbor: 4cells each32x32 logical pixels, 1024x256 enlarged sheet. Preserve this unusually coarse low-resolution block silhouette, exactly the same original white/gray hair pixel clusters, square face, tiny navy feet, dark red accents, dark gun, original limited flat color palette. Do not add detail, eyes, eyebrows, horns, strands, outlines, shading or realistic chibi anatomy. No new shapes unless necessary to reposition EXISTING limb/hair pixels. Transform those existing four frames into four knockdown poses: frame1 original head and body intact, knees sink2 logical pixels; frame2 entire existing silhouette tilts45degrees to its side, head unchanged in appearance; frame3 lies on its side with the original head blocks rotated90degrees and body/legs next to it; frame4 same existing coarse silhouette fully lying on its side, motionless, original gun beside hand. Same exact4cols1row equal squarecells. Preserve true transparent alpha outside original sprites. Each logical pixel remains an8x8 uniform square. Ground baseline original logicaly25; downed silhouette maximum18pixelswide, 10high; DO NOT ENLARGE character compared to input. ONLY change pose, retain original source identity and low detail. No gore or fragments. This is a surgical pose edit of the input sprite, not inspiration/reference for an illustration.",
+    "note": "初版重新生成的W倒地已被用户拒绝；当前资源替换为现有像素帧编辑版本。W原移动和射击没有更换。原尺寸16px高，脚下基线25。"
+  },
+  "packing": "_tools/assets/pack_squad_assets.py；透明空行分割、alpha阈值64、最近邻缩小、32px统一格；只做裁切与尺寸打包，不程序绘制角色。",
+  "verification": "实际Godot双人行为回归 + squad_training/squad_actions/squad_slash/squad_rescue_half/squad_rescue_decay渲染；最新数量与结果见.godot/squad_prototype_test.log、.godot/squad_render.log。",
+  "front_face_edit": {
+    "date": "2026-10-03",
+    "tool": "built-in image_gen",
+    "target": "art_source/references/squad/kingslayer_front_edit_base.png",
+    "intermediate_reference": "art_source/references/squad/kingslayer_front_edit_v1.png",
+    "source": "art_source/sources/kingslayer_front_edit_source.png",
+    "native": "resources/texture/squad/kingslayer_front_edit.png",
+    "atlas": "resources/texture/squad/kingslayer_face_fixed.png",
+    "prompt": "Edit this exact existing pixel game sprite ONLY to reveal the eyes better at tiny game resolution. Preserve same black hood, red-orange hair, dark mask, clothing, pose, pixels, transparent background. The previous exposed skin strip is too thin; at 32x32 downsampling the left eye vanishes into bangs. Move BOTH forehead hair and upper mask edge just enough to reveal a SMALL but THREE LOGICAL PIXELS HIGH peach eye window, SIX LOGICAL PIXELS WIDE. Within that peach skin window show TWO separated dark single-pixel bean eyes, each surrounded by peach skin above, beside and below, with two peach pixels between eyes. Thus BOTH eyes appear as dark dots on skin, not dots on dark bangs and not dots on mask. The mask top must be BELOW the eye window, covering nose and mouth; bangs end ABOVE the eyes. Face remains oriented toward viewer under original hood at same position. No giant rectangle, no exaggerated realistic eyes, no white eyeballs, no eyebrows on hair, no new head shape. Crisp coarse 32x32 logical resolution full character. ONE entire standing sprite centered, transparent alpha, no text, no sheet, keep full body existing silhouette.",
+    "packing": "_tools/assets/pack_squad_assets.py + _tools/assets/pack_kingslayer_face.gd; alpha64, nearest-neighbor sizing, cropped generated head replaces front-facing eight cells; no procedural drawing of character",
+    "unchanged": "original atlas remains available; side/back/roll/down cells byte-identical in Godot image comparison"
+  },
+  "ui_portraits": {
+    "date": "2026-10-04",
+    "w": "resources/texture/icon.png",
+    "kingslayer": "resources/texture/squad/kingslayer_portrait.png",
+    "source": "art_source/references/squad/kingslayer_portrait_hair_chin_source.png",
+    "tool": "built-in image_gen",
+    "packing": "_tools/assets/pack_squad_portrait.gd: copy exact approved PNG bytes; NO 24x24 resampling; scene/ui/squad_portraits.gd only trims transparent bounds and UI scales proportionally",
+    "design": "W-like coarse pixels; more bangs, outer eye whites only, pupils widened inward, narrow eye distance and cheeks, mask raised one logical row; hood covers more upper hair",
+    "previous_accepted_source": "art_source/references/squad/kingslayer_portrait_eye_edit.png",
+    "skull": "Existing reunion_skullshatterer.tres move frame head",
+    "approved_image": "exec-57a0608d-d047-4e8a-9c58-d89738e9acd3.png",
+    "latest_edit": "exec-6ab2c614-b40c-45b0-a5c2-d681d201f8ae.png",
+    "latest_adjustment": "User requested forehead hair parting lower by one logical pixel and right chin one additional logical pixel; baseline approved_image retained separately"
+  }
+}

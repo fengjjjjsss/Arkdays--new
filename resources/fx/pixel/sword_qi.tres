@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://d1sgwktqpxlfr"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_6l5uq"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_a6sgm"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_0n8iy"]
+
+[sub_resource type="Gradient" id="Gradient_jcran"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.3, 0.65, 0.9)
+colors = PackedColorArray(0.9607843, 0.9843137, 0.99607843, 1, 0.31764707, 0.7137255, 0.96862745, 1, 0.039215688, 0.29411766, 0.89411765, 1, 0.007843138, 0.078431375, 0.60784316, 0.4)
+
+[sub_resource type="Resource" id="Resource_iowpy"]
+script = ExtResource("1_6l5uq")
+amount = 10
+lifetime = 0.3
+emission_radius = 10.0
+direction = Vector2(1, 0)
+spread = 25.0
+speed_min = 60.0
+speed_max = 120.0
+damping = 120.0
+size_max = 1.0
+ramp = SubResource("Gradient_jcran")
+sprite = 2
+
+[sub_resource type="Gradient" id="Gradient_rnmbd"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.1, 0.28, 0.5, 0.72, 0.9)
+colors = PackedColorArray(0, 0, 0, 0, 0.007843138, 0.078431375, 0.60784316, 1, 0.039215688, 0.29411766, 0.89411765, 1, 0.31764707, 0.7137255, 0.96862745, 1, 0.70980394, 0.8039216, 0.9764706, 1, 0.9607843, 0.9843137, 0.99607843, 1)
+
+[sub_resource type="Resource" id="Resource_qy7m3"]
+script = ExtResource("3_0n8iy")
+mode = 5
+radius = 28.0
+duration = 0.32
+grow = 0.9
+ramp = SubResource("Gradient_rnmbd")
+noise_scale = 2.0
+noise_amount = 0.45
+noise_speed = 4.0
+ring_width = 5.0
+arc_degrees = 120.0
+frame_rate = 20.0
+
+[sub_resource type="Resource" id="Resource_cytis"]
+script = ExtResource("3_0n8iy")
+mode = 5
+radius = 22.0
+delay = 0.04
+duration = 0.28
+grow = 0.9
+ramp = SubResource("Gradient_rnmbd")
+noise_scale = 2.0
+noise_amount = 0.5
+noise_speed = 4.0
+ring_width = 2.5
+arc_degrees = 90.0
+frame_rate = 20.0
+z_offset = -1
+
+[resource]
+script = ExtResource("2_a6sgm")
+id = &"sword_qi"
+base_radius = 28.0
+shapes = Array[ExtResource("3_0n8iy")]([SubResource("Resource_qy7m3"), SubResource("Resource_cytis")])
+emitters = Array[ExtResource("1_6l5uq")]([SubResource("Resource_iowpy")])

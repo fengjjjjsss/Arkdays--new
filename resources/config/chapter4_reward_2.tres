@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_bg112"]
+
+[resource]
+script = ExtResource("1_bg112")
+room_id = "reward_2"
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 0
+theme = "20×14安全维修小房，保留奖励机制占位，不提前接入旧奖励池。"

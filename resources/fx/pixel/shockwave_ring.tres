@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://253vsnyj6a8b"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_smfpq"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_f4huj"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_nvaki"]
+
+[sub_resource type="Gradient" id="Gradient_yu0tw"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.5, 0.85)
+colors = PackedColorArray(0.6392157, 0.61960787, 0.6039216, 1, 0.2901961, 0.27058825, 0.32156864, 1, 0.2901961, 0.27058825, 0.32156864, 0.35)
+
+[sub_resource type="Resource" id="Resource_soeo0"]
+script = ExtResource("1_smfpq")
+amount = 14
+lifetime = 0.45
+emission_radius = 6.0
+speed_min = 60.0
+speed_max = 110.0
+gravity = Vector2(0, -10)
+damping = 160.0
+ramp = SubResource("Gradient_yu0tw")
+
+[sub_resource type="Gradient" id="Gradient_x2k1m"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.45, 0.75)
+colors = PackedColorArray(0, 0, 0, 0, 0.2901961, 0.27058825, 0.32156864, 1, 0.6392157, 0.61960787, 0.6039216, 1, 0.9098039, 0.89411765, 0.8627451, 1)
+
+[sub_resource type="Resource" id="Resource_0sah4"]
+script = ExtResource("3_nvaki")
+mode = 2
+radius = 40.0
+duration = 0.38
+ramp = SubResource("Gradient_x2k1m")
+noise_scale = 3.0
+noise_amount = 0.5
+noise_speed = 3.0
+
+[sub_resource type="Resource" id="Resource_v2070"]
+script = ExtResource("3_nvaki")
+mode = 2
+radius = 30.0
+delay = 0.06
+duration = 0.32
+ramp = SubResource("Gradient_x2k1m")
+noise_scale = 2.0
+noise_speed = 4.0
+ring_width = 1.5
+z_offset = -1
+
+[resource]
+script = ExtResource("2_f4huj")
+id = &"shockwave_ring"
+base_radius = 40.0
+shapes = Array[ExtResource("3_nvaki")]([SubResource("Resource_0sah4"), SubResource("Resource_v2070")])
+emitters = Array[ExtResource("1_smfpq")]([SubResource("Resource_soeo0")])

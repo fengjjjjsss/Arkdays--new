@@ -1,0 +1,44 @@
+{
+  "_schema": {
+    "note": "永久解锁登记表：唯一数据源，规则见 docs/permanent_unlocks.md。未登记的藏品与效果初始开放；只在选择了存档槽位的正式局中生效。",
+    "scope": "profile=跨局累计（永久档案）；run=单局累计（随槽位存档，新局清零）；room=单场战斗（换房清零）；event=一次性事件",
+    "check": "immediate=计数达到目标立即解锁；clear=单场条件，清场时才判定",
+    "mode": "add=累加；max=取历史最高"
+  },
+  "version": 1,
+  "boss_unlock_drops_same_run": true,
+  "unlocks": [
+    {"id": "C005", "type": "collectible", "target": "C005", "category": "战斗操作", "title": "近卫局徽章", "condition": "单场战斗中护盾被击破3次，并清场", "stat": "room_shield_breaks", "goal": 3, "scope": "room", "check": "clear"},
+    {"id": "C021", "type": "collectible", "target": "C021", "category": "三人协作", "title": "博士终端", "condition": "同一场战斗中，W、弑君者、碎骨均至少完成一次击杀（AI击杀同样有效）", "stat": "room_trio_killers", "goal": 3, "scope": "room", "check": "immediate"},
+    {"id": "C024", "type": "collectible", "target": "C024", "category": "三人协作", "title": "战场共鸣", "condition": "三名角色在3秒内分别命中同一名Boss", "stat": "boss_trio_hits", "goal": 1, "scope": "event", "check": "immediate"},
+    {"id": "C033", "type": "collectible", "target": "C033", "category": "经济积累", "title": "钱袋", "condition": "单局持有的源石锭达到40", "stat": "run_max_ingots", "goal": 40, "scope": "run", "mode": "max", "check": "immediate"},
+    {"id": "C034", "type": "collectible", "target": "C034", "category": "Boss进度", "title": "不熄余烬", "condition": "首次击败庞贝", "stat": "boss_pompeii", "goal": 1, "scope": "event", "check": "immediate"},
+    {"id": "C035", "type": "collectible", "target": "C035", "category": "Boss进度", "title": "破碎面罩", "condition": "首次击败碎骨", "stat": "boss_skullshatterer", "goal": 1, "scope": "event", "check": "immediate"},
+    {"id": "C036", "type": "collectible", "target": "C036", "category": "Boss进度", "title": "萨卡兹魔剑", "condition": "首次击败百夫长", "stat": "boss_sarkaz_centurion", "goal": 1, "scope": "event", "check": "immediate"},
+    {"id": "C031", "type": "collectible", "target": "C031", "category": "地图挑战", "title": "危险协议", "condition": "在第四层高难地图中占领全部蓝门并清场", "stat": "extreme_full_capture", "goal": 1, "scope": "event", "check": "immediate"},
+    {"id": "C040", "type": "collectible", "target": "C040", "category": "战斗操作", "title": "怀表", "condition": "单场战斗中切换主控至少8次，且全队未损失生命并清场", "stat": "room_clean_switches", "goal": 8, "scope": "room", "check": "clear"},
+    {"id": "C032", "type": "collectible", "target": "C032", "category": "高难挑战", "title": "战争遗物", "condition": "单局在难图或高难地图中累计击败12名精英（需清场）", "stat": "run_hard_elite_kills", "goal": 12, "scope": "run", "check": "immediate"},
+    {"id": "C045", "type": "collectible", "target": "C045", "category": "地图挑战", "title": "扩编名册", "condition": "首次在第四层战斗中占领全部蓝门并清场", "stat": "floor4_full_capture", "goal": 1, "scope": "event", "check": "immediate"},
+
+    {"id": "w_sneak_shot", "type": "effect", "target": "w_sneak_shot", "category": "战斗操作", "title": "W·奇袭", "condition": "W在隐匿状态下累计击杀15名敌人", "stat": "w_stealth_kills", "goal": 15, "scope": "profile", "check": "immediate"},
+    {"id": "w_expert", "type": "effect", "target": "w_expert", "category": "战斗操作", "title": "W·专家", "condition": "W累计10次承受爆炸伤害并存活", "stat": "w_explosion_survived", "goal": 10, "scope": "profile", "check": "immediate"},
+    {"id": "w_jackpot", "type": "effect", "target": "w_jackpot", "category": "战斗操作", "title": "W·大奖", "condition": "单局用W的小丑盒子击杀25名敌人", "stat": "run_w_box_kills", "goal": 25, "scope": "run", "check": "immediate"},
+    {"id": "w_arts_infusion", "type": "effect", "target": "w_arts_infusion", "category": "战斗操作", "title": "W·技艺灌注", "condition": "一次小丑盒子爆炸同时命中6名敌人", "stat": "w_box_best_hits", "goal": 6, "scope": "profile", "mode": "max", "check": "immediate"},
+    {"id": "w_bounty", "type": "effect", "target": "w_bounty", "category": "战斗操作", "title": "W·赏金", "condition": "单局由W击败10名精英敌人", "stat": "run_w_elite_kills", "goal": 10, "scope": "run", "check": "immediate"},
+    {"id": "w_compatriots", "type": "effect", "target": "w_compatriots", "category": "章节进度", "title": "W·同胞", "condition": "首次击败百夫长（通关第三层）", "stat": "boss_sarkaz_centurion", "goal": 1, "scope": "event", "check": "immediate"},
+
+    {"id": "ks_hunt", "type": "effect", "target": "ks_hunt", "category": "战斗操作", "title": "弑君者·追猎", "condition": "翻滚穿过敌人后3秒内击杀该敌人，累计12次", "stat": "ks_roll_kills", "goal": 12, "scope": "profile", "check": "immediate"},
+    {"id": "ks_assassin", "type": "effect", "target": "ks_assassin", "category": "战斗操作", "title": "弑君者·暗杀", "condition": "弑君者在隐匿状态下累计击杀10名敌人", "stat": "ks_stealth_kills", "goal": 10, "scope": "profile", "check": "immediate"},
+    {"id": "ks_counter_3", "type": "effect", "target": "ks_counter", "levels": [3], "category": "战斗操作", "title": "弑君者·防反III", "condition": "用防反抵消或反射累计60发敌方子弹", "stat": "ks_deflected", "goal": 60, "scope": "profile", "check": "immediate"},
+    {"id": "ks_last_stand", "type": "effect", "target": "ks_last_stand", "category": "战斗操作", "title": "弑君者·孤注", "condition": "弑君者在生命值≤1时累计击杀15名敌人", "stat": "ks_low_hp_kills", "goal": 15, "scope": "profile", "check": "immediate"},
+    {"id": "ks_blood_blade", "type": "effect", "target": "ks_blood_blade", "category": "战斗操作", "title": "弑君者·血刃", "condition": "弑君者累计完成40次暴击击杀", "stat": "ks_crit_kills", "goal": 40, "scope": "profile", "check": "immediate"},
+    {"id": "ks_usurp", "type": "effect", "target": "ks_usurp", "category": "Boss进度", "title": "弑君者·夺冕", "condition": "首次击败隐藏Boss黑蓑", "stat": "boss_heisuo", "goal": 1, "scope": "event", "check": "immediate"},
+
+    {"id": "sk_mobility_alpha_2", "type": "effect", "target": "sk_mobility_alpha", "levels": [2], "category": "战斗操作", "title": "碎骨·机动阿尔法II", "condition": "碎骨离开高台后3秒内完成击杀，累计15次", "stat": "sk_dismount_kills", "goal": 15, "scope": "profile", "check": "immediate"},
+    {"id": "sk_mobility_gamma", "type": "effect", "target": "sk_mobility_gamma", "category": "战斗操作", "title": "碎骨·机动伽马", "condition": "碎骨的近战或榴弹累计施加80次破防", "stat": "sk_breaks", "goal": 80, "scope": "profile", "check": "immediate"},
+    {"id": "sk_ambush_3", "type": "effect", "target": "sk_ambush", "levels": [3], "category": "战斗操作", "title": "碎骨·伏击III", "condition": "碎骨在隐匿状态下累计击杀10名敌人", "stat": "sk_stealth_kills", "goal": 10, "scope": "profile", "check": "immediate"},
+    {"id": "sk_burning_blade", "type": "effect", "target": "sk_burning_blade", "category": "战斗操作", "title": "碎骨·灼刃", "condition": "碎骨在地面累计击杀60名敌人", "stat": "sk_ground_kills", "goal": 60, "scope": "profile", "check": "immediate"},
+    {"id": "sk_molten_grenade", "type": "effect", "target": "sk_molten_grenade", "category": "战斗操作", "title": "碎骨·熔弹", "condition": "碎骨在高台上累计击杀60名敌人", "stat": "sk_platform_kills", "goal": 60, "scope": "profile", "check": "immediate"},
+    {"id": "sk_reunion", "type": "effect", "target": "sk_reunion", "category": "章节进度", "title": "碎骨·余烬行军", "condition": "首次完成龙门终局", "stat": "campaign_cleared", "goal": 1, "scope": "event", "check": "immediate"}
+  ]
+}

@@ -1,0 +1,297 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3 uid="uid://j4iufmb0n3ck"]
+
+[ext_resource type="Script" uid="uid://bj2wwd7r8fspe" path="res://resources/config/chapter4_encounter_config.gd" id="1_mphaf"]
+
+[resource]
+script = ExtResource("1_mphaf")
+room_id = "boss"
+waves = Array[Dictionary]([{
+"deployment_order": [{
+"gate": "Blue5",
+"index": 0
+}, {
+"gate": "Blue0",
+"index": 0
+}, {
+"gate": "Blue3",
+"index": 0
+}],
+"gates": {
+"Blue0": ["weak_squad_rhodes3"],
+"Blue1": [],
+"Blue2": [],
+"Blue3": ["weak_squad_police4"],
+"Blue4": [],
+"Blue5": ["weak_phalanx_melee6"]
+},
+"hostile_count": 13,
+"name": "01 · 中央警戒",
+"ranged_count": 3,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue4": [],
+"Blue5": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]]
+},
+"seeds": {
+"Blue0": [400701],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [400702],
+"Blue4": [],
+"Blue5": [400700]
+}
+}, {
+"deployment_order": [{
+"gate": "Blue5",
+"index": 0
+}, {
+"gate": "Blue1",
+"index": 0
+}, {
+"gate": "Blue2",
+"index": 0
+}],
+"gates": {
+"Blue0": [],
+"Blue1": ["weak_squad_rhodes3"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": [],
+"Blue4": [],
+"Blue5": ["weak_group_rhodes11"]
+},
+"hostile_count": 18,
+"name": "02 · 罗德岛压阵",
+"ranged_count": 7,
+"rosters": {
+"Blue0": [],
+"Blue1": [["rhodes_caster", "rhodes_melee", "rhodes_defender"]],
+"Blue2": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [400711],
+"Blue2": [400712],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [400710]
+}
+}, {
+"deployment_order": [{
+"gate": "Blue5",
+"index": 0
+}, {
+"gate": "Blue4",
+"index": 0
+}, {
+"gate": "Blue0",
+"index": 0
+}, {
+"gate": "Blue3",
+"index": 0
+}],
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": [],
+"Blue2": [],
+"Blue3": ["strong_squad_arts_master1_yaoguai4"],
+"Blue4": ["weak_squad_rhodes3"],
+"Blue5": ["strong_phalanx_arts_master4_yaoguai8"]
+},
+"hostile_count": 24,
+"name": "03 · 空地协同",
+"ranged_count": 20,
+"rosters": {
+"Blue0": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]],
+"Blue4": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue5": [["arts_master", "arts_master", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]]
+},
+"seeds": {
+"Blue0": [400722],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [400723],
+"Blue4": [400721],
+"Blue5": [400720]
+}
+}, {
+"deployment_order": [{
+"gate": "Blue5",
+"index": 0
+}, {
+"gate": "Blue2",
+"index": 0
+}, {
+"gate": "Blue1",
+"index": 0
+}, {
+"gate": "Blue4",
+"index": 0
+}],
+"gates": {
+"Blue0": [],
+"Blue1": ["weak_squad_rhodes3"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": [],
+"Blue4": ["strong_squad_arts_master1_yaoguai4"],
+"Blue5": ["weak_group_car1_police6"]
+},
+"hostile_count": 19,
+"name": "04 · 装甲穿插",
+"ranged_count": 12,
+"rosters": {
+"Blue0": [],
+"Blue1": [["rhodes_defender", "rhodes_caster", "rhodes_melee"]],
+"Blue2": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue3": [],
+"Blue4": [["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]],
+"Blue5": [["armored_car", "police_melee", "police_ranged", "police_melee", "police_ranged", "police_melee", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [400732],
+"Blue2": [400731],
+"Blue3": [],
+"Blue4": [400733],
+"Blue5": [400730]
+}
+}, {
+"deployment_order": [{
+"gate": "Blue5",
+"index": 0
+}, {
+"gate": "Blue3",
+"index": 0
+}, {
+"gate": "Blue0",
+"index": 0
+}],
+"gates": {
+"Blue0": ["weak_squad_rhodes3"],
+"Blue1": [],
+"Blue2": [],
+"Blue3": ["weak_squad_police4"],
+"Blue4": [],
+"Blue5": ["strong_phalanx_arts_master4_yaoguai8"]
+},
+"hostile_count": 19,
+"name": "05 · 无人机圆阵",
+"ranged_count": 15,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue4": [],
+"Blue5": [["arts_master", "arts_master", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]]
+},
+"seeds": {
+"Blue0": [400742],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [400741],
+"Blue4": [],
+"Blue5": [400740]
+}
+}, {
+"deployment_order": [{
+"gate": "Blue5",
+"index": 0
+}, {
+"gate": "Blue4",
+"index": 0
+}, {
+"gate": "Blue2",
+"index": 0
+}],
+"gates": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": ["weak_squad_police4"],
+"Blue3": [],
+"Blue4": ["strong_squad_rhodes5"],
+"Blue5": ["strong_group_heli1_weilong2_arts_master2"]
+},
+"hostile_count": 14,
+"name": "06 · 直升机支援",
+"ranged_count": 9,
+"rosters": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue3": [],
+"Blue4": [["rhodes_sniper", "rhodes_caster", "rhodes_defender", "rhodes_melee", "rhodes_defender"]],
+"Blue5": [["helicopter", "weilong", "weilong", "arts_master", "arts_master"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [],
+"Blue2": [400752],
+"Blue3": [],
+"Blue4": [400751],
+"Blue5": [400750]
+}
+}, {
+"deployment_order": [{
+"gate": "Blue5",
+"index": 0
+}, {
+"gate": "Blue0",
+"index": 0
+}, {
+"gate": "Blue3",
+"index": 0
+}, {
+"gate": "Blue1",
+"index": 0
+}],
+"gates": {
+"Blue0": ["weak_squad_rhodes3"],
+"Blue1": ["weak_squad_rhodes3"],
+"Blue2": [],
+"Blue3": ["weak_squad_police4"],
+"Blue4": [],
+"Blue5": ["weak_phalanx_melee6"]
+},
+"hostile_count": 16,
+"name": "07 · 双首领决战",
+"ranged_count": 4,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue1": [["rhodes_caster", "rhodes_defender", "rhodes_melee"]],
+"Blue2": [],
+"Blue3": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue4": [],
+"Blue5": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]]
+},
+"seeds": {
+"Blue0": [400761],
+"Blue1": [400763],
+"Blue2": [],
+"Blue3": [400762],
+"Blue4": [],
+"Blue5": [400760]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["warehouse_lane", "warehouse_mouth", "field_center"],
+"Blue1": ["staggered_lane", "northeast_mouth", "field_center"],
+"Blue2": ["courtyard", "courtyard_mouth", "field_center"],
+"Blue3": ["south_service_lane", "southeast_mouth", "field_center"],
+"Blue4": ["northeast_mouth", "field_center"],
+"Blue5": ["field_center"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "hold_key"
+}
+peak_budget = 24
+theme = "龙门指挥厅：中央开阔区、四角巷战区、六组蓝门与一组红门；北侧八门共用一个门组。七波固定配兵；中央方阵与集团镇守中央开阔区，小队沿四角巷战区出场；双首领战由独立规则调度。"

@@ -1,0 +1,168 @@
+## ===== 三人站位/连贯跟随与碎骨待机、左向握持：真实节点及物理帧 =====
+extends SceneTree
+
+var _checks: int = 0
+var _failures: int = 0
+var _room: Node = null
+var _members: Array = []
+var _skull: Node2D = null
+
+## autoload完成后加载真实训练场。
+func _initialize() -> void:
+	call_deferred("_run")
+
+## 失败必须返回非零，不只输出断言数量。
+func _check(value: bool, label: String) -> void:
+	_checks += 1
+	if not value:
+		_failures += 1
+		push_error("SQUAD_FEEDBACK_FAIL: " + label)
+
+## 先冻结输入做姿态/目标验证，再恢复真实AI和物理移动。
+func _run() -> void:
+	root.get_node("GameState").call("reset_run")
+	_room = (load("res://scene/skull_squad_test.tscn") as PackedScene).instantiate()
+	root.add_child(_room)
+	current_scene = _room
+	await process_frame
+	await physics_frame
+	_members = _room.get("members")
+	_room.set_physics_process(false)
+	for actor: Node in _members:
+		actor.set_physics_process(false)
+		if actor.get("role_id") == "skullshatterer":
+			_skull = actor as Node2D
+	for ai: Node in _room.get("_ais"):
+		ai.set_physics_process(false)
+	_test_visual()
+	_test_slots()
+	_test_follow_hysteresis()
+	await _test_live_follow()
+	_room.queue_free()
+	await process_frame
+	for channel: Node in root.find_children("*", "AudioStreamPlayer", true, false):
+		channel.call("stop")
+		channel.set("stream", null)
+	OS.delay_msec(250)
+	await process_frame
+	print("SQUAD_FEEDBACK_%s checks=%d failures=%d" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
+	quit(0 if _failures == 0 else 1)
+
+## 待机身体/握持位置同相蹦动，左向武器为水平镜像而非倒持。
+func _test_visual() -> void:
+	var visual: Node2D = _skull.get("_skull_visual") as Node2D
+	visual.set_process(false)
+	_skull.set("velocity", Vector2.ZERO)
+	_skull.set("_gun_pose_left", 0.0)
+	_skull.call("_update_skull_pose")
+	visual.set("_idle_motion_clock", 0.0)
+	visual.call("_process", 0.2)
+	var first: float = float(visual.get("idle_bob"))
+	var sway: float = float(visual.get("idle_ribbon_sway"))
+	visual.call("_process", 0.4)
+	_check(first == 1.0 and float(visual.get("idle_bob")) == -1.0, "碎骨站立待机上下蹦动")
+	_check(sway != float(visual.get("idle_ribbon_sway")), "背面待机飘带继续轻摆")
+	visual.call("set_locomotion", &"right", true)
+	visual.call("_process", 0.1)
+	_check(is_zero_approx(float(visual.get("idle_bob"))), "跑动切换不叠加待机偏移")
+	for direction: Vector2 in [Vector2.RIGHT, Vector2(1, -1).normalized(), Vector2(1, 1).normalized()]:
+		visual.call("set_action", "idle", 0.0, direction)
+		var right: Vector2 = visual.call("_weapon_pixel_position", Vector2(4, 3), Vector2(-2, 5))
+		var left_direction: Vector2 = Vector2(-direction.x, direction.y)
+		visual.call("set_action", "idle", 0.0, left_direction)
+		var left: Vector2 = visual.call("_weapon_pixel_position", Vector2(-4, 3), Vector2(-2, 5))
+		_check(left.is_equal_approx(Vector2(-right.x, right.y)), "左/左斜向握把正确水平镜像：" + str(left_direction))
+	visual.call("set_action", "grenade_windup", 0.5, Vector2.LEFT)
+	visual.call("set_locomotion", &"left", false)
+	visual.call("_process", 0.1)
+	_check(is_zero_approx(float(visual.get("idle_bob"))) and is_equal_approx(float(visual.get("weapon_angle")), -PI * 0.5), "朝天炮击保留抬炮动作并暂停待机蹦动")
+	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
+	visual.call("set_locomotion", &"right", false)
+	visual.set_process(true)
+
+## 训练和正式管理器在切任意主控时都给两个队友不同中近距离槽位。
+func _test_slots() -> void:
+	var mainline: Node = load("res://scene/squad/mainline_squad.gd").new()
+	var typed: Array[Node2D] = []
+	for member: Node2D in _members:
+		typed.append(member)
+	mainline.set("members", typed)
+	for manager: Node in [_room, mainline]:
+		for index: int in range(3):
+			manager.set("controlled_index", index)
+			var leader: Node2D = _members[index] as Node2D
+			leader.set("velocity", Vector2.RIGHT * 50.0)
+			var points: Array[Vector2] = []
+			for member: Node2D in _members:
+				if member == leader:
+					continue
+				var point: Vector2 = manager.call("get_follow_goal", member)
+				points.append(point)
+				_check(point.distance_to(leader.global_position) >= 40.0 and point.distance_to(leader.global_position) <= 55.0, "默认槽位与主控中近距离")
+			_check(points[0].distance_to(points[1]) >= 40.0, "切主控后两个队友仍独立左右站位")
+			leader.set("velocity", Vector2.ZERO)
+			var peers: Array[Node2D] = []
+			for member: Node2D in _members:
+				if member != leader:
+					peers.append(member)
+			_check((manager.call("get_follow_goal", peers[0]) as Vector2).is_equal_approx(points[0]), "主控停下保留行军槽位朝向")
+	mainline.free()
+	_room.call("_select_member", 0)
+
+## 满速跟随停/跑有独立阈值，救援不被同伴分离推出读条范围。
+func _test_follow_hysteresis() -> void:
+	var ai: Node = (_room.get("_ais") as Array)[2]
+	ai.call("_prepare", 0.016)
+	_skull.global_position = Vector2(152, 104)
+	ai.set("_follow_running", false)
+	_check((ai.call("_follow_move", Vector2(152, 124)) as Vector2).is_zero_approx(), "停止后小于24px不反复起跑")
+	_check(is_equal_approx((ai.call("_follow_move", Vector2(152, 132)) as Vector2).length(), 1.0), "超过24px以满速方向起跑")
+	_check(is_equal_approx((ai.call("_follow_move", Vector2(152, 124)) as Vector2).length(), 1.0), "跑动时中间缓冲区保持连贯")
+	_check((ai.call("_follow_move", Vector2(152, 114)) as Vector2).is_zero_approx(), "12px内到位停下")
+	_skull.set("is_rescuing", true)
+	_check((ai.call("_separate_teammates", Vector2.ZERO) as Vector2).is_zero_approx(), "真实救援状态不会被站位分离推出")
+	_skull.set("is_rescuing", false)
+
+## 从三人重合开始实际运行四秒，检查分开到位、满速跟随及末段不反复启停。
+func _test_live_follow() -> void:
+	for platform: Node in get_nodes_in_group(&"tactical_platform"):
+		platform.queue_free()
+	await physics_frame
+	_room.call("reset_room")
+	_room.set_meta(&"follow_heading", Vector2.UP)
+	var leader: Node2D = _members[0] as Node2D
+	leader.global_position = Vector2(152, 104)
+	for member: Node2D in _members:
+		member.global_position = leader.global_position
+		member.set("ai_move_input", Vector2.ZERO)
+		member.set("ai_shoot_input", Vector2.ZERO)
+		member.set_physics_process(true)
+	for ai: Node in _room.get("_ais"):
+		ai.set_physics_process(true)
+	var partial_steps: int = 0
+	var moving_steps: int = 0
+	var late_steps: int = 0
+	var phases: Dictionary = {}
+	for frame: int in range(240):
+		await physics_frame
+		for index: int in [1, 2]:
+			var member: Node = _members[index]
+			var move: Vector2 = member.get("ai_move_input")
+			if move.length() > 0.01:
+				moving_steps += 1
+				if move.length() < 0.99:
+					partial_steps += 1
+				var sprite: AnimatedSprite2D = member.get("body_sprite") as AnimatedSprite2D
+				phases[str(index) + ":" + str(sprite.frame)] = true
+				if frame >= 180:
+					late_steps += 1
+	var first: Node2D = _members[1] as Node2D
+	var second: Node2D = _members[2] as Node2D
+	print("FOLLOW_POSITIONS leader=%s first=%s second=%s goals=%s/%s inputs=%s/%s" % [leader.global_position, first.global_position, second.global_position, _room.call("get_follow_goal", first), _room.call("get_follow_goal", second), first.get("ai_move_input"), second.get("ai_move_input")])
+	print("FOLLOW_METRICS pair_distance=%.1f leader_distances=%.1f/%.1f moving_steps=%d partial=%d late=%d phases=%d" % [first.global_position.distance_to(second.global_position), first.global_position.distance_to(leader.global_position), second.global_position.distance_to(leader.global_position), moving_steps, partial_steps, late_steps, phases.size()])
+	_check(first.global_position.distance_to(second.global_position) >= 25.0, "重合起点真实物理移动后分开站位")
+	_check(first.global_position.distance_to(leader.global_position) >= 28.0 and first.global_position.distance_to(leader.global_position) <= 75.0, "队友一实际保持中近队距")
+	_check(second.global_position.distance_to(leader.global_position) >= 28.0 and second.global_position.distance_to(leader.global_position) <= 75.0, "队友二实际保持中近队距")
+	_check(moving_steps > 20 and partial_steps == 0, "实际跟随跑动保持完整输入，不低速慢走")
+	_check(late_steps < 10, "到位后末段不持续碎步追逐落点")
+	_check(phases.size() >= 4, "两个队友实际跑步都推进连续动画帧")

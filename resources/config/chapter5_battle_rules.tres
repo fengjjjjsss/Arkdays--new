@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Chapter5BattleRules" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter5_battle_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+capture_required = 10
+last_capture_required = 15
+recapture_seconds = 4.0
+support_interval = 16.0
+enemy_interval = 1.0
+batch_gap_seconds = 1.0
+max_hostile_units = 20
+max_support_units = 12

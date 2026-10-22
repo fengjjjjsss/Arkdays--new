@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+[ext_resource type="Script" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/sarkaz/enemy_sarkaz_centurion_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[resource]
+script = ExtResource("1")
+magic_resistance = 1.0
+enemy_type = 4
+display_name = "萨卡兹百夫长"
+max_hp = 304
+move_speed = 40.0
+collision_radius = 10.0
+touch_damage = 0
+defense = 1
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+move_animation_name = &"move_front"
+death_animation_name = &"death"
+pickup_drop_chance = 0.0
+pickup_drop_configs = Array[ExtResource("pc")]([])

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://dt8jhbf821g8n"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "她在前面吸引，我上高台用榴弹支援。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1")])
+note = "采石场技巧提示"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PickupConfig" format=3 uid="uid://d3hihgjuioe7d"]
+
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bc13otf5b4fug" path="res://resources/pickups/icons/icon_shield.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pickup_type = 3
+display_name = "战术力场 · +1护盾"
+drop_weight = 12.0
+icon_texture = ExtResource("2")
+duration = 0.0
+fire_rate_multiplier = 0.5
+shield_cells = 1
+metadata/_custom_type_script = "uid://w6t3rusn6uuf"

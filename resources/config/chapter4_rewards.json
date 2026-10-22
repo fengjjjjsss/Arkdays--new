@@ -1,0 +1,60 @@
+{
+  "development_values": true,
+  "tiers": {
+    "normal": {
+      "base_ingots": 8,
+      "point_ingots": 2,
+      "four_chance": 0.5,
+      "special_ingots": 6,
+      "special_size": 4,
+      "special_weights": {
+        "currency": 50,
+        "effect": 30,
+        "collectible": 20
+      }
+    },
+    "hard": {
+      "base_ingots": 12,
+      "point_ingots": 3,
+      "five_chance": 0.15,
+      "special_ingots": 10,
+      "special_size": 5,
+      "special_weights": {
+        "currency": 40,
+        "effect": 35,
+        "collectible": 25
+      }
+    },
+    "extreme": {
+      "base_ingots": 20,
+      "point_ingots": 4,
+      "four_chance": 0.5,
+      "special_ingots": 16,
+      "special_size": 5
+    },
+    "hidden": {
+      "base_ingots": 40,
+      "guaranteed_rarity": 4,
+      "strong_collectible_ids": [
+        "C005",
+        "C015",
+        "C021",
+        "C022",
+        "C024",
+        "C025"
+      ]
+    }
+  },
+  "chapter_base_ingot_offsets": {
+    "1": -3,
+    "2": -2,
+    "3": -1,
+    "4": 0
+  },
+  "effect_rarity_rates": {
+    "1": 10,
+    "2": 70,
+    "3": 18,
+    "4": 2
+  }
+}

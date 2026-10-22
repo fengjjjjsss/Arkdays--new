@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://s5et3fpei7nu"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_fast.tscn" id="5_fast"]
+
+[sub_resource type="Resource" id="Entry_fast_a"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 10
+
+[sub_resource type="Resource" id="Group_clockwise"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_a")])
+patrol_points = Array[String](["W1", "W2", "W10", "W5", "W4", "W7", "W6", "W9"])
+patrol_loops = 1
+
+[sub_resource type="Resource" id="Entry_fast_b"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 10
+
+[sub_resource type="Resource" id="Group_counter"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint3"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_b")])
+patrol_points = Array[String](["W4", "W5", "W10", "W2", "W1", "W9", "W6", "W7"])
+patrol_loops = 1
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 2-4 - Spiral Showcase"
+delay_before_start = 5.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_clockwise"), SubResource("Group_counter")])

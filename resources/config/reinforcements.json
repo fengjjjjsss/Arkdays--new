@@ -1,0 +1,81 @@
+{
+  "minimum_chapter": 4,
+  "default": {
+    "template": "support_placeholder",
+    "base_actor": "support_placeholder",
+    "members": [
+      "support_placeholder",
+      "support_placeholder",
+      "support_placeholder"
+    ]
+  },
+  "series": [
+    {
+      "role": "w",
+      "effect": "w_compatriots",
+      "template": "support_compatriots",
+      "base_actor": "support_sarkaz_blade",
+      "tiers": [
+        [
+          "support_sarkaz_blade",
+          "support_sarkaz_blade",
+          "support_sarkaz_blade"
+        ],
+        [
+          "support_sarkaz_greatsword",
+          "support_sarkaz_archer"
+        ],
+        [
+          "support_sarkaz_caster"
+        ]
+      ]
+    },
+    {
+      "role": "kingslayer",
+      "effect": "ks_usurp",
+      "template": "support_usurp",
+      "base_actor": "support_raider",
+      "tiers": [
+        [
+          "support_raider",
+          "support_raider",
+          "support_raider"
+        ],
+        [
+          "support_hound",
+          "support_hound"
+        ],
+        [
+          "support_raider_elite"
+        ]
+      ]
+    },
+    {
+      "role": "skull",
+      "effect": "sk_reunion",
+      "template": "support_reunion",
+      "base_actor": "support_soldier",
+      "tiers": [
+        [
+          "support_soldier",
+          "support_soldier",
+          "support_soldier"
+        ],
+        [
+          "support_reunion_archer",
+          "support_defender"
+        ],
+        [
+          "support_reunion_caster"
+        ]
+      ]
+    }
+  ],
+  "drop_paths": [
+    "res://resources/pickups/pickup_reinforcement_beacon.tres",
+    "res://resources/pickups/pickup_tactical_battery.tres"
+  ],
+  "jackpot_drop_paths": [
+    "res://resources/pickups/pickup_reinforcement_beacon.tres"
+  ]
+}

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://cdn5duhrl4byp"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_qnx7w"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_rwfxy"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_7d03d"]
+
+[sub_resource type="Gradient" id="Gradient_5jcss"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.35, 0.7)
+colors = PackedColorArray(1, 0.8156863, 0.78431374, 1, 1, 0.16078432, 0.2, 1, 0.2901961, 0.039215688, 0.078431375, 1)
+
+[sub_resource type="Resource" id="Resource_rlem1"]
+script = ExtResource("1_qnx7w")
+amount = 8
+lifetime = 0.3
+lifetime_random = 0.5
+emission_radius = 1.0
+direction = Vector2(1, 0)
+spread = 50.0
+speed_max = 80.0
+damping = 90.0
+size_max = 1.0
+ramp = SubResource("Gradient_5jcss")
+sprite = 2
+z_offset = 2
+
+[sub_resource type="Gradient" id="Gradient_e6gou"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.12, 0.32, 0.58, 0.82)
+colors = PackedColorArray(0, 0, 0, 0, 0.2901961, 0.039215688, 0.078431375, 1, 0.76862746, 0.05882353, 0.13333334, 1, 1, 0.16078432, 0.2, 1, 1, 0.8156863, 0.78431374, 1)
+
+[sub_resource type="Resource" id="Resource_hakp4"]
+script = ExtResource("3_7d03d")
+mode = 4
+radius = 3.0
+duration = 0.5
+ramp = SubResource("Gradient_e6gou")
+noise_speed = 3.0
+frame_rate = 0.0
+
+[sub_resource type="Resource" id="Resource_ojfya"]
+script = ExtResource("3_7d03d")
+mode = 3
+radius = 5.0
+duration = 0.5
+ramp = SubResource("Gradient_e6gou")
+z_offset = 1
+
+[resource]
+script = ExtResource("2_rwfxy")
+id = &"laser_beam"
+base_radius = 3.0
+shapes = Array[ExtResource("3_7d03d")]([SubResource("Resource_hakp4"), SubResource("Resource_ojfya")])
+emitters = Array[ExtResource("1_qnx7w")]([SubResource("Resource_rlem1")])

@@ -1,0 +1,24 @@
+{
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "transparent_background": true,
+  "source_role": "Original generated artwork; excluded from Godot import by art_source/.gdignore",
+  "runtime_atlas": "resources/texture/collectibles/rescue_collectible_icons.png",
+  "packer": "_tools/pack_rescue_collectibles.py",
+  "assets": [
+    {
+      "name": "battlefield_tourniquet",
+      "source": "battlefield_tourniquet.png",
+      "resource": "resources/texture/collectibles/c046.tres",
+      "generation_file": "exec-fffa4bfd-6089-426f-88d9-cec16c67ae87.png",
+      "prompt": "Use case: stylized-concept. Create ONE standalone video game inventory collectible icon for ARKdays, named 'battlefield tourniquet' (do not render any text). Subject: a compact rolled olive drab tactical tourniquet strap with a clearly visible black metal windlass rod and squared buckle, one loose strap loop, and a tiny worn warm-red identifying fabric tab with NO emblem. This must read instantly as medical rescue equipment, not a pouch, belt, grenade, weapon or bandage roll. Style: richly shaded but clean retro pixel-art inventory item, a readable 48x48 to 64x64 logical-pixel design enlarged crisply to the output canvas, square stepped pixel clusters, hard edges, dark near-black contour, about 24-32 muted colors, warm cream highlights at upper left, subdued olive textile and charcoal hardware, slight worn post-apocalyptic military mood. Similar silhouette density and warm highlights to a classic RPG collectible atlas. Three-quarter view, single isolated object centered, fills about 78% of square canvas with generous transparent padding all around. No background, no floor, no cast shadow detached from object, no border/frame/card, no letters, no numbers, no watermark, no additional icons, no glow. The background must be genuine alpha transparency, not white and not a checkerboard illustration. Design for tiny size legibility: prioritize large strap loop, windlass and buckle, avoid tiny decorative parts."
+    },
+    {
+      "name": "emergency_thermal_blanket",
+      "source": "emergency_thermal_blanket.png",
+      "resource": "resources/texture/collectibles/c047.tres",
+      "generation_file": "exec-70013321-96ad-4e42-8f2a-aea7ebcb611f.png",
+      "prompt": "Use case: stylized-concept. Generate ONE standalone inventory collectible icon for a gritty military pixel-art RPG, item 'emergency thermal blanket'. No lettering. Subject: a neatly folded compact emergency survival foil blanket, a layered rectangular bundle in three-quarter view with a slightly opened corner showing its silver inner face and warm champagne-gold outer face. A single dark red fabric retaining band wraps the middle; understated wear and a few broad folded facets, no printed symbols. The silhouette must read as a folded emergency foil blanket, not a pillow, book, bag, ticket, armor or ordinary cloth towel. Art direction: crisp retro pixel-art item icon made for a 64x64 logical game slot, enlarged with sharply stepped square pixels, dense but readable shapes, 24-32 colors, near-black thin irregular contour, warm ivory highlights from upper left, muted silver-gray with soft gold edges and a dark burgundy strap. Match a classic dark post-apocalyptic RPG inventory atlas. Show a single isolated object centered in square canvas, about 75-80% frame occupancy and transparent padding, strong readable silhouette. Genuine alpha-transparent background. No floor, no background, no checkerboard drawing, no detached drop shadow, no rectangular UI card, no border, no text, no digits, no watermark, no extra objects, no glow. Emphasize a few broad metallic folded planes instead of fine microtexture, so it survives reduction to 64 pixels."
+    }
+  ]
+}

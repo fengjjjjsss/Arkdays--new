@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PickupConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/pickups/icons/icon_ally_heal.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pickup_type = 10
+display_name = "急救支援 · 优先救治最低生命比例队友"
+drop_weight = 8.0
+duration = 0.0
+fire_rate_multiplier = 0.5
+icon_texture = ExtResource("2")

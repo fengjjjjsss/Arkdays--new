@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://cye0ytjftxj16"]
+
+[ext_resource type="Script" uid="uid://b4i5rued3igv5" path="res://scene/combat/bullet.gd" id="1_rse3q"]
+[ext_resource type="Texture2D" uid="uid://bp70yivkgo65w" path="res://resources/texture/ui_items.png" id="2_u8x45"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fl0mo"]
+atlas = ExtResource("2_u8x45")
+region = Rect2(22, 23, 4, 4)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_edh8w"]
+radius = 2.0
+
+[node name="Bullet" type="Area2D" unique_id=2072992937]
+collision_layer = 16
+collision_mask = 8
+script = ExtResource("1_rse3q")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=785225013]
+texture = SubResource("AtlasTexture_fl0mo")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1350653011]
+shape = SubResource("CircleShape2D_edh8w")

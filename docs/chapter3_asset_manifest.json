@@ -1,0 +1,2058 @@
+{
+  "schema_version": 1,
+  "assets": {
+    "sarkaz_blade": {
+      "output": "resources/texture/floor3/sarkaz_blade.png",
+      "sha256": "cf4c4bf5c7d01b39d7ac1f548aaf9a8eb507d1d1e64777ebff4645ff3767115e",
+      "generated_source": "art_source/generated/floor3/sarkaz_blade_imagegen.png",
+      "generated_sha256": "31441b479784bd3e3aa2e49c529f2fc38714557a0ca712c5c813219273c905b3",
+      "source_crops": [
+        [
+          47,
+          72,
+          363,
+          423
+        ],
+        [
+          476,
+          77,
+          809,
+          423
+        ],
+        [
+          933,
+          72,
+          1250,
+          423
+        ],
+        [
+          1373,
+          77,
+          1688,
+          423
+        ],
+        [
+          80,
+          472,
+          350,
+          824
+        ],
+        [
+          492,
+          522,
+          887,
+          818
+        ],
+        [
+          887,
+          503,
+          1362,
+          819
+        ],
+        [
+          1383,
+          667,
+          1757,
+          860
+        ]
+      ],
+      "scale": 0.25263157894736843,
+      "world_source_scale": 0.06315789473684211,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          16,
+          27,
+          96,
+          116
+        ],
+        [
+          4,
+          29,
+          88,
+          116
+        ],
+        [
+          16,
+          27,
+          96,
+          116
+        ],
+        [
+          14,
+          29,
+          94,
+          116
+        ],
+        [
+          16,
+          27,
+          84,
+          116
+        ],
+        [
+          13,
+          41,
+          113,
+          116
+        ],
+        [
+          4,
+          36,
+          124,
+          116
+        ],
+        [
+          17,
+          67,
+          111,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          16,
+          27,
+          96,
+          116
+        ],
+        [
+          4,
+          29,
+          88,
+          116
+        ],
+        [
+          16,
+          27,
+          96,
+          116
+        ],
+        [
+          14,
+          29,
+          94,
+          116
+        ],
+        [
+          16,
+          27,
+          84,
+          116
+        ],
+        [
+          13,
+          41,
+          113,
+          116
+        ],
+        [
+          21,
+          36,
+          124,
+          116
+        ],
+        [
+          17,
+          67,
+          111,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          64.47,
+          116
+        ],
+        [
+          63.54,
+          116
+        ],
+        [
+          63.56,
+          116
+        ],
+        [
+          63.85,
+          116
+        ],
+        [
+          64.08,
+          116
+        ],
+        [
+          64.32,
+          116
+        ],
+        [
+          65.63,
+          116
+        ],
+        [
+          64.0,
+          116
+        ]
+      ],
+      "palette_colors": 84,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/sarkaz_blade.png",
+      "reference_sha256": "74781bb3f65fef91ad60fc5db61667ae330378af563af6f39608e7c3593a15d6",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1071_dftman.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "sarkaz_caster": {
+      "output": "resources/texture/floor3/sarkaz_caster.png",
+      "sha256": "434fc56385fc8b81e030dd43f8a404cee95b6366bcb8d21d5473f0926f8b812c",
+      "generated_source": "art_source/generated/floor3/sarkaz_caster_imagegen.png",
+      "generated_sha256": "916a369048acbf0149828add9fa3501d949358c2cc8eb2936869c3244378fa9e",
+      "source_crops": [
+        [
+          102,
+          24,
+          395,
+          414
+        ],
+        [
+          530,
+          24,
+          838,
+          414
+        ],
+        [
+          973,
+          24,
+          1287,
+          413
+        ],
+        [
+          1440,
+          24,
+          1733,
+          414
+        ],
+        [
+          37,
+          453,
+          403,
+          842
+        ],
+        [
+          428,
+          542,
+          950,
+          838
+        ],
+        [
+          988,
+          465,
+          1292,
+          837
+        ],
+        [
+          1358,
+          613,
+          1765,
+          842
+        ]
+      ],
+      "scale": 0.22988505747126436,
+      "world_source_scale": 0.05747126436781609,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          35,
+          26,
+          102,
+          116
+        ],
+        [
+          34,
+          26,
+          105,
+          116
+        ],
+        [
+          36,
+          27,
+          108,
+          116
+        ],
+        [
+          36,
+          26,
+          103,
+          116
+        ],
+        [
+          27,
+          27,
+          111,
+          116
+        ],
+        [
+          4,
+          48,
+          124,
+          116
+        ],
+        [
+          27,
+          30,
+          97,
+          116
+        ],
+        [
+          17,
+          63,
+          111,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          35,
+          26,
+          102,
+          116
+        ],
+        [
+          34,
+          26,
+          105,
+          116
+        ],
+        [
+          36,
+          27,
+          108,
+          116
+        ],
+        [
+          36,
+          26,
+          103,
+          116
+        ],
+        [
+          27,
+          27,
+          111,
+          116
+        ],
+        [
+          4,
+          48,
+          124,
+          116
+        ],
+        [
+          27,
+          30,
+          97,
+          116
+        ],
+        [
+          17,
+          63,
+          111,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          63.77,
+          116
+        ],
+        [
+          63.94,
+          116
+        ],
+        [
+          63.89,
+          116
+        ],
+        [
+          63.53,
+          116
+        ],
+        [
+          64.26,
+          116
+        ],
+        [
+          24.13,
+          116
+        ],
+        [
+          64.05,
+          116
+        ],
+        [
+          64.0,
+          116
+        ]
+      ],
+      "palette_colors": 78,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/sarkaz_caster.png",
+      "reference_sha256": "73375fca69c39ea3d798dc33ec611149b03158a33ac02ae45b9452ee1e3de1ff",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1022_dmage.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "sarkaz_greatsword": {
+      "output": "resources/texture/floor3/sarkaz_greatsword.png",
+      "sha256": "dec7fbf3742a63003d1e7be2bdae7523261aaebbc453b3d8dd9fc73ee8f557fe",
+      "generated_source": "art_source/generated/floor3/sarkaz_greatsword_imagegen.png",
+      "generated_sha256": "176022032ef797c6817db153d369c4f9dbf9a4c392f7633a7608be53970916a4",
+      "source_crops": [
+        [
+          36,
+          51,
+          440,
+          405
+        ],
+        [
+          487,
+          52,
+          875,
+          405
+        ],
+        [
+          942,
+          52,
+          1333,
+          401
+        ],
+        [
+          1388,
+          53,
+          1765,
+          405
+        ],
+        [
+          41,
+          452,
+          374,
+          838
+        ],
+        [
+          446,
+          527,
+          950,
+          850
+        ],
+        [
+          966,
+          521,
+          1345,
+          838
+        ],
+        [
+          1370,
+          690,
+          1767,
+          860
+        ]
+      ],
+      "scale": 0.23809523809523808,
+      "world_source_scale": 0.05952380952380952,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          28,
+          32,
+          124,
+          116
+        ],
+        [
+          25,
+          32,
+          117,
+          116
+        ],
+        [
+          26,
+          33,
+          119,
+          116
+        ],
+        [
+          34,
+          32,
+          124,
+          116
+        ],
+        [
+          37,
+          24,
+          116,
+          116
+        ],
+        [
+          4,
+          39,
+          124,
+          116
+        ],
+        [
+          34,
+          41,
+          124,
+          116
+        ],
+        [
+          16,
+          76,
+          111,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          28,
+          32,
+          124,
+          116
+        ],
+        [
+          25,
+          32,
+          117,
+          116
+        ],
+        [
+          26,
+          33,
+          119,
+          116
+        ],
+        [
+          34,
+          32,
+          124,
+          116
+        ],
+        [
+          37,
+          24,
+          116,
+          116
+        ],
+        [
+          4,
+          39,
+          124,
+          116
+        ],
+        [
+          34,
+          41,
+          124,
+          116
+        ],
+        [
+          16,
+          76,
+          111,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          52.68,
+          116
+        ],
+        [
+          64.14,
+          116
+        ],
+        [
+          64.32,
+          116
+        ],
+        [
+          53.06,
+          116
+        ],
+        [
+          64.43,
+          116
+        ],
+        [
+          103.53,
+          116
+        ],
+        [
+          48.63,
+          116
+        ],
+        [
+          63.5,
+          116
+        ]
+      ],
+      "palette_colors": 81,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/sarkaz_greatsword.png",
+      "reference_sha256": "d874481c9e9eb9d8537bfe4368b3b9416052eeca0331b1671a0d999db5f08e0a",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1010_demon.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "sarkaz_archer": {
+      "output": "resources/texture/floor3/sarkaz_archer.png",
+      "sha256": "d43bebddf7052fb36c4e4a4941a2ed8a5030fa10e63c86ac199ba65ae24c8520",
+      "generated_source": "art_source/generated/floor3/sarkaz_archer_imagegen.png",
+      "generated_sha256": "9e8aa19144a7aa9416babb11149614317302b86d944627d16f011fe33e0889e9",
+      "source_crops": [
+        [
+          67,
+          76,
+          429,
+          414
+        ],
+        [
+          503,
+          76,
+          855,
+          410
+        ],
+        [
+          948,
+          72,
+          1302,
+          416
+        ],
+        [
+          1387,
+          77,
+          1736,
+          415
+        ],
+        [
+          42,
+          514,
+          374,
+          828
+        ],
+        [
+          450,
+          514,
+          919,
+          828
+        ],
+        [
+          947,
+          514,
+          1299,
+          834
+        ],
+        [
+          1343,
+          670,
+          1747,
+          839
+        ]
+      ],
+      "scale": 0.255863539445629,
+      "world_source_scale": 0.06396588486140725,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          18,
+          30,
+          111,
+          116
+        ],
+        [
+          19,
+          31,
+          109,
+          116
+        ],
+        [
+          33,
+          28,
+          124,
+          116
+        ],
+        [
+          35,
+          30,
+          124,
+          116
+        ],
+        [
+          39,
+          36,
+          124,
+          116
+        ],
+        [
+          4,
+          36,
+          124,
+          116
+        ],
+        [
+          34,
+          34,
+          124,
+          116
+        ],
+        [
+          12,
+          73,
+          115,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          18,
+          30,
+          111,
+          116
+        ],
+        [
+          19,
+          31,
+          109,
+          116
+        ],
+        [
+          33,
+          28,
+          124,
+          116
+        ],
+        [
+          35,
+          30,
+          124,
+          116
+        ],
+        [
+          39,
+          36,
+          124,
+          116
+        ],
+        [
+          4,
+          36,
+          124,
+          116
+        ],
+        [
+          34,
+          34,
+          124,
+          116
+        ],
+        [
+          12,
+          73,
+          115,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          63.98,
+          116
+        ],
+        [
+          63.84,
+          116
+        ],
+        [
+          54.55,
+          116
+        ],
+        [
+          55.57,
+          116
+        ],
+        [
+          59.59,
+          116
+        ],
+        [
+          21.62,
+          116
+        ],
+        [
+          54.15,
+          116
+        ],
+        [
+          63.5,
+          116
+        ]
+      ],
+      "palette_colors": 79,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/sarkaz_archer.png",
+      "reference_sha256": "3e86a398b16b367b43de133a89fc139bb3d1f59f9eb0143812e47d6b9f98081b",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1012_dcross.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "sarkaz_mortar": {
+      "output": "resources/texture/floor3/sarkaz_mortar.png",
+      "sha256": "9c0d40b296e420207285daac67d6135fa4ba0fcfb0e1397d698a5871dea6baf9",
+      "generated_source": "art_source/generated/floor3/sarkaz_mortar_imagegen.png",
+      "generated_sha256": "f9404f03ab1affa89a53ce7054bc308f50172253a3e50d9221254a352da0df23",
+      "source_crops": [
+        [
+          108,
+          62,
+          388,
+          402
+        ],
+        [
+          564,
+          62,
+          833,
+          402
+        ],
+        [
+          977,
+          63,
+          1269,
+          402
+        ],
+        [
+          1433,
+          63,
+          1712,
+          403
+        ],
+        [
+          89,
+          496,
+          404,
+          844
+        ],
+        [
+          493,
+          450,
+          871,
+          841
+        ],
+        [
+          956,
+          533,
+          1263,
+          840
+        ],
+        [
+          1312,
+          618,
+          1748,
+          834
+        ]
+      ],
+      "scale": 0.27522935779816515,
+      "world_source_scale": 0.06880733944954129,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          19,
+          22,
+          96,
+          116
+        ],
+        [
+          46,
+          22,
+          120,
+          116
+        ],
+        [
+          11,
+          23,
+          91,
+          116
+        ],
+        [
+          19,
+          22,
+          96,
+          116
+        ],
+        [
+          7,
+          20,
+          94,
+          116
+        ],
+        [
+          16,
+          8,
+          120,
+          116
+        ],
+        [
+          10,
+          32,
+          94,
+          116
+        ],
+        [
+          4,
+          57,
+          124,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          19,
+          22,
+          96,
+          116
+        ],
+        [
+          46,
+          22,
+          120,
+          116
+        ],
+        [
+          11,
+          23,
+          91,
+          116
+        ],
+        [
+          19,
+          22,
+          96,
+          116
+        ],
+        [
+          7,
+          20,
+          94,
+          116
+        ],
+        [
+          16,
+          8,
+          120,
+          116
+        ],
+        [
+          10,
+          32,
+          94,
+          116
+        ],
+        [
+          4,
+          57,
+          124,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          64.02,
+          116
+        ],
+        [
+          63.81,
+          116
+        ],
+        [
+          63.72,
+          116
+        ],
+        [
+          64.43,
+          116
+        ],
+        [
+          64.4,
+          116
+        ],
+        [
+          64.33,
+          116
+        ],
+        [
+          63.89,
+          116
+        ],
+        [
+          64.0,
+          116
+        ]
+      ],
+      "palette_colors": 87,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/sarkaz_mortar.png",
+      "reference_sha256": "c1a296dab2fec14b6d075fdd62ae17552171e138b8b56701132539d4035716e6",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1024_mortar.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "sarkaz_shieldman": {
+      "output": "resources/texture/floor3/sarkaz_shieldman.png",
+      "sha256": "208500705d21adb12cb5d5007e41aae28771709d30673e49ca97a8268509596c",
+      "generated_source": "art_source/generated/floor3/sarkaz_shieldman_imagegen.png",
+      "generated_sha256": "502a864ecacf65e71390a74d69b4e54d22413875de3239e5635e5c1d9eb66317",
+      "source_crops": [
+        [
+          83,
+          67,
+          375,
+          416
+        ],
+        [
+          531,
+          68,
+          810,
+          415
+        ],
+        [
+          963,
+          72,
+          1265,
+          416
+        ],
+        [
+          1419,
+          71,
+          1710,
+          416
+        ],
+        [
+          55,
+          509,
+          384,
+          823
+        ],
+        [
+          473,
+          508,
+          918,
+          823
+        ],
+        [
+          953,
+          513,
+          1278,
+          823
+        ],
+        [
+          1309,
+          619,
+          1761,
+          836
+        ]
+      ],
+      "scale": 0.26548672566371684,
+      "world_source_scale": 0.06637168141592921,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          41,
+          23,
+          119,
+          116
+        ],
+        [
+          14,
+          24,
+          88,
+          116
+        ],
+        [
+          5,
+          25,
+          85,
+          116
+        ],
+        [
+          14,
+          24,
+          91,
+          116
+        ],
+        [
+          4,
+          33,
+          91,
+          116
+        ],
+        [
+          6,
+          32,
+          124,
+          116
+        ],
+        [
+          4,
+          34,
+          90,
+          116
+        ],
+        [
+          4,
+          58,
+          124,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          41,
+          23,
+          119,
+          116
+        ],
+        [
+          14,
+          24,
+          88,
+          116
+        ],
+        [
+          5,
+          25,
+          85,
+          116
+        ],
+        [
+          14,
+          24,
+          91,
+          116
+        ],
+        [
+          4,
+          33,
+          91,
+          116
+        ],
+        [
+          6,
+          32,
+          124,
+          116
+        ],
+        [
+          4,
+          34,
+          90,
+          116
+        ],
+        [
+          4,
+          58,
+          124,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          63.85,
+          116
+        ],
+        [
+          64.14,
+          116
+        ],
+        [
+          63.57,
+          116
+        ],
+        [
+          63.66,
+          116
+        ],
+        [
+          65.93,
+          116
+        ],
+        [
+          17.74,
+          116
+        ],
+        [
+          67.8,
+          116
+        ],
+        [
+          64.0,
+          116
+        ]
+      ],
+      "palette_colors": 78,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/sarkaz_shieldman.png",
+      "reference_sha256": "5336630adcc720774acf13f664ca02e4c34f779b48989161b38c3609124f8cc6",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1006_shield.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "drone_baoling": {
+      "output": "resources/texture/floor3/drone_baoling.png",
+      "sha256": "4e92c0942f008a9546447ae2cad9acab92a0f93ac762a1bc64b4fa185d258334",
+      "generated_source": "art_source/generated/floor3/drone_baoling_imagegen.png",
+      "generated_sha256": "e449ea79a83052ef7d75baff3d40a656ef6deb30b9ecabff650a3f3cd3a56894",
+      "source_crops": [
+        [
+          30,
+          51,
+          420,
+          415
+        ],
+        [
+          495,
+          47,
+          869,
+          415
+        ],
+        [
+          911,
+          47,
+          1314,
+          415
+        ],
+        [
+          1356,
+          60,
+          1748,
+          415
+        ],
+        [
+          30,
+          491,
+          428,
+          832
+        ],
+        [
+          479,
+          464,
+          869,
+          869
+        ],
+        [
+          911,
+          489,
+          1313,
+          800
+        ],
+        [
+          1346,
+          462,
+          1747,
+          860
+        ]
+      ],
+      "scale": 0.21836228287841192,
+      "world_source_scale": 0.05459057071960298,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          22,
+          37,
+          107,
+          116
+        ],
+        [
+          23,
+          36,
+          105,
+          116
+        ],
+        [
+          20,
+          36,
+          108,
+          116
+        ],
+        [
+          21,
+          38,
+          107,
+          116
+        ],
+        [
+          20,
+          42,
+          107,
+          116
+        ],
+        [
+          22,
+          28,
+          107,
+          116
+        ],
+        [
+          20,
+          48,
+          108,
+          116
+        ],
+        [
+          20,
+          29,
+          108,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          22,
+          37,
+          107,
+          116
+        ],
+        [
+          23,
+          36,
+          105,
+          116
+        ],
+        [
+          20,
+          36,
+          108,
+          116
+        ],
+        [
+          21,
+          38,
+          107,
+          116
+        ],
+        [
+          20,
+          42,
+          107,
+          116
+        ],
+        [
+          22,
+          28,
+          107,
+          116
+        ],
+        [
+          20,
+          48,
+          108,
+          116
+        ],
+        [
+          20,
+          29,
+          108,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          64.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          63.5,
+          116
+        ],
+        [
+          64.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          64.0,
+          116
+        ]
+      ],
+      "palette_colors": 88,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/drone_baoling.png",
+      "reference_sha256": "f95e51c632ffc96324b1a87a381f153060331538702028b6c8a5c1c20381662f",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1040_bombd.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "drone_weilong": {
+      "output": "resources/texture/floor3/drone_weilong.png",
+      "sha256": "8a31b2e43235c83ce3297d330af5dcb8dcd2a6846bd00fc036c2c367eae83dac",
+      "generated_source": "art_source/generated/floor3/drone_weilong_imagegen.png",
+      "generated_sha256": "d9a28401de07df0d2aad428842d1cce1f6696ab029125287acf858792ada4648",
+      "source_crops": [
+        [
+          39,
+          117,
+          424,
+          393
+        ],
+        [
+          478,
+          106,
+          863,
+          387
+        ],
+        [
+          919,
+          117,
+          1301,
+          399
+        ],
+        [
+          1358,
+          117,
+          1742,
+          396
+        ],
+        [
+          39,
+          529,
+          425,
+          804
+        ],
+        [
+          473,
+          534,
+          887,
+          803
+        ],
+        [
+          887,
+          540,
+          1318,
+          818
+        ],
+        [
+          1381,
+          514,
+          1742,
+          824
+        ]
+      ],
+      "scale": 0.27842227378190254,
+      "world_source_scale": 0.06960556844547564,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          10,
+          39,
+          117,
+          116
+        ],
+        [
+          10,
+          38,
+          117,
+          116
+        ],
+        [
+          11,
+          37,
+          117,
+          116
+        ],
+        [
+          10,
+          38,
+          117,
+          116
+        ],
+        [
+          10,
+          39,
+          117,
+          116
+        ],
+        [
+          6,
+          41,
+          121,
+          116
+        ],
+        [
+          4,
+          39,
+          124,
+          116
+        ],
+        [
+          14,
+          30,
+          115,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          10,
+          39,
+          117,
+          116
+        ],
+        [
+          10,
+          38,
+          117,
+          116
+        ],
+        [
+          11,
+          37,
+          117,
+          116
+        ],
+        [
+          10,
+          38,
+          117,
+          116
+        ],
+        [
+          10,
+          39,
+          117,
+          116
+        ],
+        [
+          6,
+          41,
+          121,
+          116
+        ],
+        [
+          18,
+          39,
+          124,
+          112
+        ],
+        [
+          14,
+          30,
+          115,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          63.5,
+          116
+        ],
+        [
+          63.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          63.5,
+          116
+        ],
+        [
+          63.5,
+          116
+        ],
+        [
+          63.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          64.5,
+          116
+        ]
+      ],
+      "palette_colors": 86,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/drone_weilong.png",
+      "reference_sha256": "eedcf7dc612571c25d28da61078d65ced09ff05fc09ddcc63427daf3a2193ebd",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1005_yokai_3.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "drone_yaoguai": {
+      "output": "resources/texture/floor3/drone_yaoguai.png",
+      "sha256": "d2a15c191795cc7755e05c1c541a255b97fd3370312d17a0863c6374c46ee2fe",
+      "generated_source": "art_source/generated/floor3/drone_yaoguai_imagegen.png",
+      "generated_sha256": "0299441f72d4d17d6e3af7a36983dd934214309884be46e98da33a039a4e8c53",
+      "source_crops": [
+        [
+          34,
+          91,
+          423,
+          388
+        ],
+        [
+          493,
+          90,
+          887,
+          391
+        ],
+        [
+          930,
+          91,
+          1305,
+          386
+        ],
+        [
+          1384,
+          91,
+          1753,
+          391
+        ],
+        [
+          34,
+          504,
+          435,
+          805
+        ],
+        [
+          451,
+          510,
+          862,
+          789
+        ],
+        [
+          876,
+          505,
+          1319,
+          805
+        ],
+        [
+          1351,
+          509,
+          1746,
+          817
+        ]
+      ],
+      "scale": 0.14213197969543148,
+      "world_source_scale": 0.03553299492385787,
+      "runtime_scale_multiplier": 0.25,
+      "sheet_px": [
+        1024,
+        128
+      ],
+      "frame_px": [
+        128,
+        128
+      ],
+      "frame_bounds": [
+        [
+          36,
+          74,
+          91,
+          116
+        ],
+        [
+          36,
+          73,
+          92,
+          116
+        ],
+        [
+          38,
+          74,
+          91,
+          116
+        ],
+        [
+          38,
+          73,
+          90,
+          116
+        ],
+        [
+          36,
+          73,
+          93,
+          116
+        ],
+        [
+          35,
+          76,
+          93,
+          116
+        ],
+        [
+          32,
+          73,
+          95,
+          116
+        ],
+        [
+          36,
+          72,
+          92,
+          116
+        ]
+      ],
+      "opaque_bounds": [
+        [
+          36,
+          74,
+          91,
+          116
+        ],
+        [
+          36,
+          73,
+          92,
+          116
+        ],
+        [
+          38,
+          74,
+          91,
+          116
+        ],
+        [
+          38,
+          73,
+          90,
+          116
+        ],
+        [
+          36,
+          75,
+          93,
+          116
+        ],
+        [
+          35,
+          76,
+          93,
+          116
+        ],
+        [
+          40,
+          73,
+          95,
+          116
+        ],
+        [
+          36,
+          72,
+          92,
+          116
+        ]
+      ],
+      "foot_anchors": [
+        [
+          63.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          64.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          64.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ],
+        [
+          63.5,
+          116
+        ],
+        [
+          64.0,
+          116
+        ]
+      ],
+      "palette_colors": 83,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "resize": "nearest",
+      "palette_method": "source-derived locked 96 colors; no dithering",
+      "frames": [
+        "move_0",
+        "move_1",
+        "move_2",
+        "move_3",
+        "windup",
+        "attack",
+        "recovery",
+        "down"
+      ],
+      "tool": "image_gen.imagegen",
+      "generation_mode": "reference-based style transfer",
+      "reference": "art_source/references/floor3/drone_yaoguai.png",
+      "reference_sha256": "43f72b1d9b330666fd6ee4699ab1dc54e4898c5b6ccec547ea95781fa5d6b349",
+      "source_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/enemy/enemy_1005_yokai.png",
+      "source_kind": "Original Arknights character illustration; generated animation poses, not extracted original game frames",
+      "prompt_summary": "Preserve original illustration identity, horned helmet/weapons/uniform colors. Transparent 4-column 2-row equal-cell sheet: four walking/hover poses, then windup/attack/recovery/down. Face right slightly toward viewer, shared foot anchor, sharp pixel clusters, no blur/dither/gradient/text, 32px game-character scale. AI-reconstructed animation poses from reference illustration, not original game animation extraction."
+    },
+    "w_clown_box": {
+      "output": "resources/texture/floor3/w_bomb.png",
+      "sha256": "6d96b9fef42fd3a190e9143ced5d10a93b610e409138761d4232e0e9eab6bb33",
+      "generated_source": "art_source/generated/floor3/w_clown_box_imagegen.png",
+      "generated_sha256": "0a4414cfca3ce8bd752393462e0af9f78d91502ac95fdce8a1d179af4a38b9ed",
+      "sheet_px": [
+        96,
+        24
+      ],
+      "frame_px": [
+        24,
+        24
+      ],
+      "tool": "image_gen.imagegen",
+      "alpha_values": [
+        0,
+        255
+      ],
+      "palette_limit": 12,
+      "frames": [
+        "closed",
+        "winding",
+        "opening",
+        "clown_burst"
+      ],
+      "prompt_summary": "Transparent four-cell strip, red charcoal jack-in-the-box, white clown emblem/head, winding crank, progressive opening, crisp tiny pixel style; no orange explosion.",
+      "source_kind": "Original generated W equipment sprite; not extracted original game artwork"
+    }
+  }
+}

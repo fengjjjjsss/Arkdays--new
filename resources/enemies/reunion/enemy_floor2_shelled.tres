@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="SpriteFrames" uid="uid://b7yjjrx8l1bns" path="res://resources/animation/enemy/enemy_shelled_frames.tres" id="1_7hcef"]
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="5_jilfn"]
+[ext_resource type="Resource" uid="uid://d3hihgjuioe7d" path="res://resources/pickups/pickup_shield.tres" id="drop_0"]
+[ext_resource type="Resource" uid="uid://cxr4ytclstf0f" path="res://resources/pickups/pickup_medkit.tres" id="drop_1"]
+[ext_resource type="Resource" uid="uid://bf47cxqhin4tg" path="res://resources/pickups/pickup_rapid.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("5_jilfn")
+touch_damage = 0.5
+enemy_type = 1
+display_name = "带壳敌人"
+max_hp = 10
+move_speed = 28.0
+collision_radius = 7.5
+enemy_frames = ExtResource("1_7hcef")
+pickup_drop_chance = 0.38
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([4.0, 3.0, 3.0])
+metadata/_custom_type_script = "uid://cg63mnnonjaxs"

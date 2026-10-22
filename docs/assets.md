@@ -1,0 +1,59 @@
+# 素材、来源与重建
+
+本页维护现行素材入口、用户视觉约束和重建边界。运行资源在 `scene/`、`resources/`；原画、参考、提示词与来源副本在带 `.gdignore` 的 `art_source/`，不进入运行包。玩法见[玩法维护](gameplay.md)，效果实现见[效果维护](effects.md)，验证口径见[验证](validation.md)。机器清单保存逐帧裁切、输入输出 SHA256、来源和采样参数，不用旧阶段报告推断当前资源。
+
+## 通用约束与地图保护
+
+- 保留用户指定最终源图；从高分辨率源重新切帧，不能放大旧低分辨率运行图冒充重建。最近邻采样、无损导入、无 mipmap、无导入尺寸上限；像素角色通常使用二值 alpha 和角色共享色板。画布大小不等于世界体型，改美术不能顺带改碰撞、射程和镜头。
+- 原动作不存在时明确标记派生、镜像、保持帧或程序骨骼动作，不能宣称原生独立动作。深浅底逐帧与动态预览均需检查；颜色数、帧数通过不证明方向、步态或手感正确。
+- 事件美术优先复用已有角色、军用家具和藏品，沿用世界像素采样；受伤少女复用罗德岛术师受伤动作。UI、剧情、道具名称保持。
+- 用户编辑的场景是地图真源。第三层 `scene/chapter3/chapter3_heart.tscn` 现为六高台，`docs/chapter3_design.json` 的 heart 仍是旧四台；旧种子工具和整章场景重建入口已清退，仅保留 `_tools/data/chapter3_geometry.py`、`floor2_geometry.py` 的通用函数供挑战图校验使用。不得用历史种子覆盖现行地图。
+- 第四层旧地图配方和烘焙链已退役；检查点、墙、门和高台以保存场景为准。第五层布局构建还会经过 `_tools/data/chapter5_map_scaling.py` 的缩放及 `FIXES`，不能把原任务坐标当现行场景直接重写。
+- 所有 pack/build/rebuild 默认视为写资源操作，运行前检查脚本参数、Git差异及目标；本页列入口不表示每次维护都要执行。预览、GIF、PCM、日志写 `D:/myproject/_artifacts/<topic>/`。部分旧图标脚本仍有项目内预览默认值，运行前改用外部输出或只在树外副本诊断。
+- 移动前跑 `audit_paths.py`；场景改名另跑 `audit_derived_names.py`；清退前跑 `report_orphans.py` 并人工查动态路径。`art_source` 文件系统字符串不一定被 `res://` 路径审计覆盖。
+
+## 角色与各层素材
+
+| 范围 | 现行源与运行输出 | 重建入口／来源记录 |
+|---|---|---|
+| 第一层既有瓦片、敌人与庞贝 | `resources/texture/tiles_basic.png`、`tiles_dynamic.png`、既有敌人和动画资源；敌人场景由 `EnemyPaths.scene_path()` 获取 | 既有仓库素材为基线；没有为整套旧素材补造统一授权或生成历史。庞贝特效由现行 PixelFx 与 Boss 脚本维护 |
+| W／弑君者／碎骨 | `art_source/sources/w_move_source.png`、`kingslayer_move_source.png`、用户新版 `kingslayer_attack_source.png`、旧翻滚 `kingslayer_source.png`、`reunion_source_v2.png`；修复行走/站姿在 `art_source/generated/squad/`。输出 `resources/texture/squad/`、`resources/animation/squad/`；碎骨沿用 floor2 纹理与 reunion 动画路径 | `_tools/assets/pack_squad_assets.py`，可 `--only kingslayer`；[队伍源清单](../art_source/sources/squad_assets.json)、[运行清单](squad_asset_manifest.json) |
+| 第二层整合敌人／切尔诺伯格地形 | `art_source/sources/reunion_source_v2.png`、`chernobog_source.png`；`art_source/references/floor2/`。输出 `resources/texture/floor2/`、`resources/animation/reunion/` | `_tools/assets/floor2_assets.py`（先读调用方式；会写资源/下载参考），[资产清单](floor2_asset_manifest.json)、[参考来源](../art_source/references/floor2/sources.json)。碎骨在现行 squad 清单存在时转用64px打包，不能退回旧32px |
+| 第三层九敌、荒原瓦片与装饰 | `art_source/generated/floor3/*_imagegen.png` 与 `art_source/references/floor3/`；输出 `resources/texture/floor3/`、sarkaz/drone 动画。敌人128px透明格、最多96色，显示倍率0.25维持世界体型 | `_tools/assets/pack_chapter3_assets.py`；`floor3_assets.py --qa-reference`、`--qa` 是审计，`--tiles`写瓦片；`pack_floor3_decor.py`重建16px四帧邻接装饰；[章三清单](chapter3_asset_manifest.json)、像素指标由工具生成至项目外 _artifacts/floor3_assets/sprite_metrics.json |
+| 百夫长 | `art_source/generated/floor3/centurion_imagegen.png`；输出 `resources/texture/floor3/centurion.png`、`centurion_phase3.png`及sarkaz动画 | `_tools/assets/pack_centurion_assets.py`、`build_centurion_phase3.py`；[来源清单](centurion_asset_manifest.json)、[原始提示词](../art_source/generated/floor3/centurion_prompt.txt)。参照真实 `enemy_1501_demonk` 重绘；三阶段红剑直接换图集，不能重新叠剑火 |
+| 第四层龙门瓦片 | `art_source/references/floor4/tiles/` 图9/10与 `palette.json`；输出 `resources/texture/floor4/` 与 `resources/floor4_tileset.tres` | `_tools/assets/pack_floor4_tiles.py`。16px网格、33色冷灰蓝绿，少量暖色灯。动态4格动画只选每行首格；战场红蓝门实际复用前三层16×32红门，蓝门换色 |
+| 第四层军警／载具／预备干员／黑蓑 | 用户照片 `art_source/references/floor4/enemies/reference_01.jpg`–`08.jpg`；透明派生在 `art_source/generated/floor4/enemies/`。输出 `resources/texture/floor4/enemies/`、`resources/animation/floor4/` | `_tools/assets/pack_floor4_enemies.py`，`--validate-generated`只预检，`--only <角色>`定向打包；[逐帧清单](../art_source/references/floor4/enemies/manifest.json)。默认缺透明源报错，`--legacy-jpeg`仅显式旧诊断 |
+| 法术大师A2 | `art_source/references/floor4/enemies/arts_master/reference.jpg`、同目录 `source.json`，生成源 `art_source/generated/floor4/enemies/arts_master.png`；运行64px帧、机体约34px | `_tools/assets/pack_arts_master.py`；据PRTS/敌人情报外观参考重绘的像素版本，非原作战斗帧提取 |
+| 陈／星熊 | 用户最终图 `art_source/references/floor4/bosses/boss_chen.png`、`boss_hoshiguma.png`；上下攻与步态派生在 `art_source/generated/floor4/bosses/`。输出 `resources/texture/floor4/bosses/`、floor4 SpriteFrames | `_tools/assets/pack_floor4_bosses.py`；[清单](../art_source/references/floor4/bosses/manifest.json)。默认必须有四张上下攻击补图；`--source-only`会生成不完整基础资源，不能用于正式重建 |
+| 第五层荒地、堡垒、迫击炮与精英载具 | `art_source/generated/floor5/tiles/`、`enemies/`；输出floor5纹理、动画、瓦片与11张固定地图使用资源 | `_tools/assets/pack_floor5_assets.py --qa`；[完整提示词和来源](../art_source/generated/floor5/source.json)、[打包清单](../art_source/generated/floor5/pack_manifest.json)。源图实际格线不规整，必须按对象裁切，不能机械等分 |
+| 能天使／艾雅法拉／德克萨斯／安洁莉娜 | `art_source/sources/operator_bosses/<角色>/` 的原生skel/atlas/png/source.json；输出 `resources/texture/operator_bosses/<角色>/`、`resources/animation/operator_bosses/` | `node _tools/assets/pack_operator_bosses.cjs`；首次采集才用 `--ingest`，仅移动用 `--only-move`；[源清单](../art_source/sources/operator_bosses/manifest.json)。依赖Playwright、sharp、Chrome |
+
+队伍现行本体约64px，128px画布、脚锚(64,96)、每人最多96色；W与弑君者世界基准高23.4px。四向独立站姿来自 `standing.png`；W衣发摆动及呼吸锁脚，移动不叠待机。弑君者移动不是翻滚，攻击8帧按行顺序完成一次挥刀，不另加刀光；W无独立开火动作。头像由 `scene/ui/squad_portraits.gd` 从现行正面帧裁取，无平行头像文件要同步。
+
+弑君者早期露脸派生源保留 `art_source/sources/kingslayer_front_edit_source.png`。原提示词的长期视觉约束为：保持黑兜帽、红橙头发、深色口罩及原轮廓，仅挪额发/口罩上沿，正面露出小幅肤色眼窗，两枚分离深色豆眼四周有肤色，不能把眼点画在刘海或口罩上；不画写实大眼、白眼球或新头型。旧32px阶段的局部补丁不是现行64px角色整套重建入口。
+
+罗德岛狙击／术师行走用 `reference_08_walk.png`：上身八帧保持一致、下肢补短腿黑靴后按腿周期重排；攻击/倒地仍取原图。两者256px画布、96色；五发色只改头发遮罩。黑蓑上下突刺只取照片5，侧刺第4/5帧明确复用保持姿态；不得用照片7横向示意替代上下动作。装甲车裁切须排除邻车车头；直升机384px画布、200px源机身，运行缩放0.25维持约50px。
+
+陈/星熊256px画布、脚锚(128,160)、统一96色；世界体型29.25px。陈只保留单马尾，星熊上攻保留用户确认的单角；陈右走是镜像，星熊左右走分别提取。没有独立斜向攻击，不得复制改名冒充。上下补攻为生成派生动作。四名干员Boss为192px画布、根锚(96,144)、左右五动作各8帧；原生无Move的三人用骨骼重编行走，安洁莉娜骑杖飞行。非倒地动作腿段最近邻压缩到0.8、脚锚不动；能天使技能为明确自编持枪动作，非原版过载模式还原。
+
+第五层以第一层低噪像素地面为主要参考，低饱和大色块、规整矩形工事、少碎屑，不用满地颗粒与破边；晶簇允许不规则高耸。军警炮兵保持白灰头盔、黑甲蓝肩灯，精英载具沿用原型动作加暗红识别条。源图保留，运行二值透明、统一脚锚与尺度；动态稳定性和晶簇遮挡仍待长时间实机查看。
+
+## 道具、藏品、家具与特效
+
+| 类别 | 入口与保护规则 |
+|---|---|
+| 即时道具图标 | `_tools/assets/pickup_icons.py`、`floor3_icons.py` 与 `rebuild_items.py`；输出路径以脚本为准（旧文献同时出现 `resources/texture/icons/` 和 `resources/pickups/icons/`）。16px、安全边距、硬边alpha、闭合深色描边，轮廓先于换色；不要手改生成PNG/掉落tres。`rebuild_items.py`的 `DROP_PROFILES`只管理对应旧章配置，不覆盖第四层独立小池 |
+| 藏品 | 运行 `resources/texture/collectibles/`，定义 `resources/config/collectibles.json`；参考/生成在 `art_source/references/collectibles/`、`art_source/generated/collectibles/`。打包入口 `pack_collectible_expansion.py`、`pack_rescue_collectibles.py`（C046/47）、`pack_p2_collectibles.py`（C048–54）、`pack_pickup_collectibles.py`（C055–57）；各生成JSON保留提示词/源哈希。只更新对应图集，不覆盖既有C001等资源 |
+| W小丑盒 | `art_source/generated/floor3/w_clown_box_imagegen.png` → `_tools/assets/pack_w_clown_box.py`。四状态外观与白烟双层冲击波保持，不能换成普通橙色爆炸 |
+| 商人/家具 | `art_source/generated/shop/`；运行 `resources/texture/shop/` 的 `big_bob.png`、`shop_counter.tres`、`shop_shelf.tres`、`piggy_bank.tres`；`scene/ui/big_bob_merchant.gd`绑定 `scene/effects/shaders/shop_furniture.gdshader`，不生成替代位图。1世界像素采样、28色、硬边alpha，Atlas region半纹素夹边；保留绘制矩形、脚锚、碰撞和交互点，不建议把像素格调粗到2 |
+| 旋盾／剑气 | 用户六帧原图在 `art_source/references/floor4/fx/`，派生在 `art_source/generated/floor4/`；`pack_chapter4_boss_effects.py`生成floor4/fx图集及动画。旋盾64px/32色、剑气160×64/47色；未采用被拒绝龙形稿。剑气按单帧region映射、整组透明合成，避免网格重叠加深 |
+| 敌弹 | `_tools/assets/pack_chapter4_projectiles.py`从现行动作图提取；运行 `scene/chapter4/chapter4_weapon.gd`按真实枪口及演员变换发射，不能用整页Atlas UV代替帧region |
+| 程序像素特效 | `scene/effects/pixel_fx.gd`及低分辨率合成层、`resources/fx/pixel/*.tres`与 `resources/fx/pixel_fx_*.gd`；通用爆炸/震荡/源石/光束/剑气和百夫长预设沿用世界像素采样。色阶取现有爆炸、法术弹、剑气与红激光，使用真实GPU验证材质 |
+
+## 音乐与许可记录
+
+`resources/config/campaign_music.json`保存原曲/运行文件、作者、许可、SHA256、处理参数与测量值；原曲和来源快照在 `art_source/audio/campaign/`。六首战斗曲为Alexander Ehlers（tricksntraps）的 T & T Free Cyberpunk Pack 2，商店曲为SkyleTheFrench的 Furniture Shop，来源记录标明CC0。相应原始声明见[战斗曲](../art_source/audio/campaign/source_notice.txt)、[商店曲](../art_source/audio/campaign/shop_relaxed_source_notice.txt)、[旧安全曲](../art_source/audio/campaign/safe_relaxed_source_notice.txt)、[CC0正文](../art_source/audio/campaign/cc0_legalcode.txt)、[CC0摘要](../art_source/audio/campaign/cc0_deed.txt)。旧安全成品虽有来源记录，当前安全房唯一绑定仍是用户指定 `resources/audio/bgm_prairie_king_overworld.mp3`（`uid://c8sqxurpo52d5`），不变调或替换。
+
+重建：`python _tools/assets/pack_campaign_music.py --local-only --ffmpeg <ffmpeg-exe> --work D:/myproject/_artifacts/campaign_music`。需要numpy、scipy及带rubberband/libvorbis的ffmpeg；`--tracks`可定向。战斗曲先HPSS抑制打击乐，再减速、降半音、柔化高频；商店原速原调。约-24LUFS、固定增益和循环交叠，不能把频谱指标当独立鼓轨或人耳音色验收。房间切换随RoomFade淡出、全黑静音，新房进树即按身份播；同曲请求不重启，危险事件保持本层战斗曲。
+
+项目内明日方舟角色、敌人与原生Spine素材的权利仍归原权利人；用户提供或指定素材不等于已取得对外再授权。第二/三层参考链指向fexli/ArknightsResource；干员源包保留上游source.json和[Spine运行时许可证](../art_source/sources/operator_bosses/spine-runtime-LICENSE)。ImageGen提示词记录说明制作方式，不替代原角色授权。未找到明确授权的既有素材不补造CC0结论；发布前逐项核对。原画目录说明见[art_source说明](../art_source/README.md)。

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_ha7jv"]
+
+[resource]
+script = ExtResource("1_ha7jv")
+room_id = "reward_1"
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 0
+theme = "18×12安全补给小房，双出口在后墙，明显小于战斗地图。"

@@ -1,0 +1,350 @@
+extends Node
+class_name WaveSpawner
+
+## Signals emitted for the UI
+signal wave_started(wave_index: int)
+signal all_waves_cleared()
+signal scheduled_waves_cleared() ## Ordinary schedule finished; resident bosses may defer final victory.
+
+## =============================================================================
+## WaveSpawner - 波次调度器
+## =============================================================================
+## Drives the entire level's wave progression from LevelConfig.
+##
+## State machine: IDLE -> DELAYING -> SPAWNING -> WAITING_CLEAR -> (next wave / IDLE)
+##   IDLE          - No active wave (level done / not configured)
+##   DELAYING      - Pre-wave countdown (WaveConfig.delay_before_start)
+##   SPAWNING      - Parallel enemy spawning across spawn groups
+##   WAITING_CLEAR - Wait until all enemies dead (wait_until_cleared=true)
+##
+## Data hierarchy:
+##   LevelConfig -> WaveConfig[] -> SpawnGroup[] -> SpawnEntry[]
+##
+## Key mechanics:
+##   - Multi-spawn-point parallel: each SpawnGroup has independent timer
+##   - Patrol system: SpawnGroup can specify checkpoint list + loop count
+##   - Global spawn interval: SPAWN_INTERVAL controls all enemy spawn timing
+## =============================================================================
+
+# ---------- Constants ----------
+const SPAWN_INTERVAL: float = 1.0
+const INTER_WAVE_SECONDS: float = 1.0 ## 大波次之间统一等待1秒；首波保留配置开场等待。
+
+# ---------- Exports ----------
+@export var level_config: LevelConfig
+@export var deferred_final_clear: bool = false ## Resident Boss room owns the final completion gate.
+@export var enabled: bool = true ## Reward rooms keep the shared controller idle.
+@export var combat_music: String = "main" ## Chapter-specific existing BGM selection.
+var interlude: Node = null ## P4房内冻结插曲（BattleInterludeTask）；空=原出怪逐帧不变，不改共享Resource。
+
+# ---------- State Machine ----------
+enum State { IDLE, DELAYING, SPAWNING, WAITING_CLEAR }
+var _state: int = State.IDLE
+var _current_wave_index: int = -1
+var _delay_timer: float = 0.0
+
+# ---------- Alive Enemy Tracking ----------
+var _alive_enemies: Array[Enemy] = []
+
+# ---------- Per-Spawn-Group Runtime State ----------
+class GroupState:
+	var group: SpawnGroup
+	var group_index: int = 0 ## 本波内的出生组序号，插曲按（波, 组, 条目, 序号）定位。
+	var entry_index: int = 0
+	var count_in_entry: int = 0
+	var timer: float = 0.0
+	var spawn_pos: Vector2 = Vector2.ZERO
+	var door_positions: Array[Vector2] = [] ## Clustered red doors distribute actual spawns.
+	var patrol_names: Array[String] = []
+	var patrol_positions: Array[Vector2] = []
+	var done: bool = false
+
+var _group_states: Array[GroupState] = []
+
+
+# =============================================================================
+# Lifecycle
+# =============================================================================
+
+func _ready() -> void:
+	if not enabled:
+		return
+	if level_config == null or level_config.waves.is_empty():
+		push_warning("WaveSpawner: no level_config or waves configured")
+		return
+	_start_next_wave()
+
+
+func _process(delta: float) -> void:
+	_cleanup_dead_enemies()
+
+	match _state:
+		State.DELAYING:
+			_delay_timer -= delta
+			if _delay_timer <= 0.0:
+				_begin_spawning()
+
+		State.SPAWNING:
+			_process_spawning(delta)
+
+		State.WAITING_CLEAR:
+			if _alive_enemies.is_empty():
+				_start_next_wave()
+
+
+# =============================================================================
+# Wave Scheduling
+# =============================================================================
+
+func _start_next_wave() -> void:
+	_current_wave_index += 1
+	if interlude != null and is_instance_valid(interlude):
+		interlude.call("on_wave_started", _current_wave_index)
+	if _current_wave_index >= level_config.waves.size():
+		_state = State.IDLE
+		print("WaveSpawner: all waves done")
+		scheduled_waves_cleared.emit()
+		if not deferred_final_clear:
+			all_waves_cleared.emit()
+		return
+
+	var wave: WaveConfig = level_config.waves[_current_wave_index]
+	if wave == null:
+		_start_next_wave()
+		return
+	print("WaveSpawner: entering ", wave.wave_name)
+	wave_started.emit(_current_wave_index)
+
+	# 切换 BGM：Boss 波用 Final Boss 曲，其余用主旋律
+	var audio: Node = get_node_or_null("/root/AudioManager")
+	if audio != null and audio.has_method("play_campaign_bgm"):
+		var is_boss_wave: bool = wave.wave_name.to_lower().contains("boss") or wave.wave_name.contains("源石巨兽")
+		audio.call("play_campaign_bgm", get_parent(), "boss" if is_boss_wave else combat_music)
+
+	var delay_seconds: float = wave.delay_before_start if _current_wave_index == 0 else INTER_WAVE_SECONDS
+	if delay_seconds > 0.0:
+		_state = State.DELAYING
+		_delay_timer = delay_seconds
+	else:
+		_begin_spawning()
+
+
+func _begin_spawning() -> void:
+	var wave: WaveConfig = level_config.waves[_current_wave_index]
+	_group_states.clear()
+
+	for group_index: int in range(wave.spawn_groups.size()):
+		var sg: SpawnGroup = wave.spawn_groups[group_index]
+		if sg == null or sg.spawn_entries.is_empty():
+			continue
+
+		var gs: GroupState = GroupState.new()
+		gs.group = sg
+		gs.group_index = group_index
+		gs.spawn_pos = _find_marker_position(sg.spawn_point_name)
+		gs.door_positions = _resolve_door_positions(sg.spawn_point_name)
+		gs.patrol_names = sg.patrol_points.duplicate()
+		gs.patrol_positions = _resolve_patrol_positions(gs.patrol_names)
+		## 出生点小队的开始等待：0 = 与旧行为一致（同波各队同时开始），>0 用于错开小队出现。
+		gs.timer = maxf(sg.start_delay, 0.0)
+		_group_states.append(gs)
+
+	if _group_states.is_empty():
+		_on_wave_spawning_done()
+		return
+
+	_state = State.SPAWNING
+
+
+func _process_spawning(delta: float) -> void:
+	var all_done: bool = true
+	for gs in _group_states:
+		if gs.done or gs.group == null:
+			continue
+		all_done = false
+		gs.timer -= delta
+		if gs.timer <= 0.0:
+			_spawn_one(gs)
+			gs.timer += SPAWN_INTERVAL
+
+	if all_done:
+		_on_wave_spawning_done()
+
+
+func _spawn_one(gs: GroupState) -> void:
+	if gs.group == null or gs.entry_index >= gs.group.spawn_entries.size():
+		gs.done = true
+		return
+
+	var entry: SpawnEntry = gs.group.spawn_entries[gs.entry_index]
+	if entry == null or entry.enemy_scene == null:
+		gs.count_in_entry = 0
+		gs.entry_index += 1
+		_spawn_one(gs)
+		return
+
+	var packed: PackedScene = entry.enemy_scene
+	if interlude != null and is_instance_valid(interlude):
+		packed = interlude.call("scene_for_spawn", _current_wave_index, gs.group_index, gs.entry_index, gs.count_in_entry, packed) as PackedScene
+	var enemy: Enemy = packed.instantiate() as Enemy if packed != null else null
+	if enemy == null:
+		gs.count_in_entry = 0
+		gs.entry_index += 1
+		_spawn_one(gs)
+		return
+
+	# 场景根可能为空（换图瞬间 / 无 current_scene 的测试环境）：此时若继续就会在
+	# register_existing_enemy 之前中断，留下"已出生但未登记"的敌人，清波计数直接失真。
+	var scene_root: Node = get_tree().current_scene if get_tree() != null else null
+	if scene_root == null:
+		push_warning("WaveSpawner: no current_scene, cannot spawn")
+		gs.done = true
+		enemy.free()
+		return
+	scene_root.add_child(enemy)
+	enemy.global_position = gs.spawn_pos
+	if not gs.door_positions.is_empty():
+		enemy.global_position = gs.door_positions[(gs.count_in_entry + gs.entry_index) % gs.door_positions.size()]
+
+	if not gs.patrol_names.is_empty():
+		# 大型敌人（SHELLED）只走宽路：跳过窄路检查点（N*）+ 用宽路导航（1 格窄路不可走）
+		var is_large: bool = enemy.config != null and enemy.config.enemy_type == EnemyConfig.EnemyType.SHELLED
+		var pts: Array[Vector2] = []
+		for i in gs.patrol_names.size():
+			if is_large and gs.patrol_names[i].begins_with("N"):
+				continue
+			pts.append(gs.patrol_positions[i])
+		if is_large:
+			_enable_wide_navigation(enemy, pts)
+		if not pts.is_empty():
+			enemy.set_patrol_points(pts, gs.group.patrol_loops, gs.group.chase_after_patrol)
+			# 错峰：同组敌人从不同检查点开始巡逻，避免检查点拥堵卡角
+			enemy.set_patrol_phase(gs.count_in_entry + gs.entry_index)
+
+	register_existing_enemy(enemy)
+	if interlude != null and is_instance_valid(interlude):
+		interlude.call("on_spawned", enemy, _current_wave_index, gs.group_index, gs.entry_index, gs.count_in_entry)
+
+	gs.count_in_entry += 1
+	if gs.count_in_entry >= entry.count:
+		gs.count_in_entry = 0
+		gs.entry_index += 1
+
+
+## 大体型敌人（SHELLED）启用宽路导航，并按宽路可达性过滤巡逻点：
+## 1 格窄路从导航剔除，宽路不可达的检查点跳过（避免穿窄路卡住）
+func _enable_wide_navigation(enemy: Enemy, pts: Array[Vector2]) -> void:
+	var builder: Node = get_tree().current_scene.get_node_or_null("LevelBuilder")
+	if builder == null or not builder.get("wide_navigation_map").is_valid():
+		return
+	var wide_map: RID = builder.get("wide_navigation_map")
+	enemy.nav_map_override = wide_map
+	# 从生成点逐点测宽路可达性，跳过不可达点
+	var filtered: Array[Vector2] = []
+	var prev: Vector2 = enemy.global_position
+	for p in pts:
+		var path: PackedVector2Array = NavigationServer2D.map_get_path(wide_map, prev, p, true)
+		if not path.is_empty():
+			filtered.append(p)
+			prev = p
+	pts.clear()
+	for p in filtered:
+		pts.append(p)
+
+
+func _on_wave_spawning_done() -> void:
+	var wave: WaveConfig = level_config.waves[_current_wave_index]
+	if wave.wait_until_cleared and not _alive_enemies.is_empty():
+		_state = State.WAITING_CLEAR
+	else:
+		_start_next_wave()
+
+
+# =============================================================================
+# Enemy Lifecycle Tracking
+# =============================================================================
+
+## Track checkpoint garrisons and wave spawns with the same clear/force-clear lifecycle.
+func register_existing_enemy(enemy: Enemy) -> void:
+	if not is_instance_valid(enemy) or enemy in _alive_enemies:
+		return
+	enemy.tree_exited.connect(_on_enemy_removed.bind(enemy))
+	_alive_enemies.append(enemy)
+
+
+func _on_enemy_removed(enemy: Enemy) -> void:
+	_alive_enemies.erase(enemy)
+
+
+func _cleanup_dead_enemies() -> void:
+	var i: int = _alive_enemies.size() - 1
+	while i >= 0:
+		if not is_instance_valid(_alive_enemies[i]):
+			_alive_enemies.remove_at(i)
+		i -= 1
+
+
+# =============================================================================
+# Helpers: Scene Node Lookup
+# =============================================================================
+
+func _find_marker_position(marker_name: String) -> Vector2:
+	if marker_name.is_empty():
+		return Vector2.ZERO
+	var node: Marker2D = get_tree().current_scene.get_node_or_null(marker_name) as Marker2D
+	if node == null:
+		push_warning("WaveSpawner: spawn point not found: ", marker_name)
+		return Vector2.ZERO
+	return node.global_position
+
+
+## Read authored door clusters; first-chapter markers without metadata keep one spawn point.
+func _resolve_door_positions(marker_name: String) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var room: Node2D = get_tree().current_scene as Node2D
+	if room == null:
+		return result
+	var marker: Marker2D = room.get_node_or_null(marker_name) as Marker2D
+	if marker == null:
+		return result
+	var positions: Array = marker.get_meta(&"door_positions", []) as Array
+	for point: Variant in positions:
+		if point is Vector2:
+			result.append(room.to_global(point as Vector2))
+	return result
+
+
+func _resolve_patrol_positions(names: Array[String]) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var i: int = 0
+	while i < names.size():
+		var node: Marker2D = get_tree().current_scene.get_node_or_null(names[i]) as Marker2D
+		if node != null:
+			result.append(node.global_position)
+			i = i + 1
+		else:
+			push_warning("WaveSpawner: checkpoint not found: ", names[i])
+			names.remove_at(i)  # 名称与位置同步移除，保证下标一一对应
+	return result
+
+
+## Returns the current wave index (-1 when no wave has started).
+func get_current_wave_index() -> int:
+	return _current_wave_index
+
+
+## 开发者辅助：跳过当前波次，直接进入下一波（DevMenu 面板使用）
+func force_complete_current_wave() -> void:
+	_state = State.IDLE
+	for e in _alive_enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	_alive_enemies.clear()
+	_start_next_wave()
+
+## 驻场Boss房间清空Boss、召唤物和全部余波后才调用最终结算。
+func complete_deferred_clear() -> void:
+	if not deferred_final_clear or _current_wave_index < level_config.waves.size() or not _alive_enemies.is_empty():
+		return
+	deferred_final_clear = false
+	all_waves_cleared.emit()

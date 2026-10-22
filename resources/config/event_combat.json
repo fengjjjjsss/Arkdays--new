@@ -1,0 +1,68 @@
+{
+  "duel": {
+    "tiers": [
+      {
+        "enemy": "enemy_reunion_rioter_elite",
+        "label": "精英暴徒",
+        "seconds": 20.0,
+        "reward": "ingots",
+        "ingots": 12
+      },
+      {
+        "enemy": "enemy_sarkaz_caster_elite",
+        "label": "精英萨卡兹术士",
+        "seconds": 25.0,
+        "reward": "effects",
+        "choices": 4
+      },
+      {
+        "enemy": "helicopter",
+        "label": "武装直升机",
+        "seconds": 30.0,
+        "reward": "collectible"
+      }
+    ]
+  },
+  "infighting": {
+    "health_fraction": 0.35,
+    "leave_health_cost": 0.5,
+    "enemies_by_chapter": {
+      "2": [
+        "enemy_reunion_rioter_elite",
+        "enemy_reunion_soldier",
+        "enemy_reunion_caster_elite",
+        "enemy_reunion_rioter",
+        "enemy_reunion_scavenger",
+        "enemy_reunion_soldier"
+      ],
+      "3": [
+        "enemy_sarkaz_caster_elite",
+        "enemy_sarkaz_blade",
+        "enemy_sarkaz_greatsword",
+        "enemy_sarkaz_blade",
+        "enemy_sarkaz_shieldman",
+        "enemy_sarkaz_archer"
+      ]
+    },
+    "brawl_lines": ["叛徒！", "你敢独吞？！", "滚开！", "这批货是我们的！", "先收拾你！", "找死！"],
+    "ingots_by_chapter": {
+      "2": 8,
+      "3": 11
+    },
+    "choices": 3
+  },
+  "ambush": {
+    "enemies": [
+      "enemy_reunion_rioter_elite",
+      "enemy_reunion_rioter_elite",
+      "enemy_reunion_rioter_elite",
+      "enemy_reunion_caster_elite",
+      "enemy_reunion_caster_elite",
+      "enemy_reunion_caster_elite",
+      "enemy_sarkaz_caster_elite",
+      "enemy_sarkaz_caster_elite"
+    ],
+    "ingots": 12,
+    "choices": 4
+  }
+}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PickupConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/pickups/icons/icon_pierce.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pickup_type = 6
+display_name = "穿甲弹 · 子弹穿透3敌（10秒）"
+drop_weight = 7.0
+duration = 10.0
+fire_rate_multiplier = 0.5
+pierce_count = 3
+icon_texture = ExtResource("2")

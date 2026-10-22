@@ -1,0 +1,20 @@
+{
+  "exchange": {
+    "chapters": [3, 4],
+    "offer_count": 3,
+    "rarity_groups": {
+      "ordinary": ["普通"],
+      "rare": ["稀有", "特殊"]
+    }
+  },
+  "wish": {
+    "chapters": [2],
+    "both_chance": 0.35,
+    "rarity": "普通",
+    "survival_ids": ["C001", "C006", "C007", "C008", "C011"],
+    "attack_ids": ["C002", "C009", "C023", "C026"]
+  },
+  "rare_reward": {
+    "rarities": ["稀有", "特殊"]
+  }
+}

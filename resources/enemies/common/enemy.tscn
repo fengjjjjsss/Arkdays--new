@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://2w2p70n8qu1x"]
+
+[ext_resource type="Shader" uid="uid://cvimlqtp7w2sl" path="res://scene/effects/shaders/blink.gdshader" id="1_h08p8"]
+
+[ext_resource type="Script" uid="uid://d4aaiggd18x7m" path="res://resources/enemies/common/enemy.gd" id="2_enemy_script"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_f87vc"]
+resource_local_to_scene = true
+shader = ExtResource("1_h08p8")
+shader_parameter/blink_enabled = false
+shader_parameter/blink_speed = 12.0
+shader_parameter/hidden_radio = 0.5
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_8u16h"]
+resource_local_to_scene = true
+radius = 4.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_b7koy"]
+resource_local_to_scene = true
+radius = 6.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_yvcfn"]
+resource_local_to_scene = true
+radius = 8.0
+
+[node name="Enemy" type="CharacterBody2D" unique_id=1518924751]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("2_enemy_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=425076096]
+material = SubResource("ShaderMaterial_f87vc")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1691862418]
+shape = SubResource("CircleShape2D_8u16h")
+
+[node name="ToachDamageArea" type="Area2D" parent="." unique_id=1090473764]
+collision_layer = 8
+collision_mask = 18
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ToachDamageArea" unique_id=725601398]
+shape = SubResource("CircleShape2D_b7koy")
+
+[node name="ExplosionArea" type="Area2D" parent="." unique_id=1966568370]
+collision_layer = 64
+collision_mask = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExplosionArea" unique_id=407808080]
+shape = SubResource("CircleShape2D_yvcfn")

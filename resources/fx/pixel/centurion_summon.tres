@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="PixelFxPreset" format=3 uid="uid://cok0nsjmnadr"]
+
+[ext_resource type="Script" uid="uid://b8qp15nuwwc5p" path="res://resources/fx/pixel_fx_emitter.gd" id="1_eghl7"]
+[ext_resource type="Script" uid="uid://d2soa3y76y5e" path="res://resources/fx/pixel_fx_preset.gd" id="2_pxy5j"]
+[ext_resource type="Script" uid="uid://r6pliywg8twc" path="res://resources/fx/pixel_fx_shape.gd" id="3_ucj55"]
+
+[sub_resource type="Gradient" id="Gradient_1uqe8"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.4, 0.75, 0.9)
+colors = PackedColorArray(1, 0.2901961, 0.18039216, 1, 0.8784314, 0.078431375, 0.12156863, 1, 0.54901963, 0.015686275, 0.07450981, 0.6, 0.23921569, 0.019607844, 0.0627451, 0.3)
+
+[sub_resource type="Resource" id="Resource_erqx2"]
+script = ExtResource("1_eghl7")
+amount = 10
+delay = 0.1
+lifetime = 0.7
+emission_radius = 10.0
+spread = 20.0
+speed_min = 15.0
+speed_max = 40.0
+gravity = Vector2(0, -15)
+damping = 5.0
+size_max = 1.0
+ramp = SubResource("Gradient_1uqe8")
+
+[sub_resource type="Gradient" id="Gradient_k7bvk"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.45, 0.7, 0.88)
+colors = PackedColorArray(0, 0, 0, 0, 0.23921569, 0.019607844, 0.0627451, 1, 0.54901963, 0.015686275, 0.07450981, 1, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.41568628, 0.2901961, 1)
+
+[sub_resource type="Resource" id="Resource_ch0pg"]
+script = ExtResource("3_ucj55")
+mode = 2
+radius = 18.0
+duration = 0.5
+ramp = SubResource("Gradient_k7bvk")
+noise_scale = 2.0
+noise_amount = 0.4
+noise_speed = 2.0
+ring_width = 1.5
+ring_power = 1.6
+z_offset = -1
+
+[sub_resource type="Gradient" id="Gradient_j2nr7"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.08, 0.2, 0.34, 0.55, 0.75, 0.9)
+colors = PackedColorArray(0, 0, 0, 0, 0.078431375, 0.011764706, 0.03137255, 1, 0.23921569, 0.019607844, 0.0627451, 1, 0.54901963, 0.015686275, 0.07450981, 1, 0.8784314, 0.078431375, 0.12156863, 1, 1, 0.2901961, 0.18039216, 1, 1, 0.6901961, 0.5411765, 1)
+
+[sub_resource type="Resource" id="Resource_x356x"]
+script = ExtResource("3_ucj55")
+mode = 1
+radius = 14.0
+duration = 0.6
+ramp = SubResource("Gradient_j2nr7")
+spikes = 6
+cool_power = 1.0
+
+[resource]
+script = ExtResource("2_pxy5j")
+id = &"centurion_summon"
+base_radius = 14.0
+shapes = Array[ExtResource("3_ucj55")]([SubResource("Resource_ch0pg"), SubResource("Resource_x356x")])
+emitters = Array[ExtResource("1_eghl7")]([SubResource("Resource_erqx2")])

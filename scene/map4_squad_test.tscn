@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://o4otvkrss0d0"]
+
+[ext_resource type="Script" uid="uid://6kx7o4cov1i0" path="res://scene/dev/map4_squad_test.gd" id="1"]
+
+[node name="Map4DualAI" type="Node2D" unique_id=1350810590]
+script = ExtResource("1")

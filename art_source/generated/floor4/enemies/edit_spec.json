@@ -1,0 +1,10 @@
+{
+  "source": "art_source/references/floor4/enemies/reference_01.jpg through reference_08.jpg",
+  "authority": "User attachments are the final versions; downloaded ChatGPT variants are not production inputs.",
+  "tool": "Built-in image_gen; no selectable image2.5 model parameter is exposed.",
+  "operation": "background-extraction",
+  "transparent_background": true,
+  "prompt_set": "Remove only white or baked checkerboard backdrop and JPEG white edge contamination. Preserve complete sheet layout, aspect ratio, rows, frames, positions, poses, facing directions, designs, pixel details, weapon shapes and original effects. No redesign, rearrangement, added or removed frames. Keep genuine alpha; labels are removed by downstream crops.",
+  "sheet_05_constraint": "Preserve thin pale grey up/down thrust trails, original widths and lengths, separate rows with original empty gap; no added blue glow, electric edges or thickened trails.",
+  "runtime": "Nearest-neighbor resize and binary alpha are applied during packing; generated edits are visually checked and are not claimed lossless."
+}

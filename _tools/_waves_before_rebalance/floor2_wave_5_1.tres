@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3]
+[ext_resource type="Script" path="res://resources/config/wave_config.gd" id="wave"]
+[ext_resource type="Script" path="res://resources/config/spawn_group.gd" id="group"]
+[ext_resource type="Script" path="res://resources/config/spawn_entry.gd" id="entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_basic.tscn" id="basic"]
+[ext_resource type="PackedScene" path="res://resources/enemies/reunion/enemy_reunion_hound.tscn" id="hound"]
+[ext_resource type="PackedScene" path="res://resources/enemies/reunion/enemy_reunion_scavenger.tscn" id="scavenger"]
+[ext_resource type="PackedScene" path="res://resources/enemies/reunion/enemy_reunion_soldier.tscn" id="soldier"]
+
+[sub_resource type="Resource" id="E0_0"]
+script = ExtResource("entry")
+enemy_scene = ExtResource("soldier")
+count = 5
+
+[sub_resource type="Resource" id="E0_1"]
+script = ExtResource("entry")
+enemy_scene = ExtResource("basic")
+count = 4
+
+[sub_resource type="Resource" id="G0"]
+script = ExtResource("group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("entry")]([SubResource("E0_0"), SubResource("E0_1")])
+patrol_points = Array[String](["W1", "W6", "W5"])
+patrol_loops = 0
+chase_after_patrol = true
+
+[sub_resource type="Resource" id="E1_0"]
+script = ExtResource("entry")
+enemy_scene = ExtResource("scavenger")
+count = 3
+
+[sub_resource type="Resource" id="E1_1"]
+script = ExtResource("entry")
+enemy_scene = ExtResource("hound")
+count = 5
+
+[sub_resource type="Resource" id="G1"]
+script = ExtResource("group")
+spawn_point_name = "SpawnPoint3"
+spawn_entries = Array[ExtResource("entry")]([SubResource("E1_0"), SubResource("E1_1")])
+patrol_points = Array[String](["W4", "W7", "W5"])
+patrol_loops = 0
+chase_after_patrol = true
+
+[resource]
+script = ExtResource("wave")
+wave_name = "1-3 入口清剿"
+delay_before_start = 3.0
+spawn_groups = Array[ExtResource("group")]([SubResource("G0"), SubResource("G1")])

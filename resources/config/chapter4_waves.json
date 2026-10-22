@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "occupation_responses": {
+    "1": [
+      [
+        "weak_squad_police4"
+      ],
+      [
+        "strong_squad_rhodes5"
+      ]
+    ],
+    "2": [
+      [
+        "weak_phalanx_melee6",
+        "weak_phalanx_ranged6"
+      ]
+    ],
+    "3": [
+      [
+        "strong_phalanx_mixed8",
+        "weak_squad_rhodes3",
+        "weak_squad_yaoguai5"
+      ]
+    ],
+    "last": [
+      [
+        "strong_group_heli1_yaoguai10"
+      ]
+    ]
+  }
+}

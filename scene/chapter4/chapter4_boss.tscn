@@ -1,0 +1,510 @@
+[gd_scene format=4 uid="uid://c56wjkn1v0ngn"]
+
+[ext_resource type="Script" uid="uid://dnsc3f86ehi10" path="res://scene/chapter4/chapter4_boss_battle.gd" id="Battle"]
+[ext_resource type="Script" uid="uid://bptipsbsoq2sa" path="res://scene/chapter4/chapter4_door.gd" id="Door"]
+[ext_resource type="Texture2D" uid="uid://k0x6m63nst54" path="res://resources/texture/tiles_dynamic.png" id="DoorAtlas"]
+[ext_resource type="Shader" uid="uid://dltsa3r0pr0vx" path="res://scene/effects/shaders/chapter4_door.gdshader" id="DoorShader"]
+[ext_resource type="Resource" uid="uid://j4iufmb0n3ck" path="res://resources/config/chapter4_boss.tres" id="Encounter"]
+[ext_resource type="Script" uid="uid://bmggj2y04bjqt" path="res://scene/chapter4/chapter4_route_gate.gd" id="Exit"]
+[ext_resource type="PackedScene" path="res://scene/chapter4/chapter4_boss_ground.tscn" id="Ground"]
+[ext_resource type="Script" uid="uid://crktfl7mogmtt" path="res://scene/world/tactical_platform.gd" id="Platform"]
+[ext_resource type="PackedScene" uid="uid://t1lh7lwx73al" path="res://scene/player.tscn" id="Player"]
+[ext_resource type="Script" uid="uid://tr86rhltkhfn" path="res://scene/chapter4/chapter4_room.gd" id="Room"]
+[ext_resource type="TileSet" uid="uid://4n4i226vy6m6" path="res://resources/floor4_tileset.tres" id="Tiles"]
+[ext_resource type="Script" uid="uid://be63e5t7jwqaa" path="res://scene/chapter4/chapter4_ui.gd" id="UI"]
+
+[sub_resource type="ShaderMaterial" id="BlueMaterial"]
+shader = ExtResource("DoorShader")
+shader_parameter/blue = true
+
+[sub_resource type="AtlasTexture" id="DoorTexture"]
+atlas = ExtResource("DoorAtlas")
+region = Rect2(0, 0, 16, 32)
+
+[sub_resource type="ShaderMaterial" id="RedMaterial"]
+shader = ExtResource("DoorShader")
+shader_parameter/blue = false
+
+[node name="Chapter4_boss" type="Node2D" unique_id=1717055212]
+texture_filter = 1
+script = ExtResource("Room")
+room_id = "boss"
+encounter = ExtResource("Encounter")
+boss_encounter = true
+map_size = Vector2i(72, 50)
+room_title = "4-NO.15 · 挚彼之手"
+
+[node name="GroundTileMapLayer" parent="." unique_id=1159493939 instance=ExtResource("Ground")]
+
+[node name="DynamicMapDetails" type="TileMapLayer" parent="." unique_id=1213045951]
+tile_map_data = PackedByteArray("AAAGAAwAAQAAAAMAAAAMABUAAQAAAAIAAAASAAoAAQAAAAIAAAAYABEAAQAAAAMAAAAyAA4AAQAAAAIAAAA7AA8AAQAAAAIAAABEABMAAQAAAAMAAAAJACEAAQAAAAIAAAATACEAAQAAAAIAAAAYACoAAQAAAAMAAAA1ABwAAQAAAAIAAAA8ACAAAQAAAAIAAAADAAcAAQAAAAEAAAAYAAcAAQAAAAEAAAAvAAcAAQAAAAEAAABEAAcAAQAAAAEAAAADAA8AAQAAAAMAAAAYAA8AAQAAAAMAAAAvAA8AAQAAAAMAAABEAA8AAQAAAAMAAAADABcAAQAAAAEAAAAYABcAAQAAAAEAAAAvABcAAQAAAAEAAABEABcAAQAAAAEAAAADAB8AAQAAAAEAAAAYAB8AAQAAAAEAAAAvAB8AAQAAAAEAAABEAB8AAQAAAAEAAAADACcAAQAAAAMAAAAYACcAAQAAAAMAAAAvACcAAQAAAAMAAABEACcAAQAAAAMAAAAdAAYAAQAAAAMAAAAdAAgAAQAAAAMAAAAdAAwAAQAAAAMAAAAdACYAAQAAAAMAAAAdACkAAQAAAAMAAAAdAC8AAQAAAAMAAAAqAAYAAQAAAAMAAAAqAAgAAQAAAAMAAAAqAAwAAQAAAAMAAAAqACYAAQAAAAMAAAAqACkAAQAAAAMAAAAqAC8AAQAAAAMAAAA=")
+tile_set = ExtResource("Tiles")
+navigation_enabled = false
+
+[node name="HighPlatform0" type="StaticBody2D" parent="." unique_id=1204536704]
+position = Vector2(208, 208)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform0" unique_id=47288510]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform0/EditorPreview" unique_id=483995742]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform0/EditorPreview" unique_id=115515948]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform0/EditorPreview" unique_id=1498369331]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform1" type="StaticBody2D" parent="." unique_id=2059670765]
+position = Vector2(352, 304)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform1" unique_id=1482175196]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform1/EditorPreview" unique_id=1763904851]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform1/EditorPreview" unique_id=410061145]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform1/EditorPreview" unique_id=373751537]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform2" type="StaticBody2D" parent="." unique_id=2029196359]
+position = Vector2(784, 288)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform2" unique_id=1520653150]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform2/EditorPreview" unique_id=1455161294]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform2/EditorPreview" unique_id=575680136]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform2/EditorPreview" unique_id=1798078902]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform3" type="StaticBody2D" parent="." unique_id=1540112954]
+position = Vector2(992, 112)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform3" unique_id=1450600475]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform3/EditorPreview" unique_id=2002062549]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform3/EditorPreview" unique_id=298781351]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform3/EditorPreview" unique_id=1182316651]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform4" type="StaticBody2D" parent="." unique_id=1962678926]
+position = Vector2(192, 640)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform4" unique_id=1057343165]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform4/EditorPreview" unique_id=1121110572]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform4/EditorPreview" unique_id=2145367979]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform4/EditorPreview" unique_id=1038762739]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform5" type="StaticBody2D" parent="." unique_id=902220208]
+position = Vector2(384, 480)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform5" unique_id=782216893]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform5/EditorPreview" unique_id=1525756448]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform5/EditorPreview" unique_id=2089991032]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform5/EditorPreview" unique_id=1538077711]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform6" type="StaticBody2D" parent="." unique_id=1166508655]
+position = Vector2(880, 656)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform6" unique_id=718280332]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform6/EditorPreview" unique_id=1595354837]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform6/EditorPreview" unique_id=443520109]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform6/EditorPreview" unique_id=81779140]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform7" type="StaticBody2D" parent="." unique_id=1420792633]
+position = Vector2(1024, 512)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform7" unique_id=1646223777]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform7/EditorPreview" unique_id=899723302]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform7/EditorPreview" unique_id=206971051]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform7/EditorPreview" unique_id=183484058]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform8" type="StaticBody2D" parent="." unique_id=1536830655]
+position = Vector2(464, 256)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform8" unique_id=2088886289]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform8/EditorPreview" unique_id=730068636]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform8/EditorPreview" unique_id=1880035860]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform8/EditorPreview" unique_id=1289863999]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform9" type="StaticBody2D" parent="." unique_id=1965807515]
+position = Vector2(688, 528)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform9" unique_id=1398797065]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform9/EditorPreview" unique_id=1633324240]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform9/EditorPreview" unique_id=732298236]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform9/EditorPreview" unique_id=1851849120]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="Blue0" type="Node2D" parent="." unique_id=1986355825]
+position = Vector2(72, 104)
+script = ExtResource("Door")
+gate_id = "Blue0"
+spawn_offset = Vector2(0, 48)
+
+[node name="EditorPreview" type="Node2D" parent="Blue0" unique_id=1754258789]
+
+[node name="Door0" type="Sprite2D" parent="Blue0/EditorPreview" unique_id=1545387161]
+material = SubResource("BlueMaterial")
+position = Vector2(-16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door1" type="Sprite2D" parent="Blue0/EditorPreview" unique_id=293941309]
+material = SubResource("BlueMaterial")
+position = Vector2(0, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door2" type="Sprite2D" parent="Blue0/EditorPreview" unique_id=1819032468]
+material = SubResource("BlueMaterial")
+position = Vector2(16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Blue1" type="Node2D" parent="." unique_id=26398583]
+position = Vector2(1048, 104)
+script = ExtResource("Door")
+gate_id = "Blue1"
+spawn_offset = Vector2(0, 48)
+
+[node name="EditorPreview" type="Node2D" parent="Blue1" unique_id=286126272]
+
+[node name="Door0" type="Sprite2D" parent="Blue1/EditorPreview" unique_id=1655314556]
+material = SubResource("BlueMaterial")
+position = Vector2(-16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door1" type="Sprite2D" parent="Blue1/EditorPreview" unique_id=1335584059]
+material = SubResource("BlueMaterial")
+position = Vector2(0, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door2" type="Sprite2D" parent="Blue1/EditorPreview" unique_id=1114707795]
+material = SubResource("BlueMaterial")
+position = Vector2(16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Blue2" type="Node2D" parent="." unique_id=259796974]
+position = Vector2(72, 696)
+script = ExtResource("Door")
+gate_id = "Blue2"
+spawn_offset = Vector2(0, -48)
+
+[node name="EditorPreview" type="Node2D" parent="Blue2" unique_id=940661593]
+
+[node name="Door0" type="Sprite2D" parent="Blue2/EditorPreview" unique_id=141189025]
+material = SubResource("BlueMaterial")
+position = Vector2(-16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door1" type="Sprite2D" parent="Blue2/EditorPreview" unique_id=32173558]
+material = SubResource("BlueMaterial")
+position = Vector2(0, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door2" type="Sprite2D" parent="Blue2/EditorPreview" unique_id=1051294068]
+material = SubResource("BlueMaterial")
+position = Vector2(16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Blue3" type="Node2D" parent="." unique_id=925491661]
+position = Vector2(1048, 696)
+script = ExtResource("Door")
+gate_id = "Blue3"
+spawn_offset = Vector2(0, -48)
+
+[node name="EditorPreview" type="Node2D" parent="Blue3" unique_id=171432774]
+
+[node name="Door0" type="Sprite2D" parent="Blue3/EditorPreview" unique_id=129132510]
+material = SubResource("BlueMaterial")
+position = Vector2(-16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door1" type="Sprite2D" parent="Blue3/EditorPreview" unique_id=1633770710]
+material = SubResource("BlueMaterial")
+position = Vector2(0, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door2" type="Sprite2D" parent="Blue3/EditorPreview" unique_id=502868907]
+material = SubResource("BlueMaterial")
+position = Vector2(16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Blue4" type="Node2D" parent="." unique_id=359885009]
+position = Vector2(1064, 408)
+script = ExtResource("Door")
+gate_id = "Blue4"
+spawn_offset = Vector2(-48, 0)
+
+[node name="EditorPreview" type="Node2D" parent="Blue4" unique_id=1641704006]
+
+[node name="Door0" type="Sprite2D" parent="Blue4/EditorPreview" unique_id=1562870896]
+material = SubResource("BlueMaterial")
+position = Vector2(-16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door1" type="Sprite2D" parent="Blue4/EditorPreview" unique_id=467486388]
+material = SubResource("BlueMaterial")
+position = Vector2(0, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door2" type="Sprite2D" parent="Blue4/EditorPreview" unique_id=1118589035]
+material = SubResource("BlueMaterial")
+position = Vector2(16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Blue5" type="Node2D" parent="." unique_id=1225197403]
+position = Vector2(576, 56)
+script = ExtResource("Door")
+door_columns = 8
+gate_id = "Blue5"
+spawn_offset = Vector2(0, 48)
+
+[node name="EditorPreview" type="Node2D" parent="Blue5" unique_id=1681378670]
+
+[node name="Door0" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=1312058303]
+material = SubResource("BlueMaterial")
+position = Vector2(-56, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door1" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=1168224195]
+material = SubResource("BlueMaterial")
+position = Vector2(-40, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door2" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=2058415410]
+material = SubResource("BlueMaterial")
+position = Vector2(-24, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door3" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=913174193]
+material = SubResource("BlueMaterial")
+position = Vector2(-8, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door4" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=1988414171]
+material = SubResource("BlueMaterial")
+position = Vector2(8, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door5" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=1828643993]
+material = SubResource("BlueMaterial")
+position = Vector2(24, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door6" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=1337003160]
+material = SubResource("BlueMaterial")
+position = Vector2(40, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door7" type="Sprite2D" parent="Blue5/EditorPreview" unique_id=1225642543]
+material = SubResource("BlueMaterial")
+position = Vector2(56, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Red0" type="Node2D" parent="." unique_id=333697888]
+position = Vector2(584, 744)
+script = ExtResource("Door")
+gate_id = "Red0"
+spawn_offset = Vector2(0, -48)
+initial_blue = false
+
+[node name="EditorPreview" type="Node2D" parent="Red0" unique_id=637401458]
+
+[node name="Door0" type="Sprite2D" parent="Red0/EditorPreview" unique_id=2022972806]
+material = SubResource("RedMaterial")
+position = Vector2(-16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door1" type="Sprite2D" parent="Red0/EditorPreview" unique_id=1335268157]
+material = SubResource("RedMaterial")
+position = Vector2(0, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Door2" type="Sprite2D" parent="Red0/EditorPreview" unique_id=609009117]
+material = SubResource("RedMaterial")
+position = Vector2(16, -8)
+texture = SubResource("DoorTexture")
+
+[node name="Checkpoints" type="Node2D" parent="." unique_id=319845091]
+
+[node name="warehouse_lane" type="Marker2D" parent="Checkpoints" unique_id=1087075343]
+position = Vector2(248, 216)
+
+[node name="warehouse_mouth" type="Marker2D" parent="Checkpoints" unique_id=1499488216]
+position = Vector2(360, 376)
+
+[node name="staggered_lane" type="Marker2D" parent="Checkpoints" unique_id=171131252]
+position = Vector2(952, 280)
+
+[node name="northeast_mouth" type="Marker2D" parent="Checkpoints" unique_id=899478629]
+position = Vector2(792, 392)
+
+[node name="courtyard" type="Marker2D" parent="Checkpoints" unique_id=898896693]
+position = Vector2(264, 632)
+
+[node name="courtyard_mouth" type="Marker2D" parent="Checkpoints" unique_id=1054482768]
+position = Vector2(392, 600)
+
+[node name="south_service_lane" type="Marker2D" parent="Checkpoints" unique_id=997759913]
+position = Vector2(984, 632)
+
+[node name="southeast_mouth" type="Marker2D" parent="Checkpoints" unique_id=1673119162]
+position = Vector2(792, 424)
+
+[node name="field_center" type="Marker2D" parent="Checkpoints" unique_id=1143059414]
+position = Vector2(584, 392)
+
+[node name="north_apron" type="Marker2D" parent="Checkpoints" unique_id=2072089879]
+position = Vector2(472, 120)
+
+[node name="north_flank" type="Marker2D" parent="Checkpoints" unique_id=1374961258]
+position = Vector2(472, 200)
+
+[node name="field_north" type="Marker2D" parent="Checkpoints" unique_id=265063014]
+position = Vector2(584, 264)
+
+[node name="TacticalZones" type="Node2D" parent="." unique_id=331343734]
+
+[node name="OpenField" type="Marker2D" parent="TacticalZones" unique_id=219531185]
+position = Vector2(576, 400)
+metadata/zone_rect = Rect2i(27, 13, 18, 24)
+
+[node name="WarehouseAlleys" type="Marker2D" parent="TacticalZones" unique_id=134409646]
+position = Vector2(224, 224)
+metadata/zone_rect = Rect2i(3, 5, 22, 18)
+
+[node name="StaggeredAlleys" type="Marker2D" parent="TacticalZones" unique_id=260636666]
+position = Vector2(928, 224)
+metadata/zone_rect = Rect2i(47, 5, 22, 18)
+
+[node name="CourtyardAlleys" type="Marker2D" parent="TacticalZones" unique_id=1014320754]
+position = Vector2(224, 592)
+metadata/zone_rect = Rect2i(3, 28, 22, 18)
+
+[node name="ServiceAlleys" type="Marker2D" parent="TacticalZones" unique_id=911459737]
+position = Vector2(928, 592)
+metadata/zone_rect = Rect2i(47, 28, 22, 18)
+
+[node name="Player" parent="." unique_id=1726312388 instance=ExtResource("Player")]
+position = Vector2(584, 712)
+
+[node name="Camera2D" type="Camera2D" parent="Player" unique_id=178055633]
+zoom = Vector2(2.25, 2.25)
+limit_left = 0
+limit_top = 0
+limit_right = 1152
+limit_bottom = 800
+position_smoothing_enabled = true
+
+[node name="WaveSpawner" type="Node" parent="." unique_id=1113697831]
+script = ExtResource("Battle")
+enabled = false
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=676636705]
+script = ExtResource("UI")
+
+[node name="LevelGate" type="Area2D" parent="." unique_id=880197787]
+position = Vector2(472, 760)
+script = ExtResource("Exit")
+gate_radius = 26.0
+
+[node name="LevelGateRight" type="Area2D" parent="." unique_id=2095266425]
+position = Vector2(696, 760)
+script = ExtResource("Exit")
+gate_radius = 26.0
+
+[editable path="GroundTileMapLayer"]

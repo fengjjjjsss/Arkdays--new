@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://dr1j5seqgxftu"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+text = "Q 切换后，W 会在远处掩护，我会接近敌人挥刀。遇到快敌，先拉开再交叉攻击。"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+text = "方向键朝那边挥刀，空格或 E 顺着移动方向闪避。两次储能分开用，留一次应付突然袭击。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2")])
+note = "floor2_street 进场提示"

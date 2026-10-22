@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="OperatorBossConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/common/operator_boss_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/operator_bosses/eyjafjalla_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+enemy_type = 4
+collision_radius = 6.0
+touch_damage = 0.0
+scales_with_room_multiplier = false
+move_animation_name = &"idle_right"
+death_animation_name = &"down_right"
+pickup_drop_chance = 0.0
+enemy_frames = ExtResource("2")
+display_name = "艾雅法拉"
+max_hp = 250
+defense = 0.0
+magic_resistance = 2.5
+move_speed = 30.0
+boss_id = "eyjafjalla"
+muzzle_offset = Vector2(7, -14)
+first_skill_delay = 8.0
+skill_windup = 0.5
+skill_duration = 5.0
+skill_cooldown = 30.0
+preferred_min = 90.0
+preferred_max = 150.0
+attack_range = 200.0
+attack_interval = 1.0
+attack_count = 2
+attack_shot_gap = 0.0
+attack_fan_degrees = 16.0
+attack_spread_degrees = 0.0
+projectile_damage = 1.5
+projectile_kind = &"spell"
+projectile_speed = 110.0
+projectile_radius = 4.0
+projectile_style = &"fire"
+skill_attack_interval = 0.2
+skill_attack_count = 0
+skill_projectile_damage = 1.5
+skill_projectile_kind = &"spell"
+windmill_ways = 5
+windmill_degrees_per_second = 90.0

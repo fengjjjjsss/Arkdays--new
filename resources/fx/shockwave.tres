@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FxConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/fx/fx_config.gd" id="1_fxcfg"]
+
+[resource]
+script = ExtResource("1_fxcfg")
+duration = 0.26
+pop_ratio = 0.15
+ring_width = 2
+ring_width_pop = 3
+spoke_length = 5
+spoke_width = 2
+ring_color = Color(0.184, 0.831, 1, 1)
+ring_highlight = Color(0.874, 0.969, 1, 1)
+core_color = Color(0.874, 0.969, 1, 0.55)

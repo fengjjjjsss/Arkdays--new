@@ -1,0 +1,183 @@
+{
+  "status": "Generated source art only. Not packed into runtime atlases or integrated in scenes. Requested layouts are intentions, not verified crop geometry.",
+  "style": "First-floor tiles_basic.png is terrain style authority; third-floor wasteland palette/theme retained.",
+  "entries": [
+    {
+      "id": "tiles_refined",
+      "target": "art_source/generated/floor5/tiles/wasteland_tiles.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-b9984f50-7fe4-4d91-ae59-e5fc48ddfd03.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: style-transfer. Asset type: ACTUAL low resolution game TILESET SOURCE, not concept art or a material painting.\nReference image 1 tiles_basic.png is the PRIMARY ART STYLE AUTHORITY, reference image 2 wasteland_tiles.png supplies ONLY desert subjects/palette. Closely match image 1: coarse obvious square pixels, subdued dusty grey/brown colors, broad flat surfaces, simple readable rectangular shapes, thin tidy 1-logical-pixel outlines, two or three shade steps per material, very sparse single-pixel debris. DO NOT make high-resolution realistic texture. No granular noise, photoreal stone, painterly gradients, tiny detailed grains, glossy rendering, isometric perspective or thick rugged outlines.\nCreate NEW chapter-five wasteland outside Lungmen, more variety and considered material detail than chapter three while staying faithful to chapter-one pixel art. Pale MUTED ochre-grey sand, grey-beige sandstone, subdued charcoal steel. Calm floor, refined geometric construction. Treat EACH tile as 16x16 LOGICAL PIXELS, shown enlarged using EXACT uniform 8x square pixels. Output 1024x1024 sheet with EIGHT columns and EIGHT rows, every tile 128x128 displayed pixels. Each logical pixel is a clearly visible solid 8x8 block. NO finer details than that logical grid. No labels, gutters, outlines between cells, captions, fake transparency.\nROW 1: 8 quiet seamless flat sand ground variations, only 2-6 tiny pebble/ripple accents each, full square coverage.\nROW 2: 8 compact sand ground tiles with sparse tire-track, gentle wind-stripe, or cracked-earth accents, continuous square borders.\nROW 3: 8 grey-beige squared stone paving tiles with simple rectangular subdivisions and very sparse cracks, calm flat interiors.\nROW 4: 8 steel floor tiles, grating, one hazard stripe edge, hatch and panel; simple big forms.\nROW 5: 8 sandstone wall modules, neat straight top face/front face/corner/end segments, all grid-aligned rectangles.\nROW 6: 8 steel wall modules with straight square corners, small bolts as single logical pixels, simple vent/plate/door segments.\nROW 7: 8 clean square elevated deck/platform top/edge/corner tiles, restrained yellow-black strip.\nROW 8: 8 ruined road/scorch/small debris ground variants, still low noise and clean square boundaries.\nTerrain camera overhead with modest SOUTH wall facade matching image1. All cells fill their own square area, no floating thumbnails. New original asset sheet, preserve first-floor pixel vocabulary and restrained game atmosphere.",
+      "references": [
+        "resources/texture/tiles_basic.png",
+        "resources/texture/floor3/wasteland_tiles.png"
+      ],
+      "transparent_requested": false,
+      "sha256": "c985f7e7e176dccb955c150dd0a42d9766aeabc4c8dd8daf5db999aa99ed53d4",
+      "image_size": [
+        1254,
+        1254
+      ],
+      "image_mode": "RGB",
+      "alpha_extrema": [
+        255,
+        255
+      ]
+    },
+    {
+      "id": "decor_refined",
+      "target": "art_source/generated/floor5/tiles/wasteland_decor.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-8570251d-b5e9-4aa6-8195-f2255ce2b573.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: style-transfer. Asset type: low-resolution 2D game ANIMATION SOURCE tile atlas. Reference 1 FIRST-FLOOR tiles_basic.png is primary pixel art authority. Reference2 tiles_dynamic.png is animation shape/style authority. Reference3 wasteland_tiles.png supplies desert palette only. Match coarse visible square pixels, simple silhouettes, muted grey-brown/yellow, broad flat color clusters, very sparse highlights, 2-3 shade steps, simple clean outlines. No high-res texturing, speckle noise, fine grains, painterly gradients or detailed render. All forms look designed for 16x16 logical-pixel game terrain.\nEXACT 1024x1024 EIGHT columns EIGHT rows, 128px square cells. Every row one EIGHT-FRAME looping animation, uniform size/pivot. NO gutters, text, dotted dividers, framing borders, numbering or checkerboard. Real transparent background outside objects; row1-2 fully opaque square terrain.\nRow1 8 looping flowing-sand phases, MUTED grey-ochre pale tan, nearly flat sand with 3 broad low-contrast wind ripple bands drifting right, edges straight and seamless. Each cell uses only 5 sand shades.\nRow2 8 looping slow sand whirl phases on same opaque sand; simple blocky subtle curved marks, no realistic texture.\nRow3 8 looping low wind dust wisps, pale dusty taupe, simple 3-shade pixel cloud clusters, transparent between clouds.\nRow4 8 looping small rising smoke puffs, fixed tiny rectangular floor vent at same position, grey-brown flat pixel clouds.\nRow5 8 frames amber warning lamp post: slender charcoal upright column on NEAT SQUARE grey base, small yellow lamp in squared cage; lamp brightness changes ONLY, body EXACTLY unchanged, NO projected cones/beams/large glow.\nRow6 identical warning post RED lamp cycle, same fixed geometry, no beams.\nRow7 small ground vent pulsing restrained amber ember light, 8 phases.\nRow8 a small irregular charcoal Originium crystal with restrained amber highlight moving across facets in 8 phases.\nView overhead with modest front facades matching references, not isometric. Square manufactured shapes clean and tidy. Simplicity and current-game consistency are essential.",
+      "references": [
+        "D:/myproject/ar-kdays!/resources/texture/tiles_basic.png",
+        "D:/myproject/ar-kdays!/resources/texture/tiles_dynamic.png",
+        "D:/myproject/ar-kdays!/resources/texture/floor3/wasteland_tiles.png"
+      ],
+      "transparent_requested": true,
+      "sha256": "b3dd76813cd1be74b00bacda0e1be83387fadfef1cb799d5f8ef6fd62bcadbb3",
+      "image_size": [
+        1254,
+        1254
+      ],
+      "image_mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "props_refined",
+      "target": "art_source/generated/floor5/tiles/wasteland_props.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-d88e6185-8967-440d-af36-4b63f2b96826.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: style-transfer. Asset type: game environment PROP ATLAS for fifth chapter wasteland outside Lungmen. PRIMARY reference1 is actual first-floor tile art. Match its coarse visible square pixel clusters, muted dusty grey/brown/ochre palette, broad flat color surfaces, clear thin edges, 2-3 shade steps/material. Reference2 is chapter-three desert theme. New original assets, more shape variety and structural details but no speckled realistic textures, gradients, fine noisy sand or painterly rendering.\nTransparent 1024x1024 FOUR columns FOUR rows, 256px square cells, no gutters/text/grid. Each item fits its cell with safe margins, isolated on true alpha. Imagine props designed at 32-64 logical pixels high then integer nearest-neighbor enlarged; keep clear square pixel steps.\nRow1 four LARGE TALL dark charcoal ORIGINIUM CRYSTAL CLUSTERS, irregular sharply faceted spires, little restrained amber seams, small muted sand footprint; varied silhouettes, one especially tall thin pillar.\nRow2 four SMALL/MEDIUM crystal clusters or crystalline rock barriers with irregular silhouettes, varied widths.\nRow3 four WRECKS: destroyed six-wheel armoured transport, helicopter fuselage with broken rotor, industrial engine shell, collapsed steel barricade; simple readable angular steel plates and a few openings, charcoal grey with dusty beige accents.\nRow4 four GRID-ALIGNED RUINS: square sandstone wall corner; square steel wall corner; small destroyed checkpoint with square crates; small square building foundation with broken wall. Walls have predominantly clean straight rectangular boundaries, controlled small breaks.\nTop-down orthographic game view with only shallow south-facing vertical faces, NO isometric diamond footprint, dramatic perspective or realistic cast shadows. Quiet material surfaces, large clean pixels, no miniature diorama scenery. First-floor style consistency must be obvious.",
+      "references": [
+        "D:/myproject/ar-kdays!/resources/texture/tiles_basic.png",
+        "D:/myproject/ar-kdays!/resources/texture/floor3/wasteland_tiles.png"
+      ],
+      "transparent_requested": true,
+      "sha256": "b5146b59973675f74c6d3d0117e627eaa3b2e43d3c5478bb2521f281d1e3b57c",
+      "image_size": [
+        1254,
+        1254
+      ],
+      "image_mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "mortar",
+      "target": "art_source/generated/floor5/enemies/lungmen_police_mortar.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-02b43af4-f411-480e-b10c-835afab1263c.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: identity-preserve. Asset type: transparent animation spritesheet for new Lungmen police MORTAR gunner in ARKdays top-down 2D game. Input reference contains the TWO existing police variants: upper shield officer and lower crossbow officer. HARD IDENTITY CONSTRAINT: same white/silver angular FULL FACE HELMET with twin dark fins, black visor, black tactical armour, round blue shoulder light, same proportions/boots/body bulk/colors. Create third police class with ONLY weapon and necessary arm/leg poses changed. NO new head, exposed face, hair, different helmet, uniform, new faction or heavy body armor redesign. Replace crossbow/shield with a compact portable short mortar tube and small bipod/baseplate, recognizably a mortar for high-angle indirect fire, NOT a rifle/rocket launcher/long cannon. Same side-facing game character orientation as existing lower gunner, barrel upward angled.\nOUTPUT EXACT 1024x1024 transparent sheet, EIGHT columns FOUR rows, uniform 128x256 cells, no gutters/text/numbers/borders. One complete gunner per cell, consistent head/body scale and feet anchor. Row1: 8-frame walking cycle carrying folded compact mortar; alternating legs, body and helmet consistent. Row2: 8-frame deploy/load/aim/fire/recoil/recover mortar attack; kneels beside planted baseplate, a small restrained muzzle flash in release frames, no arcing projectile trail. Row3: 8-frame standing idle/ready breathing cycle carrying mortar, same facing. Row4: 8-frame hit/fall/death sequence ending prone, no explosion and no gore. Fine crisp game sprite art retaining reference details. Real alpha background, no checkerboard. All complete limbs/weapons contained within each cell.",
+      "references": [
+        "D:/myproject/ar-kdays!/art_source/generated/floor4/enemies/reference_03.png"
+      ],
+      "transparent_requested": true,
+      "sha256": "13cfc4abd8853375242c761183d96dd314089d13aef06a43fe4f13cbff9c31f0",
+      "image_size": [
+        1774,
+        887
+      ],
+      "image_mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "fortress_steel",
+      "target": "art_source/generated/floor5/enemies/fortress_steel.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-230ba822-7a41-404a-9429-5b6749a73b92.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: stylized-concept. Asset type: transparent GAME BUILDING ANIMATION sheet, steel fortress fortification enemy, ARKdays chapter five desert pixel shooter. Style reference is palette/overhead terrain vocabulary only. Draw a heavily armoured squat STEEL BUNKER with clean rectangular footprint, charcoal grey riveted plates, sand-dusted edges, recessed firing slits and integrated compact machine gun, central clearly visible troop deployment door in front, ventilation and small warning lamps. Visibly very durable. Low flat roof, overhead front/top orthographic game perspective, no isometric diamond base. No people, no environment/background, no floating pieces outside each frame.\nEXACT sheet 1024x1024, FOUR columns FOUR rows, 256x256 cell. All sixteen frames SAME bunker, SAME size, footprint, base anchor, facing south, centered within each cell with safe margins. Row1 four idle frames, only subtle warning lamp pulses. Row2 four firing suppression frames, compact gun muzzle flash then smoke, bunker body stays still. Row3 four troop-spawn door cycle frames, closed, half-open, open revealing dark interior, half-closed; no troops in doorway. Row4 four damage/destruction stages, intact damaged plate, heavy damage/smoke, partially collapsed roof, inert ruined bunker. Crisp deliberate high-detail pixel art, 32-48 restrained colors, thin clean edges, yellow black warning marks used sparingly. Actual alpha transparency, no checkerboard, NO labels/text/numbers/gridlines. Body must fit each cell.",
+      "references": [
+        "D:/myproject/ar-kdays!/resources/texture/floor3/wasteland_tiles.png"
+      ],
+      "transparent_requested": true,
+      "sha256": "762547e706b3de61ea199528e07e9bb80044e5458a602fb089dad9c7e065db48",
+      "image_size": [
+        1254,
+        1254
+      ],
+      "image_mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "fortress_sandstone",
+      "target": "art_source/generated/floor5/enemies/fortress_sandstone.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-7f813b60-b646-405c-9e22-19a4d5a4b299.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: stylized-concept. Asset type: transparent GAME BUILDING ANIMATION sheet, SANDSTONE fortress fortification enemy, ARKdays chapter five wasteland outside Lungmen. Reference is palette/style only. A durable squat rectangular BUNKER constructed of thick PALE SANDSTONE masonry and compacted sand ramparts, reinforced with a few steel lintels, recessed gun embrasure containing compact mounted machine gun, central troop deployment doorway in south/front wall. Solid military fortification, NOT a medieval castle, tent, sandbag pile, or fantasy building. Pale beige-grey stone, golden dust, fine blocks and neat straight edges, little black-yellow warning plates near door. Low flat roof. Top-down shallow front/top orthographic 2D game view, no isometric diamond base.\nEXACT 1024x1024 transparent atlas FOUR columns FOUR rows, uniform 256px square cells. Every cell same fortress, same size/anchor, faces south, fits with clear margins. Row1: four idle frames, tiny warning lamp changes. Row2: four mounted-gun firing frames with short muzzle flash/recovery, structure fixed. Row3: four central deployment door cycle frames closed/half open/open/half closed, dark empty interior, no soldiers. Row4: four damage/destruction stages ending in collapsed inert sandstone bunker rubble. Crisp fine PIXEL ART, limited 32-48 colors, no painterly blur. Real alpha, no checkerboard, no labels, no numbers, no grid lines, no scenic backgrounds.",
+      "references": [
+        "D:/myproject/ar-kdays!/resources/texture/floor3/wasteland_tiles.png"
+      ],
+      "transparent_requested": true,
+      "sha256": "1509e2ec3def9db78ed224d228814d2bb896aed6fb39c3924d89940d78bc7764",
+      "image_size": [
+        1254,
+        1254
+      ],
+      "image_mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "helicopter_markings",
+      "target": "art_source/generated/floor5/enemies/lungmen_helicopter_elite.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-2be3815c-a5ba-466a-991c-51ac58a0091b.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: precise-object-edit. Edit THIS TRANSPARENT ORIGINAL helicopter spritesheet. Change ONLY navy blue body identification strips and small blue lamps into muted DARK CRIMSON RED identification strips and red lamps to denote ELITE rank. Preserve absolutely everything else: identical black helicopter bodies, proportions, rotor/wings, guns, white emblems, poses, all four rows of eight animation frames, frame locations, smoke/fire, and original transparent background. No new details, armor, gradients, atmosphere, presentation background or lighting. Empty areas must remain fully transparent alpha zero. This is a minimal color edit of the original asset, NOT a new illustration. Preserve input canvas aspect and layout; no text/numbers.",
+      "references": [
+        "D:/myproject/ar-kdays!/art_source/generated/floor4/enemies/reference_01.png"
+      ],
+      "transparent_requested": true,
+      "sha256": "0b2572c72135cb8c7dcfcc500754fab7e97d073d02ca096bbf948f7585370722",
+      "image_size": [
+        1774,
+        887
+      ],
+      "image_mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "armored_car_markings",
+      "target": "art_source/generated/floor5/enemies/lungmen_armored_car_elite.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a15319-2b63-7560-9d6b-85d87b434797\\exec-7cf99bcf-b9b9-46b9-859b-8204741ef1b3.png",
+      "tool": "built-in image_gen",
+      "prompt": "Use case: precise-object-edit. Edit THIS TRANSPARENT ORIGINAL six-wheel armored car spritesheet. Change ONLY navy blue body/turret identification strips and small blue lamps into muted DARK CRIMSON RED strips and red lamps to denote ELITE rank. Preserve absolutely everything else: identical black six-wheel chassis, proportions, turret, white emblems, blue windshield glass, poses, all THREE original rows of EIGHT animation frames, exact frame locations, muzzle flashes/dust, and original transparent background. No new row or death animation. No armor redesign, gradients, atmosphere, presentation background or lighting. Empty areas fully transparent alpha zero. Minimal color edit of existing asset, NOT new illustration. Preserve input canvas aspect and original arrangement; no text/numbers.",
+      "references": [
+        "D:/myproject/ar-kdays!/art_source/generated/floor4/enemies/reference_02.png"
+      ],
+      "transparent_requested": true,
+      "sha256": "648d567a3b9153376319c04b768b52f260b5504fd7b80d9c48f5f2753be07878",
+      "image_size": [
+        1774,
+        887
+      ],
+      "image_mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    }
+  ],
+  "notes": [
+    "Terrain style revised after user requested first-floor reference; discarded dense-grain terrain not copied to project.",
+    "Elite vehicles derived from original transparent sheets by color edit. Earlier variants with gradient backgrounds discarded.",
+    "Layout, size, pixel-grid consistency, seams and animation stability require packing/QA; prompt dimensions are not output guarantees."
+  ]
+}

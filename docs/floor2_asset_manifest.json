@@ -1,0 +1,134 @@
+{
+  "date": "2026-10-02",
+  "referenceSources": [
+	{
+	  "name": "ArknightsResource enemy reference and Chernobog map",
+	  "url": "https://github.com/fexli/ArknightsResource",
+	  "local": "art_source/references/floor2/sources.json"
+	},
+	{
+	  "name": "PRTS 碎骨",
+	  "url": "https://prts.wiki/w/%E7%A2%8E%E9%AA%A8"
+	},
+	{
+	  "name": "PRTS 猎狗",
+	  "url": "https://prts.wiki/w/%E7%8C%8E%E7%8B%97"
+	}
+  ],
+  "rights": "明日方舟原始参考美术权利归原权利人/鹰角；此处未声明为公有领域或免费授权素材。",
+  "enemyAtlas": {
+	"generation": "内置imagegen：以玩家W像素精灵为比例/画风参考重新设计；第二次修正精灵表间距",
+	"revision_date": "2026-10-02",
+	"references": [
+	  "resources/texture/W.png",
+      "art_source/references/floor2/enemy_reference_board.png"
+	],
+	"source": "art_source/sources/reunion_source_v2.png",
+	"size": [
+	  1024,
+	  1536
+	],
+	"grid": [
+	  4,
+	  6
+	],
+	"order": [
+	  "hound",
+	  "soldier",
+	  "scavenger",
+	  "rioter",
+	  "caster",
+      "skullshatterer"
+	],
+	"production_cell": [
+	  32,
+	  32
+	],
+	"preparation": {
+	  "bands_y": [
+		[
+		  0,
+		  256
+		],
+		[
+		  256,
+		  512
+		],
+		[
+		  512,
+		  768
+		],
+		[
+		  768,
+		  1008
+		],
+		[
+		  1008,
+		  1232
+		],
+		[
+		  1232,
+		  1536
+		]
+	  ],
+	  "bounds": "透明通道>=128仅用于测量主体裁切范围；不修改生成图的颜色/透明像素",
+	  "scale": "每个角色所有动作使用同一等比nearest缩放系数；普通人站立22px、猎狗14px、Boss最多26px高/28px宽，脚底基线29px；留透明边距，避免相邻行污染与帽檐裁断",
+	  "animations": "move=0,1,2,1；death=3"
+	},
+	"metrics": "docs/floor2_sprite_metrics.json",
+	"prompts": [
+	  {
+		"kind": "native-pixel redesign",
+		"prompt": "Use case: stylized-concept; production LOW-RESOLUTION GAME SPRITE ATLAS.\nREFERENCE 1 is the exact current game's W player spritesheet. Match its visible on-screen size, super-deformed proportions, simple pixel clusters, cute large head / stubby legs and modest detailing.\nREFERENCE 2 is Arknights enemy identity ONLY: order hound, soldier, scavenger, rioter, caster, Skullshatterer. Do not copy its illustration rendering. Redesign each from scratch as a tiny game sprite suitable to stand beside reference 1.\nCritical correction: the previous atlas was too detailed and tall; downscaling destroyed proportions. This new atlas must read at its NATIVE logical 32x32 cells, and ordinary humanoid visible body is ONLY 14x18 logical pixels (the W player body is about 13x16), NOT a full cell tall. Human head7x7 pixels, body6x5, two short3-pixel legs, simple2pixel hands. Big head short body, NOT lanky humanoids. Boss visible body24x24 inside the SAME32px cell. Hound18x11 pixels.\nCreate precisely 4 columns by6 rows on transparent background, output1024x1536. Every cell256x256 represents32x32 pixels magnified exactly8x. Edges align to this8pixel grid. No subpixel details or anti-aliasing. Absolute flat limited palette, black/dark-brown1logicalpixel contour, broad6color clusters per character, NO gradients, armor texture, wrinkles, perspective shading, dithering or intricate weapons. Clear negative-space silhouettes.\nRow1 black hound with2triangular ears and one broad yellow collar, four stub legs.\nRow2 white-hood masked soldier, big white head, dark vest, tiny gray sword and yellow armband.\nRow3 gray-hood masked scavenger, tan square backpack, short brown scrap club.\nRow4 dark hood rioter, pale face mask, broad gray jacket, ONE red armband, tiny baton.\nRow5 purple-gray hood caster with pale face, short purple robe and one clearly visible lavender glowing hand.\nRow6 Skullshatterer orange-trim large hood, black gas mask with2white eye pixels, gray body and2simple chunky rectangular grenade launchers. Chibi same shape language, about1.5x player height.\nIn EVERY row columns: idle, step-left, step-right, collapsed/dead. Facing front slightly right. All frames same scale and center; feet aligned at logical y24 for rows1-5, y28 for boss. Movement changes only legs by1pixel and arms by1pixel, heads/body do not scale. Dead frame readable horizontal body same pixel vocabulary.\nEach sprite centered at logical x16. Generous true transparent gutters between cells; no grids, labels, floor, shadows or reference-board backgrounds. Transparent PNG."
+	  },
+	  {
+		"kind": "grid refinement",
+		"prompt": "Edit this production pixel sprite atlas. Retain the good chibi style, palette, all six enemy identities and 4 animation poses (idle, left step, right step, collapsed) in each row.\nFix ONLY the sprite grid alignment and transparent gutters, especially the final2rows: Skullshatterer's hood currently extends upward outside row6 into the bottom of the Caster's row5, so regular game-atlas extraction clips the boss hood and gives caster stray pixels below its feet. EVERY sprite must fit within its own cell with 3 logical pixels of empty transparent margin on ALL sides, NEVER crossing a row or column. Move and if necessary slightly reduce the complete boss to fit its row, keeping its head-to-body proportions. Do not introduce lanky bodies or detailed texture.\nExact canvas1024x1536.4columns6rows,everycell256x256 representing32x32 logical pixels. Each ordinary human visible body maximum22pixels tall; boss26pixels tall maximum. Human head large and legs stubby as existing image. Row1hound, row2soldier, row3scavenger,row4rioter,row5purplecaster,row6orangeSkullshatterer. All rows fully isolated. Transparent background; REMOVE any soft background glows/shadows outside sprite silhouettes. Keep the pixel art crisp and simple. No labels, grid lines, display floor or halos. Do NOT redraw subject designs or add features."
+	  }
+	],
+	"superseded": {
+	  "source": "art_source/sources/reunion_source.png",
+	  "prompt": "Use case: style-transfer. Asset type: production pixel-art sprite atlas for a top-down Godot 16px-tile shooter.\nReference image: the attached board contains six Arknights enemies, left to right Hound, Soldier, Scavenger, Rioter, Caster, Skullshatterer. Redraw these recognizable silhouettes as clean low-resolution pixel sprites (do NOT include reference-board background or lettering).\nMake a precisely regular 4 columns by 6 rows atlas, total 1024x1536 transparent PNG. Each cell exactly 256x256. Row1 Hound: black armored canine with yellow bands; row2 Soldier: white hood and mask, sword, charcoal uniform and yellow accents; row3 Scavenger/Junkman: gray hood mask tan backpack, bulky scrap club; row4 Rioter: dark hood, black face, white coat panels, red arm band, metal baton; row5 Caster: gray pointed hood with white mask, dark robe, purple casting hands; row6 Skullshatterer: orange hood trim, black gas mask, two grenade launchers, charcoal armor.\nEach row four animation poses facing camera slightly right: idle, left-foot step, right-foot step, defeated crumpled. Consistent foot baseline at cell y=205, each character centered x=128, ample transparent gutters, no sprite crossing cells. Hound width ~170 height90, human width110 height165, boss width190 height195.\nSharp nearest-neighbor pixel blocks as if designed at32x32 per cell and enlarged8x; no antialias, no gradients, no shadows below feet, no text/grid/labels. Same readable dark charcoal outlines and restrained 12-color palette across all rows. Preserve exact subject identity from reference. Transparent background.",
+	  "reason": "图案过精细、瘦长且Boss48px与玩家比例失配；仅保留历史参考，生产动画已替换"
+	}
+  },
+  "tiles": {
+	"generation": "imagegen style transfer using project original tiles_basic.png",
+	"source": "art_source/sources/chernobog_source.png",
+	"atlas": "resources/texture/floor2/chernobog_tiles.png",
+	"size": [
+	  64,
+	  64
+	],
+	"grid": [
+	  4,
+	  4
+	],
+	"tileSize": 16,
+	"preparation": "4×4单元各去除14px展示间隔再nearest缩16×16；墙体使用原tiles_basic.png；动态红门使用原tiles_dynamic.png",
+	"prompt": "Use case: style-transfer. Reference image is the EXISTING 48x64 pixel tilesheet for this Godot game. MATCH its extremely simple flat pixel style, muted warm gray and brown palette, black single-pixel outlines, little detail, exactly16x16 game pixels per tile. The previous realistic dark industrial atlas was rejected by user.\nCreate new Chernobog ruined-street tiles in THIS SAME OLD STYLE. This is a practical readable 4x4 tilesheet,1024x1024 PNG with exactly sixteen256x256 equal cells edge-to-edge, no border or text. DESIGN EACH TILE AT16x16 then enlarge16x; ALL marks aligned to the 16x16 pixel grid, NO smaller details. Every ground tile at most2or3 muted gray colors, sparse single crack, no noisy texture. walls warmgray concrete with very simple darker outline, hazard marks amber pixels only.\nGrid row1: plain warm gray walkable floor, road floor with2pixel ivory dashed line, full solid concrete wall, floor with small rubble.\nRow2: solid wall top edge, amber hazard floor simple, solid wall bottom edge, wall left edge.\nRow3: wall top-left corner, wall top-right corner, wall bottom-left corner, wall bottom-right corner.\nRow4: plain muted cyan-gray safe-room floor, floor metal grate with simple4lines, wall right edge, solid brown crate.\nAbsolutely flat orthographic top-down16px game tiles. No lighting gradients, no highresolution texture, no scene illustration, no objects bigger than cells. Must be readable alongside the exact provided tilesheet.",
+	"rejectedVariant": "写实高细节工业瓦片已弃用，未进入生产资源"
+  },
+  "nativeAssets": [
+	"resources/texture/tiles_basic.png",
+	"resources/texture/tiles_dynamic.png",
+	"resources/texture/heart.png",
+	"resources/texture/def.png",
+	"resources/texture/ui_items.png",
+    "resources/font/IPix.ttf"
+  ],
+  "audio": "复用现有AudioManager的alt/boss音乐与战斗音效，未新增外部音乐",
+  "tools": [
+	"python _tools/assets/floor2_assets.py --pack-enemies art_source/sources/reunion_source_v2.png",
+    "python _tools/build_floor2_scenes.py（使用已有atlas重建，覆盖生成场景，默认不覆盖美术PNG）"
+  ],
+  "previews": [],
+  "previewsNote": "预览图已删除（agent 产出的临时截图，不属于素材资产）；原先的 14 个条目指向 docs/*_preview.png，该目录与文件均已不存在",
+  "bossProceduralAnimation": {
+	"script": "scene/actors/skullshatterer_visual.gd",
+	"sourceBody": "resources/animation/reunion/reunion_skullshatterer_frames.tres",
+	"method": "Godot裁绘原身体像素帧，独立炮管/刺刀缩至85%并按像素取整；炮口闪光、上升弹体起点和枪尖位置同步；两圆相减的黑色像素月牙、前倾奔跑和阶段黑焰实时绘制；无新增AI位图",
+
+	"verification": "actual Godot visual harness 70 checks passed; 18 poses; weapon20→17px; crescent filled/concave pixel checks"
+  }
+}

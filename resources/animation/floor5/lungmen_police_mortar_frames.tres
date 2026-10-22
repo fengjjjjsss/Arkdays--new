@@ -1,0 +1,144 @@
+[gd_resource type="SpriteFrames" load_steps=38 format=3]
+
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/lungmen_police_mortar_move.png" id="move"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/lungmen_police_mortar_attack.png" id="attack"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/lungmen_police_mortar_recover.png" id="recover"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/lungmen_police_mortar_idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor5/enemies/lungmen_police_mortar_down.png" id="down"]
+
+[sub_resource type="AtlasTexture" id="move_0"]
+atlas = ExtResource("move")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="move_1"]
+atlas = ExtResource("move")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="move_2"]
+atlas = ExtResource("move")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="move_3"]
+atlas = ExtResource("move")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="move_4"]
+atlas = ExtResource("move")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="move_5"]
+atlas = ExtResource("move")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="move_6"]
+atlas = ExtResource("move")
+region = Rect2(384, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="move_7"]
+atlas = ExtResource("move")
+region = Rect2(448, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="attack_0"]
+atlas = ExtResource("attack")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="attack_1"]
+atlas = ExtResource("attack")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="attack_2"]
+atlas = ExtResource("attack")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="attack_3"]
+atlas = ExtResource("attack")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="attack_4"]
+atlas = ExtResource("attack")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="attack_5"]
+atlas = ExtResource("attack")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="recover_0"]
+atlas = ExtResource("recover")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="recover_1"]
+atlas = ExtResource("recover")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_0"]
+atlas = ExtResource("idle")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_1"]
+atlas = ExtResource("idle")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_2"]
+atlas = ExtResource("idle")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_3"]
+atlas = ExtResource("idle")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_4"]
+atlas = ExtResource("idle")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_5"]
+atlas = ExtResource("idle")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_6"]
+atlas = ExtResource("idle")
+region = Rect2(384, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_7"]
+atlas = ExtResource("idle")
+region = Rect2(448, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_0"]
+atlas = ExtResource("down")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_1"]
+atlas = ExtResource("down")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_2"]
+atlas = ExtResource("down")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_3"]
+atlas = ExtResource("down")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_4"]
+atlas = ExtResource("down")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_5"]
+atlas = ExtResource("down")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_6"]
+atlas = ExtResource("down")
+region = Rect2(384, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="down_7"]
+atlas = ExtResource("down")
+region = Rect2(448, 0, 64, 64)
+
+[resource]
+animations = [
+{"frames": [{"duration": 1.0, "texture": SubResource("move_0")}, {"duration": 1.0, "texture": SubResource("move_1")}, {"duration": 1.0, "texture": SubResource("move_2")}, {"duration": 1.0, "texture": SubResource("move_3")}, {"duration": 1.0, "texture": SubResource("move_4")}, {"duration": 1.0, "texture": SubResource("move_5")}, {"duration": 1.0, "texture": SubResource("move_6")}, {"duration": 1.0, "texture": SubResource("move_7")}], "loop": true, "name": &"move", "speed": 10.00},
+{"frames": [{"duration": 1.0, "texture": SubResource("attack_0")}, {"duration": 1.0, "texture": SubResource("attack_1")}, {"duration": 1.0, "texture": SubResource("attack_2")}, {"duration": 1.0, "texture": SubResource("attack_3")}, {"duration": 1.0, "texture": SubResource("attack_4")}, {"duration": 1.0, "texture": SubResource("attack_5")}], "loop": false, "name": &"attack", "speed": 6.67},
+{"frames": [{"duration": 1.0, "texture": SubResource("recover_0")}, {"duration": 1.0, "texture": SubResource("recover_1")}], "loop": false, "name": &"recover", "speed": 6.00},
+{"frames": [{"duration": 1.0, "texture": SubResource("idle_0")}, {"duration": 1.0, "texture": SubResource("idle_1")}, {"duration": 1.0, "texture": SubResource("idle_2")}, {"duration": 1.0, "texture": SubResource("idle_3")}, {"duration": 1.0, "texture": SubResource("idle_4")}, {"duration": 1.0, "texture": SubResource("idle_5")}, {"duration": 1.0, "texture": SubResource("idle_6")}, {"duration": 1.0, "texture": SubResource("idle_7")}], "loop": true, "name": &"idle", "speed": 6.00},
+{"frames": [{"duration": 1.0, "texture": SubResource("down_0")}, {"duration": 1.0, "texture": SubResource("down_1")}, {"duration": 1.0, "texture": SubResource("down_2")}, {"duration": 1.0, "texture": SubResource("down_3")}, {"duration": 1.0, "texture": SubResource("down_4")}, {"duration": 1.0, "texture": SubResource("down_5")}, {"duration": 1.0, "texture": SubResource("down_6")}, {"duration": 1.0, "texture": SubResource("down_7")}], "loop": false, "name": &"down", "speed": 10.00}
+]

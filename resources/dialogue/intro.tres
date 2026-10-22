@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://dfie72xqvfo46"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+text = "呼......呼.....W.......是你？"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+text = "附近似乎有高危感染生物出没，大鲍勃也失踪了，快来帮忙！"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2")])
+note = "1-1 开场：W 发现指挥官"

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://dsrl10gq4exlh"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "前面就是庞贝那家伙的地盘了，先在这儿整备一下。"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "这里留着一件遗物，带上它再出发。"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "遗物会伴随我们走完整趟路，效果全队共享。"
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "想找新的战斗招数，就去搜刮战场，或看看商店的货。"
+
+[sub_resource type="Resource" id="Line_5"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "东西收好了？那就走吧，别让庞贝等急了。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5")])
+note = "备战房：W 介绍遗物与搜刮"

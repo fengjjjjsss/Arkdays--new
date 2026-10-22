@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://b7pia43src5je"]
+
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://cdloykeehctca" path="res://resources/animation/sarkaz/enemy_sarkaz_greatsword_frames.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_shockwave.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_pierce.tres" id="drop_1"]
+[ext_resource type="Resource" uid="uid://cxr4ytclstf0f" path="res://resources/pickups/pickup_medkit.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("1")
+magic_resistance = 0.5
+display_name = "大剑手"
+max_hp = 26
+move_speed = 24.0
+collision_radius = 7.0
+defense = 2
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+pickup_drop_chance = 0.48
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([5.0, 4.0, 3.0])

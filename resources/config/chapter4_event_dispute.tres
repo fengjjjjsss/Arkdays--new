@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_3abtj"]
+
+[resource]
+script = ExtResource("1_3abtj")
+room_id = "event_dispute"
+peak_budget = 0
+theme = "第4层 · 街角争执"

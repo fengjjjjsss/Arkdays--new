@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/sarkaz/enemy_sarkaz_mortar_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "c5_support_mortar"
+display_name = "友方迫击炮兵"
+max_hp = 9
+move_speed = 30.0
+defense = 0.0
+touch_damage = 0.0
+collision_radius = 5.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "death"
+pickup_drop_chance = 0.0
+attack_damage = 0.0
+shell_damage = 1.5
+attack_interval = 7.2
+attack_range = 240.0
+acquisition_range = 260.0
+ranged = true
+can_mount = false
+visual_scale = 0.25
+shell_radius = 28.0
+shell_count = 1
+shell_flight_min = 0.7
+shell_flight_max = 0.7
+weapon_mode = "mortar"
+min_attack_range = 64.0
+support_health_multiplier = 0.5

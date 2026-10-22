@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://mgxdcbkrapfw"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_basic.tscn" id="4_basic"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_fast.tscn" id="5_fast"]
+
+[sub_resource type="Resource" id="Entry_basic_left"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_basic")
+count = 6
+
+[sub_resource type="Resource" id="Entry_fast_left"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 4
+
+[sub_resource type="Resource" id="Group_left_box"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_basic_left"), SubResource("Entry_fast_left")])
+patrol_points = Array[String](["CP6", "CP8", "CP4", "CP3"])
+
+[sub_resource type="Resource" id="Entry_basic_right"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_basic")
+count = 6
+
+[sub_resource type="Resource" id="Entry_fast_right"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 4
+
+[sub_resource type="Resource" id="Group_right_box"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint3"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_basic_right"), SubResource("Entry_fast_right")])
+patrol_points = Array[String](["CP2", "CP3", "CP4", "CP1"])
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 2 - Box Runners"
+delay_before_start = 3.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_left_box"), SubResource("Group_right_box")])

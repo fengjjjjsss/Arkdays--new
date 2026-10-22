@@ -1,0 +1,8 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy.tscn" id="1"]
+[ext_resource type="Script" path="res://resources/enemies/common/chapter4_boss_actor.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/enemies/common/enemy_hoshiguma.tres" id="3"]
+[node name="hoshiguma" instance=ExtResource("1")]
+script = ExtResource("2")
+config = ExtResource("3")
+boss_role = "hoshiguma"

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3]
+
+[ext_resource type="Script" path="res://resources/dialogue/dialogue_script.gd" id="1"]
+[ext_resource type="Script" path="res://resources/dialogue/dialogue_line.gd" id="2"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2")
+speaker = "弑君者"
+text = "前面是废城。接下来一起行动，别再一个人冲进去。"
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2")
+speaker = "W"
+text = "那就先换你带路。Q 切换主控，F 调整阵型，对吧？"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2")
+speaker = "弑君者"
+text = "试一遍。有人倒下时，靠近并停留就能救援。"
+
+[resource]
+script = ExtResource("1")
+lines = Array[ExtResource("2")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2")])
+note = "第二层初始房：队伍主控与阵型"

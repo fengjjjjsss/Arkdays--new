@@ -1,0 +1,9637 @@
+{
+  "schema_version": 2,
+  "floor": 3,
+  "schema_basis": "键名与 docs/floor2_design.json (schema_version 7) 对齐；grid_contract 改为 40x28",
+  "title": "第三章：黄沙碎石荒原 · 萨卡兹荒原",
+  "collaboration": {
+	"DSH": "初版地图与资源，后续独立视觉复核",
+	"Codex": "用户确认版八关地图、固定配兵、高台争夺及运行时实现"
+  },
+  "source_of_truth": {
+	"runtime": "scene/chapter3_*.tscn（由 build_chapter3_scenes.py 烘焙）+ resources/config/chapter3_*.tres",
+	"layout_seed": "rooms[].layout 与 rooms[].platforms；本 script 重跑会覆盖手工地图编辑",
+	"waves": "docs/chapter3_design.json rooms[].waves为固定配兵源，build_chapter3_content.py生成resources/config/chapter3_wave_*.tres运行资源",
+	"behavior": "resources/enemies/sarkaz/chapter3_enemy.gd独立实现萨卡兹普通挥砍/法术/射击/曲射；resources/enemies/drone/drone_enemy.gd实现可见空中行为；共享Enemy提供导航、伤害、掉落基础",
+	"art": "resources/texture/floor3/；九敌由真实明日方舟立绘参考经ImageGen生成动作再像素包装，来源/提示词/哈希/实际规格见docs/chapter3_asset_manifest.json",
+	"enemy_units": "九种自有普通单位与复用猎犬/暴徒；2-8驻场百夫长及召唤精英术士独立资源",
+	"boss": "resources/enemies/sarkaz/sarkaz_centurion.gd、chapter3_centurion_room.gd；规则及验证见docs/centurion_boss.md，美术来源见docs/centurion_asset_manifest.json"
+  },
+  "grid_contract": {
+	"cols": 40,
+	"rows": 28,
+	"tile": 16,
+	"px": [
+	  640,
+	  448
+	],
+	"cell_order": "[col,row]；中心坐标=(col*16+8,row*16+8)",
+	"chars": {
+	  "#": "原有碰撞墙（不可走）",
+	  ".": "可通行地面",
+	  "P": "高台2x2障碍，接岩墙形成八向受限射区，双方远程可占据"
+	},
+	"passage_rule": "主轮转通路至少3格，局部支路至少2格；全部可走格连通，无单格割点；高台有物理无导航"
+  },
+  "room_chain": [
+	"floor2_arena",
+	"chapter3_sandridge",
+	"chapter3_quarry",
+	"chapter3_canyon",
+	"chapter3_reward3a",
+	"chapter3_wreck",
+	"chapter3_watchtower",
+	"chapter3_pass",
+	"chapter3_reward3b",
+	"chapter3_camp",
+	"chapter3_heart",
+    "victory"
+  ],
+  "rooms": [
+	{
+	  "id": "sandridge",
+	  "role": "battlefield",
+	  "title": "2-1 沙脊哨道",
+	  "prefix": "2-1",
+	  "scene": "res://scene/chapter3/chapter3_sandridge.tscn",
+	  "level_config": "res://resources/config/chapter3_level_1.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 2.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "双钩沙脊隔断正面射线，中央长廊与南横道交叉；迫使北台和南台换位处理背袭",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#........##########....................#",
+		"#........##########....................#",
+		"#........##########....................#",
+		"#........###PP.........................#",
+		"#........###PP..........PP.............#",
+		"#........###............PP.............#",
+		"#........###...........########........#",
+		"#........###...........########........#",
+		"#........###...........########........#",
+		"#........###................###........#",
+		"#...........................###........#",
+		"#...........................###........#",
+		"#...........................###........#",
+		"#..............PP#######....###........#",
+		"#..............PP#######....###........#",
+		"#................#######...............#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		4
+	  ],
+	  "player_px": [
+		72,
+		72
+	  ],
+	  "gate_cell": [
+		35,
+		24
+	  ],
+	  "gate_px": [
+		568,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			22,
+			4
+		  ],
+		  "where": "北脊内缝",
+		  "gate_cells": [
+			[
+			  21,
+			  3
+			],
+			[
+			  22,
+			  3
+			],
+			[
+			  23,
+			  3
+			]
+		  ],
+		  "px": [
+			360,
+			72
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			34,
+			12
+		  ],
+		  "where": "东侧沙湾",
+		  "gate_cells": [
+			[
+			  33,
+			  11
+			],
+			[
+			  34,
+			  11
+			],
+			[
+			  35,
+			  11
+			]
+		  ],
+		  "px": [
+			552,
+			200
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			5,
+			18
+		  ],
+		  "where": "西下岩湾",
+		  "gate_cells": [
+			[
+			  4,
+			  17
+			],
+			[
+			  5,
+			  17
+			],
+			[
+			  6,
+			  17
+			]
+		  ],
+		  "px": [
+			88,
+			296
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			19,
+			18
+		  ],
+		  "where": "南脊纵深口",
+		  "gate_cells": [
+			[
+			  18,
+			  17
+			],
+			[
+			  19,
+			  17
+			],
+			[
+			  20,
+			  17
+			]
+		  ],
+		  "px": [
+			312,
+			296
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			20,
+			11
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			328,
+			184
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			25,
+			19
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			408,
+			312
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			6,
+			12
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			104,
+			200
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			18,
+			15
+		  ],
+		  "where": "西侧中部主路检查点",
+		  "px": [
+			296,
+			248
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			19,
+			14
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			312,
+			232
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			14,
+			14
+		  ],
+		  "where": "中部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			232,
+			232
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			22,
+			12
+		  ],
+		  "where": "北部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			360,
+			200
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			19,
+			19
+		  ],
+		  "where": "西侧南部主路检查点",
+		  "px": [
+			312,
+			312
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			16,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			264,
+			232
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			21,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			344,
+			232
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "沙脊前哨",
+		  "count": 11,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "沙脊前哨 · 增援反扑",
+		  "count": 12,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 1
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "窄洞渗透",
+		  "count": 12,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "窄洞渗透 · 增援反扑",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "高台点名",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_drone_yaoguai",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "高台点名 · 增援反扑",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "双向夹击",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_drone_yaoguai",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "沙脊合围",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_drone_yaoguai",
+				  "count": 2
+				},
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 8,
+	  "enemy_total": 108,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			12,
+			11,
+			13,
+			12
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			208,
+			192
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 16,
+			"NE": 20,
+			"E": 412,
+			"SE": 200,
+			"S": 236,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"E",
+			"SE",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"N",
+			"NE",
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住N/NE/SW/W/NW方向；E/SE/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			15,
+			21,
+			16,
+			22
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			256,
+			352
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 176,
+			"NE": 156,
+			"E": 12,
+			"SE": 20,
+			"S": 76,
+			"SW": 112,
+			"W": 240,
+			"NW": 88
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+            "W"
+		  ],
+		  "blocked_sectors": [
+			"E",
+            "SE"
+		  ],
+		  "tactical_role": "岩墙封住E/SE方向；N/NE/W长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			24,
+			12,
+			25,
+			13
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			400,
+			208
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 192,
+			"NE": 268,
+			"E": 220,
+			"SE": 20,
+			"S": 12,
+			"SW": 20,
+			"W": 208,
+			"NW": 268
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+			"E",
+			"W",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SE",
+			"S",
+            "SW"
+		  ],
+		  "tactical_role": "岩墙封住SE/S/SW方向；N/NE/E/W/NW长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			7,
+			6,
+			20,
+			12
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			7,
+			9,
+			13,
+			19
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			21,
+			12,
+			32,
+			18
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			26,
+			15,
+			32,
+			24
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			15,
+			19,
+			25,
+			25
+		  ],
+		  "surface": "rubble"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform3",
+		  "point_px": [
+			400,
+			208
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/chapter3/chapter3_quarry.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint4",
+		  "route": [
+			"N1",
+			"N2",
+            "W3"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N2",
+			"N1",
+            "W1"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "北脊内缝→转折掩体→正面击杀廊；西下岩湾→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "西下岩湾→转折掩体→背侧切入；北脊内缝→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			2,
+			4
+		  ],
+		  "purpose": "东侧沙湾→转折掩体→正面击杀廊；南脊纵深口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "南脊纵深口→转折掩体→背侧切入；东侧沙湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			1,
+			2
+		  ],
+		  "purpose": "北脊内缝→转折掩体→正面击杀廊；东侧沙湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			3,
+			4
+		  ],
+		  "purpose": "西下岩湾→转折掩体→背侧切入；南脊纵深口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 7,
+		  "entrances": [
+			2,
+			3
+		  ],
+		  "purpose": "东侧沙湾→转折掩体→正面击杀廊；西下岩湾→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 8,
+		  "entrances": [
+			1,
+			4
+		  ],
+		  "purpose": "北脊内缝→转折掩体→正面击杀廊；南脊纵深口→转折掩体→背侧切入；北脊内缝→转折掩体→正面击杀廊"
+		}
+	  ]
+	},
+	{
+	  "id": "quarry",
+	  "role": "battlefield",
+	  "title": "2-2 碎石矿场",
+	  "prefix": "2-2",
+	  "scene": "res://scene/chapter3/chapter3_quarry.tscn",
+	  "level_config": "res://resources/config/chapter3_level_2.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 2.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "C形矿坑与竖向井壁形成三面受限炮台，矿坑内口冲向横向采掘巷，敌方远程从竖井侧击",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#.........................###..........#",
+		"#......########PP.........###..........#",
+		"#......########PP.........###..........#",
+		"#......########...........###..........#",
+		"#......###..............PP###..........#",
+		"#......###..............PP###..........#",
+		"#......###................###..........#",
+		"#......###................###..........#",
+		"#......###................###..........#",
+		"#......###....########PP...............#",
+		"#......###....########PP...............#",
+		"#......###....########.................#",
+		"#......................................#",
+		"#.........................########.....#",
+		"#.........................########.....#",
+		"#.........................########.....#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		4
+	  ],
+	  "player_px": [
+		72,
+		72
+	  ],
+	  "gate_cell": [
+		35,
+		24
+	  ],
+	  "gate_px": [
+		568,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			12,
+			12
+		  ],
+		  "where": "矿坑内口",
+		  "gate_cells": [
+			[
+			  11,
+			  11
+			],
+			[
+			  12,
+			  11
+			],
+			[
+			  13,
+			  11
+			]
+		  ],
+		  "px": [
+			200,
+			200
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			31,
+			12
+		  ],
+		  "where": "东井侧湾",
+		  "gate_cells": [
+			[
+			  30,
+			  11
+			],
+			[
+			  31,
+			  11
+			],
+			[
+			  32,
+			  11
+			]
+		  ],
+		  "px": [
+			504,
+			200
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			20,
+			4
+		  ],
+		  "where": "北采掘缝",
+		  "gate_cells": [
+			[
+			  19,
+			  3
+			],
+			[
+			  20,
+			  3
+			],
+			[
+			  21,
+			  3
+			]
+		  ],
+		  "px": [
+			328,
+			72
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			21,
+			21
+		  ],
+		  "where": "底层支巷",
+		  "gate_cells": [
+			[
+			  20,
+			  20
+			],
+			[
+			  21,
+			  20
+			],
+			[
+			  22,
+			  20
+			]
+		  ],
+		  "px": [
+			344,
+			344
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			12,
+			18
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			200,
+			296
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			30,
+			16
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			488,
+			264
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			20,
+			11
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			328,
+			184
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			22,
+			19
+		  ],
+		  "where": "西侧中部主路检查点",
+		  "px": [
+			360,
+			312
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			18,
+			12
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			296,
+			200
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			13,
+			12
+		  ],
+		  "where": "西侧中部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			216,
+			200
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			22,
+			12
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			360,
+			200
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			18,
+			19
+		  ],
+		  "where": "南部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			296,
+			312
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			15,
+			12
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			248,
+			200
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			21,
+			12
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			344,
+			200
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "矿阶清场",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "矿阶清场 · 增援反扑",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "破碎口突袭",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "破碎口突袭 · 增援反扑",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "坑底压制",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 2
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "坑底压制 · 增援反扑",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "矿脉合围",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "矿场总攻",
+		  "count": 19,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 6
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 8,
+	  "enemy_total": 122,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			15,
+			7,
+			16,
+			8
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			256,
+			128
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 112,
+			"NE": 156,
+			"E": 156,
+			"SE": 248,
+			"S": 108,
+			"SW": 20,
+			"W": 16,
+			"NW": 156
+		  },
+		  "fire_lanes": [
+			"NE",
+			"E",
+			"SE",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SW/W方向；NE/E/SE/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			22,
+			15,
+			23,
+			16
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			368,
+			256
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 240,
+			"NE": 64,
+			"E": 252,
+			"SE": 64,
+			"S": 172,
+			"SW": 20,
+			"W": 16,
+			"NW": 180
+		  },
+		  "fire_lanes": [
+			"N",
+			"E",
+			"S",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SW/W方向；N/E/S/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			24,
+			10,
+			25,
+			11
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			400,
+			176
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 160,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 252,
+			"SW": 88,
+			"W": 240,
+			"NW": 224
+		  },
+		  "fire_lanes": [
+			"N",
+			"S",
+			"W",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"NE",
+			"E",
+            "SE"
+		  ],
+		  "tactical_role": "岩墙封住NE/E/SE方向；N/S/W/NW长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			5,
+			5,
+			16,
+			11
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			5,
+			8,
+			11,
+			19
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			12,
+			13,
+			23,
+			19
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			24,
+			4,
+			30,
+			16
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			24,
+			17,
+			35,
+			23
+		  ],
+		  "surface": "rubble"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform3",
+		  "point_px": [
+			400,
+			176
+		  ]
+		},
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tscn",
+		  "checkpoint": "W7",
+		  "platform": "TacticalPlatform2",
+		  "point_px": [
+			368,
+			256
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/chapter3/chapter3_canyon.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "矿坑内口→转折掩体→正面击杀廊；北采掘缝→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "北采掘缝→转折掩体→背侧切入；矿坑内口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			2,
+			4
+		  ],
+		  "purpose": "东井侧湾→转折掩体→正面击杀廊；底层支巷→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "底层支巷→转折掩体→背侧切入；东井侧湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			3,
+			2
+		  ],
+		  "purpose": "北采掘缝→转折掩体→背侧切入；东井侧湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			1,
+			4
+		  ],
+		  "purpose": "矿坑内口→转折掩体→正面击杀廊；底层支巷→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 7,
+		  "entrances": [
+			2,
+			1
+		  ],
+		  "purpose": "东井侧湾→转折掩体→正面击杀廊；矿坑内口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 8,
+		  "entrances": [
+			3,
+			4
+		  ],
+		  "purpose": "北采掘缝→转折掩体→背侧切入；底层支巷→转折掩体→背侧切入"
+		}
+	  ]
+	},
+	{
+	  "id": "canyon",
+	  "role": "battlefield",
+	  "title": "2-3 风蚀峡谷",
+	  "prefix": "2-3",
+	  "scene": "res://scene/chapter3/chapter3_canyon.tscn",
+	  "level_config": "res://resources/config/chapter3_level_3.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 2.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "两侧崖壁连入边界，中央柱把三格桥口拆为上下轮转线；台炮沿峡谷长轴打穿，侧湾能切其盲侧",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#.............................##########",
+		"#.............................##########",
+		"##########....................##########",
+		"##########....................##########",
+		"##########PP..................##########",
+		"##########PP..................##########",
+		"##########........###..................#",
+		"##########........###..................#",
+		"#.................###PP................#",
+		"#.................###PP................#",
+		"#.................###..................#",
+		"#.................###........###########",
+		"#.................###......PP###########",
+		"#.................###......PP###########",
+		"############......###........###########",
+		"############PP....###........###########",
+		"############PP...............###########",
+		"############...........................#",
+		"############...........................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		3
+	  ],
+	  "player_px": [
+		72,
+		56
+	  ],
+	  "gate_cell": [
+		35,
+		24
+	  ],
+	  "gate_px": [
+		568,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			14,
+			5
+		  ],
+		  "where": "西上峡缝",
+		  "gate_cells": [
+			[
+			  13,
+			  4
+			],
+			[
+			  14,
+			  4
+			],
+			[
+			  15,
+			  4
+			]
+		  ],
+		  "px": [
+			232,
+			88
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			25,
+			12
+		  ],
+		  "where": "东崖内湾",
+		  "gate_cells": [
+			[
+			  24,
+			  11
+			],
+			[
+			  25,
+			  11
+			],
+			[
+			  26,
+			  11
+			]
+		  ],
+		  "px": [
+			408,
+			200
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			13,
+			23
+		  ],
+		  "where": "南岩缝内口",
+		  "gate_cells": [
+			[
+			  12,
+			  22
+			],
+			[
+			  13,
+			  22
+			],
+			[
+			  14,
+			  22
+			]
+		  ],
+		  "px": [
+			216,
+			376
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			25,
+			22
+		  ],
+		  "where": "东下坡道",
+		  "gate_cells": [
+			[
+			  24,
+			  21
+			],
+			[
+			  25,
+			  21
+			],
+			[
+			  26,
+			  21
+			]
+		  ],
+		  "px": [
+			408,
+			360
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			15,
+			11
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			248,
+			184
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			25,
+			9
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			408,
+			152
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			15,
+			19
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			248,
+			312
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			25,
+			19
+		  ],
+		  "where": "西侧北部主路检查点",
+		  "px": [
+			408,
+			312
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			24,
+			14
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			392,
+			232
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			16,
+			14
+		  ],
+		  "where": "西侧南部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			264,
+			232
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			29,
+			12
+		  ],
+		  "where": "南部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			472,
+			200
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			24,
+			19
+		  ],
+		  "where": "东侧北部主路检查点",
+		  "px": [
+			392,
+			312
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			22,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			360,
+			232
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			27,
+			13
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			440,
+			216
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "峡口遭遇",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "峡口遭遇 · 增援反扑",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "大剑封路",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "墙后炮击",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "峡谷合围",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "峡谷合围 · 增援反扑",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "蚀壁总攻",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "风蚀死斗",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 8,
+	  "enemy_total": 134,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			10,
+			7,
+			11,
+			8
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			176,
+			128
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 112,
+			"NE": 156,
+			"E": 300,
+			"SE": 156,
+			"S": 140,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"NE",
+			"E",
+			"SE",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住SW/W/NW方向；NE/E/SE/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			12,
+			18,
+			13,
+			19
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			208,
+			304
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 288,
+			"NE": 112,
+			"E": 252,
+			"SE": 180,
+			"S": 124,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"N",
+			"E",
+            "SE"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住SW/W/NW方向；N/E/SE长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			21,
+			11,
+			22,
+			12
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			352,
+			192
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 176,
+			"NE": 180,
+			"E": 268,
+			"SE": 156,
+			"S": 236,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+			"E",
+			"SE",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住SW/W/NW方向；N/NE/E/SE/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			27,
+			15,
+			28,
+			16
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			448,
+			256
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 240,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 172,
+			"SW": 248,
+			"W": 112,
+			"NW": 336
+		  },
+		  "fire_lanes": [
+			"N",
+			"S",
+			"SW",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"NE",
+			"E",
+            "SE"
+		  ],
+		  "tactical_role": "岩墙封住NE/E/SE方向；N/S/SW/NW长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			1,
+			3,
+			11,
+			12
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			1,
+			15,
+			13,
+			23
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			28,
+			1,
+			38,
+			10
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			27,
+			12,
+			38,
+			21
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			16,
+			7,
+			22,
+			20
+		  ],
+		  "surface": "rubble"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform4",
+		  "point_px": [
+			448,
+			256
+		  ]
+		},
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tscn",
+		  "checkpoint": "W7",
+		  "platform": "TacticalPlatform3",
+		  "point_px": [
+			352,
+			192
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/chapter3/chapter3_reward3a.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "西上峡缝→转折掩体→正面击杀廊；南岩缝内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "南岩缝内口→转折掩体→背侧切入；西上峡缝→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			2,
+			4
+		  ],
+		  "purpose": "东崖内湾→转折掩体→正面击杀廊；东下坡道→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "东下坡道→转折掩体→背侧切入；东崖内湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			1,
+			4
+		  ],
+		  "purpose": "西上峡缝→转折掩体→正面击杀廊；东下坡道→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			3,
+			2
+		  ],
+		  "purpose": "南岩缝内口→转折掩体→背侧切入；东崖内湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 7,
+		  "entrances": [
+			2,
+			3
+		  ],
+		  "purpose": "东崖内湾→转折掩体→正面击杀廊；南岩缝内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 8,
+		  "entrances": [
+			1,
+			2
+		  ],
+		  "purpose": "西上峡缝→转折掩体→正面击杀廊；东崖内湾→转折掩体→正面击杀廊"
+		}
+	  ]
+	},
+	{
+	  "id": "reward3a",
+	  "role": "safe_room",
+	  "title": "前线补给 · 峡谷补给站",
+	  "prefix": "reward3a",
+	  "scene": "res://scene/chapter3/chapter3_reward3a.tscn",
+	  "level_config": null,
+	  "spawner_enabled": false,
+	  "battlefield": false,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "三关后的一次整备：六选一。东西向峡谷谷底，南北两道沙岩立壁（北壁 4 格厚、东北加厚，南壁 4 格厚、西南加厚），壁上开出五处岩窟补给位；谷底中央是车队停靠带——一条 29 格长台地 + 台上三辆、台下与南场四组车辆/货堆，西口进、东口出，绕台地即完成整备",
+	  "layout": [
+		"########################################",
+		"########################################",
+		"####################...#################",
+		"#########...########...#################",
+		"#########...########...#################",
+		"#...........................###...######",
+		"#...........................###...######",
+		"#......................................#",
+		"#......................................#",
+		"#......###..............####...........#",
+		"#......###.....###......####...........#",
+		"#......###.....###......####...........#",
+		"#....#############################.....#",
+		"#....#############################.....#",
+		"#..........................###.........#",
+		"#..........................###.........#",
+		"#.......##.................###.........#",
+		"#.......##.............................#",
+		"#................##....................#",
+		"#................##......##............#",
+		"#........................##............#",
+		"#########..............................#",
+		"#########..............................#",
+		"##############...#############...#######",
+		"##############...#############...#######",
+		"##############...#############...#######",
+		"########################################",
+        "########################################"
+	  ],
+	  "player_cell": [
+		3,
+		13
+	  ],
+	  "player_px": [
+		56,
+		216
+	  ],
+	  "gate_cell": [
+		36,
+		13
+	  ],
+	  "gate_px": [
+		584,
+		216
+	  ],
+	  "spawn_cells": [],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			10,
+			4
+		  ],
+		  "where": "北壁岩窟 A 补给点",
+		  "px": [
+			168,
+			72
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			21,
+			4
+		  ],
+		  "where": "北壁岩窟 B 补给点",
+		  "px": [
+			344,
+			72
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			32,
+			6
+		  ],
+		  "where": "东北岩窟 C 补给点",
+		  "px": [
+			520,
+			104
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			15,
+			24
+		  ],
+		  "where": "南壁岩窟 D 补给点",
+		  "px": [
+			248,
+			392
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			31,
+			24
+		  ],
+		  "where": "南壁岩窟 E 补给点",
+		  "px": [
+			504,
+			392
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			3,
+			7
+		  ],
+		  "where": "西谷口北侧",
+		  "px": [
+			56,
+			120
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			3,
+			19
+		  ],
+		  "where": "西谷口南侧",
+		  "px": [
+			56,
+			312
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			36,
+			20
+		  ],
+		  "where": "东谷口车队尾",
+		  "px": [
+			584,
+			328
+		  ]
+		}
+	  },
+	  "routes": [],
+	  "waves": [],
+	  "wave_count": 0,
+	  "enemy_total": 0,
+	  "reward_offer": [
+		"本局伤害+1",
+		"本局移速+15%",
+		"生命全恢复+2护盾",
+		"防爆减伤1",
+		"技能存储上限+1",
+        "护盾上限+1"
+	  ],
+	  "choice_count": 6,
+	  "note": "保留 WaveSpawner，但 enabled=false；六选一后解锁红门。",
+	  "camera_zoom": [
+		1.5,
+		1.5
+	  ],
+	  "design_revision": "2026-10-04 第三章初版：六选一整备房；2026-10-04 视觉复核 R1：重画为峡谷立壁 + 补给车队停靠带（长条台地 + 四组车辆/货堆），与 reward3b 拉开剪影",
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			1,
+			5,
+			38,
+			22
+		  ],
+		  "surface": "hardpan"
+		}
+	  ],
+	  "initial_guards": [],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			6,
+			11
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			12,
+			12
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			19,
+			12
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			30,
+			12
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			28,
+			15
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			9,
+			3
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			32,
+			5
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			15,
+			26
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "next_scene": "res://scene/chapter3/chapter3_wreck.tscn",
+	  "reward_id": "reward3a"
+	},
+	{
+	  "id": "wreck",
+	  "role": "battlefield",
+	  "title": "2-4 坠机残骸",
+	  "prefix": "2-4",
+	  "scene": "res://scene/chapter3/chapter3_wreck.tscn",
+	  "level_config": "res://resources/config/chapter3_level_4.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 2.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "阶梯机腹构成45度连锁掩体，台体嵌进折角；敌从机翼与断尾进场，侧路绕过八向固定扇区",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#.......######PP.......................#",
+		"#.......######PP.......................#",
+		"#.......########.......................#",
+		"#...........######PP...................#",
+		"#...........######PP...................#",
+		"#................######PP..............#",
+		"#................######PP..............#",
+		"#.....................######...........#",
+		"#.....................######...........#",
+		"#..........................######......#",
+		"#..........................######......#",
+		"#......................................#",
+		"#......................................#",
+		"#......#########.......................#",
+		"#......#########.......PP#######.......#",
+		"#......#########.......PP#######.......#",
+		"#........................#######.......#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		4
+	  ],
+	  "player_px": [
+		72,
+		72
+	  ],
+	  "gate_cell": [
+		35,
+		24
+	  ],
+	  "gate_px": [
+		568,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			6,
+			12
+		  ],
+		  "where": "西机翼内湾",
+		  "gate_cells": [
+			[
+			  5,
+			  11
+			],
+			[
+			  6,
+			  11
+			],
+			[
+			  7,
+			  11
+			]
+		  ],
+		  "px": [
+			104,
+			200
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			25,
+			5
+		  ],
+		  "where": "上舱断裂口",
+		  "gate_cells": [
+			[
+			  24,
+			  4
+			],
+			[
+			  25,
+			  4
+			],
+			[
+			  26,
+			  4
+			]
+		  ],
+		  "px": [
+			408,
+			88
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			35,
+			18
+		  ],
+		  "where": "断尾内口",
+		  "gate_cells": [
+			[
+			  34,
+			  17
+			],
+			[
+			  35,
+			  17
+			],
+			[
+			  36,
+			  17
+			]
+		  ],
+		  "px": [
+			568,
+			296
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			18,
+			23
+		  ],
+		  "where": "下机翼支道",
+		  "gate_cells": [
+			[
+			  17,
+			  22
+			],
+			[
+			  18,
+			  22
+			],
+			[
+			  19,
+			  22
+			]
+		  ],
+		  "px": [
+			296,
+			376
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			11,
+			15
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			184,
+			248
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			25,
+			9
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			408,
+			152
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			31,
+			18
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			504,
+			296
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			20,
+			19
+		  ],
+		  "where": "西侧北部主路检查点",
+		  "px": [
+			328,
+			312
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			19,
+			16
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			312,
+			264
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			14,
+			16
+		  ],
+		  "where": "西侧中部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			232,
+			264
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			24,
+			16
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			392,
+			264
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			19,
+			21
+		  ],
+		  "where": "南部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			312,
+			344
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			16,
+			16
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			264,
+			264
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			22,
+			16
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			360,
+			264
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "残骸外围",
+		  "count": 12,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "残骸外围 · 增援反扑",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "大盾堵门",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "空中投弹",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "机身走廊",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "机身走廊 · 增援反扑",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "断翼合围",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "坠机总攻",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "残骸死斗",
+		  "count": 21,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 9,
+	  "enemy_total": 142,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			14,
+			6,
+			15,
+			7
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			240,
+			112
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 96,
+			"NE": 132,
+			"E": 380,
+			"SE": 44,
+			"S": 12,
+			"SW": 20,
+			"W": 16,
+			"NW": 132
+		  },
+		  "fire_lanes": [
+			"NE",
+			"E",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"S",
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住S/SW/W方向；NE/E/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			18,
+			9,
+			19,
+			10
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			304,
+			160
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 144,
+			"NE": 200,
+			"E": 316,
+			"SE": 20,
+			"S": 12,
+			"SW": 20,
+			"W": 16,
+			"NW": 200
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+			"E",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SE",
+			"S",
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SE/S/SW/W方向；N/NE/E/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			23,
+			11,
+			24,
+			12
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			384,
+			192
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 176,
+			"NE": 248,
+			"E": 236,
+			"SE": 20,
+			"S": 12,
+			"SW": 20,
+			"W": 16,
+			"NW": 248
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+			"E",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SE",
+			"S",
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SE/S/SW/W方向；N/NE/E/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			23,
+			20,
+			24,
+			21
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			384,
+			336
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 96,
+			"NE": 88,
+			"E": 12,
+			"SE": 20,
+			"S": 92,
+			"SW": 132,
+			"W": 128,
+			"NW": 224
+		  },
+		  "fire_lanes": [
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"E",
+            "SE"
+		  ],
+		  "tactical_role": "岩墙封住E/SE方向；SW/W/NW长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			6,
+			4,
+			15,
+			10
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			10,
+			7,
+			19,
+			12
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			15,
+			9,
+			24,
+			14
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			20,
+			11,
+			29,
+			16
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			25,
+			13,
+			34,
+			18
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			5,
+			17,
+			17,
+			23
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			23,
+			18,
+			33,
+			24
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			15,
+			10,
+			25,
+			17
+		  ],
+		  "surface": "hardpan"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform4",
+		  "point_px": [
+			384,
+			336
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/chapter3/chapter3_watchtower.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			2
+		  ],
+		  "purpose": "西机翼内湾→转折掩体→正面击杀廊；上舱断裂口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			2,
+			1
+		  ],
+		  "purpose": "上舱断裂口→转折掩体→正面击杀廊；西机翼内湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			3,
+			4
+		  ],
+		  "purpose": "断尾内口→转折掩体→背侧切入；下机翼支道→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			3
+		  ],
+		  "purpose": "下机翼支道→转折掩体→背侧切入；断尾内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			2,
+			4
+		  ],
+		  "purpose": "上舱断裂口→转折掩体→正面击杀廊；下机翼支道→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "西机翼内湾→转折掩体→正面击杀廊；断尾内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 7,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "下机翼支道→转折掩体→背侧切入；上舱断裂口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 8,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "断尾内口→转折掩体→背侧切入；西机翼内湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 9,
+		  "entrances": [
+			2,
+			3
+		  ],
+		  "purpose": "上舱断裂口→转折掩体→正面击杀廊；断尾内口→转折掩体→背侧切入；上舱断裂口→转折掩体→正面击杀廊"
+		}
+	  ]
+	},
+	{
+	  "id": "watchtower",
+	  "role": "battlefield",
+	  "title": "2-5 白骨哨塔",
+	  "prefix": "2-5",
+	  "scene": "res://scene/chapter3/chapter3_watchtower.tscn",
+	  "level_config": "res://resources/config/chapter3_level_5.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 2.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "四组塔壁错位开窗，东西台可打横向通道却无法穿邻壁；中央柱遮断追击，底台把后援压入斜向射线",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#................#######...............#",
+		"#....#######PP...#######...............#",
+		"#....#######PP...#######...............#",
+		"#....#######......#####................#",
+		"#........###......###PP................#",
+		"#........###......###PP................#",
+		"#........###......###......#######.....#",
+		"#........###......###......#######.....#",
+		"#........###......###......#######.....#",
+		"#........###.............PP###.........#",
+		"#........................PP###.........#",
+		"#..........................###.........#",
+		"#..........................###.........#",
+		"#..........................###.........#",
+		"#..........................###.........#",
+		"#........##########PP####..###.........#",
+		"#........##########PP####..............#",
+		"#........##########..####..............#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		4
+	  ],
+	  "player_px": [
+		72,
+		72
+	  ],
+	  "gate_cell": [
+		35,
+		24
+	  ],
+	  "gate_px": [
+		568,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			14,
+			11
+		  ],
+		  "where": "西塔内院口",
+		  "gate_cells": [
+			[
+			  13,
+			  10
+			],
+			[
+			  14,
+			  10
+			],
+			[
+			  15,
+			  10
+			]
+		  ],
+		  "px": [
+			232,
+			184
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			31,
+			18
+		  ],
+		  "where": "东塔背后口",
+		  "gate_cells": [
+			[
+			  30,
+			  17
+			],
+			[
+			  31,
+			  17
+			],
+			[
+			  32,
+			  17
+			]
+		  ],
+		  "px": [
+			504,
+			296
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			25,
+			5
+		  ],
+		  "where": "北楼梯侧湾",
+		  "gate_cells": [
+			[
+			  24,
+			  4
+			],
+			[
+			  25,
+			  4
+			],
+			[
+			  26,
+			  4
+			]
+		  ],
+		  "px": [
+			408,
+			88
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			16,
+			17
+		  ],
+		  "where": "下塔纵深口",
+		  "gate_cells": [
+			[
+			  15,
+			  16
+			],
+			[
+			  16,
+			  16
+			],
+			[
+			  17,
+			  16
+			]
+		  ],
+		  "px": [
+			264,
+			280
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			14,
+			15
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			232,
+			248
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			25,
+			18
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			408,
+			296
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			25,
+			10
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			408,
+			168
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			20,
+			16
+		  ],
+		  "where": "西侧中部主路检查点",
+		  "px": [
+			328,
+			264
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			23,
+			15
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			376,
+			248
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			18,
+			15
+		  ],
+		  "where": "西侧中部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			296,
+			248
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			31,
+			15
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			504,
+			248
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			23,
+			18
+		  ],
+		  "where": "南部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			376,
+			296
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			20,
+			15
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			328,
+			248
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			25,
+			17
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			408,
+			280
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "哨塔外围",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "哨塔外围 · 增援反扑",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "塔顶点名",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "空中压制",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "净核攻防",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "净核攻防 · 增援反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白骨合围",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "塔基总攻",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "哨塔死斗",
+		  "count": 22,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 9,
+	  "enemy_total": 150,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			12,
+			6,
+			13,
+			7
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			208,
+			112
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 96,
+			"NE": 132,
+			"E": 60,
+			"SE": 112,
+			"S": 204,
+			"SW": 20,
+			"W": 16,
+			"NW": 132
+		  },
+		  "fire_lanes": [
+			"NE",
+			"S",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SW/W方向；NE/S/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			19,
+			20,
+			20,
+			21
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			320,
+			336
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 112,
+			"NE": 156,
+			"E": 12,
+			"SE": 20,
+			"S": 92,
+			"SW": 20,
+			"W": 16,
+			"NW": 180
+		  },
+		  "fire_lanes": [
+			"NE",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"E",
+			"SE",
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住E/SE/SW/W方向；NE/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			21,
+			9,
+			22,
+			10
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			352,
+			160
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 16,
+			"NE": 200,
+			"E": 268,
+			"SE": 112,
+			"S": 156,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"NE",
+			"E",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"N",
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住N/SW/W/NW方向；NE/E/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			25,
+			14,
+			26,
+			15
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			416,
+			240
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 224,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 188,
+			"SW": 156,
+			"W": 400,
+			"NW": 112
+		  },
+		  "fire_lanes": [
+			"N",
+			"S",
+			"SW",
+            "W"
+		  ],
+		  "blocked_sectors": [
+			"NE",
+			"E",
+            "SE"
+		  ],
+		  "tactical_role": "岩墙封住NE/E/SE方向；N/S/SW/W长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			3,
+			4,
+			13,
+			10
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			7,
+			7,
+			13,
+			16
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			15,
+			3,
+			25,
+			9
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			16,
+			6,
+			22,
+			15
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			25,
+			9,
+			35,
+			15
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			25,
+			12,
+			31,
+			22
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			7,
+			18,
+			20,
+			24
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			19,
+			18,
+			26,
+			24
+		  ],
+		  "surface": "rubble"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform4",
+		  "point_px": [
+			416,
+			240
+		  ]
+		},
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tscn",
+		  "checkpoint": "W7",
+		  "platform": "TacticalPlatform3",
+		  "point_px": [
+			352,
+			160
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/chapter3/chapter3_pass.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "西塔内院口→转折掩体→正面击杀廊；北楼梯侧湾→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "北楼梯侧湾→转折掩体→背侧切入；西塔内院口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			2,
+			4
+		  ],
+		  "purpose": "东塔背后口→转折掩体→正面击杀廊；下塔纵深口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "下塔纵深口→转折掩体→背侧切入；东塔背后口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			1,
+			4
+		  ],
+		  "purpose": "西塔内院口→转折掩体→正面击杀廊；下塔纵深口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			3,
+			2
+		  ],
+		  "purpose": "北楼梯侧湾→转折掩体→背侧切入；东塔背后口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 7,
+		  "entrances": [
+			2,
+			1
+		  ],
+		  "purpose": "东塔背后口→转折掩体→正面击杀廊；西塔内院口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 8,
+		  "entrances": [
+			4,
+			3
+		  ],
+		  "purpose": "下塔纵深口→转折掩体→背侧切入；北楼梯侧湾→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 9,
+		  "entrances": [
+			1,
+			2
+		  ],
+		  "purpose": "西塔内院口→转折掩体→正面击杀廊；东塔背后口→转折掩体→正面击杀廊"
+		}
+	  ]
+	},
+	{
+	  "id": "pass",
+	  "role": "battlefield",
+	  "title": "2-6 白石隘口",
+	  "prefix": "2-6",
+	  "scene": "res://scene/chapter3/chapter3_pass.tscn",
+	  "level_config": "res://resources/config/chapter3_level_6.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 2.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "五处墙台组成交错折线，中央三格峡口限制八向输出；两侧内湾和纵深支巷交替进攻，必须守台又换台",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#....########PP........................#",
+		"#....########PP.............#######....#",
+		"#....########.....####....PP#######....#",
+		"#.........###.....####....PP#######....#",
+		"#.........###.....####.......###.......#",
+		"#.........###......PP###.....###.......#",
+		"#.........###PP....PP###.....###.......#",
+		"#.........###PP......###.....###.......#",
+		"#.........###........###...............#",
+		"#....................###...............#",
+		"#....................###...............#",
+		"#....................###...............#",
+		"#......................................#",
+		"#.........................PP######.....#",
+		"#....#######..............PP######.....#",
+		"#....#######...########.....######.....#",
+		"#....#######...########................#",
+		"#..............########................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		3
+	  ],
+	  "player_px": [
+		72,
+		56
+	  ],
+	  "gate_cell": [
+		35,
+		24
+	  ],
+	  "gate_px": [
+		568,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			6,
+			11
+		  ],
+		  "where": "西隘岩湾",
+		  "gate_cells": [
+			[
+			  5,
+			  10
+			],
+			[
+			  6,
+			  10
+			],
+			[
+			  7,
+			  10
+			]
+		  ],
+		  "px": [
+			104,
+			184
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			26,
+			4
+		  ],
+		  "where": "上隘侧缝",
+		  "gate_cells": [
+			[
+			  25,
+			  3
+			],
+			[
+			  26,
+			  3
+			],
+			[
+			  27,
+			  3
+			]
+		  ],
+		  "px": [
+			424,
+			72
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			26,
+			14
+		  ],
+		  "where": "东隘内口",
+		  "gate_cells": [
+			[
+			  25,
+			  13
+			],
+			[
+			  26,
+			  13
+			],
+			[
+			  27,
+			  13
+			]
+		  ],
+		  "px": [
+			424,
+			232
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			14,
+			18
+		  ],
+		  "where": "下隘纵深巷",
+		  "gate_cells": [
+			[
+			  13,
+			  17
+			],
+			[
+			  14,
+			  17
+			],
+			[
+			  15,
+			  17
+			]
+		  ],
+		  "px": [
+			232,
+			296
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			7,
+			16
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			120,
+			264
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			25,
+			10
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			408,
+			168
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			26,
+			16
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			424,
+			264
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			17,
+			16
+		  ],
+		  "where": "西侧北部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			280,
+			264
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			17,
+			13
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			280,
+			216
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			12,
+			15
+		  ],
+		  "where": "南部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			200,
+			248
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			19,
+			13
+		  ],
+		  "where": "东侧南部主路检查点",
+		  "px": [
+			312,
+			216
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			17,
+			18
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			280,
+			296
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			14,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			232,
+			232
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			19,
+			13
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			312,
+			216
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "白石隘口·1",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 8
+				},
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·2",
+		  "count": 19,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 8
+				},
+				{
+				  "enemy": "enemy_drone_yaoguai",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·3",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 10
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·4",
+		  "count": 20,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_yaoguai",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 5
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 6
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·5",
+		  "count": 21,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 9
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·6",
+		  "count": 21,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_drone_yaoguai",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 10
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·7",
+		  "count": 22,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 6
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 8
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·8",
+		  "count": 23,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 11
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "白石隘口·9",
+		  "count": 26,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 6
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 12
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 9,
+	  "enemy_total": 190,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			13,
+			5,
+			14,
+			6
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			224,
+			96
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 80,
+			"NE": 112,
+			"E": 220,
+			"SE": 156,
+			"S": 332,
+			"SW": 20,
+			"W": 16,
+			"NW": 112
+		  },
+		  "fire_lanes": [
+			"E",
+			"SE",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SW/W方向；E/SE/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			13,
+			11,
+			14,
+			12
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			224,
+			192
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 176,
+			"NE": 88,
+			"E": 108,
+			"SE": 180,
+			"S": 236,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"N",
+			"SE",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住SW/W/NW方向；N/SE/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			19,
+			10,
+			20,
+			11
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			320,
+			176
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 16,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 140,
+			"SW": 180,
+			"W": 112,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"S",
+            "SW"
+		  ],
+		  "blocked_sectors": [
+			"N",
+			"NE",
+			"E",
+			"SE",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住N/NE/E/SE/NW方向；S/SW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			26,
+			7,
+			27,
+			8
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			432,
+			128
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 112,
+			"NE": 20,
+			"E": 12,
+			"SE": 44,
+			"S": 300,
+			"SW": 64,
+			"W": 80,
+			"NW": 156
+		  },
+		  "fire_lanes": [
+			"S",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"NE",
+            "E"
+		  ],
+		  "tactical_role": "岩墙封住NE/E方向；S/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			26,
+			18,
+			27,
+			19
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			432,
+			304
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 288,
+			"NE": 268,
+			"E": 12,
+			"SE": 20,
+			"S": 124,
+			"SW": 180,
+			"W": 240,
+			"NW": 64
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+			"SW",
+            "W"
+		  ],
+		  "blocked_sectors": [
+			"E",
+            "SE"
+		  ],
+		  "tactical_role": "岩墙封住E/SE方向；N/NE/SW/W长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			3,
+			3,
+			14,
+			9
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			8,
+			6,
+			14,
+			15
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			16,
+			5,
+			23,
+			11
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			19,
+			8,
+			25,
+			18
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			26,
+			4,
+			36,
+			10
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			27,
+			7,
+			33,
+			14
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			3,
+			17,
+			13,
+			23
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			13,
+			18,
+			24,
+			24
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			26,
+			16,
+			35,
+			22
+		  ],
+		  "surface": "rubble"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform5",
+		  "point_px": [
+			432,
+			304
+		  ]
+		},
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tscn",
+		  "checkpoint": "W7",
+		  "platform": "TacticalPlatform4",
+		  "point_px": [
+			432,
+			128
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/chapter3/chapter3_reward3b.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			2
+		  ],
+		  "purpose": "西隘岩湾→转折掩体→正面击杀廊；上隘侧缝→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			2,
+			1
+		  ],
+		  "purpose": "上隘侧缝→转折掩体→正面击杀廊；西隘岩湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			3,
+			4
+		  ],
+		  "purpose": "东隘内口→转折掩体→背侧切入；下隘纵深巷→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			3
+		  ],
+		  "purpose": "下隘纵深巷→转折掩体→背侧切入；东隘内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			1,
+			4
+		  ],
+		  "purpose": "西隘岩湾→转折掩体→正面击杀廊；下隘纵深巷→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			2,
+			3
+		  ],
+		  "purpose": "上隘侧缝→转折掩体→正面击杀廊；东隘内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 7,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "东隘内口→转折掩体→背侧切入；西隘岩湾→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 8,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "下隘纵深巷→转折掩体→背侧切入；上隘侧缝→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 9,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "西隘岩湾→转折掩体→正面击杀廊；东隘内口→转折掩体→背侧切入"
+		}
+	  ]
+	},
+	{
+	  "id": "reward3b",
+	  "role": "safe_room",
+	  "title": "战前整备 · 荒原补给站",
+	  "prefix": "reward3b",
+	  "scene": "res://scene/chapter3/chapter3_reward3b.tscn",
+	  "level_config": null,
+	  "spawner_enabled": false,
+	  "battlefield": false,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "末关前最后一次整备：六选一（射速版）。中央是一座环形防御工事——16×10 外框、2 格厚环墙、东西各一道二格门，四角外挑角堡；环内 12×6 净院留出清点道具的空地。环外四角各一座 3×3 小型掩体，正北/正东/正南/正西四个旗帜位（W1–W4）夹住工事四向，环内四角四个整备位（W5–W8）；地面为碎石整备场 + 环内硬土",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#...###..........................###...#",
+		"#...###..........................###...#",
+		"#...###..........................###...#",
+		"#........###................###........#",
+		"#........###................###........#",
+		"#........######################........#",
+		"#...........################...........#",
+		"#...........##............##...........#",
+		"#...........##............##...........#",
+		"#......................................#",
+		"#......................................#",
+		"#...........##............##...........#",
+		"#...........##............##...........#",
+		"#...........################...........#",
+		"#........######################........#",
+		"#........###................###........#",
+		"#........###................###........#",
+		"#...###..........................###...#",
+		"#...###..........................###...#",
+		"#...###..........................###...#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		3,
+		13
+	  ],
+	  "player_px": [
+		56,
+		216
+	  ],
+	  "gate_cell": [
+		36,
+		13
+	  ],
+	  "gate_px": [
+		584,
+		216
+	  ],
+	  "spawn_cells": [],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			19,
+			6
+		  ],
+		  "where": "正北旗帜位",
+		  "px": [
+			312,
+			104
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			31,
+			13
+		  ],
+		  "where": "正东旗帜位",
+		  "px": [
+			504,
+			216
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			19,
+			21
+		  ],
+		  "where": "正南旗帜位",
+		  "px": [
+			312,
+			344
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			8,
+			13
+		  ],
+		  "where": "正西旗帜位",
+		  "px": [
+			136,
+			216
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			15,
+			12
+		  ],
+		  "where": "环内整备位 1",
+		  "px": [
+			248,
+			200
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			24,
+			12
+		  ],
+		  "where": "环内整备位 2",
+		  "px": [
+			392,
+			200
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			15,
+			15
+		  ],
+		  "where": "环内整备位 3",
+		  "px": [
+			248,
+			248
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			24,
+			15
+		  ],
+		  "where": "环内整备位 4",
+		  "px": [
+			392,
+			248
+		  ]
+		}
+	  },
+	  "routes": [],
+	  "waves": [],
+	  "wave_count": 0,
+	  "enemy_total": 0,
+	  "reward_offer": [
+		"本局伤害+1",
+		"本局射速+20%",
+		"生命全恢复+2护盾",
+		"防爆减伤1",
+		"技能存储上限+1",
+        "护盾上限+1"
+	  ],
+	  "choice_count": 6,
+	  "note": "保留 WaveSpawner，但 enabled=false；六选一后解锁红门。",
+	  "camera_zoom": [
+		1.5,
+		1.5
+	  ],
+	  "design_revision": "2026-10-04 第三章初版：六选一整备房；2026-10-04 视觉复核 R1：重画为环形防御工事 + 四向旗帜阵（中心 2 格厚环墙 + 四角角堡 + 四角小型掩体），与 reward3a 拉开剪影",
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			7
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			1,
+			20,
+			38,
+			26
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			8,
+			8,
+			31,
+			19
+		  ],
+		  "surface": "hardpan"
+		}
+	  ],
+	  "initial_guards": [],
+	  "dynamic_details": [
+		{
+		  "cell": [
+			19,
+			7
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			30,
+			15
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			19,
+			20
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			9,
+			13
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			16,
+			11
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			23,
+			11
+		  ],
+		  "atlas_y": 4
+		},
+		{
+		  "cell": [
+			16,
+			16
+		  ],
+		  "atlas_y": 2
+		},
+		{
+		  "cell": [
+			23,
+			16
+		  ],
+		  "atlas_y": 4
+		}
+	  ],
+	  "next_scene": "res://scene/chapter3/chapter3_camp.tscn",
+	  "reward_id": "reward3b"
+	},
+	{
+	  "id": "camp",
+	  "role": "battlefield",
+	  "title": "2-7 萨卡兹营地",
+	  "prefix": "2-7",
+	  "scene": "res://scene/chapter3/chapter3_camp.tscn",
+	  "level_config": "res://resources/config/chapter3_level_7.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 2.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "营墙围出三间半开放庭院与两条穿营巷，台炮嵌在墙角；庭院内增援和外侧绕背交替打破静止架枪",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#.................########.............#",
+		"#......########...########.............#",
+		"#......########...########.............#",
+		"#......########.....PP###..............#",
+		"#......###PP........PP###....#######...#",
+		"#......###PP..........###....#######...#",
+		"#......###............###....#######...#",
+		"#......###............###..PP###.......#",
+		"#......###............###..PP###.......#",
+		"#......###...................###.......#",
+		"#............................###.......#",
+		"#............................###.......#",
+		"#......................................#",
+		"#......................................#",
+		"#.................######PP.............#",
+		"#......#######PP..######PP.............#",
+		"#......#######PP..######...............#",
+		"#......#######.............########....#",
+		"#..........................########....#",
+		"#..........................########....#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		4
+	  ],
+	  "player_px": [
+		72,
+		72
+	  ],
+	  "gate_cell": [
+		36,
+		24
+	  ],
+	  "gate_px": [
+		584,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			12,
+			11
+		  ],
+		  "where": "西营庭院内口",
+		  "gate_cells": [
+			[
+			  11,
+			  10
+			],
+			[
+			  12,
+			  10
+			],
+			[
+			  13,
+			  10
+			]
+		  ],
+		  "px": [
+			200,
+			184
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			27,
+			5
+		  ],
+		  "where": "北营外墙侧口",
+		  "gate_cells": [
+			[
+			  26,
+			  4
+			],
+			[
+			  27,
+			  4
+			],
+			[
+			  28,
+			  4
+			]
+		  ],
+		  "px": [
+			440,
+			88
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			33,
+			18
+		  ],
+		  "where": "东营后院内口",
+		  "gate_cells": [
+			[
+			  32,
+			  17
+			],
+			[
+			  33,
+			  17
+			],
+			[
+			  34,
+			  17
+			]
+		  ],
+		  "px": [
+			536,
+			296
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			16,
+			22
+		  ],
+		  "where": "南营穿墙巷",
+		  "gate_cells": [
+			[
+			  15,
+			  21
+			],
+			[
+			  16,
+			  21
+			],
+			[
+			  17,
+			  21
+			]
+		  ],
+		  "px": [
+			264,
+			360
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			13,
+			16
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			216,
+			264
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			26,
+			9
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			424,
+			152
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			26,
+			16
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			424,
+			264
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			16,
+			17
+		  ],
+		  "where": "西侧北部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			264,
+			280
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			19,
+			14
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			312,
+			232
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			14,
+			14
+		  ],
+		  "where": "南部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			232,
+			232
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			24,
+			14
+		  ],
+		  "where": "东侧南部主路检查点",
+		  "px": [
+			392,
+			232
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			19,
+			16
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			312,
+			264
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			16,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			264,
+			232
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			22,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			360,
+			232
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "营地前哨",
+		  "count": 12,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "营地前哨 · 增援反扑",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "大剑开道",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "空中突入",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 2
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 1
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "大盾推进",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "炮火覆盖",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "空地争夺",
+		  "count": 16,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "营地合围",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "萨卡兹反扑",
+		  "count": 17,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 4
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_baoling",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 3
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "营地总攻",
+		  "count": 24,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 10,
+	  "enemy_total": 158,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			10,
+			8,
+			11,
+			9
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			176,
+			144
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 16,
+			"NE": 20,
+			"E": 172,
+			"SE": 200,
+			"S": 156,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"E",
+			"SE",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"N",
+			"NE",
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住N/NE/SW/W/NW方向；E/SE/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			14,
+			19,
+			15,
+			20
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			240,
+			320
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 304,
+			"NE": 156,
+			"E": 44,
+			"SE": 156,
+			"S": 108,
+			"SW": 20,
+			"W": 16,
+			"NW": 132
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+			"SE",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SW/W方向；N/NE/SE/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			20,
+			7,
+			21,
+			8
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			336,
+			128
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 16,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 156,
+			"SW": 248,
+			"W": 176,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"S",
+			"SW",
+            "W"
+		  ],
+		  "blocked_sectors": [
+			"N",
+			"NE",
+			"E",
+			"SE",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住N/NE/E/SE/NW方向；S/SW/W长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			24,
+			18,
+			25,
+			19
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			400,
+			304
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 192,
+			"NE": 88,
+			"E": 220,
+			"SE": 44,
+			"S": 124,
+			"SW": 20,
+			"W": 16,
+			"NW": 248
+		  },
+		  "fire_lanes": [
+			"N",
+			"E",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"SW",
+            "W"
+		  ],
+		  "tactical_role": "岩墙封住SW/W方向；N/E/NW长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			27,
+			11,
+			28,
+			12
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			448,
+			192
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 2,
+		  "eight_way_clearance_px": {
+			"N": 176,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 140,
+			"SW": 132,
+			"W": 48,
+			"NW": 64
+		  },
+		  "fire_lanes": [
+			"N",
+			"S",
+            "SW"
+		  ],
+		  "blocked_sectors": [
+			"NE",
+			"E",
+            "SE"
+		  ],
+		  "tactical_role": "岩墙封住NE/E/SE方向；N/S/SW长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			5,
+			3,
+			16,
+			9
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			5,
+			6,
+			11,
+			15
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			16,
+			2,
+			27,
+			8
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			20,
+			5,
+			26,
+			14
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			27,
+			6,
+			37,
+			12
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			27,
+			9,
+			33,
+			17
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			5,
+			17,
+			15,
+			23
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			16,
+			16,
+			25,
+			22
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			25,
+			19,
+			36,
+			25
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			15,
+			10,
+			25,
+			17
+		  ],
+		  "surface": "hardpan"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform5",
+		  "point_px": [
+			448,
+			192
+		  ]
+		},
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tscn",
+		  "checkpoint": "W7",
+		  "platform": "TacticalPlatform4",
+		  "point_px": [
+			400,
+			304
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "res://scene/chapter3/chapter3_heart.tscn",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W4"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			2
+		  ],
+		  "purpose": "西营庭院内口→转折掩体→正面击杀廊；北营外墙侧口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			2,
+			1
+		  ],
+		  "purpose": "北营外墙侧口→转折掩体→正面击杀廊；西营庭院内口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			3,
+			4
+		  ],
+		  "purpose": "东营后院内口→转折掩体→背侧切入；南营穿墙巷→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			3
+		  ],
+		  "purpose": "南营穿墙巷→转折掩体→背侧切入；东营后院内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "西营庭院内口→转折掩体→正面击杀廊；东营后院内口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			2,
+			4
+		  ],
+		  "purpose": "北营外墙侧口→转折掩体→正面击杀廊；南营穿墙巷→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 7,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "东营后院内口→转折掩体→背侧切入；西营庭院内口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 8,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "南营穿墙巷→转折掩体→背侧切入；北营外墙侧口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 9,
+		  "entrances": [
+			1,
+			4
+		  ],
+		  "purpose": "西营庭院内口→转折掩体→正面击杀廊；南营穿墙巷→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 10,
+		  "entrances": [
+			2,
+			3
+		  ],
+		  "purpose": "北营外墙侧口→转折掩体→正面击杀廊；东营后院内口→转折掩体→背侧切入"
+		}
+	  ]
+	},
+	{
+	  "id": "heart",
+	  "role": "battlefield",
+	  "title": "2-8 黄沙之心",
+	  "prefix": "2-8",
+	  "scene": "res://scene/chapter3/chapter3_heart.tscn",
+	  "level_config": "res://resources/config/chapter3_level_8.tres",
+	  "spawner_enabled": true,
+	  "battlefield": true,
+	  "ordinary_enemy_hp_multiplier": 2.0,
+	  "boss_hp_multiplier": 1.0,
+	  "grid": {
+		"cols": 40,
+		"rows": 28,
+		"tile": 16,
+		"px": [
+		  640,
+		  448
+		]
+	  },
+	  "intent": "四台嵌在四个钩形岩壁内缘，围绕中央开阔Boss场形成交叉火力；四内口从台后短路进场，中央留完整救援与躲弹空间",
+	  "layout": [
+		"########################################",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......########..........########......#",
+		"#......########..........########......#",
+		"#......########..........########......#",
+		"#......###PP................PP###......#",
+		"#......###PP................PP###......#",
+		"#......###....................###......#",
+		"#......###....................###......#",
+		"#......###....................###......#",
+		"#......###....................###......#",
+		"#......###....................###......#",
+		"#......###....................###......#",
+		"#......###PP................PP###......#",
+		"#......###PP................PP###......#",
+		"#......########..........########......#",
+		"#......########..........########......#",
+		"#......########..........########......#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+		"#......................................#",
+        "########################################"
+	  ],
+	  "player_cell": [
+		4,
+		4
+	  ],
+	  "player_px": [
+		72,
+		72
+	  ],
+	  "gate_cell": [
+		35,
+		24
+	  ],
+	  "gate_px": [
+		568,
+		392
+	  ],
+	  "spawn_cells": [
+		{
+		  "name": "SpawnPoint1",
+		  "cell": [
+			16,
+			5
+		  ],
+		  "where": "西上壁内缝",
+		  "gate_cells": [
+			[
+			  15,
+			  4
+			],
+			[
+			  16,
+			  4
+			],
+			[
+			  17,
+			  4
+			]
+		  ],
+		  "px": [
+			264,
+			88
+		  ]
+		},
+		{
+		  "name": "SpawnPoint2",
+		  "cell": [
+			23,
+			10
+		  ],
+		  "where": "东壁内侧口",
+		  "gate_cells": [
+			[
+			  22,
+			  9
+			],
+			[
+			  23,
+			  9
+			],
+			[
+			  24,
+			  9
+			]
+		  ],
+		  "px": [
+			376,
+			168
+		  ]
+		},
+		{
+		  "name": "SpawnPoint3",
+		  "cell": [
+			16,
+			23
+		  ],
+		  "where": "西下壁纵深口",
+		  "gate_cells": [
+			[
+			  15,
+			  22
+			],
+			[
+			  16,
+			  22
+			],
+			[
+			  17,
+			  22
+			]
+		  ],
+		  "px": [
+			264,
+			376
+		  ]
+		},
+		{
+		  "name": "SpawnPoint4",
+		  "cell": [
+			23,
+			18
+		  ],
+		  "where": "东下侧湾",
+		  "gate_cells": [
+			[
+			  22,
+			  17
+			],
+			[
+			  23,
+			  17
+			],
+			[
+			  24,
+			  17
+			]
+		  ],
+		  "px": [
+			376,
+			296
+		  ]
+		}
+	  ],
+	  "checkpoints": {
+		"W1": {
+		  "cell": [
+			16,
+			10
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			264,
+			168
+		  ]
+		},
+		"W2": {
+		  "cell": [
+			25,
+			14
+		  ],
+		  "where": "东侧中部主路检查点",
+		  "px": [
+			408,
+			232
+		  ]
+		},
+		"W3": {
+		  "cell": [
+			16,
+			18
+		  ],
+		  "where": "南部主路检查点",
+		  "px": [
+			264,
+			296
+		  ]
+		},
+		"W4": {
+		  "cell": [
+			23,
+			22
+		  ],
+		  "where": "西侧中部主路检查点",
+		  "px": [
+			376,
+			360
+		  ]
+		},
+		"W5": {
+		  "cell": [
+			20,
+			14
+		  ],
+		  "where": "中部主路检查点",
+		  "px": [
+			328,
+			232
+		  ]
+		},
+		"W6": {
+		  "cell": [
+			15,
+			14
+		  ],
+		  "where": "中部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			248,
+			232
+		  ]
+		},
+		"W7": {
+		  "cell": [
+			25,
+			14
+		  ],
+		  "where": "中部驻守点",
+		  "clearance_landing_px": 32,
+		  "px": [
+			408,
+			232
+		  ]
+		},
+		"W8": {
+		  "cell": [
+			20,
+			19
+		  ],
+		  "where": "北部主路检查点",
+		  "px": [
+			328,
+			312
+		  ]
+		},
+		"N1": {
+		  "cell": [
+			17,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路入口",
+		  "px": [
+			280,
+			232
+		  ]
+		},
+		"N2": {
+		  "cell": [
+			23,
+			14
+		  ],
+		  "clearance": 2,
+		  "where": "窄路出口",
+		  "px": [
+			376,
+			232
+		  ]
+		}
+	  },
+	  "routes": [
+		[
+		  "W1",
+		  "W6",
+          "W5"
+		],
+		[
+		  "W3",
+		  "W6",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W2",
+		  "W7",
+          "W5"
+		],
+		[
+		  "W4",
+		  "W7",
+		  "W8",
+          "W5"
+		],
+		[
+		  "W1",
+          "W5"
+		]
+	  ],
+	  "waves": [
+		{
+		  "name": "黄沙之门",
+		  "count": 10,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 3
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "黄沙之门 · 增援反扑",
+		  "count": 13,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "hound",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "大剑清场",
+		  "count": 14,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 5
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "rioter",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "空中与炮火",
+		  "count": 15,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_blade",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 3
+				},
+				{
+				  "enemy": "hound",
+				  "count": 2
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "净核合围",
+		  "count": 18,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint1",
+			  "route": [
+				"W1",
+				"W6",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_caster",
+				  "count": 2
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint4",
+			  "route": [
+				"W4",
+				"W7",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		},
+		{
+		  "name": "萨卡兹死斗",
+		  "count": 26,
+		  "groups": [
+			{
+			  "spawn_point": "SpawnPoint2",
+			  "route": [
+				"W2",
+				"W7",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_sarkaz_shieldman",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_greatsword",
+				  "count": 4
+				},
+				{
+				  "enemy": "enemy_sarkaz_mortar",
+				  "count": 3
+				},
+				{
+				  "enemy": "enemy_sarkaz_archer",
+				  "count": 4
+				}
+			  ]
+			},
+			{
+			  "spawn_point": "SpawnPoint3",
+			  "route": [
+				"W3",
+				"W6",
+				"W8",
+                "W5"
+			  ],
+			  "entries": [
+				{
+				  "enemy": "enemy_drone_weilong",
+				  "count": 3
+				},
+				{
+				  "enemy": "rioter",
+				  "count": 5
+				},
+				{
+				  "enemy": "hound",
+				  "count": 4
+				}
+			  ]
+			}
+		  ]
+		}
+	  ],
+	  "wave_count": 6,
+	  "enemy_total": 96,
+	  "camera_zoom": 1.1,
+	  "design_revision": "2026-10-05 墙台组合、八向射线与固定纵深入口重设计",
+	  "main_fire_zone": [
+		12,
+		10,
+		27,
+		20
+	  ],
+	  "platforms": [
+		{
+		  "block": [
+			10,
+			9,
+			11,
+			10
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			176,
+			160
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 16,
+			"NE": 20,
+			"E": 300,
+			"SE": 384,
+			"S": 140,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"E",
+			"SE",
+            "S"
+		  ],
+		  "blocked_sectors": [
+			"N",
+			"NE",
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住N/NE/SW/W/NW方向；E/SE/S长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			10,
+			17,
+			11,
+			18
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			176,
+			288
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 144,
+			"NE": 384,
+			"E": 300,
+			"SE": 20,
+			"S": 12,
+			"SW": 20,
+			"W": 16,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"N",
+			"NE",
+            "E"
+		  ],
+		  "blocked_sectors": [
+			"SE",
+			"S",
+			"SW",
+			"W",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住SE/S/SW/W/NW方向；N/NE/E长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			28,
+			9,
+			29,
+			10
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			464,
+			160
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 16,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 140,
+			"SW": 384,
+			"W": 304,
+			"NW": 20
+		  },
+		  "fire_lanes": [
+			"S",
+			"SW",
+            "W"
+		  ],
+		  "blocked_sectors": [
+			"N",
+			"NE",
+			"E",
+			"SE",
+            "NW"
+		  ],
+		  "tactical_role": "岩墙封住N/NE/E/SE/NW方向；S/SW/W长射线覆盖过道，反侧绕行需下台或转台"
+		},
+		{
+		  "block": [
+			28,
+			17,
+			29,
+			18
+		  ],
+		  "size_px": [
+			32,
+			32
+		  ],
+		  "center_px": [
+			464,
+			288
+		  ],
+		  "owner": "双方远程争夺",
+		  "covers_main_fire": true,
+		  "wall_contact_cells": 4,
+		  "eight_way_clearance_px": {
+			"N": 144,
+			"NE": 20,
+			"E": 12,
+			"SE": 20,
+			"S": 12,
+			"SW": 20,
+			"W": 304,
+			"NW": 384
+		  },
+		  "fire_lanes": [
+			"N",
+			"W",
+            "NW"
+		  ],
+		  "blocked_sectors": [
+			"NE",
+			"E",
+			"SE",
+			"S",
+            "SW"
+		  ],
+		  "tactical_role": "岩墙封住NE/E/SE/S/SW方向；N/W/NW长射线覆盖过道，反侧绕行需下台或转台"
+		}
+	  ],
+	  "surface_zones": [
+		{
+		  "rect": [
+			1,
+			1,
+			38,
+			26
+		  ],
+		  "surface": "sand"
+		},
+		{
+		  "rect": [
+			5,
+			4,
+			16,
+			10
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			5,
+			7,
+			11,
+			15
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			23,
+			4,
+			34,
+			10
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			28,
+			7,
+			34,
+			15
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			5,
+			17,
+			16,
+			23
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			5,
+			13,
+			11,
+			20
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			23,
+			17,
+			34,
+			23
+		  ],
+		  "surface": "rubble"
+		},
+		{
+		  "rect": [
+			28,
+			13,
+			34,
+			20
+		  ],
+		  "surface": "rubble"
+		}
+	  ],
+	  "narrow_passages": [],
+	  "initial_guards": [
+		{
+		  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+		  "checkpoint": "W6",
+		  "platform": "TacticalPlatform4",
+		  "point_px": [
+			464,
+			288
+		  ]
+		}
+	  ],
+	  "dynamic_details": [],
+	  "next_scene": "",
+	  "narrow_attack_routes": [
+		{
+		  "spawn_point": "SpawnPoint1",
+		  "route": [
+			"N1",
+			"N2",
+            "W5"
+		  ]
+		},
+		{
+		  "spawn_point": "SpawnPoint2",
+		  "route": [
+			"N2",
+			"N1",
+            "W1"
+		  ]
+		}
+	  ],
+	  "wave_tactics": [
+		{
+		  "wave": 1,
+		  "entrances": [
+			1,
+			3
+		  ],
+		  "purpose": "西上壁内缝→转折掩体→正面击杀廊；西下壁纵深口→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 2,
+		  "entrances": [
+			3,
+			1
+		  ],
+		  "purpose": "西下壁纵深口→转折掩体→背侧切入；西上壁内缝→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 3,
+		  "entrances": [
+			2,
+			4
+		  ],
+		  "purpose": "东壁内侧口→转折掩体→正面击杀廊；东下侧湾→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 4,
+		  "entrances": [
+			4,
+			2
+		  ],
+		  "purpose": "东下侧湾→转折掩体→背侧切入；东壁内侧口→转折掩体→正面击杀廊"
+		},
+		{
+		  "wave": 5,
+		  "entrances": [
+			1,
+			4
+		  ],
+		  "purpose": "西上壁内缝→转折掩体→正面击杀廊；东下侧湾→转折掩体→背侧切入"
+		},
+		{
+		  "wave": 6,
+		  "entrances": [
+			2,
+			3
+		  ],
+		  "purpose": "东壁内侧口→转折掩体→正面击杀廊；西下壁纵深口→转折掩体→背侧切入"
+		}
+	  ],
+	  "resident_boss": {
+		"scene": "res://resources/enemies/sarkaz/enemy_sarkaz_centurion.tscn",
+		"position_px": [
+		  328,
+		  232
+		]
+	  }
+	}
+  ],
+  "enemy_roster": [
+	{
+	  "key": "enemy_sarkaz_blade",
+	  "name": "刀兵",
+	  "hp": 7,
+	  "scales_with_room_multiplier": false,
+	  "defense": 0,
+	  "move_speed": 68.0,
+	  "collision_radius": 5.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_blade.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_sarkaz_blade.tres",
+	  "attack": "普通武器挥砍，带清晰前摇，不附加技能",
+	  "behavior": "地面近战普通小怪，无法命中空中或高台目标",
+	  "origin": "第三章新兵种（全新）",
+	  "pickup_drop_chance": 0.25
+	},
+	{
+	  "key": "enemy_sarkaz_caster",
+	  "name": "术士",
+	  "hp": 9,
+	  "scales_with_room_multiplier": false,
+	  "defense": 1,
+	  "move_speed": 28.0,
+	  "collision_radius": 5.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tres",
+	  "attack": "红色激光：130px范围（较200缩短35%）、5秒起手间隔（较2.5翻倍）、0.7秒无伤预警、25度初始偏角；1.1秒扫射以45度/秒修正方向，0.3秒伤害节拍",
+	  "sight_range": 200.0,
+	  "windup": 0.7,
+	  "behavior": "墙截断激光，可打存活地面/台上队友；静默与死亡取消预警/扫射",
+	  "origin": "第三章新兵种之一：章三自有 .tres/.tscn（enemy_sarkaz_caster.*），表内数值为绝对值且 scales_with_room_multiplier = false（显式豁免房间倍率），与第二章共享术士配置互不影响",
+	  "pickup_drop_chance": 0.55,
+	  "attack_range": 130.0,
+	  "attack_interval": 5.0
+	},
+	{
+	  "key": "enemy_sarkaz_greatsword",
+	  "name": "大剑手",
+	  "hp": 22,
+	  "scales_with_room_multiplier": false,
+	  "defense": 2,
+	  "move_speed": 24.0,
+	  "collision_radius": 7.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_greatsword.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_sarkaz_greatsword.tres",
+	  "attack": "普通武器挥砍，带清晰前摇，不附加技能",
+	  "behavior": "地面近战普通小怪，无法命中空中或高台目标",
+	  "origin": "第三章新兵种（全新）",
+	  "pickup_drop_chance": 0.7
+	},
+	{
+	  "key": "enemy_sarkaz_archer",
+	  "name": "射手",
+	  "hp": 6,
+	  "scales_with_room_multiplier": false,
+	  "defense": 0,
+	  "move_speed": 36.0,
+	  "collision_radius": 5.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_archer.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_sarkaz_archer.tres",
+	  "attack": "直线弹 2，前摇 0.6s，射程 260px，冷却 2.4s",
+	  "range_px": 260.0,
+	  "windup": 0.6,
+	  "behavior": "普通远程射击，可攻击地面及台上单位；墙阻挡视线",
+	  "origin": "第三章新兵种（全新）",
+	  "pickup_drop_chance": 0.4
+	},
+	{
+	  "key": "enemy_sarkaz_mortar",
+	  "name": "炮手",
+	  "hp": 11,
+	  "scales_with_room_multiplier": false,
+	  "defense": 1,
+	  "move_speed": 26.0,
+	  "collision_radius": 6.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tres",
+	  "attack": "三发抛物落点，落点伤害 3、半径 44px、预警 1.2s，射程 300px，冷却 4.2s",
+	  "range_px": 300.0,
+	  "warning": 1.2,
+	  "blast_radius": 44,
+	  "behavior": "曲射落点预警、实际橙色爆炸和音效；表现不额外结算伤害",
+	  "origin": "第三章新兵种（全新）",
+	  "pickup_drop_chance": 0.65
+	},
+	{
+	  "key": "enemy_sarkaz_shieldman",
+	  "name": "大盾哥",
+	  "hp": 26,
+	  "scales_with_room_multiplier": false,
+	  "defense": 2,
+	  "move_speed": 22.0,
+	  "collision_radius": 7.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_shieldman.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_sarkaz_shieldman.tres",
+	  "attack": "普通武器挥砍，带清晰前摇，不附加技能",
+	  "behavior": "地面近战普通小怪，无法命中空中或高台目标",
+	  "origin": "第三章新兵种（全新）",
+	  "pickup_drop_chance": 0.75
+	},
+	{
+	  "key": "enemy_drone_baoling",
+	  "name": "暴鸰",
+	  "hp": 4,
+	  "scales_with_room_multiplier": false,
+	  "defense": 0,
+	  "move_speed": 96.0,
+	  "collision_radius": 4.0,
+	  "touch_damage": 0,
+	  "scene": "res://resources/enemies/drone/enemy_drone_baoling.tscn",
+	  "config": "res://resources/enemies/drone/enemy_drone_baoling.tres",
+	  "attack": "12px 内 0.5s 引信自爆 3、半径 40px",
+	  "is_air": true,
+	  "behavior": "可见飞行并预警自爆，普通橙色爆炸与音效；被击杀不补自爆攻击",
+	  "origin": "第三章新兵种（全新，空中）",
+	  "pickup_drop_chance": 0.5
+	},
+	{
+	  "key": "enemy_drone_weilong",
+	  "name": "威龙",
+	  "hp": 16,
+	  "scales_with_room_multiplier": false,
+	  "defense": 1,
+	  "move_speed": 52.0,
+	  "collision_radius": 6.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/drone/enemy_drone_weilong.tscn",
+	  "config": "res://resources/enemies/drone/enemy_drone_weilong.tres",
+	  "attack": "双联点射 2×2（冷却 2.0s）+ 投弹 2/半径 36px（冷却 5.0s）",
+	  "is_air": true,
+	  "behavior": "空中单位：交替使用点射与投弹，投弹落点跟随玩家当前位置",
+	  "origin": "第三章新兵种（全新，空中）",
+	  "pickup_drop_chance": 0.9
+	},
+	{
+	  "key": "enemy_drone_yaoguai",
+	  "name": "妖怪",
+	  "hp": 3,
+	  "scales_with_room_multiplier": false,
+	  "defense": 0,
+	  "move_speed": 78.0,
+	  "collision_radius": 4.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/drone/enemy_drone_yaoguai.tscn",
+	  "config": "res://resources/enemies/drone/enemy_drone_yaoguai.tres",
+	  "attack": "无攻击：只飞行绕行骚扰，无射击、投弹或碰撞伤害",
+	  "sight_range": 240.0,
+	  "is_air": true,
+	  "behavior": "可见机身和阴影，飞越墙体/高台，纯干扰单位",
+	  "origin": "第三章新兵种（全新，空中侦察）",
+	  "pickup_drop_chance": 0.3
+	},
+	{
+	  "key": "hound",
+	  "name": "猎犬",
+	  "hp": 4,
+	  "scales_with_room_multiplier": true,
+	  "hp_source": "共享 enemy_reunion_hound.tres max_hp=2 × 战斗房 ordinary_enemy_hp_multiplier 2.0 = 4",
+	  "defense": 0,
+	  "move_speed": 72.0,
+	  "collision_radius": 4.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_reunion_hound.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_reunion_hound.tres",
+	  "attack": "撕咬 2",
+	  "behavior": "回归敌：复用共享场景与配置，只靠房间级 HP 倍率上调；防御/速度/半径全部沿用共享 .tres；仍走窄路",
+	  "origin": "复用第一章猎犬（enemy_reunion_hound.*），不新建章三副本",
+	  "pickup_drop_chance": 0.12,
+	  "speed_source": "共享 enemy_reunion_hound.tres move_speed=72.0"
+	},
+	{
+	  "key": "rioter",
+	  "name": "暴徒",
+	  "hp": 20,
+	  "scales_with_room_multiplier": true,
+	  "hp_source": "共享 enemy_reunion_rioter.tres max_hp=10 × 战斗房 ordinary_enemy_hp_multiplier 2.0 = 20",
+	  "defense": 0,
+	  "move_speed": 28.0,
+	  "collision_radius": 6.0,
+	  "touch_damage": 1,
+	  "scene": "res://resources/enemies/reunion/enemy_reunion_rioter.tscn",
+	  "config": "res://resources/enemies/reunion/enemy_reunion_rioter.tres",
+	  "attack": "重击 2",
+	  "behavior": "回归敌：复用共享场景与配置，只靠房间级 HP 倍率上调；走主路走重击预警",
+	  "origin": "复用第二章暴徒（enemy_reunion_rioter.*），不新建章三副本",
+	  "pickup_drop_chance": 0.35
+	},
+	{
+	  "key": "enemy_sarkaz_centurion",
+	  "name": "萨卡兹百夫长",
+	  "hp": 300,
+	  "scales_with_room_multiplier": false,
+	  "hp_source": "独立绝对300HP，章末房间Boss倍率1.0",
+	  "defense": 0,
+	  "move_speed": 40.0,
+	  "collision_radius": 10.0,
+	  "touch_damage": 0,
+	  "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_centurion.tscn",
+	  "config": "res://resources/enemies/sarkaz/enemy_sarkaz_centurion.tres",
+	  "attack": "驻场无敌火柱与鼓舞台波；二阶段剑气、台波召唤与冲刺；三阶段摧台、三连斩与游走火柱",
+	  "behavior": "全部普通波及驻守清完解锁二阶段，35%HP三阶段，全部余波清完才结算",
+	  "origin": "明日方舟enemy_1501_demonk原作参考，独立像素动作表"
+	}
+  ],
+  "boss": {
+	"placeholder": false,
+	"id": "sarkaz_centurion",
+	"title": "萨卡兹百夫长",
+	"hp": 300,
+	"wave": null,
+	"hp_source": "enemy_sarkaz_centurion.tres绝对300HP，房间倍率1.0",
+	"defense": 0,
+	"move_speed": 40.0,
+	"wave_policy": "入房驻场无敌；六波及驻台守卫清完后二阶段；Boss、召唤物和三批余波全清后胜利",
+	"phase3_ratio": 0.35,
+	"inspiration": {
+	  "speed": 1.25,
+	  "attack_speed": 1.25,
+	  "damage": 1.0,
+	  "duration": 5.0,
+	  "stack": false
+	},
+	"shockwave": {
+	  "radius": 96,
+	  "warning": 0,
+	  "ordinary_count": 3,
+	  "ordinary_interval": 0.8,
+	  "transition_count": 9,
+	  "transition_interval": 0.5,
+	  "damage": 0,
+	  "stun_hits": 2,
+	  "stun_window": 4,
+	  "stun_duration": 1.2,
+	  "push_distance": 40,
+	  "lock_effect": "blinking_red_demon_eyes"
+	},
+	"elite_caster": {
+	  "hp": 18,
+	  "laser_length": 195,
+	  "attack_interval": 3,
+	  "limit": 3
+	},
+	"slash": {
+	  "damage": 1,
+	  "phase2_reach": 180,
+	  "phase3_reach": 240,
+	  "phase3_count": 3,
+	  "phase3_interval": 0.4,
+	  "invulnerability_frames": "原有无敌帧，不绕过"
+	},
+	"fire": {
+	  "count": 5,
+	  "speed": 75,
+	  "duration": 8,
+	  "tracking_interval": 1.5
+	},
+	"supplies": {
+	  "count": 3,
+	  "delay_after_destruction": [
+		3,
+		18,
+		33
+	  ],
+	  "composition": {
+		"blade": 2,
+		"archer": 1,
+		"caster": 1
+	  },
+	  "guaranteed_drops": 2,
+	  "continue_after_boss_death": true
+	},
+	"open_questions": [],
+	"pillar": {
+	  "radius": 14.4,
+	  "warning": 0.8,
+	  "damage": 1,
+	  "warning_crosshair": false
+	}
+  },
+  "drop_table": {
+	"enemy_sarkaz_blade": {
+	  "chance": 0.25,
+	  "pool": [
+		"pickup_speed",
+		"pickup_rapid",
+        "pickup_ally_shield"
+	  ],
+	  "weights": [
+		5,
+		3,
+		2
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_sarkaz_caster": {
+	  "chance": 0.55,
+	  "pool": [
+		"pickup_silence_field",
+		"pickup_spiral",
+        "pickup_ally_heal"
+	  ],
+	  "weights": [
+		5,
+		2,
+		4
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_sarkaz_greatsword": {
+	  "chance": 0.7,
+	  "pool": [
+		"pickup_shockwave",
+		"pickup_pierce",
+        "pickup_medkit"
+	  ],
+	  "weights": [
+		5,
+		4,
+		3
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_sarkaz_archer": {
+	  "chance": 0.4,
+	  "pool": [
+		"pickup_rapid",
+		"pickup_ally_shield",
+        "pickup_pierce"
+	  ],
+	  "weights": [
+		5,
+		4,
+		3
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_sarkaz_mortar": {
+	  "chance": 0.65,
+	  "pool": [
+		"pickup_silence_field",
+		"pickup_slowfield",
+        "pickup_ally_heal"
+	  ],
+	  "weights": [
+		5,
+		3,
+		4
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_sarkaz_shieldman": {
+	  "chance": 0.75,
+	  "pool": [
+		"pickup_pierce",
+		"pickup_shockwave",
+        "pickup_ally_shield"
+	  ],
+	  "weights": [
+		6,
+		4,
+		3
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_drone_baoling": {
+	  "chance": 0.5,
+	  "pool": [
+		"pickup_shield",
+		"pickup_speed",
+        "pickup_medkit"
+	  ],
+	  "weights": [
+		4,
+		4,
+		2
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_drone_weilong": {
+	  "chance": 0.9,
+	  "pool": [
+		"pickup_spiral",
+		"pickup_ally_heal",
+        "pickup_ally_shield"
+	  ],
+	  "weights": [
+		5,
+		5,
+		4
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_drone_yaoguai": {
+	  "chance": 0.3,
+	  "pool": [
+		"pickup_speed",
+		"pickup_rapid",
+        "pickup_ally_heal"
+	  ],
+	  "weights": [
+		5,
+		4,
+		2
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"hound": {
+	  "chance": 0.12,
+	  "pool": [
+		"pickup_speed",
+		"pickup_shield",
+        "pickup_medkit"
+	  ],
+	  "weights": [
+		6,
+		2,
+		1
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"rioter": {
+	  "chance": 0.35,
+	  "pool": [
+		"pickup_shockwave",
+		"pickup_slowfield",
+        "pickup_medkit"
+	  ],
+	  "weights": [
+		5,
+		3,
+		3
+	  ],
+	  "note": "敌种专属种类与权重；唯一配置源 _tools/data/rebuild_items.py DROP_PROFILES，逐波预期见 chapter3_supply_plan.json"
+	},
+	"enemy_sarkaz_centurion": {
+	  "chance": 0.0,
+	  "pool": [],
+	  "weights": [],
+	  "note": "补给由三批萨卡兹增援提供"
+	}
+  },
+  "items": {
+	"medkit": "缺少生命时延时 4s 恢复 1HP（沿用第二层）",
+	"battery": "已删除（第二层起）",
+	"damage": "本局子弹伤害+1，bonus 上限 3；重试回到入房值",
+	"old_items": "沿用 speed/rapid/spiral/shield/pierce/shockwave/slowfield 八件临时道具",
+	"pickup_ally_shield": "拾取者之外160px内全部未倒地、未满盾队友各获得1护盾；无有效队友时道具保留",
+	"pickup_ally_heal": "最近未倒地、未满血队友立即恢复1HP；无有效队友时道具保留",
+	"drop_weight": "EnemyConfig.pickup_drop_weights 覆盖共用道具权重；按敌种限定种类、权重、概率，波次配兵控制补给期望；旧无覆盖资源兼容 PickupConfig.drop_weight",
+	"pickup_silence_field": "原地80px静默领域持续5秒，禁止攻击；保留碰撞伤害及既有弹丸"
+  },
+  "reward_rooms": {
+	"choices": 6,
+	"claim": "每房只选一次，选择后开门；已领取房间重访直接开门",
+	"reward3a": [
+	  "本局伤害+1",
+	  "本局移速+15%",
+	  "生命全恢复+2护盾",
+	  "防爆减伤1",
+	  "技能存储上限+1",
+      "护盾上限+1"
+	],
+	"reward3b": [
+	  "本局伤害+1",
+	  "本局射速+20%",
+	  "生命全恢复+2护盾",
+	  "防爆减伤1",
+	  "技能存储上限+1",
+      "护盾上限+1"
+	],
+	"detail": {
+	  "第5项 技能存储上限+1": "整队三人同享，各上限 1 次：W 定时炸弹 2→3、弑君者闪避 2→3、碎骨天降榴弹 2→3",
+	  "第6项 护盾上限+1": "整队同享：护盾上限 3→4（需把护盾上限从常量改为 Player.get_max_shield_cells()）"
+	},
+	"caps": {
+	  "damage_bonus": 3,
+	  "speed_bonus": 0.45,
+	  "fire_bonus": 0.6,
+	  "shield_cap_bonus": 1,
+	  "skill_storage_bonus": 1,
+	  "blast_resist": 1
+	},
+	"input": [
+	  "鼠标",
+	  "数字 1-6",
+      "键盘焦点/手柄 UI 导航"
+	],
+	"note": "第二层是四选一；本章扩到六选一，第 5/6 项需要面板增高与上限禁用（见 chapter3_implementation_plan.md E 节）"
+  },
+  "w_skill": {
+	"owner": "W",
+	"key": "E",
+	"name": "定时炸弹",
+	"unlock": "第一章开局即可使用；暂不加入引导",
+	"fuse": 3.0,
+	"radius": 96,
+	"damage": "3 + 本局伤害加成",
+	"knockback_px": 40,
+	"friendly_fire": false,
+	"storage": {
+	  "initial": 2,
+	  "regen_seconds": 6,
+	  "max": 2,
+	  "with_reward_bonus_max": 3,
+	  "squad_shared": "「技能存储上限+1」整队同享：W 定时炸弹 / 弑君者闪避 / 碎骨天降榴弹 三者上限同时 2→3，各上限 1 次"
+	},
+	"note": "无友伤；库存与充能在单人、三人及入房重试间统一保存",
+	"visual": "四帧24px红黑小丑盒：关闭/上弦/开盖/弹出；白色烟雾与双层冲击波，不调用普通橙色爆炸"
+  },
+  "state": {
+	"room_entry": "跨房保留HP/护盾/本局成长/技能库存与充能；临时道具效果不跨房",
+	"retry": "恢复入房快照：撤销当房掉落与当房六选一，保留入房前整备；不改波次巡逻与系统",
+	"new_run": "胜利结算或 F1 跳关后清空本局加成与上限加成"
+  },
+  "tiles": {
+	"walls": "沿用原墙瓦片 + 章三碎石/机骸图集块",
+	"floors": "沙地/碎石/硬土/金属/原地面/危险（净核仪式圈）六种地表，供应房用 supply",
+	"gates": "原动态红门（16×32、4fps）：每战斗图 4 个出怪点 × 3 扇，门簇按序轮换落点",
+	"editor": "GroundTileMapLayer 直接绘制；P 格使用有物理多边形、无导航多边形的图集格，运行时不再烘焙"
+  },
+  "audio": {
+	"battle_and_reward": "沿用 alt",
+	"boss": "沿用 boss（占位波）",
+	"sfx": "原 AudioManager"
+  },
+  "validation": {
+	"seed": "python _tools/seed_chapter3.py --validate",
+	"coverage": "本 script 校验：画布/字符集、洪水填充连通、3×3 净空、P 成 2×2 且贴墙、门落点距离、驻守距离、窄路兵种、波次计数、奖励房形态、高台数量与覆盖",
+	"build": "python _tools/build_chapter3_scenes.py（待写：烘焙 .tscn/P 障碍格/高台节点）",
+	"flow": "python _tools/diagnostics/run_chapter3_flow.py（待写）",
+	"manual_balance": "本 script 只保几何与计数；手感/难度必须真人试玩"
+  },
+  "wave_plan": {
+	"sandridge": {
+	  "waves": 8,
+	  "total": 108,
+	  "peak": 18
+	},
+	"quarry": {
+	  "waves": 8,
+	  "total": 122,
+	  "peak": 19
+	},
+	"canyon": {
+	  "waves": 8,
+	  "total": 134,
+	  "peak": 20
+	},
+	"wreck": {
+	  "waves": 9,
+	  "total": 142,
+	  "peak": 21
+	},
+	"watchtower": {
+	  "waves": 9,
+	  "total": 150,
+	  "peak": 22
+	},
+	"camp": {
+	  "waves": 10,
+	  "total": 158,
+	  "peak": 24
+	},
+	"heart": {
+	  "waves": 6,
+	  "total": 96,
+	  "peak": 26
+	},
+	"pass": {
+	  "waves": 9,
+	  "total": 190,
+	  "peak": 26
+	}
+  },
+  "notes": {
+	"enemy_hp_policy": "两套口径并存，且由同一个开关区分（EnemyConfig 新增字段 scales_with_room_multiplier，默认 true → 缺省不写 = 行为零变化；enemy_roster 逐条记录取值）：①回归敌（猎犬/暴徒/庞贝）与第一/二章全部单位保持 true，参与房间倍率——8 张战斗房 ordinary_enemy_hp_multiplier = 2.0 → 猎犬 2→4、暴徒 10→20（机制与第二层 1.25 同源：只作用于普通非精英且非 BOSS，enemy.gd:298-299；第二层房间仍 1.25，第一层与奖励房不变）；②章三自有的 9 个单位（6 萨卡兹兵种 + 3 型无人机）显式写 scales_with_room_multiplier = false → 表内绝对值不被房间倍率翻倍（刀兵 7 仍是 7、妖怪 3 仍是 3、暴鸰 4 仍是 4），豁免写在各自的 .tres 上，不改共享资源、不改 enemy.gd 里普通敌倍率那一支的判据",
+	"boss_hp_parameter": "前七战斗房保留原Boss倍率；heart使用1.0，百夫长独立绝对300HP",
+	"room_multiplier_exemption": "房间倍率豁免名单（显式约定，全文以此为准）：①参与房间倍率 = 回归敌猎犬/暴徒/庞贝 + 第一/二章全部单位（scales_with_room_multiplier 缺省 true）；②不参与 = 章三自有 9 个单位（enemy_sarkaz_{blade,caster,greatsword,archer,mortar,shieldman} + enemy_drone_{baoling,weilong,yaoguai}，逐条 false）+ 一切召唤生成的敌人（庞贝 4HP 小虫）。倍率作用面仍是 enemy.gd:298-299 的『普通、非精英、非 BOSS』，豁免是这个作用面之上的第二个开关，不是重写判据",
+	"regression_enemy_reuse": "猎犬/暴徒复用共享资源；百夫长使用独立Boss场景，不改变第一章庞贝",
+	"naming": "三层命名（与工程师 A.0 一致）：①章节级资源一律 chapter3_*（scene/chapter3_*.tscn、resources/config/chapter3_level_*.tres、chapter3_wave_*.tres）；②敌人资源沿用项目既有的 enemy_<阵营>_<兵种> 族——章三阵营 = 萨卡兹 → scene/enemy_sarkaz_{blade,caster,greatsword,archer,mortar,shieldman}.tscn + resources/enemies/sarkaz/enemy_sarkaz_*.tres；无人机 → scene/enemy_drone_{baoling,weilong,yaoguai}.tscn + resources/enemies/drone/enemy_drone_*.tres；③美术目录仍 resources/texture/floor3/（敌人贴图按 sarkaz_<兵种>.png / drone_<兵种>.png 引用）。作废前缀：enemy_ch3_*、resources/config/ch3_*.tres、ch3_*（本文件除本条作废说明外零残留）。波次 entry 的兵种 key 与 enemy_roster / drop_table 的 key 用同一族名（enemy_sarkaz_blade / enemy_drone_baoling / hound / rioter / pompeii），与 chapter3_levels.md 图鉴表首列逐字一致；回归敌沿用共享短键（hound / rioter / pompeii）",
+	"dev_flow": "复用现有三人训练场与F1跳关，第三章10房登记",
+	"drone_air": "无人机是空中单位：自由飞行越墙越台、有地面投影影子、按检查点路线巡逻，可攻击高台上的碎骨",
+	"platform_rule": "八战斗房高台依次3/3/4/4/4/5/5/4座，严格2x2；第二轮32座全部接岩墙，形成受限八向射区；每台至少两侧2x2上下台区；碎骨与敌方术士/炮手可占据",
+	"collision_radius_note": "collision_radius 为按身位预估的提案值，实现时以 .tres 实测为准",
+	"measured_totals": "8战斗+2奖励房，67波1100名普通波次敌人+13驻守+1驻场百夫长；末阶段另有固定三批12名增援，动态精英召唤另计",
+	"key_deviation": "奖励房 routes 用空数组（floor2 该处是空对象 {}）；新增 platforms / main_fire_zone / w_skill / wave_plan / notes 五个键；8 张战斗房各新增房间级 ordinary_enemy_hp_multiplier = 2.0 与 boss_hp_multiplier = 2.0 两个键（奖励房不写）；enemy_roster 每条新增 scales_with_room_multiplier（章三自有 9 单位 false、回归敌 true；对应 EnemyConfig 新增字段，默认 true，缺省不写则行为零变化）",
+	"ground_movement": "六种地面新怪共享房间AStarGrid2D四向格心路径，墙与高台标为不可走；物理圆形扫掠确认可越过当前起点格心，转弯与巡逻到点距离2px，禁用旧随机墙角逃逸；旧章节导航不替换",
+	"platform_body_collision": "地面敌我掩码均含16；碎骨登台暂时清16避免瓦片推出，下台/倒地恢复；无人机不碰台体"
+  },
+  "wave_roster_note": "本章波次由 _tools/seed_chapter3.py 的 waves 数组生成，waves 记录实现意图与计数口径；运行时以 resources/config/chapter3_wave_*.tres 为准"
+}

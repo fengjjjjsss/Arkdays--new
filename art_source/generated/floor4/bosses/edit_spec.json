@@ -1,0 +1,18 @@
+{
+  "tool": "Built-in image_gen; a selectable image2.5 parameter is not exposed.",
+  "references": {
+    "chen": "art_source/references/floor4/bosses/boss_chen.png",
+    "hoshiguma": "art_source/references/floor4/bosses/boss_hoshiguma.png"
+  },
+  "requested_assets": [
+    "boss_chen_attack_front.png",
+    "boss_chen_attack_back.png",
+    "boss_hoshiguma_attack_front.png",
+    "boss_hoshiguma_attack_back.png"
+  ],
+  "prompt_set": "Match the exact supplied final character identity, outfit, weapon, chibi pixel rendering and colors. Create front SOUTH or back NORTH attacks, keeping the body viewpoint throughout. Back views show the back of head and outfit, never front eyes. Exactly eight chronological frames depicting ONE attack: neutral, windup, raise weapon, begin strike, impact, follow-through, recover, neutral. Chen uses the red sword and red slash; Hoshiguma uses the original triangular shield and cyan arc. Four columns by two rows, row-major order, equal square cells, same body scale and stable feet. Full weapon effects and generous transparent separation; no clipping or adjacent sprite overlap. Genuine alpha, no background, checkerboard, labels, text, numbers, extra characters or new skills.",
+  "direction_constraint": "SOUTH impact extends below the body; NORTH impact extends above the body. Do not flip the image vertically to create a back-facing attack.",
+  "hoshiguma_back_correction": "User correction: remove the extra viewer-right head horn in every one of eight back-facing frames. Keep the viewer-left head horn and every shield corner; preserve positions, poses and cyan effects.",
+  "runtime_processing": "Nearest-neighbor resize; fixed foot anchor; per-character locked palette; binary alpha. Raw generated images remain separate from runtime atlases.",
+  "limitations": "Supplemental attacks are newly generated; mirrored original side actions are labeled separately from independent views."
+}

@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://dps8hiugf1hhk"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_basic.tscn" id="4_basic"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_fast.tscn" id="5_fast"]
+[ext_resource type="PackedScene" uid="uid://bpivkcjixx40b" path="res://resources/enemies/common/enemy_bomber.tscn" id="7_bomber"]
+
+[sub_resource type="Resource" id="Entry_bomber_hold"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("7_bomber")
+count = 3
+
+[sub_resource type="Resource" id="Group_bomber_hold_cp15"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_bomber_hold")])
+patrol_points = Array[String](["CP15"])
+chase_after_patrol = false
+
+[sub_resource type="Resource" id="Entry_basic_orbit"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_basic")
+count = 8
+
+[sub_resource type="Resource" id="Group_basic_orbit_cp11"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_basic_orbit")])
+patrol_points = Array[String](["CP11", "CP12", "CP14", "CP13"])
+patrol_loops = 1
+
+[sub_resource type="Resource" id="Entry_basic_assault"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_basic")
+count = 6
+
+[sub_resource type="Resource" id="Entry_fast_assault"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 6
+
+[sub_resource type="Resource" id="Group_assault_upper"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint3"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_basic_assault"), SubResource("Entry_fast_assault")])
+patrol_points = Array[String](["CP2", "CP8", "CP4", "CP1", "CP3", "CP7"])
+patrol_loops = 1
+
+[sub_resource type="Resource" id="Entry_fast_flank"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("5_fast")
+count = 3
+
+[sub_resource type="Resource" id="Group_fast_flank"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_fast_flank")])
+patrol_points = Array[String](["CP9", "CP10", "CP3", "CP4"])
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 5 - CP15 Bomber Nest"
+delay_before_start = 4.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_bomber_hold_cp15"), SubResource("Group_basic_orbit_cp11"), SubResource("Group_assault_upper"), SubResource("Group_fast_flank")])

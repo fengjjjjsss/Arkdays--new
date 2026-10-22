@@ -1,0 +1,50 @@
+[
+  {
+    "name": "char_291_aglina.atlas",
+    "path": "spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.atlas",
+    "sha": "25a841c40da6ab35b2113cb28592e86c9db27b07",
+    "size": 7648,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.atlas?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.atlas",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/25a841c40da6ab35b2113cb28592e86c9db27b07",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.atlas",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.atlas?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/25a841c40da6ab35b2113cb28592e86c9db27b07",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.atlas"
+    }
+  },
+  {
+    "name": "char_291_aglina.png",
+    "path": "spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.png",
+    "sha": "e931febfebb41c6809838ae88b84e258b0488513",
+    "size": 115425,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.png?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.png",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/e931febfebb41c6809838ae88b84e258b0488513",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.png",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.png?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/e931febfebb41c6809838ae88b84e258b0488513",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.png"
+    }
+  },
+  {
+    "name": "char_291_aglina.skel",
+    "path": "spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.skel",
+    "sha": "5cad1668d331e2d755ddadc69814b1e4ae781ffe",
+    "size": 238973,
+    "url": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.skel?ref=main",
+    "html_url": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.skel",
+    "git_url": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/5cad1668d331e2d755ddadc69814b1e4ae781ffe",
+    "download_url": "https://raw.githubusercontent.com/fexli/ArknightsResource/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.skel",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/fexli/ArknightsResource/contents/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.skel?ref=main",
+      "git": "https://api.github.com/repos/fexli/ArknightsResource/git/blobs/5cad1668d331e2d755ddadc69814b1e4ae781ffe",
+      "html": "https://github.com/fexli/ArknightsResource/blob/main/spine/char_291_aglina/char_291_aglina/Front/char_291_aglina.skel"
+    }
+  }
+]

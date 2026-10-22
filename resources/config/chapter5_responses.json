@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "note": "Floor 5 finite counterattacks (design doc 4.3): one event per gate's FIRST capture (capture:Blue<n>) and per fortress's FIRST destruction (fortress:F<n>). Runtime template IDs only; the doc letters are mapped in Chapter5UnitCatalog.CODES. Never stacks the Floor 4 1/2/3/last tiers.",
+  "responses": {
+    "front": {"normal": ["weak_squad_police4", "c5_strong_squad_hound_elite6"], "hard": ["strong_phalanx_mixed8", "c5_strong_squad_hound_elite6"], "extreme": ["c5_strong_phalanx_artillery8", "c5_strong_squad_hound_elite6"]},
+    "flank": {"normal": ["c5_weak_squad_mortar_cover5", "c5_strong_phalanx_shell_cover6"], "hard": ["c5_strong_squad_mortar_suppress5", "c5_weak_group_wasteland10"], "extreme": ["c5_strong_group_elite_car6", "c5_strong_phalanx_artillery8"]},
+    "deep": {"normal": ["weak_group_car1_police6", "c5_weak_squad_mortar_cover5"], "hard": ["c5_strong_group_elite_car6", "strong_squad_rhodes5"], "extreme": ["c5_strong_group_mech_artillery8", "c5_strong_group_elite_air8"]},
+    "steel": {"normal": ["c5_strong_group_elite_car6"], "hard": ["c5_strong_group_mech_artillery8", "c5_weak_squad_mortar_cover5"], "extreme": ["c5_strong_group_mech_artillery8", "c5_strong_phalanx_artillery8"]},
+    "sandstone": {"normal": ["c5_strong_squad_mortar_suppress5", "c5_strong_squad_hound_elite6"], "hard": ["c5_strong_phalanx_artillery8", "c5_weak_group_wasteland10"], "extreme": ["c5_strong_group_elite_car6", "c5_weak_group_wasteland10"]}
+  }
+}

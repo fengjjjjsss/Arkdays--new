@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="OperatorBossConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/common/operator_boss_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/operator_bosses/exusiai_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+enemy_type = 4
+collision_radius = 6.0
+touch_damage = 0.0
+scales_with_room_multiplier = false
+move_animation_name = &"idle_right"
+death_animation_name = &"down_right"
+pickup_drop_chance = 0.0
+enemy_frames = ExtResource("2")
+display_name = "能天使"
+max_hp = 250
+defense = 0.5
+magic_resistance = 0.0
+move_speed = 38.0
+boss_id = "exusiai"
+muzzle_offset = Vector2(9, -13)
+first_skill_delay = 8.0
+skill_windup = 0.4
+skill_duration = 10.0
+skill_cooldown = 25.0
+preferred_min = 90.0
+preferred_max = 140.0
+attack_range = 180.0
+attack_interval = 1.0
+attack_count = 4
+attack_shot_gap = 0.08
+attack_fan_degrees = 0.0
+attack_spread_degrees = 3.0
+projectile_damage = 1.5
+projectile_kind = &"projectile"
+projectile_speed = 140.0
+projectile_radius = 1.5
+projectile_style = &"sniper"
+skill_attack_interval = 0.5
+skill_attack_count = 7
+skill_shot_gap = 0.04
+skill_fan_degrees = 0.0
+skill_spread_degrees = 3.0
+skill_projectile_damage = 1.5
+skill_projectile_kind = &"projectile"

@@ -1,0 +1,9 @@
+{
+  "reference_page": "https://www.9game.cn/mrfz/3327920.html",
+  "reference_image": "https://image.9game.cn/2019/7/11/87767088.jpg",
+  "wiki": "https://prts.wiki/w/法术大师A2",
+  "mode": "built-in image_gen, transparent reference-derived generation",
+  "prompt": "Use case: stylized-concept. Asset type: production 2D pixel-game enemy sprite sheet. Input image is reference ONLY for Arknights Arts Master A2 design, use the small purple drone portrait at upper left, ignore all text/table/UI. Create a transparent sprite sheet of this Arts Master A2 unmanned flying drone: compact charcoal/gray angular mechanical chassis, two broad short stabilizer wing/rotor housings, vivid violet circular emitter and long rectangular purple crystal cannon module below the front body. Three-quarter side view facing RIGHT, camera slightly above, compatible with topdown 2D shooter. Readable small pixel sprite using crisp block pixels, dark outline and restrained gray/black/lavender palette, purple highlights. Exactly 4 columns and 3 rows on evenly spaced square grid, same drone body size and center in every cell, ample empty transparent margins. Row1 four hovering frames with small rotor changes. Row2 four attack charging frames with progressively brighter purple muzzle, NO long laser beam (engine draws laser). Row3 four destruction frames: small tilt, broken wings, dark smoke, fading fragments. No text, labels, numbers, grid lines, floor, background or drop shadow. One drone per cell, no other objects. Preserve consistent chassis and size in 8 living frames. Transparent background.",
+  "source": "art_source/generated/floor4/enemies/arts_master.png",
+  "packer": "_tools/pack_arts_master.py"
+}

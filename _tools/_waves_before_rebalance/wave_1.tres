@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://4lt7rsmagrjv"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_basic.tscn" id="4_basic"]
+
+[sub_resource type="Resource" id="Entry_basic_lower"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_basic")
+count = 6
+
+[sub_resource type="Resource" id="Group_from_spawn2"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_basic_lower")])
+patrol_points = Array[String](["CP5", "CP8"])
+
+[sub_resource type="Resource" id="Entry_basic_upper"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("4_basic")
+count = 6
+
+[sub_resource type="Resource" id="Group_from_spawn1"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("Entry_basic_upper")])
+patrol_points = Array[String](["CP6", "CP7"])
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "Wave 1 - Cross Scouts"
+spawn_groups = Array[ExtResource("2_group")]([SubResource("Group_from_spawn2"), SubResource("Group_from_spawn1")])

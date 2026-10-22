@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://b7lso8aac6vvy"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "好了好了这些我都知道，倒是你，别太早死了。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1")])
+note = "floor2_canal 的 hint 末尾 W 的插话（单人）"

@@ -1,0 +1,7 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/sarkaz/enemy_sarkaz_caster_elite.tres" id="2"]
+[node name="SarkazCasterElite" instance=ExtResource("1")]
+config = ExtResource("2")
+caster_attack_interval = 3.0
+caster_laser_length = 195.0

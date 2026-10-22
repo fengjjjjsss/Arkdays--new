@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PickupConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/pickups/icons/icon_shockwave.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pickup_type = 7
+display_name = "震荡弹 · 半径80，伤害3"
+drop_weight = 8.0
+duration = 0.0
+fire_rate_multiplier = 0.5
+shockwave_radius = 80.0
+shockwave_damage = 3
+icon_texture = ExtResource("2")

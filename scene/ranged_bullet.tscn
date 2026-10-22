@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scene/combat/ranged_bullet.gd" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hit"]
+radius = 2.67
+
+[node name="RangedBullet" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="VisualOuter" type="Polygon2D" parent="."]
+color = Color(0.3, 0.9, 1, 0.5)
+polygon = PackedVector2Array(-3.33, -3.33, 3.33, -3.33, 3.33, 3.33, -3.33, 3.33)
+
+[node name="VisualCore" type="Polygon2D" parent="."]
+color = Color(0.9, 1, 1, 1)
+polygon = PackedVector2Array(-1.67, -1.67, 1.67, -1.67, 1.67, 1.67, -1.67, 1.67)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_hit")

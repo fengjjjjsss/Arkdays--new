@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://dgile3l0fl12l"]
+
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://cwcouammm5aqv" path="res://resources/animation/sarkaz/enemy_sarkaz_mortar_frames.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_silence_field.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_slowfield.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_ally_heal.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("1")
+magic_resistance = 0.5
+enemy_type = 5
+display_name = "炮手"
+max_hp = 15
+move_speed = 26.0
+collision_radius = 6.0
+defense = 1
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+pickup_drop_chance = 0.43
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([3.0, 4.0, 4.0])

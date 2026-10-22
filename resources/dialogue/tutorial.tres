@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://h3mybcc8vcuc"]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+text = "从现在起，我们并肩作战。按 Q 切换主控，另一人会自主战斗和跟随。"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+text = "W 用方向键射击；控制我时，用方向键挥刀，空格或 E 闪避。"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+text = "按 F 切换紧密或散开阵型。"
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("2_line")
+text = "队员倒地后，靠近并停留救援，清空整关会自动复活。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4")])
+note = "floor1_reward 双人教学"

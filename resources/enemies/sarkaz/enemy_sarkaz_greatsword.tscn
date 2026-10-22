@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy.tscn" id="1"]
+[ext_resource type="Script" path="res://resources/enemies/sarkaz/chapter3_enemy.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/enemies/sarkaz/enemy_sarkaz_greatsword.tres" id="3"]
+
+[node name="SarkazGreatsword" instance=ExtResource("1")]
+script = ExtResource("2")
+config = ExtResource("3")
+role = 1

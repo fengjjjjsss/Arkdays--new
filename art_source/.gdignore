@@ -1,0 +1,14 @@
+# 让 Godot 完全忽略本目录。
+#
+# art_source/ 存放的是【原画与参考素材】——把游戏内立绘/贴图「做出来」之前用的源图，
+# 以及 ImageGen 生成的原始图。它们不是运行时资源，运行时从不加载。
+#
+# 加此文件后：Godot 不再扫描本目录 → 不生成 .import → 不进导出包。
+# 加此文件前，这些原画正在被打进 PCK（实测 5.93 MB，占整包 22%）。
+#
+# 使用者：_tools/ 下的离线打包脚本（pack_*.py / pack_*.gd）用
+# Image.load_from_file() 与 FileAccess 直接读盘，不经 Godot 导入系统，
+# 因此在 .gdignore 目录内照常工作。
+#
+# 细分：references/<层>/ 真人参考图、generated/floor3/ ImageGen 原图、sources/ 打包脚本产出的源副本。
+# 详见 art_source/README.md。

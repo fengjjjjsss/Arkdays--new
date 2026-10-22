@@ -1,0 +1,59 @@
+{
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "transparent_background": true,
+  "source_role": "Generated originals, excluded from Godot import",
+  "runtime_atlas": "resources/texture/collectibles/p2_collectible_icons.png",
+  "packer": "_tools/pack_p2_collectibles.py",
+  "assets": [
+    {
+      "name": "rejected_ceasefire_letter",
+      "source": "rejected_ceasefire_letter.png",
+      "resource": "c048",
+      "generation_file": "exec-b71c8290-92be-4436-ba95-f0af445086bf.png",
+      "prompt": "Use case: stylized-concept. Produce ONE isolated collectible inventory icon for ARKdays, a gritty post-apocalyptic military pixel-art RPG. Match classic RPG item atlas: crisp stepped pixel clusters, near-black contour, warm upper-left highlights, restrained worn materials, 24-32-color appearance, readable as a 64x64 icon rather than detailed illustration. Three-quarter object view centered, complete silhouette, 15% transparent padding, no frame or card, no scenery, no detached cast shadow, no glow, no readable text, no numbers, no logos, no watermark, no additional objects. Genuine alpha-transparent background, not an illustrated checkerboard. Strong distinct silhouette and a few broad material facets, minimal microtexture. Subject: an old folded cream paper ceasefire letter partly drawn from a battered narrow kraft envelope. A broken dark red sealing-wax seal and one torn paper corner suggest rejection and return. Show the envelope and letter as one compact physical bundle, slight diagonal, cream paper, sepia edges and burgundy seal; a few abstract ink strokes only, absolutely no legible writing. The letter is the hero, not a magical scroll, certificate UI or book."
+    },
+    {
+      "name": "chernobog_barricade_sign",
+      "source": "chernobog_barricade_sign.png",
+      "resource": "c049",
+      "generation_file": "exec-bae4cb7e-a674-4876-896c-b06a5585ebdb.png",
+      "prompt": "Use case: stylized-concept. Produce ONE isolated collectible inventory icon for ARKdays, a gritty post-apocalyptic military pixel-art RPG. Match classic RPG item atlas: crisp stepped pixel clusters, near-black contour, warm upper-left highlights, restrained worn materials, 24-32-color appearance, readable as a 64x64 icon rather than detailed illustration. Three-quarter object view centered, complete silhouette, 15% transparent padding, no frame or card, no scenery, no detached cast shadow, no glow, no readable text, no numbers, no logos, no watermark, no additional objects. Genuine alpha-transparent background, not an illustrated checkerboard. Strong distinct silhouette and a few broad material facets, minimal microtexture. Subject: one battered industrial evacuation-zone barricade sign from a ruined cold city, a chunky small rectangular faded ochre metal sign with a short broken steel mounting stem and two dark diagonal warning stripes. Scuffed edge chips, one visible bolt and a bent corner, charcoal and weathered yellow, slight diagonal tilt. Its silhouette must read as a portable metal roadblock sign, not a traffic light, book, wooden shield or modern octagonal STOP sign. No writing or recognizable real-world logos."
+    },
+    {
+      "name": "broken_shackles",
+      "source": "broken_shackles.png",
+      "resource": "c050",
+      "generation_file": "exec-59dee762-081e-4500-ab3a-1ab41de8dbca.png",
+      "prompt": "Use case: stylized-concept. Produce ONE isolated collectible inventory icon for ARKdays, a gritty post-apocalyptic military pixel-art RPG. Match classic RPG item atlas: crisp stepped pixel clusters, near-black contour, warm upper-left highlights, restrained worn materials, 24-32-color appearance, readable as a 64x64 icon rather than detailed illustration. Three-quarter object view centered, complete silhouette, 15% transparent padding, no frame or card, no scenery, no detached cast shadow, no glow, no readable text, no numbers, no logos, no watermark, no additional objects. Genuine alpha-transparent background, not an illustrated checkerboard. Strong distinct silhouette and a few broad material facets, minimal microtexture. Subject: a pair of broken iron wrist shackles joined by only three chunky chain links, one cuff sprung open and its final link snapped. Two large clearly distinct circular cuffs, one at upper left and one at lower right, compact diagonal arrangement as one isolated object. Dark cold gunmetal, worn warm silver edges, a trace of reddish rust inside. This symbolizes liberation from oppression. No hands, no person, no blood, no weapons, no padlock or key, no separate scattered fragments."
+    },
+    {
+      "name": "reunion_old_orders",
+      "source": "reunion_old_orders.png",
+      "resource": "c051",
+      "generation_file": "exec-934e38ba-2db1-4f5a-9ec1-855c1eb6cc1d.png",
+      "prompt": "Use case: stylized-concept. Produce ONE isolated collectible inventory icon for ARKdays, a gritty post-apocalyptic military pixel-art RPG. Match classic RPG item atlas: crisp stepped pixel clusters, near-black contour, warm upper-left highlights, restrained worn materials, 24-32-color appearance, readable as a 64x64 icon rather than detailed illustration. Three-quarter object view centered, complete silhouette, 15% transparent padding, no frame or card, no scenery, no detached cast shadow, no glow, no readable text, no numbers, no logos, no watermark, no additional objects. Genuine alpha-transparent background, not an illustrated checkerboard. Strong distinct silhouette and a few broad material facets, minimal microtexture. Subject: one battered military field dispatch, a narrow folded charcoal-gray paper packet with a broad faded crimson diagonal tape band and an aged off-white paper flap peeking out, clipped at its top edge with a small dull steel clip. Angular silhouette, frayed lower edge, practical resistance field document without any official seal. Distinct from an envelope with wax and from a bound notebook. Abstract ink dash marks only, no readable text, no recognizable franchise insignia or real logos. Palette charcoal gray, ivory, dark scarlet and muted steel."
+    },
+    {
+      "name": "infected_mutual_aid_register",
+      "source": "infected_mutual_aid_register.png",
+      "resource": "c052",
+      "generation_file": "exec-54477fc0-2eb1-49f9-86ad-87dbceae8eda.png",
+      "prompt": "Use case: stylized-concept. Produce ONE isolated collectible inventory icon for ARKdays, a gritty post-apocalyptic military pixel-art RPG. Match classic RPG item atlas: crisp stepped pixel clusters, near-black contour, warm upper-left highlights, restrained worn materials, 24-32-color appearance, readable as a 64x64 icon rather than detailed illustration. Three-quarter object view centered, complete silhouette, 15% transparent padding, no frame or card, no scenery, no detached cast shadow, no glow, no readable text, no numbers, no logos, no watermark, no additional objects. Genuine alpha-transparent background, not an illustrated checkerboard. Strong distinct silhouette and a few broad material facets, minimal microtexture. Subject: a small thick weathered teal-gray clothbound mutual-aid ledger for refugees, partly open to show cream tabbed pages, a broad soft off-white cloth strip binding the spine and a single tiny red cloth bookmark hanging below. One strong book silhouette, slightly diagonal three-quarter view, blunt worn corners, simple stitched spine and a few abstract ink strokes on visible paper, no readable lettering and no medical cross emblem. Palette desaturated teal, cream, brown paper edges and a tiny dark red accent. Looks cherished and repeatedly repaired, not a magic spellbook, envelope or electronic tablet."
+    },
+    {
+      "name": "ursus_riot_vest",
+      "source": "ursus_riot_vest.png",
+      "resource": "c053",
+      "generation_file": "exec-bc09536e-12a4-4098-aa59-da0f42bd2986.png",
+      "prompt": "Use case: stylized-concept. Produce ONE isolated collectible inventory icon for ARKdays, a gritty post-apocalyptic military pixel-art RPG. Match classic RPG item atlas: crisp stepped pixel clusters, near-black contour, warm upper-left highlights, restrained worn materials, 24-32-color appearance, readable as a 64x64 icon rather than detailed illustration. Three-quarter object view centered, complete silhouette, 15% transparent padding, no frame or card, no scenery, no detached cast shadow, no glow, no readable text, no numbers, no logos, no watermark, no additional objects. Genuine alpha-transparent background, not an illustrated checkerboard. Strong distinct silhouette and a few broad material facets, minimal microtexture. Subject: one empty heavy authoritarian riot-control armored vest, compact torso-shaped front view with slight three-quarter angle, two thick broad shoulder straps, segmented rectangular dark navy-charcoal armor plates, a dull brass buckle, padded lower hem and worn steel edges. A single faded ochre diagonal identifier stripe on the chest with no lettering or insignia. Deliberately bulky, utilitarian and oppressive, scratched and salvaged. No mannequin, no person, no head, no arms, no weapon, no shield. Make an instantly recognizable armored vest silhouette rather than a robot or backpack."
+    },
+    {
+      "name": "sarkaz_modified_capacitor",
+      "source": "sarkaz_modified_capacitor.png",
+      "resource": "c054",
+      "generation_file": "exec-6c192420-b1af-4728-8a64-035ec1bd4d76.png",
+      "prompt": "Use case: stylized-concept. Produce ONE isolated collectible inventory icon for ARKdays, a gritty post-apocalyptic military pixel-art RPG. Match classic RPG item atlas: crisp stepped pixel clusters, near-black contour, warm upper-left highlights, restrained worn materials, 24-32-color appearance, readable as a 64x64 icon rather than detailed illustration. Three-quarter object view centered, complete silhouette, 15% transparent padding, no frame or card, no scenery, no detached cast shadow, no glow, no readable text, no numbers, no logos, no watermark, no additional objects. Genuine alpha-transparent background, not an illustrated checkerboard. Strong distinct silhouette and a few broad material facets, minimal microtexture. Subject: a compact improvised mercenary capacitor assembly: one squat dark gunmetal cylindrical electrical canister seated in a rough copper bracket, with two chunky ceramic terminal caps on top and one short thick red insulated jumper cable looping between them. A diagonal pale cloth repair wrap around its body, visible copper winding at the side, a small chipped dark-red mineral insert fitted into the bracket. Rugged scavenged portable device, metallic warm copper highlights and dark burgundy accents. The cable stays attached and inside the silhouette. No electricity arcs, no light glow, no screen, no text or numbers, no bomb fuse, no weapon. Readable as a repaired electrical component, not a grenade or potion."
+    }
+  ]
+}

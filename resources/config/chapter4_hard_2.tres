@@ -1,0 +1,171 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_8s7qj"]
+
+[resource]
+script = ExtResource("1_8s7qj")
+room_id = "hard_2"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["strong_squad_rhodes5"],
+"Blue1": [],
+"Blue2": ["weak_phalanx_melee6"],
+"Blue3": [],
+"Blue4": ["weak_squad_police4"]
+},
+"hostile_count": 15.0,
+"name": "01 · 接敌",
+"ranged_count": 4.0,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue1": [],
+"Blue2": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]],
+"Blue3": [],
+"Blue4": [["police_melee", "police_melee", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [80000.0],
+"Blue1": [],
+"Blue2": [80001.0],
+"Blue3": [],
+"Blue4": [80002.0]
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": ["strong_squad_rhodes5"],
+"Blue3": [],
+"Blue4": ["weak_group_car1_police6"]
+},
+"hostile_count": 18.0,
+"name": "02 · 侧翼推进",
+"ranged_count": 12.0,
+"rosters": {
+"Blue0": [],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue3": [],
+"Blue4": [["armored_car", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [80202.0],
+"Blue2": [80201.0],
+"Blue3": [],
+"Blue4": [80200.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_phalanx_melee9"],
+"Blue1": [],
+"Blue2": ["weak_squad_police4"],
+"Blue3": ["strong_phalanx_ranged9"],
+"Blue4": []
+},
+"hostile_count": 22.0,
+"name": "03 · 交叉火力",
+"ranged_count": 11.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]],
+"Blue1": [],
+"Blue2": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue4": []
+},
+"seeds": {
+"Blue0": [80300.0],
+"Blue1": [],
+"Blue2": [80302.0],
+"Blue3": [80301.0],
+"Blue4": []
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["strong_squad_rhodes5"],
+"Blue2": ["strong_group_heli1_police4"],
+"Blue3": [],
+"Blue4": ["strong_phalanx_mixed8"]
+},
+"hostile_count": 18.0,
+"name": "04 · 纵深压迫",
+"ranged_count": 9.0,
+"rosters": {
+"Blue0": [],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue2": [["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": [],
+"Blue4": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [80402.0],
+"Blue2": [80400.0],
+"Blue3": [],
+"Blue4": [80401.0]
+}
+}, {
+"gates": {
+"Blue0": ["weak_phalanx_ranged6"],
+"Blue1": [],
+"Blue2": [],
+"Blue3": ["strong_phalanx_arts_master4_yaoguai8"],
+"Blue4": ["strong_squad_police4_yaoguai2"]
+},
+"hostile_count": 24.0,
+"name": "05 · 主力抵近",
+"ranged_count": 12.0,
+"rosters": {
+"Blue0": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [["arts_master", "arts_master", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]],
+"Blue4": [["police_melee", "police_melee", "police_ranged", "police_ranged", "yaoguai", "yaoguai"]]
+},
+"seeds": {
+"Blue0": [80501.0],
+"Blue1": [],
+"Blue2": [],
+"Blue3": [80500.0],
+"Blue4": [80502.0]
+}
+}, {
+"gates": {
+"Blue0": ["weak_squad_rhodes3"],
+"Blue1": ["strong_phalanx_mixed8"],
+"Blue2": ["strong_phalanx_ranged9"],
+"Blue3": [],
+"Blue4": ["weak_group_car1_police6"]
+},
+"hostile_count": 27.0,
+"name": "06 · 合围",
+"ranged_count": 18.0,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue1": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue3": [],
+"Blue4": [["armored_car", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [80603.0],
+"Blue1": [80601.0],
+"Blue2": [80602.0],
+"Blue3": [],
+"Blue4": [80600.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["north_spine", "west_exchange"],
+"Blue1": ["north_spine", "east_exchange"],
+"Blue2": ["west_exchange", "south_spine"],
+"Blue3": ["east_exchange", "north_spine"],
+"Blue4": ["east_exchange", "south_spine"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 27
+theme = "宽十字转运枢纽，五门分布三个方向；中央双错位墙将东西穿行压成S形，南方红门跨棚增援。"

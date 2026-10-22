@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/reunion/reunion_soldier_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_speed.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_rapid.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_shield.tres" id="drop_2"]
+
+[resource]
+script = ExtResource("1")
+enemy_type = 0
+display_name = "士兵"
+max_hp = 9
+move_speed = 40.0
+collision_radius = 5.0
+touch_damage = 1
+enemy_frames = ExtResource("2")
+
+pickup_drop_chance = 0.16
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([4.0, 3.0, 1.0])

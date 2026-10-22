@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://resources/enemies/common/enemy_basic.tscn" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/reunion/enemy_floor2_basic.tres" id="2"]
+
+[node name="Enemy" instance=ExtResource("1")]
+config = ExtResource("2")

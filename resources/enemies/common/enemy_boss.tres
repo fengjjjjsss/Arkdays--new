@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://bossconfig001"]
+
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="1_cfg"]
+[ext_resource type="SpriteFrames" uid="uid://bossframes001" path="res://resources/animation/enemy/enemy_boss_frames.tres" id="2_frames"]
+[ext_resource type="Resource" uid="uid://cv2gxhkuoc207" path="res://resources/pickups/pickup_speed.tres" id="drop_0"]
+[ext_resource type="Resource" uid="uid://bf47cxqhin4tg" path="res://resources/pickups/pickup_rapid.tres" id="drop_1"]
+[ext_resource type="Resource" uid="uid://d2gk3iluhbur4" path="res://resources/pickups/pickup_spiral.tres" id="drop_2"]
+[ext_resource type="Resource" uid="uid://d3hihgjuioe7d" path="res://resources/pickups/pickup_shield.tres" id="drop_3"]
+[ext_resource type="Resource" uid="uid://cxr4ytclstf0f" path="res://resources/pickups/pickup_medkit.tres" id="drop_4"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("1_cfg")
+magic_resistance = 0.5
+enemy_type = 4
+display_name = "庞贝"
+max_hp = 100
+touch_damage = 0.5
+enemy_frames = ExtResource("2_frames")
+phase_hp_thresholds = Array[float]([0.5, 0.3, 0.0])
+phase_routes = Array[Array]([Array[String](["W1", "W2", "W3", "W4"]), Array[String](["W4", "W5", "W6", "W2"]), Array[String](["W1", "W5", "W3", "W6", "W1"])])
+phase_speed_multipliers = Array[float]([0.9, 1.05, 1.35])
+phase_chase_after = Array[bool]([false, false, true])
+pickup_drop_chance = 1.0
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2"), ExtResource("drop_3"), ExtResource("drop_4")])

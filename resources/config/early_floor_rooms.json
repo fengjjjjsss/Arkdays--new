@@ -1,0 +1,233 @@
+{
+  "version": 2,
+  "rooms": [
+    {
+      "chapter": 2,
+      "id": "floor2_street",
+      "title": "废城封锁线",
+      "tier": "normal",
+      "scene_path": "res://scene/floor2/floor2_street.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_canal",
+      "title": "排水暗渠",
+      "tier": "normal",
+      "scene_path": "res://scene/floor2/floor2_canal.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_yard",
+      "title": "货运堆场",
+      "tier": "normal",
+      "scene_path": "res://scene/floor2/floor2_yard.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_depot",
+      "title": "废弃仓库",
+      "tier": "normal",
+      "scene_path": "res://scene/floor2/floor2_depot.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_junction",
+      "title": "断桥枢纽",
+      "tier": "hard",
+      "scene_path": "res://scene/floor2/floor2_junction.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_foundry",
+      "title": "冶炼车间",
+      "tier": "extreme",
+      "scene_path": "res://scene/floor2/floor2_foundry.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_reward1",
+      "title": "前线补给",
+      "tier": "reward",
+      "scene_path": "res://scene/floor2/floor2_reward1.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_reward2",
+      "title": "战前整备",
+      "tier": "reward",
+      "scene_path": "res://scene/floor2/floor2_reward2.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_hard",
+      "title": "交错封锁",
+      "tier": "hard",
+      "scene_path": "res://scene/floor2/floor2_hard.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_extreme",
+      "title": "工业围剿",
+      "tier": "extreme",
+      "scene_path": "res://scene/floor2/floor2_extreme.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "shop_floor2",
+      "title": "商店",
+      "tier": "shop",
+      "scene_path": "res://scene/chapter4/chapter4_shop_floor2.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_hard",
+      "title": "岩隘交火",
+      "tier": "hard",
+      "scene_path": "res://scene/chapter3/chapter3_hard.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_extreme",
+      "title": "荒原合围",
+      "tier": "extreme",
+      "scene_path": "res://scene/chapter3/chapter3_extreme.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "shop_floor3",
+      "title": "商店",
+      "tier": "shop",
+      "scene_path": "res://scene/chapter4/chapter4_shop_floor3.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_arena",
+      "title": "骨肉何在",
+      "tier": "boss",
+      "scene_path": "res://scene/floor2/floor2_arena.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_sandridge",
+      "title": "沙脊哨道",
+      "tier": "normal",
+      "scene_path": "res://scene/chapter3/chapter3_sandridge.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_quarry",
+      "title": "碎石矿场",
+      "tier": "normal",
+      "scene_path": "res://scene/chapter3/chapter3_quarry.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_canyon",
+      "title": "风蚀峡谷",
+      "tier": "normal",
+      "scene_path": "res://scene/chapter3/chapter3_canyon.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_wreck",
+      "title": "坠机残骸",
+      "tier": "normal",
+      "scene_path": "res://scene/chapter3/chapter3_wreck.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_watchtower",
+      "title": "白骨哨塔",
+      "tier": "hard",
+      "scene_path": "res://scene/chapter3/chapter3_watchtower.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_pass",
+      "title": "白石隘口",
+      "tier": "extreme",
+      "scene_path": "res://scene/chapter3/chapter3_pass.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_camp",
+      "title": "空营计",
+      "tier": "hard",
+      "scene_path": "res://scene/chapter3/chapter3_camp.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_reward0",
+      "title": "行军补给 · 骨肉何在",
+      "tier": "reward",
+      "scene_path": "res://scene/chapter3/chapter3_reward0.tscn",
+      "entry_only": true
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_reward3a",
+      "title": "前线补给",
+      "tier": "reward",
+      "scene_path": "res://scene/chapter3/chapter3_reward3a.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_reward3b",
+      "title": "战前整备",
+      "tier": "reward",
+      "scene_path": "res://scene/chapter3/chapter3_reward3b.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_heart",
+      "title": "魔剑所指",
+      "tier": "boss",
+      "scene_path": "res://scene/chapter3/chapter3_heart.tscn"
+    },
+    {
+      "chapter": 1,
+      "id": "floor1_event_workshop",
+      "title": "整备所",
+      "tier": "event",
+      "scene_path": "res://scene/events/floor1_event_workshop.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_event_workshop",
+      "title": "整备所",
+      "tier": "event",
+      "scene_path": "res://scene/events/floor2_event_workshop.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_event_wish",
+      "title": "得偿所愿",
+      "tier": "event",
+      "scene_path": "res://scene/events/floor2_event_wish.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_event_infighting",
+      "title": "敌人内讧",
+      "tier": "event",
+      "scene_path": "res://scene/events/floor2_event_infighting.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_event_exchange",
+      "title": "藏品交换商",
+      "tier": "event",
+      "scene_path": "res://scene/events/chapter3_event_exchange.tscn"
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_event_infighting",
+      "title": "敌人内讧",
+      "tier": "event",
+      "scene_path": "res://scene/events/chapter3_event_infighting.tscn"
+    }
+  ],
+  "event_rules": {
+    "floor1_chance": 0.35
+  }
+}

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+[ext_resource type="Script" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor4/heisuo_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[resource]
+script = ExtResource("1")
+enemy_type = 4
+display_name = "黑蓑"
+max_hp = 300
+defense = 2.0
+magic_resistance = 1.5
+move_speed = 45.0
+collision_radius = 6.0
+touch_damage = 0.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+move_animation_name = &"move_front"
+death_animation_name = &"down_front"
+pickup_drop_chance = 0.0
+pickup_drop_configs = Array[ExtResource("pc")]([])
