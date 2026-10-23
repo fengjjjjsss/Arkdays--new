@@ -67,7 +67,8 @@
     }
   ],
   "bank": {
-    "max_deposit": 14,
+    "min_deposit": 6,
+    "max_deposit": 18,
     "free_withdrawals": 3,
     "jam_peak_chance": 1.0,
     "jam_curve_power": 2.0

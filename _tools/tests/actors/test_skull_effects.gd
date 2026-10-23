@@ -352,7 +352,7 @@ func _test_grenade_break() -> void:
 func _test_bone_slash_four() -> void:
 	_check(_grant("sk_bone_slash_4"), "授予骨斩IV")
 	_check(is_equal_approx(_owned("bone_slash", "grenade_damage_bonus"), 2.0), "骨斩IV：榴弹伤害项 +2")
-	var base: float = (7.0 + float(gs.call("get_damage_bonus", "skull")) + 0.0) * float(skull.call("get_damage_scale"))
+	var base: float = (8.0 + float(gs.call("get_damage_bonus", "skull")) + 0.0) * float(skull.call("get_damage_scale"))
 	var point: Vector2 = skull.global_position + Vector2(24, 0)
 	skull.call("_spawn_grenade", point, Vector2.ZERO, true, -1.0, false)
 	var spawned: Array[Node] = _live_grenades()

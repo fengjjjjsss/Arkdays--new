@@ -54,7 +54,7 @@ func roll_cases() -> void:
 			var key: String = str(squad["template"])
 			counts[key] = int(counts.get(key, 0)) + 1
 	for key: String in ["support_compatriots", "support_usurp", "support_reunion"]:
-		check(int(counts.get(key, 0)) > 800 and int(counts.get(key, 0)) < 1200, "independent 25 percent " + key)
+		check(int(counts.get(key, 0)) > 1120 and int(counts.get(key, 0)) < 1520, "independent 33 percent " + key)
 	check(together > 0, "three procs coexist in one round")
 	for seed_value: int in range(1000):
 		rng.seed = seed_value

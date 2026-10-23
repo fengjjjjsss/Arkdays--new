@@ -341,7 +341,9 @@ func _recharge_seconds(role: String) -> float:
 		return float(member.call("_bomb_recharge_duration"))
 	if role == "kingslayer" and member != null and member.has_method("get_dodge_recharge_duration"):
 		return float(member.call("get_dodge_recharge_duration"))
-	var base: float = 6.0 if role == "w" else 5.0 if role == "skull" else 2.0
+	if role == "skull" and member != null and member.has_method("_grenade_recharge_interval"):
+		return float(member.call("_grenade_recharge_interval"))
+	var base: float = 6.0 if role == "w" else 4.5 if role == "skull" else 2.0
 	return maxf(0.5, base - GameState.get_recharge_reduction(role)) * GameState.skill_cooldown_multiplier(role)
 
 

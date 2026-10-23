@@ -21,9 +21,9 @@ func _run() -> void:
 	var unit_script: Script = load("res://scene/chapter4/chapter4_unit.gd") as Script
 	var actor_script: Script = load("res://resources/enemies/common/chapter4_actor.gd") as Script
 	_test_hair_choices(catalog, unit_script)
-	var expected: Array[int] = [3,4,5,5,6,7,2,6,6,9,9,8,16,7,11,2,5,11,5,12,5,10,12,12,11]
+	var expected: Array[int] = [3,4,5,5,6,7,2,6,6,9,9,8,16,7,11,2,5,11,5,12,10,5,10,12,12,11]
 	var ids: Array[String] = catalog.template_ids()
-	_expect(ids.size() == 25, "explicit catalog has twenty-five formations (four P4 interlude overrides)")
+	_expect(ids.size() == 26, "explicit catalog has twenty-six formations (four P4 interlude overrides)")
 	for index: int in range(ids.size()):
 		var roster: Array[String] = catalog.roster(ids[index], 73)
 		_expect(roster.size() == expected[index], ids[index] + " count")
@@ -38,6 +38,7 @@ func _run() -> void:
 	var fixed_cases: Dictionary = {
 		"strong_squad_arts_master1_yaoguai4": {"arts_master": 1, "yaoguai": 4},
 		"strong_phalanx_arts_master4_yaoguai8": {"arts_master": 4, "yaoguai": 8},
+		"strong_phalanx_arts_master2_yaoguai8": {"arts_master": 2, "yaoguai": 8},
 		"strong_group_heli1_weilong2_arts_master2": {"helicopter": 1, "weilong": 2, "arts_master": 2},
 		"strong_group_heli1_yaoguai10": {"helicopter": 1, "yaoguai": 10}
 	}
@@ -286,7 +287,7 @@ func _test_live_formations(room: Node2D, catalog: Script, unit_script: Script, a
 	var live_units: Array[Node2D] = []
 	for index: int in range(catalog.template_ids().size()):
 		var unit: Variant = unit_script.new()
-		unit.position = Vector2(120 + (index % 6) * 160,200 + floorf(float(index)/6.0) * 170)
+		unit.position = Vector2(120 + (index % 7) * 160,200 + floorf(float(index)/7.0) * 170)
 		unit.setup(catalog.template_ids()[index],"enemy",73)
 		unit.goal_position = unit.position + Vector2(64,0)
 		room.add_child(unit)
@@ -299,7 +300,7 @@ func _test_live_formations(room: Node2D, catalog: Script, unit_script: Script, a
 	for index: int in range(live_units.size()):
 		var unit: Variant = live_units[index]
 		_expect(unit.alive_members().size() > 0, "live formation retains bodies")
-		_expect(unit.center().x > initial[index].x + 8.0, "all formation types actually march")
+		_expect(unit.center().x > initial[index].x + 8.0, "all formation types actually march: " + str(catalog.template_ids()[index]))
 		for member: Node2D in unit.alive_members():
 			_expect(member.global_position.distance_to(unit.center()) < 115.0, "live marching cohesion")
 	var cover: Variant = unit_script.new()

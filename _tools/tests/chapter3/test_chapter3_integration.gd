@@ -100,7 +100,7 @@ func _run() -> void:
 	gs.set("w_bomb_unlocked", false)
 	king.call("reset_member")
 	skull.call("reset_member")
-	_check(king.dodge_charges == 3 and skull.grenade_charges == 3, "shared capacity fills real King and Skull on reset")
+	_check(king.dodge_charges == 3 and skull.grenade_charges == 4, "shared capacity fills real King and Skull (demo base +1) on reset")
 	king.dodge_charges = 0
 	king.recharge_elapsed = 0.0
 	king.call("_update_recharge", 6.1)
