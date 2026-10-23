@@ -120,7 +120,7 @@ func _waves() -> void:
 			if before == battle.live_hostile_count():
 				_empty_units(battle)
 		_check(spawned == int(battle.room_waves[wave_index]["hostile_count"]), "all planned wave bodies spawned")
-		_check(arts_spawned == [0, 0, 5, 1, 4, 2, 0][wave_index], "approved A2 count for wave " + str(wave_index + 1))
+		_check(arts_spawned == [0, 0, 3, 1, 2, 2, 0][wave_index], "approved A2 count for wave " + str(wave_index + 1))
 		total += spawned
 		_empty_units(battle)
 		if wave_index in [2,5]:
@@ -149,7 +149,7 @@ func _waves() -> void:
 			_check(not battle.completed, "final completion waits for falling aircraft")
 			wreck.free()
 		battle._schedule_hostile_batch(99.0)
-	_check(total == 123 and battle.completed and battle.completion_reason == "clear", "seven waves123 actors and untouched-door victory")
+	_check(total == 119 and battle.completed and battle.completion_reason == "clear", "seven waves119 actors and untouched-door victory")
 	_check(battle.captured_count() == 0, "no capture required to finish full fixed waves")
 	await _release(battle)
 

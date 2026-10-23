@@ -123,7 +123,7 @@ func _trigger() -> void:
 	_skull.call("_update_withdrawal_cooldown", 7.9)
 	_check(not _hit_clears(), "7.9秒时仍在CD内")
 	_skull.call("_update_withdrawal_cooldown", 0.11)
-	_check(_hit_clears(1.0, &"direct", 2.0, 1.0) and is_equal_approx(float(_skull.get("shield_cells")), 0.0) and is_equal_approx(float(_skull.get("current_hp")), 2.0), "CD到期后只扣护盾同样触发")
+	_check(_hit_clears(2.0, &"direct", 2.0, 1.0) and is_equal_approx(float(_skull.get("shield_cells")), 0.0) and is_equal_approx(float(_skull.get("current_hp")), 2.0), "CD到期后只扣护盾同样触发")
 	_ready_withdrawal()
 	_check(not _hit_clears(3.0, &"melee"), "台上近战免疫不触发")
 	_prime()

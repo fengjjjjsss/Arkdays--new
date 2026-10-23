@@ -139,7 +139,7 @@ func _test_templates() -> void:
 		"strong_group_rhodes_elite12": {"rhodes_elite": 2, "rhodes_defender": 4, "rhodes_melee": 2, "rhodes_sniper": 2, "rhodes_caster": 2},
 		"strong_squad_weilong3_yaoguai8": {"weilong": 3, "yaoguai": 8}
 	}
-	_check(_catalog.template_ids().size() == 25, "catalog now 25 hostile formations")
+	_check(_catalog.template_ids().size() == 26, "catalog now 26 hostile formations")
 	for id: String in expected:
 		var counts: Dictionary = {}
 		for seed_value: int in [0, 9, 1234]:

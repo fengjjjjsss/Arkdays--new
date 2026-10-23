@@ -12,7 +12,7 @@ const ELEVATED_PICKUP_RADIUS: float = 96.0 ## 高台上的基础拾取半径。
 const PICKUP_REACH: float = 16.0 ## 地面接触拾取的等价半径（广域在此基础上加）。
 const HOOK_TRAVEL: float = 0.18 ## 机动贝塔：钩爪把自己拉过去所用的时间。
 const HEAVY_BLADE_KNOCKBACK: float = 28.0 ## 重刃：刺刀暴击击退距离，沿用落地/踏敌的28px近身击退口径。
-var grenade_charges: int = 2 ## 普通两格；高台强化-1代表无限。
+var grenade_charges: int = 3 ## 普通三格；高台强化-1代表无限。
 var grenade_recharge: float = 0.0 ## 当前一格已恢复时间。
 var grenade_aim: Vector2 = Vector2.ZERO ## WASD只在台上操纵此点。
 var _handoff_keep_cooldown: bool = false ## 交接：本次过渡由W交接发起，完成时不新增/刷新碎骨上下台冷却。
@@ -26,13 +26,15 @@ var _reticle: Node2D = null
 var _skull_slash: Node2D = null ## Boss黑色刺刀刀光独立于枪口。
 const GRENADE_WINDUP: float = 0.18
 const GRENADE_FIRE: float = 0.22
+const GRENADE_BASE_DAMAGE: float = 8.0 ## 天降榴弹基础伤害；经DAMAGE_SCALE后初始为4。
+const GRENADE_RECHARGE: float = 4.5 ## 每格榴弹基础充能秒数（形态强化期间2.5秒）。
 const SKY_SCATTER_RADIUS: float = 12.0
 const DAMAGE_SCALE: float = 0.5 ## 碎骨多段攻击的统一倍率：台上台下、子弹/刺刀/榴弹同一套公式。
 const ARMOR_PIERCE_SCALE: float = 0.5 ## 穿甲弹对碎骨的效果：无视 50% 防御（不再是穿敌）。
 const GROUND_BUFF_INTERVAL: float = 0.46 ## 地面强化每轮间隔；较0.40秒减少约13%发射轮速。
 var _grenade_cast_left: float = 0.0 ## 抬炮及开炮期间暂停普攻。
 var _grenade_cast_points: Array[Vector2] = [] ## 每轮起手时锁定落点。
-var _grenade_cast_damage: float = 7.0
+var _grenade_cast_damage: float = GRENADE_BASE_DAMAGE
 var _infinite_grenades: bool = false ## 高台强化期间储能无限，离开时恢复2枚。
 var _auto_grenade_left: float = 0.0 ## 自动五榴弹每秒起手一轮。
 var scavenge_left: float = 0.0 ## 搜刮：拾取后额外拾取半径的剩余时间。
@@ -507,10 +509,10 @@ func _chain_grenades_on_break_death(dead: Node) -> void:
 		_spawn_grenade(targets[index].global_position, Vector2.ZERO, true, -1.0, false)
 
 
-## 地面1防御，高台无防御；再叠加奖励房"防御"系列（0.5 步进，返回 float）。
+## 地面与高台均为1防御；再叠加奖励房"防御"系列（0.5 步进，返回 float）。
 ## 迷彩III：在高台上再 -1（允许为负，沿用既有减伤公式：攻击1按2结算）。
 func get_defense() -> float:
-	return (0.0 if is_elevated else 1.0) + GameState.get_defense_bonus(effect_role()) - GameState.collectible_defense_penalty(effect_role()) - _elevated_cost("elevated_defense_penalty")
+	return 1.0 + GameState.get_defense_bonus(effect_role()) - GameState.collectible_defense_penalty(effect_role()) - _elevated_cost("elevated_defense_penalty")
 
 ## 法抗沿用父类读取链，迷彩III在高台上 -1；负值由 damage_after_magic_resistance 按0结算，不额外增伤。
 func get_magic_resistance() -> float:
@@ -638,7 +640,7 @@ func _update_grenade_recharge(delta: float) -> void:
 
 ## 每格榴弹补充时间：充能系列（碎骨 -1/-2 秒）按角色缩短，C012 倍率最后统一乘入。
 func _grenade_recharge_interval() -> float:
-	return maxf(0.5, (2.5 if form_buff_time_left > 0.0 else 5.0) - GameState.get_recharge_reduction(effect_role()) + _ks_stat("bone_slash", "grenade_recharge_penalty")) * GameState.skill_cooldown_multiplier(effect_role())
+	return maxf(0.5, (2.5 if form_buff_time_left > 0.0 else GRENADE_RECHARGE) - GameState.get_recharge_reduction(effect_role()) + _ks_stat("bone_slash", "grenade_recharge_penalty")) * GameState.skill_cooldown_multiplier(effect_role())
 
 ## C021：为正在充能的榴弹格补上 seconds 秒（按当前充能速度换算，不超过本格所需）；无限榴弹或满格为 0。
 func reduce_skill_cooldown(seconds: float) -> float:
@@ -700,7 +702,7 @@ func _start_grenade_cast(count: int) -> bool:
 					point = candidate
 					break
 		_grenade_cast_points.append(point)
-	_grenade_cast_damage = (7.0 + GameState.get_damage_bonus(effect_role()) + get_flat_damage_bonus() + temp_damage_bonus + _grenade_damage_bonus()) * get_damage_scale()
+	_grenade_cast_damage = (GRENADE_BASE_DAMAGE + GameState.get_damage_bonus(effect_role()) + get_flat_damage_bonus() + temp_damage_bonus + _grenade_damage_bonus()) * get_damage_scale()
 	_grenade_cast_active_e = false ## 由 request_grenade 在成功起手后标记；自动五榴弹保持 false
 	_grenade_cast_left = GRENADE_WINDUP + GRENADE_FIRE
 	_burst_directions.clear()
@@ -839,7 +841,7 @@ func _spawn_grenade(point: Vector2, direction: Vector2, sky: bool, locked_damage
 	var grenade: SkullGrenade = GRENADE_SCRIPT.new() as SkullGrenade
 	grenade.radius_scale = radius_scale
 	grenade.source = self
-	grenade.damage = locked_damage if locked_damage >= 0.0 else (7.0 + GameState.get_damage_bonus(effect_role()) + get_flat_damage_bonus() + temp_damage_bonus + _grenade_damage_bonus()) * get_damage_scale()
+	grenade.damage = locked_damage if locked_damage >= 0.0 else (GRENADE_BASE_DAMAGE + GameState.get_damage_bonus(effect_role()) + get_flat_damage_bonus() + temp_damage_bonus + _grenade_damage_bonus()) * get_damage_scale()
 	## 瞬爆/重炮：生成时一次性确定暴击并随弹体携带；重炮在入树（_ready 计算半径）前乘入，判定与特效同步。
 	var crit: Dictionary = flashburst_crit()
 	if bool(crit["is_crit"]):
@@ -906,7 +908,7 @@ func _update_skull_melee(delta: float) -> void:
 		return
 	## 接力II：主控地面碎骨按住攻击方向对准合法盒子时，这一刺优先朝盒子起手。
 	if _begin_relay_attack():
-		_attack_cooldown = melee_interval / maxf(0.01, 1.0 - _ks_stat("burning_blade", "melee_attack_penalty"))
+		_attack_cooldown = _melee_cooldown()
 		if _ks_stat("bayonet", "stab_damage_bonus") > 0.0:
 			_burst_directions.clear()
 		return
@@ -929,7 +931,7 @@ func _update_skull_melee(delta: float) -> void:
 		_attack_dir = snap_attack_direction(global_position.direction_to(attack_point))
 		_attack_elapsed = 0.0
 		_attack_hit = false
-		_attack_cooldown = melee_interval / maxf(0.01, 1.0 - _ks_stat("burning_blade", "melee_attack_penalty"))
+		_attack_cooldown = _melee_cooldown()
 		if _ks_stat("bayonet", "stab_damage_bonus") > 0.0:
 			_burst_directions.clear()
 
@@ -1173,7 +1175,11 @@ func _exit_tree() -> void:
 
 ## 刺阵使用真实范围与刀光，普通形态刺刀期间暂停枪弹。
 func get_attack_radius() -> float:
-	return super.get_attack_radius() * (1.0 + _ks_stat("bayonet", "stab_radius_bonus"))
+	return super.get_attack_radius() * (1.0 + _ks_stat("bayonet", "stab_radius_bonus") + _ks_stat("long_blade", "blade_range_bonus"))
+
+## 刺刀攻击间隔：灼刃与长刃的攻速代价相加后统一换算。
+func _melee_cooldown() -> float:
+	return melee_interval / maxf(0.01, 1.0 - _ks_stat("burning_blade", "melee_attack_penalty") - _ks_stat("long_blade", "blade_attack_penalty"))
 
 ## 架枪充能按速度修正，不改库存容量。
 func grenade_recharge_speed() -> float:

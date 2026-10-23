@@ -287,10 +287,12 @@ func get_max_shield_cells(role: String = "") -> int:
 	var legacy: int = 4 if shield_capacity_upgrade else 3
 	return maxi(1, legacy + int(round(get_effect_stat(role, "shield_max") + collectible_stat("shield_capacity_bonus", role))))
 
-## Shared storage for dodge, grenades and W time bombs（基础 2，扩容系列覆盖式加值）。
+## Shared storage for dodge, grenades and W time bombs（基础 2，碎骨榴弹基础 3；扩容系列覆盖式加值）。
 func get_skill_capacity(role: String = "") -> int:
 	var legacy: int = 3 if skill_capacity_upgrade else 2
-	return maxi(1, legacy + int(round(get_effect_stat(role, "capacity"))))
+	## 浓缩试玩：碎骨初始技能储存+1。
+	var role_base: int = 1 if normalize_role(role) == "skull" else 0
+	return maxi(1, legacy + role_base + int(round(get_effect_stat(role, "capacity"))))
 
 ## 从节点上取角色 id：SquadActor / SkullActor 自带 role_id，单人 Player 视为 "w"。
 ## 迁移调用点时统一用它，避免每处各写一套兜底。

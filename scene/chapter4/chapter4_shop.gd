@@ -192,11 +192,15 @@ static func wash_effect(role: String, series: String) -> bool:
 static func _bank_run() -> Dictionary:
 	return GameState.chapter4_bank_run
 
-## 第n次存入后的故障概率按平方曲线提升，默认第14次达到100%。
+## 第n次存入后的故障概率按平方曲线提升：未满min_deposit次不会故障，第max_deposit次达到100%（浓缩试玩为6～18枚）。
 static func deposit_jam_chance(deposit_count: int) -> float:
 	var rules: Dictionary = config().get("bank", {})
-	var maximum: int = maxi(1, int(rules.get("max_deposit", 14)))
-	var progress: float = clampf(float(deposit_count) / float(maximum), 0.0, 1.0)
+	var maximum: int = maxi(1, int(rules.get("max_deposit", 18)))
+	## 保底存入次数：第minimum次起才可能故障；缺省为1，与旧曲线一致。
+	var minimum: int = clampi(int(rules.get("min_deposit", 1)), 1, maximum)
+	if deposit_count < minimum:
+		return 0.0
+	var progress: float = clampf(float(deposit_count - minimum + 1) / float(maximum - minimum + 1), 0.0, 1.0)
 	var power: float = maxf(0.001, float(rules.get("jam_curve_power", 2.0)))
 	return clampf(float(rules.get("jam_peak_chance", 1.0)) * pow(progress, power), 0.0, 1.0)
 
@@ -204,7 +208,7 @@ static func deposit_jam_chance(deposit_count: int) -> float:
 static func deposit(amount: int) -> bool:
 	var run: Dictionary = _bank_run()
 	var rules: Dictionary = config().get("bank", {})
-	if amount != 1 or GameState.originium_ingots < 1 or bool(run.get("jammed", false)) or int(run.get("deposited", 0)) >= int(rules.get("max_deposit", 14)):
+	if amount != 1 or GameState.originium_ingots < 1 or bool(run.get("jammed", false)) or int(run.get("deposited", 0)) >= int(rules.get("max_deposit", 18)):
 		return false
 	if not ShopProgress.add(1):
 		return false
@@ -246,7 +250,7 @@ static func bank_status() -> Dictionary:
 	var run: Dictionary = _bank_run()
 	var data: Dictionary = ShopProgress.snapshot()
 	var deposited: int = int(run.get("deposited", 0))
-	return {"deposited": deposited, "jammed": bool(run.get("jammed", false)), "withdrawals": int(run.get("withdrawals", 0)), "remaining": maxi(0, int(config().get("bank", {}).get("max_deposit", 14)) - deposited), "balance": int(data["balance"]), "lifetime": int(data["lifetime"]), "current_cost": withdrawal_cost()}
+	return {"deposited": deposited, "jammed": bool(run.get("jammed", false)), "withdrawals": int(run.get("withdrawals", 0)), "remaining": maxi(0, int(config().get("bank", {}).get("max_deposit", 18)) - deposited), "balance": int(data["balance"]), "lifetime": int(data["lifetime"]), "current_cost": withdrawal_cost()}
 
 ## 固定刷新价格，次数随永久进度解锁。
 static func refresh_price() -> int:

@@ -85,7 +85,7 @@ func _run() -> void:
 	node_added.connect(_observe)
 	_check(is_equal_approx(float(_skull.get("current_hp")), 2.0), "入场2HP")
 	_check(int(_skull.get("shield_cells")) == 1, "入场1护盾")
-	_check(int(_skull.get("grenade_charges")) == 2, "入场满2枚榴弹")
+	_check(int(_skull.get("grenade_charges")) == 3, "入场满3枚榴弹")
 	_check(not bool(_skull.get("is_elevated")), "入场地面形态")
 	_test_intervals()
 	_test_locomotion()
@@ -296,7 +296,7 @@ func _test_live_hazards() -> void:
 	bomb.set_process(false)
 	bomb.global_position = _skull.get("global_position")
 	bomb.call("_explode")
-	_check(is_equal_approx(float(_skull.get("current_hp")), 0.5), "高台真实敌方爆炸路径扣1点")
+	_check(is_equal_approx(float(_skull.get("current_hp")), 1.0), "高台真实敌方爆炸路径按1防御保底扣半心")
 	await process_frame
 
 ## 记录真实物理接触，避免免疫断言在无接触时空过。
@@ -363,32 +363,32 @@ func _test_damage() -> void:
 	_skull.set("is_elevated", true)
 	_skull.call("take_damage", 5.0, &"melee")
 	_check(float(_skull.get("current_hp")) == 2.0 and int(_skull.get("shield_cells")) == 1, "高台近战免疫不消耗盾")
-	_skull.call("take_damage", 1.0, &"projectile")
-	_check(int(_skull.get("shield_cells")) == 0, "高台弹丸可消耗护盾")
+	_skull.call("take_damage", 2.0, &"projectile")
+	_check(is_zero_approx(float(_skull.get("shield_cells"))) and is_equal_approx(float(_skull.get("current_hp")), 2.0), "高台1防御：弹丸2点按1点消耗护盾")
 	_skull.set("is_invincible", false)
 	_skull.call("take_damage", 0.5, &"projectile")
-	_check(is_equal_approx(float(_skull.get("current_hp")), 1.5), "高台不加防御，弹丸可扣半心")
+	_check(is_equal_approx(float(_skull.get("current_hp")), 1.5), "高台防御保底，弹丸仍扣半心")
 	_skull.set("is_invincible", false)
-	_skull.call("take_damage", 1.0, &"explosion")
-	_check(is_equal_approx(float(_skull.get("current_hp")), 0.5), "高台爆炸真实扣血")
+	_skull.call("take_damage", 2.0, &"explosion")
+	_check(is_equal_approx(float(_skull.get("current_hp")), 0.5), "高台爆炸扣除防御后真实扣血")
 
-## 地面持续顺序充能，强化地面2.5秒/高台1秒一枚。
+## 地面持续顺序充能4.5秒一枚，强化地面2.5秒/高台1秒一枚。
 func _test_recharge() -> void:
 	_reset()
 	_skull.set("grenade_charges", 0)
 	_skull.set("grenade_recharge", 0.0)
-	_skull.call("_update_grenade_recharge", 4.99)
-	_check(int(_skull.get("grenade_charges")) == 0, "4.99秒不提前恢复")
+	_skull.call("_update_grenade_recharge", 4.49)
+	_check(int(_skull.get("grenade_charges")) == 0, "4.49秒不提前恢复")
 	_skull.call("_update_grenade_recharge", 0.02)
-	_check(int(_skull.get("grenade_charges")) == 1, "地面5秒恢复一枚")
-	_skull.call("_update_grenade_recharge", 5.0)
-	_check(int(_skull.get("grenade_charges")) == 2, "顺序10秒回满2枚")
+	_check(int(_skull.get("grenade_charges")) == 1, "地面4.5秒恢复一枚")
+	_skull.call("_update_grenade_recharge", 9.0)
+	_check(int(_skull.get("grenade_charges")) == 3, "顺序13.5秒回满3枚")
 	var state: Dictionary = _skull.call("capture_role_state")
 	_skull.set("grenade_charges", 0)
 	_skull.call("restore_role_state", state)
-	_check(int(_skull.get("grenade_charges")) == 2, "角色快照恢复充能")
+	_check(int(_skull.get("grenade_charges")) == 3, "角色快照恢复充能")
 	_skull.call("_update_grenade_recharge", 20.0)
-	_check(int(_skull.get("grenade_charges")) == 2, "充能不超过上限2")
+	_check(int(_skull.get("grenade_charges")) == 3, "充能不超过上限3")
 	_skull.call("apply_pickup", load("res://resources/pickups/pickup_spiral.tres"))
 	_skull.set("grenade_charges", 0)
 	_skull.set("grenade_recharge", 0.0)
@@ -396,7 +396,7 @@ func _test_recharge() -> void:
 	_check(int(_skull.get("grenade_charges")) == 0, "强化2.49秒不提前恢复")
 	_skull.call("_update_grenade_recharge", 0.02)
 	_check(int(_skull.get("grenade_charges")) == 1, "强化地面2.5秒恢复一枚")
-	_check(str(_skull.call("get_grenade_stock_text")) == "1/2", "地面储能文本显示真实数量")
+	_check(str(_skull.call("get_grenade_stock_text")) == "1/3", "地面储能文本显示真实数量")
 
 ## 自动刺刀真实命中，与枪弹独立；强化明确禁用斩击。
 func _test_melee() -> void:
@@ -454,7 +454,7 @@ func _test_grenades() -> void:
 	_check(_shots.size() == 3, "地面强化三枚真实榴弹")
 	for shot: Node in _shots:
 		_check(shot.get_script() == load("res://scene/effects/skull_grenade.gd"), "强化攻击替换为榴弹脚本")
-		_check(is_equal_approx(float(shot.get("damage")), 4.0), "榴弹3+1不乘0.5倍率")
+		_check(is_equal_approx(float(shot.get("damage")), 4.5), "强化地面榴弹(8+1)×0.5")
 	var target: Node2D = (load(EnemyPaths.scene_path("enemy_basic")) as PackedScene).instantiate() as Node2D
 	_room.add_child(target)
 	target.set_physics_process(false)
@@ -488,7 +488,7 @@ func _test_grenades() -> void:
 	_skull.call("_update_grenade_cast", 0.002)
 	_check(_shots.size() == 5, "自动首轮抬炮结束实际投放5枚榴弹")
 	for shot: Node in _shots:
-		_check(is_equal_approx(float(shot.get("damage")), 4.0), "自动每枚榴弹保持3+1穿甲伤害")
+		_check(is_equal_approx(float(shot.get("damage")), 4.5), "自动每枚榴弹(8+1)×0.5")
 		_check(bool(shot.get("from_sky")), "自动五枚均从天而降")
 		_check((shot.get("global_position") as Vector2).distance_to(Vector2(120, 104)) <= 12.01, "自动落点在首轮锁定准心12px内")
 	_check(not bool(_skull.call("_fire_bullets", Vector2.RIGHT)), "自动发射后恢复动作仍禁止普通攻击")
@@ -536,7 +536,7 @@ func _test_random_cast() -> void:
 	var visual: Node2D = _skull.get("_skull_visual") as Node2D
 	_check(visual.get("action_name") == "grenade_windup" and is_equal_approx(float(visual.get("weapon_angle")), -PI * 0.5), "E起手实际动画抬炮朝天")
 	_check(not bool(_skull.call("request_grenade")), "同次朝天开炮不能重复消耗储能")
-	_check(int(_skull.get("grenade_charges")) == 1, "重复E仅消耗一枚充能")
+	_check(int(_skull.get("grenade_charges")) == 2, "重复E仅消耗一枚充能")
 	_skull.call("_update_burst", 1.0)
 	_check(_shots.is_empty() and (_skull.get("_burst_directions") as Array).is_empty(), "E取消尚未发射的五连发余弹")
 	_check(not bool(_skull.call("_fire_bullets", Vector2.RIGHT)), "常态E朝天动作锁住枪弹")
@@ -548,7 +548,7 @@ func _test_random_cast() -> void:
 	_check(_shots.size() == 1, "常态E抬炮结束仅生成一枚榴弹")
 	if _shots.size() == 1:
 		_check((_shots[0].get("global_position") as Vector2).is_equal_approx(Vector2(120, 104)), "E锁定按下时准心，抬炮中改准心不改落点")
-		_check(is_equal_approx(float(_shots[0].get("damage")), 3.5), "E锁定按下时伤害(7+0)×0.5，抬炮中升级不改本次伤害")
+		_check(is_equal_approx(float(_shots[0].get("damage")), 4.0), "E锁定按下时伤害(8+0)×0.5，抬炮中升级不改本次伤害")
 	_skull.call("_update_grenade_cast", 0.219)
 	_check(not bool(_skull.call("_fire_bullets", Vector2.RIGHT)), "0.399秒恢复段未结束仍锁枪")
 	_skull.call("_update_grenade_cast", 0.002)
@@ -598,10 +598,10 @@ func _test_random_cast() -> void:
 	var health: float = float(_skull.get("current_hp"))
 	var shield: int = int(_skull.get("shield_cells"))
 	for shot: Node in _shots:
-		_check(is_equal_approx(float(shot.get("damage")), 3.5), "强化五榴弹单枚面板(7+0)×0.5=3.5")
+		_check(is_equal_approx(float(shot.get("damage")), 4.0), "强化五榴弹单枚面板(8+0)×0.5=4")
 		_check(is_equal_approx(float(shot.get("defense_scale")), 1.0), "未持穿甲弹的榴弹遵守全额防御")
 		shot.call("_detonate")
-	_check(is_equal_approx(float(enemy.get("current_hp")), 17.5), "同一装甲敌人被五枚重合爆炸各扣2.5点合计12.5点")
+	_check(is_equal_approx(float(enemy.get("current_hp")), 15.0), "同一装甲敌人被五枚重合爆炸各扣3点合计15点")
 	_check(is_equal_approx(float(_skull.get("current_hp")), health) and int(_skull.get("shield_cells")) == shield, "强化重合爆炸仍无友伤")
 	enemy.queue_free()
 	await process_frame
@@ -676,8 +676,8 @@ func _test_auto_physics() -> void:
 	_check(is_equal_approx(float(_skull.get("_auto_grenade_left")), next_before) and is_zero_approx(float(_skull.get("_grenade_cast_left"))), "重复拾取强化不重置定时/不即时追加炮击")
 	_skull.set("form_buff_time_left", 0.0)
 	_skull.call("_update_auto_grenades", 0.0)
-	_check(not bool(_skull.get("_infinite_grenades")) and int(_skull.get("grenade_charges")) == 2, "强化结束退出无限弹药并恢复两枚")
-	_check(str(_skull.call("get_grenade_stock_text")) == "2/2" and is_zero_approx(float(_skull.get("grenade_recharge"))), "强化结束HUD恢复两枚且充能进度归零")
+	_check(not bool(_skull.get("_infinite_grenades")) and int(_skull.get("grenade_charges")) == 3, "强化结束退出无限弹药并恢复三枚")
+	_check(str(_skull.call("get_grenade_stock_text")) == "3/3" and is_zero_approx(float(_skull.get("grenade_recharge"))), "强化结束HUD恢复三枚且充能进度归零")
 	_skull.call("_physics_process", 1.25)
 	_check(_shots.is_empty(), "强化结束后不再自动发炮")
 	_skull.set("form_buff_time_left", 60.0)
@@ -687,8 +687,8 @@ func _test_auto_physics() -> void:
 	_clear_shots()
 	_skull.set("is_elevated", false)
 	_skull.call("_update_auto_grenades", 0.0)
-	_check(not bool(_skull.get("_infinite_grenades")) and int(_skull.get("grenade_charges")) == 2 and is_zero_approx(float(_skull.get("grenade_recharge"))), "下台退出无限弹药并恢复两枚/零充能进度")
-	_check(str(_skull.call("get_grenade_stock_text")) == "2/2", "地面强化弹药HUD显示有限两枚")
+	_check(not bool(_skull.get("_infinite_grenades")) and int(_skull.get("grenade_charges")) == 3 and is_zero_approx(float(_skull.get("grenade_recharge"))), "下台退出无限弹药并恢复三枚/零充能进度")
+	_check(str(_skull.call("get_grenade_stock_text")) == "3/3", "地面强化弹药HUD显示有限三枚")
 	_skull.call("_fire_bullets", Vector2.RIGHT)
 	_check(_shots.size() == 3, "下台后强化地面仍保留三枚飞行普攻榴弹")
 	for shot: Node in _shots:
