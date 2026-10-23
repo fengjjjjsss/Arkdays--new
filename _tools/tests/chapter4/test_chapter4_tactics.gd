@@ -11,6 +11,7 @@ func _run() -> void:
 	await _march("normal_1", "weak_phalanx_melee6")
 	await _march("hard_3", "strong_group_car2")
 	await _march("extreme_1", "strong_phalanx_drone16")
+	await _lure()
 	for audio: Node in root.get_node("AudioManager").get_children():
 		if audio is AudioStreamPlayer:
 			(audio as AudioStreamPlayer).stop()
@@ -116,6 +117,40 @@ func _priorities() -> void:
 	battle._goal_for(responder)
 	_check(responder.response_gate_id.is_empty(), "fulfilled response returns to ordinary defense doctrine")
 	decoy.queue_free()
+	room.queue_free()
+	await process_frame
+	await process_frame
+
+## 诱饵：第四层编队成员被小丑盒子吸引后实际折返走向盒子，计时到期后恢复编队。
+func _lure() -> void:
+	var room: Node2D = _room("normal_1")
+	await physics_frame
+	await physics_frame
+	for actor: Node in get_nodes_in_group(&"player"):
+		actor.remove_from_group(&"player")
+	var battle: Variant = room.get_node("WaveSpawner")
+	var door: Variant = battle.doors[0]
+	var spawn: Vector2 = door.global_position + door.spawn_offset
+	var unit: Variant = battle._spawn_unit("weak_phalanx_melee6","enemy",spawn,door.gate_id)
+	unit.process_mode = Node.PROCESS_MODE_ALWAYS
+	for frame: int in range(150):
+		unit.goal_position = battle._goal_for(unit)
+		await physics_frame
+	var box: Node2D = Node2D.new()
+	room.add_child(box)
+	box.global_position = spawn
+	var member: Variant = unit.members[0]
+	var start: float = (member as Node2D).global_position.distance_to(spawn)
+	_check(start > 24.0, "lure fixture: member marched away from the door first (%.1f)" % start)
+	for actor: Variant in unit.members:
+		actor.apply_lure(box, 3.0)
+	for frame: int in range(90):
+		unit.goal_position = battle._goal_for(unit)
+		await physics_frame
+	var lured: float = (member as Node2D).global_position.distance_to(spawn)
+	_check(lured < start - 16.0, "floor-4 formation member walks back toward the decoy box (%.1f -> %.1f)" % [start, lured])
+	_check(float(member.get("_lure_left")) < 3.0 and float(member.get("_lure_left")) > 0.0, "floor-4 actor counts down the lure timer")
+	box.queue_free()
 	room.queue_free()
 	await process_frame
 	await process_frame

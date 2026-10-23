@@ -144,6 +144,9 @@ func _physics_process(delta: float) -> void:
 	_sync_elite_outline()
 	_advance_effect_status(delta)
 	_update_external_slow(delta)
+	## 诱饵计时：本类不走Enemy._update_targeting，需在此递减。
+	if _lure_left > 0.0:
+		_lure_left = maxf(0.0, _lure_left - delta)
 	status.update(delta)
 	_update_hit_blink(delta)
 	_attack_left = maxf(0.0, _attack_left - delta * status.weaken_attack_multiplier() * preload("res://scene/chapter5/chapter5_boss_auras.gd").attack_rate_scale(self))
@@ -200,6 +203,9 @@ func _physics_process(delta: float) -> void:
 		var approach: Vector2 = _platform_destination
 		if approach.is_finite():
 			destination = approach
+	## 诱饵：W的小丑盒子吸引期间改走向盒子；运输任务成员不离开路线。
+	if team == "enemy" and not _on_mission() and _lure_active():
+		destination = _lure_target.global_position
 	if is_air:
 		destination = _flight.movement_goal(self, destination)
 	if on_platform or (weapon != null and weapon.kind in ["mortar", "fuse"]):
