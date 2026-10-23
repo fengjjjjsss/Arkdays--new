@@ -290,7 +290,7 @@ func get_max_shield_cells(role: String = "") -> int:
 ## Shared storage for dodge, grenades and W time bombs（基础 2，碎骨榴弹基础 3；扩容系列覆盖式加值）。
 func get_skill_capacity(role: String = "") -> int:
 	var legacy: int = 3 if skill_capacity_upgrade else 2
-	## 浓缩试玩：碎骨初始技能储存+1。
+	## 碎骨初始技能储存+1。
 	var role_base: int = 1 if normalize_role(role) == "skull" else 0
 	return maxi(1, legacy + role_base + int(round(get_effect_stat(role, "capacity"))))
 
