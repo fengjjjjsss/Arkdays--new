@@ -61,11 +61,12 @@ func _run() -> void:
 		_check_room_theme()
 		var gate: Node = current_scene.get_node("LevelGate")
 		if room.get("role") == "safe_room":
-			## 现行口径：前三层奖励房进房自动发一件全队遗物（GameState.collectibles）后直接开出口，
+			## 现行口径：前三层奖励房把一件全队遗物列在搜刮页并直接开出口，
 			## 不再多轮选效果（见 docs/gameplay.md）。
 			_expect(not bool(spawner.get("enabled")), "safe room has no active waves")
 			_expect(bool(current_scene.get("_reward_done")), "reward room finishes without an effect choice")
-			_expect(_collectible_total() == relics_before + 1, "reward room auto-grants exactly one relic")
+			await _claim_relic()
+			_expect(_collectible_total() == relics_before + 1, "reward room offers exactly one relic")
 			_expect(bool(gate.get("gate_active")), "relic grant unlocks the existing gate")
 			_expect((gs.get("claimed_rewards") as Array).size() == claims + 1, "one reward claim per room")
 		else:
@@ -146,7 +147,8 @@ func _test_first_reward() -> void:
 	await _wait_title_end()
 	_check_room_theme()
 	_expect(not bool(current_scene.get_node("WaveSpawner").get("enabled")), "first-floor reward is safe")
-	_expect(_collectible_total() == 1, "first-floor reward auto-grants one relic")
+	await _claim_relic()
+	_expect(_collectible_total() == 1, "first-floor reward offers one relic")
 	var player: Node = current_scene.get_node("Player")
 	var gate: Node = current_scene.get_node("LevelGate")
 	# 【必须真的走进去】以前这里直接调 LevelGate._try_transition(player)，绕过了 Area2D，
@@ -405,6 +407,8 @@ func _test_restore_choice() -> void:
 	gs.call("reset_run")
 	gs.set("player_hp", 1)
 	await _load_room("res://scene/floor2/floor2_reward1.tscn")
+	await _wait_title_end()
+	await _claim_relic()
 	var relics: int = _collectible_total()
 	_expect(relics == 1, "first visit grants one relic")
 	await _load_room("res://scene/floor2/floor2_reward1.tscn")
@@ -417,6 +421,8 @@ func _test_restore_choice() -> void:
 func _test_permanent_layer() -> void:
 	gs.call("reset_run")
 	await _load_room("res://scene/floor2/floor2_reward1.tscn")
+	await _wait_title_end()
+	await _claim_relic()
 	var relics: Dictionary = (gs.get("collectibles") as Dictionary).duplicate()
 	_expect(not relics.is_empty(), "reward room grants a relic")
 	await _load_room("res://scene/floor2/floor2_street.tscn")
@@ -462,6 +468,20 @@ func _stop_audio() -> void:
 	await create_timer(0.1).timeout
 
 ## 全队遗物（藏品）总件数。
+## 奖励房遗物列在搜刮页：等搜刮展开后经真实界面领取全部未领藏品并关闭。
+func _claim_relic() -> void:
+	for index: int in range(20):
+		await process_frame
+	var flow: Node = current_scene.get_node_or_null("EarlyFloorFlow")
+	var loot_ui: Node = flow.get("loot_ui") as Node if flow != null else null
+	if loot_ui == null:
+		return
+	var backend: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	for item: Dictionary in backend.call("items", str(loot_ui.get("room_key"))):
+		if str(item["kind"]) == "collectible" and not bool(item["claimed"]) and not bool(item["abandoned"]):
+			loot_ui.call("claim_item", str(item["id"]))
+	loot_ui.call("close_loot")
+
 func _collectible_total() -> int:
 	var total: int = 0
 	for count: Variant in (gs.get("collectibles") as Dictionary).values():

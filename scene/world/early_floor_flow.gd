@@ -40,12 +40,16 @@ func prepare() -> void:
 		route = candidate
 	elif id == "chapter3_reward0":
 		var previous_shop: bool = restored and ((candidate.chapter == 2 and candidate.has_visited_shop()) or (candidate.chapter == 3 and candidate.prior_floor_shop))
-		candidate.start(chapter, int(Time.get_unix_time_from_system() * 1000.0), true, 4, previous_shop)
+		candidate.start(chapter, int(Time.get_unix_time_from_system() * 1000.0), true, 5, previous_shop)
 		route = candidate
 	if route != null:
 		GameState.early_floor_route_state = route.capture()
 		GameState.current_level_index = (7 if chapter == 2 else 16) + route.visited.size() - 1
 	loot_key = "early:%d:%s" % [chapter, id]
+	## 同层第二次进入同一商店时使用新的结算身份，库存重新生成。
+	var repeats: int = route.visited.count(route.visited.back()) if route != null and not route.visited.is_empty() else 1
+	if repeats > 1:
+		loot_key += ":%d" % repeats
 	var gate: Node2D = room.get_node_or_null("LevelGate") as Node2D
 	if gate != null:
 		gates.append(gate)
@@ -183,10 +187,13 @@ func complete_combat() -> void:
 	if loot_ui != null:
 		loot_ui.presentation_busy = true
 	var tier: String = str(route.current_room().get("tier", "normal")) if route != null else str((preload("res://scene/world/early_floor_route.gd") as Script).call("tier_for_path", room.scene_file_path))
-	if tier not in ["normal", "hard", "extreme"]:
-		tier = "normal" ## 前三层Boss保留原基础搜刮，不套第四层无搜刮终局。
+	if room.scene_file_path.ends_with("floor1/floor1_4.tscn"):
+		tier = "boss" ## 庞贝房不在选路注册表，按Boss搜刮结算。
+	if tier not in ["normal", "hard", "extreme", "boss"]:
+		tier = "normal"
 	var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, 0, 0, loot_key.hash(), chapter)
 	BattleInterlude.append_loot(loot_key)
+	Chapter4Rewards.append_boss_drops(loot_key)
 	PermanentUnlocks.on_battle_cleared(tier, chapter, false)
 	if chapter == 1:
 		var kept: Array = []

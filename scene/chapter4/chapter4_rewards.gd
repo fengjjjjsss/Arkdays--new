@@ -44,6 +44,17 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	if not tiers.has(tier):
 		return loot
 	var rules: Dictionary = tiers[tier]
+	if tier == "boss":
+		## 前三层Boss：三池效果、一件通用藏品与基础币，整体强于同层高难；第四层Boss直接接终局，不发搜刮。
+		if chapter >= 4:
+			return loot
+		for size: Variant in rules.get("effect_sizes", [5, 4, 4]):
+			_add_effect(loot, int(size), false, false)
+		_add_collectible(loot, rng, false)
+		loot["base_ingots"] = CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier)
+		loot["point_ingots"] = 0
+		_add_currency(loot, int(loot["base_ingots"]) + int(loot["clear_bonus_ingots"]), false)
+		return loot
 	if tier == "hidden":
 		_add_strong_collectible(loot, rng, rules)
 		_add_effect(loot, 5, false, true)
@@ -89,6 +100,22 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		_add_effect(loot, bonus_size, true, false)
 		((loot["items"] as Array).back() as Dictionary)["source_collectible"] = "C031"
 	return loot
+
+## Boss专属藏品掉落挂起后并入本房搜刮，每次掉落只追加一次，领取仍走普通藏品接口。
+static func append_boss_drops(room_key: String) -> void:
+	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
+	if loot.is_empty() or bool(loot.get("abandoned", false)):
+		return
+	for boss_id: Variant in GameState.collectible_boss_claims:
+		var claim: Dictionary = GameState.collectible_boss_claims[boss_id]
+		if not bool(claim.get("pending_loot", false)) or str(claim.get("collectible_id", "")).is_empty():
+			continue
+		claim["pending_loot"] = false
+		claim["loot_key"] = room_key
+		var entry: Dictionary = _add(loot, "collectible", true)
+		entry["collectible_id"] = str(claim["collectible_id"])
+		entry["amount"] = 1
+		entry["boss_drop"] = true
 
 ## 返回只读副本，领取及候选缓存必须走后端接口。
 static func items(room_key: String) -> Array[Dictionary]:

@@ -131,7 +131,7 @@ func _check_room(route: RefCounted) -> void:
 		expected_options = 1
 	_check(options.size() == expected_options, "two choices whenever enough unused maps remain")
 	for option: Dictionary in options:
-		_check(not visits.has(str(option["id"])), "option map is unused")
+		_check(not visits.has(str(option["id"])) or str(option["tier"]) == "shop", "option map is unused")
 	var before: Dictionary = route.call("capture")
 	_check(not bool(route.call("choose", "missing_room")), "unknown choice rejected")
 	_check(not bool(route.call("choose", str(room["id"]))), "current room rejected")
@@ -171,10 +171,10 @@ func _check_complete(route: RefCounted) -> void:
 			shop_count += 1 if tier == "shop" else 0
 		if tier == "shop":
 			_check(index in range(1,6) and str(room["id"]) == "shop_floor4", "only floor4 shop replaces one early battle")
-		_check(not variants.has(room["scene_path"]), "no repeated saved scene path")
+		_check(not variants.has(room["scene_path"]) or tier == "shop", "no repeated saved scene path")
 		variants[room["scene_path"]] = true
 	_check(visits.size() == 9, "exactly nine visited rooms")
-	_check(shop_count == 1, "exactly one shop replaces combat")
+	_check(shop_count in [1, 2], "one shop, optionally a second non-adjacent shop, replaces combat")
 	_check(hard_count in [1, 2, 3], "early event may replace one of two or three hard rooms")
 	_check(early_reward_count <= 1, "at most one early reward")
 	_hard_counts[hard_count] = true

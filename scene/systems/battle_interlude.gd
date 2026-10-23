@@ -279,5 +279,5 @@ static func append_loot(room_key: String) -> bool:
 	if amount <= 0:
 		return false
 	var list: Array = loot["items"] as Array
-	list.append({"id": "loot_%d" % list.size(), "ordinal": list.size(), "kind": "currency", "claimed": false, "abandoned": false, "amount": amount, "collectible_id": "", "size": 0, "pool_type": "", "special": false, "lv4_enabled": false, "source": "interlude", "label": "插曲"})
+	list.append({"id": "loot_%d" % list.size(), "ordinal": list.size(), "kind": "currency", "claimed": false, "abandoned": false, "amount": amount, "collectible_id": "", "size": 0, "pool_type": "", "special": false, "lv4_enabled": false, "source": "interlude"})
 	return true

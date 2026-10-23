@@ -413,6 +413,20 @@ func _run() -> void:
 	ks.set("_attack_elapsed", 0.15)
 	ks.call("_update_bullet_deflect")
 	_check(cancelled.is_queued_for_deletion(), "防反I：斩击抵消敌方子弹")
+	## 刀圈（扳机过载／状态强化）持续挥刀：没有普通斩击计时也全程可抵消
+	var spin_bullet: Node = _spawn_bullet(ks.global_position + Vector2(18.0, 0.0), Vector2.LEFT)
+	ks.set("attack_override", 1) ## AttackOverride.SPIN
+	ks.set("_attack_elapsed", -1.0)
+	ks.call("_update_bullet_deflect")
+	_check(spin_bullet.is_queued_for_deletion(), "防反I：刀圈期间同样抵消敌方子弹")
+	## 突刺（穿甲弹）从起刺开始计入反弹窗口
+	var thrust_bullet: Node = _spawn_bullet(ks.global_position + Vector2(18.0, 0.0), Vector2.LEFT)
+	ks.set("attack_override", 2) ## AttackOverride.THRUST
+	ks.set("_attack_elapsed", 0.06)
+	ks.call("_update_bullet_deflect")
+	_check(thrust_bullet.is_queued_for_deletion(), "防反I：突刺起刺即可抵消敌方子弹")
+	ks.set("attack_override", 0) ## AttackOverride.NORMAL
+	ks.set("_attack_elapsed", -1.0)
 
 	## 防反II：被抵消的子弹改为反射（反向、改打敌人）
 	_check(bool(gs.call("grant_effect", "ks_counter_2")), "授予防反II")

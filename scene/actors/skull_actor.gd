@@ -187,9 +187,7 @@ func _physics_process(delta: float) -> void:
 	if is_elevated:
 		velocity = Vector2.ZERO
 		if is_controlled:
-			grenade_aim += move * 120.0 * delta
-			var offset: Vector2 = grenade_aim - global_position
-			grenade_aim = global_position + offset.limit_length(160.0)
+			grenade_aim = _clamp_aim_to_map(grenade_aim + move * 120.0 * delta)
 		_collect_elevated_pickups()
 	else:
 		velocity = move * _get_effective_move_spped()
@@ -729,6 +727,19 @@ func _update_grenade_cast(delta: float) -> void:
 			redeploy_grenade_token = false
 		_grenade_cast_active_e = false
 		_grenade_cast_points.clear()
+
+## 台上准心不再按身体距离收束，只限制在地图铺设范围内，镜头随准心移动。
+func _clamp_aim_to_map(point: Vector2) -> Vector2:
+	var ground: TileMapLayer = _get_ground_layer()
+	if ground == null or ground.tile_set == null:
+		return point
+	var used: Rect2i = ground.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return point
+	var half_tile: Vector2 = Vector2(ground.tile_set.tile_size) * 0.5
+	var top_left: Vector2 = ground.to_global(ground.map_to_local(used.position) - half_tile)
+	var bottom_right: Vector2 = ground.to_global(ground.map_to_local(used.end - Vector2i.ONE) + half_tile)
+	return Vector2(clampf(point.x, minf(top_left.x, bottom_right.x), maxf(top_left.x, bottom_right.x)), clampf(point.y, minf(top_left.y, bottom_right.y), maxf(top_left.y, bottom_right.y)))
 
 ## 落点必须是地图内合法地面，准心红色表示当前不可投。
 func _valid_grenade_floor(point: Vector2) -> bool:

@@ -26,11 +26,19 @@
       }
     },
     "extreme": {
-      "base_ingots": 20,
-      "point_ingots": 4,
+      "base_ingots": 15,
+      "point_ingots": 3,
       "four_chance": 0.5,
-      "special_ingots": 16,
+      "special_ingots": 12,
       "special_size": 5
+    },
+    "boss": {
+      "base_ingots": 16,
+      "effect_sizes": [
+        5,
+        4,
+        4
+      ]
     },
     "hidden": {
       "base_ingots": 40,

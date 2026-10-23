@@ -53,7 +53,8 @@ func _probe_registry() -> void:
 			total += 1
 	_check(total > 0 and EffectCatalog.effect_count() == total, "catalog includes every authored effect without a historical count")
 
-	_check(EffectCatalog.rarity("w_attack", 3) == 2, "攻击III 稀有度 Lv2")
+	_check(EffectCatalog.rarity("w_attack", 2) == 2, "攻击II 稀有度 Lv2")
+	_check(EffectCatalog.rarity("w_attack", 3) == 3, "攻击III 稀有度 Lv3")
 	_check(is_equal_approx(EffectCatalog.stat("w_attack", 3, "damage"), 1.5), "攻击III 伤害 +1.5")
 	_check(is_equal_approx(EffectCatalog.stat("w_attack", 5, "damage"), 3.0), "攻击V 覆盖为 +3（不是累加 +8）")
 	_check(is_equal_approx(EffectCatalog.stat("sk_attack", 5, "damage_scale"), 0.5), "碎骨攻击V 倍率 +0.5")

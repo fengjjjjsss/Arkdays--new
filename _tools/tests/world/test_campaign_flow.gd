@@ -301,6 +301,15 @@ func _practice(room: Node) -> void:
 		await _key(KEY_F)
 	elif floor_number == 3:
 		check(str(room.get("practice_stage")) == "mount" and bool(gate.get("gate_active")), "third-floor platform practice is optional")
+		## 章首补给遗物列在搜刮页并暂停战场：玩家先关闭搜刮再练习。
+		var flow: Node = room.get_node_or_null("EarlyFloorFlow")
+		var loot_ui: Node = flow.get("loot_ui") as Node if flow != null else null
+		for frame: int in range(30):
+			if loot_ui == null or str(loot_ui.get("phase")) != "closed":
+				break
+			await process_frame
+		if loot_ui != null and str(loot_ui.get("phase")) != "closed":
+			loot_ui.call("close_loot")
 		var squad: Node = room.get_node("MainlineSquad")
 		for attempt: int in range(3):
 			if str(_main(room).get("role_id")) == "skullshatterer":

@@ -1674,11 +1674,22 @@ func apply_knockback(direction: Vector2, distance: float) -> void:
 ## 破防：等级 x → 防御 -x，持续 3x 秒；再次施加刷新，提高等级也刷新；无等级上限。
 func apply_defense_break(level: int) -> void:
 	status.apply_break(level)
+	_ensure_break_mark()
 
 
 ## 已经破防时再叠一层（狼牙II / 骨斩III 的"破防等级 +1"）。
 func add_defense_break(amount: int = 1) -> void:
 	status.add_break_level(amount)
+	_ensure_break_mark()
+
+
+## 首次破防时挂一枚头顶半透明的护甲碎裂记号，之后由记号按破防状态自行显隐。
+func _ensure_break_mark() -> void:
+	if not status.has_break() or has_node(^"BreakMark"):
+		return
+	var mark: Node2D = (load("res://scene/effects/break_mark.gd") as Script).new() as Node2D
+	mark.name = "BreakMark"
+	add_child(mark)
 
 
 ## 当前破防等级（0 = 未破防）。

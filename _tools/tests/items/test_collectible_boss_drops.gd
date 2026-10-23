@@ -164,6 +164,23 @@ func _actual_damage() -> void:
 		room.queue_free()
 		await process_frame
 
+## 有搜刮页的房间：挂起的Boss掉落并入清场搜刮，只追加一次，经普通领取接口入手。
+func _loot_page_drop() -> void:
+	state.reset_run()
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	state.collectible_boss_claims["skullshatterer"] = {"seconds": 10.0, "chance": 0.9, "collectible_id": "C035", "granted": true, "pending_loot": true}
+	rewards.call("ensure_loot", "early:2:floor2_arena", "boss", 0, 0, 7, 2)
+	rewards.call("append_boss_drops", "early:2:floor2_arena")
+	rewards.call("append_boss_drops", "early:2:floor2_arena")
+	var drops: Array[Dictionary] = []
+	for item: Dictionary in rewards.call("items", "early:2:floor2_arena"):
+		if bool(item.get("boss_drop", false)):
+			drops.append(item)
+	_check(drops.size() == 1 and str(drops[0]["collectible_id"]) == "C035", "pending boss drop joins loot page once")
+	_check(int(state.collectibles.get("C035", 0)) == 0, "boss drop waits for loot claim")
+	_check(bool(rewards.call("claim_item", "early:2:floor2_arena", str(drops[0]["id"]))) and int(state.collectibles.get("C035", 0)) == 1, "loot claim grants boss drop")
+	_check(not bool(state.collectible_boss_claims["skullshatterer"]["pending_loot"]), "claim record leaves pending state")
+
 ## 完成专项并恢复空白局态，退出码代表断言结果。
 func _run() -> void:
 	state = root.get_node("GameState")
@@ -172,6 +189,7 @@ func _run() -> void:
 	await _settlement()
 	await _failure_and_cleanup()
 	await _actual_damage()
+	_loot_page_drop()
 	state.reset_run()
 	## 真实死亡会播放音效，先释放播放流并等待音频线程回收。
 	for audio: Node in root.get_node("AudioManager").get_children():

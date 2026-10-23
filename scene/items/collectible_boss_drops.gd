@@ -64,13 +64,23 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 	var result: Dictionary = {"seconds": seconds, "chance": probability, "collectible_id": "", "granted": false}
 	if not candidates.is_empty() and rng.randf() < probability:
 		var id: String = candidates[rng.randi_range(0, candidates.size() - 1)]
-		owned[id] = 1
 		result["collectible_id"] = id
 		result["granted"] = true
-		state.call("apply_collectible_capacity")
-		_notice(boss, id)
+		## 有清场搜刮页的房间先挂起，由搜刮页列出后玩家领取；没有搜刮页时保持直接入手。
+		if _has_loot_page(boss):
+			result["pending_loot"] = true
+		else:
+			owned[id] = 1
+			state.call("apply_collectible_capacity")
+			_notice(boss, id)
 	claims[boss_id] = result
 	return result
+
+## 早层房间由EarlyFloorFlow安装共用搜刮页，清场后统一发放。
+static func _has_loot_page(boss: Node) -> bool:
+	var room: Node = _room(boss)
+	var flow: Node = room.get_node_or_null("EarlyFloorFlow") if room != null else null
+	return flow != null and flow.get("loot_ui") != null
 
 ## 兼容敌人位于编队子节点中，定位房间。
 static func _room(boss: Node) -> Node:

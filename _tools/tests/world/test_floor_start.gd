@@ -97,6 +97,15 @@ func walk_exit(blocked_entry: bool = false) -> void:
 	var actor: Node2D = room.get_node("Player") as Node2D
 	if squad != null:
 		actor = squad.get("members")[int(squad.get("controlled_index"))] as Node2D
+	## 第三层章首把补给遗物列在搜刮页：等搜刮展开后关闭，不领取也可离开。
+	var flow: Node = room.get_node_or_null("EarlyFloorFlow")
+	var loot_ui: Node = flow.get("loot_ui") as Node if flow != null else null
+	if loot_ui != null and bool(room.get("reward_room")):
+		for frame: int in range(30):
+			await process_frame
+			if str(loot_ui.get("phase")) != "closed":
+				loot_ui.call("close_loot")
+				break
 	if destination.ends_with("chapter4_room.tscn"):
 		var route: Chapter4Route = Chapter4Route.new()
 		check(route.restore(root.get_node("GameState").get("chapter4_route_state")), "fourth exit route restores")

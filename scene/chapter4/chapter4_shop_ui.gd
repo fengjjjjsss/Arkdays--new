@@ -152,23 +152,19 @@ func show_shop() -> void:
 	_subtitle.hide()
 	for item: Dictionary in _shop().goods(room_key):
 		_goods_button(item)
-	var refresh: Button = _button("刷新商品    %d 源石锭" % int(_shop().refresh_price()))
-	refresh.pressed.connect(_refresh_goods)
-	DETAILS.attach(_overlay, refresh, "刷新商品", "更换本店商品。", Color("71b8ff"))
 	var state: Dictionary = _shop().state(room_key)
 	var features: Dictionary = _progress().features()
 	var maximum_refreshes: int = int(features.get("refreshes", 0))
-	var remaining: int = maxi(0, maximum_refreshes - int(state.get("refresh_count", 0)))
-	var unlocked: bool = maximum_refreshes > 0
-	refresh.disabled = not unlocked or GameState.originium_ingots < int(_shop().refresh_price())
-	if not unlocked:
-		refresh.text = "刷新商品 · 存钱罐解锁"
-	else:
-		refresh.text += " · 剩余%d次" % remaining
-		refresh.disabled = refresh.disabled or remaining <= 0
-	var wash: Button = _button("洗效果    %d 源石锭" % int(_shop().wash_price()))
+	## 刷新未经存钱罐解锁时不显示按钮。
+	if maximum_refreshes > 0:
+		var remaining: int = maxi(0, maximum_refreshes - int(state.get("refresh_count", 0)))
+		var refresh: Button = _button("刷新商品    %d 源石锭 · 剩余%d次" % [int(_shop().refresh_price()), remaining])
+		refresh.pressed.connect(_refresh_goods)
+		DETAILS.attach(_overlay, refresh, "刷新商品", "更换本店商品。", Color("71b8ff"))
+		refresh.disabled = remaining <= 0 or GameState.originium_ingots < int(_shop().refresh_price())
+	var wash: Button = _button("移除一个效果    %d 源石锭" % int(_shop().wash_price()))
 	wash.pressed.connect(show_wash)
-	DETAILS.attach(_overlay, wash, "洗掉效果", "移除一个已有效果系列。", Color("c393ff"))
+	DETAILS.attach(_overlay, wash, "移除一个效果", "移除一个已有效果系列。", Color("c393ff"))
 	var bank: Button = _button("存钱罐")
 	bank.icon = INGOT_ICON
 	bank.add_theme_constant_override("icon_max_width", 28)
@@ -276,7 +272,7 @@ func _choose_effect(effect_id: String) -> void:
 func show_wash() -> void:
 	phase = "wash"
 	_clear()
-	_title.text = "洗效果"
+	_title.text = "移除一个效果"
 	_subtitle.text = "每次 %d 源石锭" % int(_shop().wash_price())
 	_subtitle.show()
 	for role_value: Variant in GameState.role_effect_levels.keys():

@@ -75,13 +75,30 @@ func open_pool_panel() -> void:
 		push_warning("Reward room has no UI layer; opening the exit so the run can continue")
 		_finish_reward_room()
 		return
-	var room_key: String = "early:%d:%s" % [3 if scene_file_path.contains("/chapter3/") else 2 if scene_file_path.contains("/floor2/") else 1, scene_file_path.get_file().get_basename()]
-	Chapter4Rewards.ensure_loot(room_key, "reward", 0, 0, room_key.hash())
+	var chapter: int = 3 if scene_file_path.contains("/chapter3/") else 2 if scene_file_path.contains("/floor2/") else 1
+	var room_key: String = "early:%d:%s" % [chapter, scene_file_path.get_file().get_basename()]
+	Chapter4Rewards.ensure_loot(room_key, "reward", 0, 0, room_key.hash(), chapter)
+	## 有共用搜刮页时遗物放进搜刮由玩家领取，出口同时开放；没有搜刮页的旧场景才直接入手。
+	var flow: Node = get_node_or_null("EarlyFloorFlow")
+	var loot_ui: Chapter4LootUI = flow.get("loot_ui") as Chapter4LootUI if flow != null else null
+	if loot_ui != null and loot_ui.room_key == room_key:
+		_finish_reward_room()
+		_present_reward_loot.call_deferred(loot_ui)
+		return
 	for item: Dictionary in Chapter4Rewards.items(room_key):
 		if str(item["kind"]) == "collectible" and Chapter4Rewards.claim_item(room_key, str(item["id"])):
 			_show_notice("获得遗物 · " + Chapter4Rewards.collectible_label(str(item["collectible_id"])))
 	_finish_reward_room()
 
+
+## 等标题与剧情结束再展开搜刮页：搜刮会暂停场景树，提前打开会冻结标题。
+func _present_reward_loot(loot_ui: Chapter4LootUI) -> void:
+	var ui: Node = get_node_or_null("UI")
+	var squad: Node = get_node_or_null("MainlineSquad")
+	while is_inside_tree() and ((ui != null and bool(ui.get("level_intro_playing"))) or (squad != null and bool(squad.get("cinematic")))):
+		await get_tree().process_frame
+	if is_inside_tree() and is_instance_valid(loot_ui):
+		await loot_ui.present_after_clear("", false)
 
 ## Open the existing red-door exit; missing node must not strand the player here.
 func _activate_exit() -> void:
