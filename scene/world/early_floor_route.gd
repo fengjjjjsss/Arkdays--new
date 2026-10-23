@@ -5,7 +5,8 @@ extends RefCounted
 const REGISTRY: String = "res://resources/config/early_floor_rooms.json"
 var chapter: int = 2 ## 第二层六房、第三层八房，含安全房与Boss。
 var _events_enabled: bool = true ## v1旧快照保持原候选顺序。
-var _route_version: int = 4 ## v1/v2原路线，v3随机图，v4增加安全与跨层商店保底。
+var _route_version: int = 5 ## v1/v2原路线，v3随机图，v4增加安全与跨层商店保底，v5商店可重复且更常出现。
+const SHOP_CHANCE: float = 0.4 ## v5：混合节点按种子以此概率把商店排进两个出口之一。
 var prior_floor_shop: bool = false ## 第三层携带第二层实际走过的商店记录。
 var _safe_deadline: int = 1 ## 本层混合节点内，按种子确定安全房最晚出现位置。
 var seed_value: int = 0 ## 本层独立随机种子。
@@ -13,7 +14,7 @@ var visited: Array[String] = [] ## 当前房也计入，禁止重复。
 var rooms: Array[Dictionary] = [] ## 当前章节独立候选池。
 
 ## 新路线二层随机普通首战，三层保留章首教学；旧快照重放原入口。
-func start(floor_number: int, seed_number: int, events_enabled: bool = true, routing_version: int = 4, previous_floor_shop: bool = false) -> void:
+func start(floor_number: int, seed_number: int, events_enabled: bool = true, routing_version: int = 5, previous_floor_shop: bool = false) -> void:
 	_events_enabled = events_enabled
 	_route_version = routing_version
 	prior_floor_shop = previous_floor_shop if floor_number == 3 else false
@@ -81,9 +82,13 @@ func choices() -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	for row: Dictionary in rooms:
 		var tier: String = str(row["tier"])
-		if visited.has(str(row["id"])) or bool(row.get("entry_only", false)):
-			continue
 		var id: String = str(row["id"])
+		## v5商店可在同层再次出现，但不会连续两间都是商店。
+		var repeatable: bool = _route_version >= 5 and tier == "shop" and str(descriptor(visited.back()).get("tier", "")) != "shop"
+		if (visited.has(id) and not repeatable) or bool(row.get("entry_only", false)):
+			continue
+		if _route_version >= 5 and tier == "shop" and not repeatable:
+			continue
 		var reserved: bool = id.ends_with("_hard") or id.ends_with("_extreme")
 		var mixed: bool = required == "mixed" and tier in ["normal", "hard", "reward", "shop", "event"]
 		var fixed: bool = tier == required or (required == "safe" and tier in ["reward", "shop"])
@@ -93,6 +98,8 @@ func choices() -> Array[Dictionary]:
 		if mixed or fixed:
 			pool.append(row.duplicate(true))
 	_order_pool(pool, next)
+	if _route_version >= 5 and required == "mixed":
+		_promote_shop(pool, next)
 	var limit: int = 1 if _route_version >= 3 and required in ["extreme", "normal"] else 2
 	for row: Dictionary in pool:
 		result.append(row)
@@ -110,6 +117,19 @@ func _order_pool(pool: Array[Dictionary], depth: int) -> void:
 		var item: Dictionary = pool[index]
 		pool[index] = pool[other]
 		pool[other] = item
+
+## v5：按本节点独立种子判定，命中时把商店提到首位，保证出现在出口中。
+func _promote_shop(pool: Array[Dictionary], depth: int) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (seed_value ^ 0x53484f50) + depth * 7919
+	if rng.randf() >= SHOP_CHANCE:
+		return
+	for index: int in range(pool.size()):
+		if str(pool[index]["tier"]) == "shop":
+			var shop: Dictionary = pool[index]
+			pool.remove_at(index)
+			pool.insert(0, shop)
+			return
 
 ## 只把实际走过的商店计入跨层保障，不把展示但未选择的候选计入。
 func has_visited_shop() -> bool:
@@ -145,7 +165,7 @@ func capture() -> Dictionary:
 
 ## 校验后原子恢复，非法快照不破坏当前路线。
 func restore(data: Dictionary) -> bool:
-	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
+	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4, 5] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
 		return false
 	var ids: Array = data["visited"]
 	var candidate: EarlyFloorRoute = EarlyFloorRoute.new()

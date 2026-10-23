@@ -65,7 +65,12 @@ func _run() -> void:
 			var key: String = "tier_%d_%d" % [target, seed]
 			var inventory: Dictionary = shop.ensure_shop(key, seed)
 			var generated: Array = shop.goods(key)
-			_check(generated.size() >= int(features["stock_min"]) and generated.size() <= int(features["stock_max"]), "stock matches unlock")
+			## 随机商品数按解锁档位，另有一格固定效果栏。
+			_check(generated.size() >= int(features["stock_min"]) + 1 and generated.size() <= int(features["stock_max"]) + 1, "stock matches unlock")
+			var fixed_slots: int = 0
+			for good: Dictionary in generated:
+				fixed_slots += 1 if bool(good.get("fixed_effect", false)) and str(good["kind"]) == "effect" else 0
+			_check(fixed_slots == 1, "fixed effect slot")
 			_check(shop.ensure_shop(key, 999) == inventory, "entry seed cannot reroll")
 			var collectibles: Array[String] = []
 			for good: Dictionary in generated:

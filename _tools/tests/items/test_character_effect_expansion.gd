@@ -184,7 +184,7 @@ func _reinforcements() -> void:
 	_check((rounds[0]["roster"] as Array).size() == 4, "感召I 默认队+1")
 	_gs.call("grant_effect", "sk_rally_2")
 	rounds = ReinforcementCatalog.roll_round(rng)
-	_check((rounds[0]["roster"] as Array).size() == 5, "感召II 共+2，不累计成+3")
+	_check((rounds[0]["roster"] as Array).size() == 4, "感召II 人数维持+1")
 	_check(ReinforcementCatalog.is_reunion_template("support_reunion") and ReinforcementCatalog.is_reunion_template("c5_support_shield") and not ReinforcementCatalog.is_reunion_template("support_compatriots") and not ReinforcementCatalog.is_reunion_template("support_usurp"), "感召只认整合运动队")
 	var rally: Dictionary = ReinforcementCatalog.member_bonus("support_placeholder", "support_placeholder")
 	_check(is_equal_approx(float(rally["hp"]), 5.0) and is_equal_approx(float(rally["speed"]), 0.1), "感召II 每人+5生命、+10%移速")

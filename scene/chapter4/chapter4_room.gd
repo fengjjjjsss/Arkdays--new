@@ -65,6 +65,9 @@ func _ready() -> void:
 	_configure_exits()
 	var tier: String = str(descriptor.get("tier", "normal"))
 	loot_key = "%d:%s" % [route.seed_value if not standalone_preview else 0, room_id]
+	## 第二间同名商店按所在深度另立结算身份，库存重新生成。
+	if not standalone_preview and route.visited.count(room_id) > 1:
+		loot_key += ":%d" % route.depth
 	loot_ui = Chapter4LootUI.new()
 	loot_ui.name = "Chapter4LootUI"
 	loot_ui._room = self

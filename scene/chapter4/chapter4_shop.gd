@@ -277,6 +277,10 @@ static func _stock(shop: Dictionary) -> void:
 	var reserved: Array[String] = []
 	for index: int in range(count):
 		var extra: bool = index >= base_count
+		## 固定效果栏占据普通商品之后的序号，会员额外槽顺延一位。
+		var ordinal: int = index + 1 if extra else index
+		if index == base_count:
+			list.append(_fixed_effect_good(shop, weights, bool(features["effect5"]), base_count))
 		var slot_weights: Dictionary = membership.get("weights", weights) if extra else weights
 		var keys: Array[String] = ["health", "shield", "collectible", "effect3", "effect4"]
 		if extra:
@@ -293,7 +297,7 @@ static func _stock(shop: Dictionary) -> void:
 			if roll < 0:
 				selected = key
 				break
-		var good: Dictionary = {"id": "shop_%d_%d" % [int(shop["refresh_count"]), index], "ordinal": index, "kind": selected, "sold": false, "size": 0, "collectible_id": "", "base_price": int(config().get("prices", {}).get(selected, 1))}
+		var good: Dictionary = {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal], "ordinal": ordinal, "kind": selected, "sold": false, "size": 0, "collectible_id": "", "base_price": int(config().get("prices", {}).get(selected, 1))}
 		if selected.begins_with("effect"):
 			good["kind"] = "effect"
 			good["size"] = int(selected.trim_prefix("effect"))
@@ -301,7 +305,28 @@ static func _stock(shop: Dictionary) -> void:
 			good["collectible_id"] = _roll_collectible(rng, reserved, extra)
 			reserved.append(str(good["collectible_id"]))
 		list.append(good)
+	if count == base_count:
+		list.append(_fixed_effect_good(shop, weights, bool(features["effect5"]), base_count))
 	shop["goods"] = list
+
+## 固定效果栏：普通商品之外再给一格效果，候选数按本店现行权重在效果档中抽取；独立随机源，不扰动其余商品。
+static func _fixed_effect_good(shop: Dictionary, weights: Dictionary, effect5: bool, ordinal: int) -> Dictionary:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = (int(shop["seed"]) ^ 0x45464658) + int(shop["refresh_count"]) * 1000003
+	var keys: Array[String] = ["effect3", "effect4"]
+	if effect5:
+		keys.append("effect5")
+	var total: float = 0.0
+	for key: String in keys:
+		total += maxf(0.0, float(weights.get(key, 0)))
+	var roll: float = rng.randf() * total
+	var selected: String = keys[0]
+	for key: String in keys:
+		roll -= maxf(0.0, float(weights.get(key, 0)))
+		if roll < 0:
+			selected = key
+			break
+	return {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal], "ordinal": ordinal, "kind": "effect", "sold": false, "size": int(selected.trim_prefix("effect")), "collectible_id": "", "base_price": int(config().get("prices", {}).get(selected, 1)), "fixed_effect": true}
 
 ## 从未拥有、未预留的正式藏品随机，耗尽才提供可重复热水壶。
 static func _roll_collectible(rng: RandomNumberGenerator, reserved: Array[String], prefer_rare: bool = false) -> String:

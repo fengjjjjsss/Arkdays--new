@@ -13,14 +13,22 @@ func early_routes() -> void:
 		var first_seen: Dictionary = {}
 		var extreme_seen: Dictionary = {}
 		var hard_seen: bool = false
+		var repeat_shop_seen: bool = false
 		for route_seed: int in range(128):
 			for strategy: int in range(2):
 				var route: EarlyFloorRoute = EarlyFloorRoute.new()
 				route.start(floor_number, route_seed)
 				var first_index: int = 0 if floor_number == 2 else 1
+				var previous_tier: String = ""
+				var shop_visits: int = 0
 				for index: int in range(route.room_count()):
 					var room: Dictionary = route.current_room()
 					var tier: String = str(room["tier"])
+					## v5商店可重复出现但不连续。
+					check(not (tier == "shop" and previous_tier == "shop"), "v5 shops never back to back")
+					shop_visits += 1 if tier == "shop" else 0
+					repeat_shop_seen = repeat_shop_seen or shop_visits >= 2
+					previous_tier = tier
 					if index == first_index:
 						check(tier == "normal", "first combat drawn from normal pool")
 						first_seen[str(room["id"])] = true
@@ -44,7 +52,7 @@ func early_routes() -> void:
 							check(str(option["tier"]) in ["normal", "hard", "reward", "shop", "event"], "mixed candidates exclude extreme")
 							hard_seen = hard_seen or str(option["id"]) == ("floor2_hard" if floor_number == 2 else "chapter3_hard")
 					var copy: EarlyFloorRoute = EarlyFloorRoute.new()
-					check(int(route.capture()["version"]) == 4, "default early route captures v4")
+					check(int(route.capture()["version"]) == 5, "default early route captures v5")
 					check(copy.restore(JSON.parse_string(JSON.stringify(route.capture()))) and copy.choices() == options, "early v3 round-trip candidates")
 					if not options.is_empty():
 						check(route.choose(str(options[strategy % options.size()]["id"])), "offered early choice accepted")
@@ -54,6 +62,7 @@ func early_routes() -> void:
 		check(first_seen.size() == 4, "all four normal opening identities reached")
 		check(extreme_seen.size() == 2, "both floor extremes reached at reserved tail")
 		check(hard_seen, "dedicated hard map appears in mixed candidates")
+		check(repeat_shop_seen, "v5 routes can revisit the floor shop")
 	check(seen.size() == 5, "all five early mixed event identities reached")
 
 ## v1无事件、v2有事件；两版保留原首战及固定hard/extreme/Boss尾段。

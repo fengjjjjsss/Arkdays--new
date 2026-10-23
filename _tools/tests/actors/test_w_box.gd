@@ -723,6 +723,15 @@ func _setup_room() -> void:
 		var party: Array = squad.get("members")
 		if party.size() >= 2:
 			ks = party[1]
+	## 奖励房遗物列在搜刮页并暂停场景树：等搜刮展开后关闭，避免暂停挡住投放。
+	var flow: Node = room.get_node_or_null("EarlyFloorFlow")
+	var loot_ui: Node = flow.get("loot_ui") as Node if flow != null else null
+	for index: int in range(30):
+		if loot_ui == null or str(loot_ui.get("phase")) != "closed":
+			break
+		await process_frame
+	if loot_ui != null and str(loot_ui.get("phase")) != "closed":
+		loot_ui.call("close_loot")
 	w = room.get_node("Player")
 	w.set_physics_process(false)
 	w.set("bomb_cells", 5)
