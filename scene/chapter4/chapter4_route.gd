@@ -3,7 +3,8 @@ class_name Chapter4Route
 extends RefCounted
 
 const REGISTRY_PATH: String = "res://resources/config/chapter4_rooms.json"
-const SNAPSHOT_VERSION: int = 6
+const SNAPSHOT_VERSION: int = 7
+const SECOND_SHOP_CHANCE: float = 0.5 ## v7：再安排一间不相邻商店的概率。
 var _legacy_schedule: bool = false ## 兼容未加入商店的旧路线快照。
 var _event_revision: int = SNAPSHOT_VERSION ## v3旧路线保留工坊与原随机序列。
 var _events_enabled: bool = true ## 旧版快照保持原商店与战斗排程。
@@ -79,13 +80,29 @@ func start(p_seed_value: int, legacy: bool = false, events_enabled: bool = true,
 			if _schedule[index] == "normal":
 				shop_positions.append(index)
 		if not shop_positions.is_empty() and not (_pools.get("shop", []) as Array).is_empty():
-			_schedule[shop_positions[rng.randi_range(0, shop_positions.size() - 1)]] = "shop"
+			var first_shop: int = shop_positions[rng.randi_range(0, shop_positions.size() - 1)]
+			_schedule[first_shop] = "shop"
+			if _event_revision >= 7:
+				_place_second_shop(first_shop)
 	if _events_enabled:
 		_install_event_schedule()
 	var initial_pool: Array = _pools.get("normal", [])
 	if not initial_pool.is_empty():
 		visited.append(str(initial_pool[0]))
 		depth = 0
+
+## v7：独立随机源决定是否再开一间商店，只占普通槽且不与第一间相邻；不扰动旧排程随机序列。
+func _place_second_shop(first_shop: int) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value ^ 0x53484f50
+	if rng.randf() >= SECOND_SHOP_CHANCE:
+		return
+	var positions: Array[int] = []
+	for index: int in range(1, room_count() - 3):
+		if _schedule[index] == "normal" and absi(index - first_shop) > 1:
+			positions.append(index)
+	if not positions.is_empty():
+		_schedule[positions[rng.randi_range(0, positions.size() - 1)]] = "shop"
 
 ## 返回本局选路房数；旧快照保持十房，新局九房，均不含章首。
 func room_count() -> int:
@@ -169,7 +186,8 @@ func choices() -> Array[Dictionary]:
 			continue
 		if room_id == "hidden" and occupation_clears.size() < 2:
 			continue
-		if not visited.has(room_id) and not consumed_events.has(room_id):
+		## 商店可在同一路线再次出现（v7第二间商店）；其余房间不重复。
+		if (not visited.has(room_id) or tier == "shop") and not consumed_events.has(room_id):
 			result.append((_rooms[room_id] as Dictionary).duplicate(true))
 			if result.size() == 2:
 				break
@@ -199,7 +217,7 @@ func capture() -> Dictionary:
 ## 校验并重放整条路线；事件原位替换也作为合法历史重放，失败不污染当前状态。
 func restore(data: Dictionary) -> bool:
 	var saved_version: Variant = data.get("version", null)
-	if not _is_integer(saved_version) or int(saved_version) not in [1, 2, 3, 4, 5, SNAPSHOT_VERSION]:
+	if not _is_integer(saved_version) or int(saved_version) not in [1, 2, 3, 4, 5, 6, SNAPSHOT_VERSION]:
 		return false
 	var saved_seed: Variant = data.get("seed_value", null)
 	var saved_depth: Variant = data.get("depth", null)

@@ -338,7 +338,7 @@
 		},
 		{
 		  "level": 2,
-		  "rarity": 1,
+		  "rarity": 2,
 		  "display": "攻击II",
 		  "description": "伤害+1",
 		  "short_description": "伤害+1",
@@ -354,11 +354,11 @@
 		},
 		{
 		  "level": 3,
-		  "rarity": 2,
+		  "rarity": 3,
 		  "display": "攻击III",
 		  "description": "伤害+1.5",
 		  "short_description": "伤害+1.5",
-		  "min_stage": 1,
+		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
 			"growth",
@@ -1345,8 +1345,8 @@
 		  "level": 2,
 		  "rarity": 2,
 		  "display": "余波II",
-		  "description": "冲击区域保留减速，并降低其中敌人的攻击速度",
-		  "short_description": "冲击区域保留减速，并降低其中敌人的攻击速度",
+		  "description": "冲击区域内敌人的攻击速度降低",
+		  "short_description": "冲击区域内敌人的攻击速度降低",
 		  "min_stage": 1,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -1534,8 +1534,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "技艺灌注II",
-		  "description": "继承法术爆炸；命中后每秒降低0.5法抗，持续5秒，最低为0，结束后恢复",
-		  "short_description": "继承法术爆炸",
+		  "description": "命中后每秒降低0.5法抗，持续5秒，最低为0，结束后恢复",
+		  "short_description": "命中后每秒降低0.5法抗，持续5秒，最低为0，结束后恢复",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -1554,8 +1554,8 @@
 		  "level": 3,
 		  "rarity": 4,
 		  "display": "技艺灌注III",
-		  "description": "继承法抗削减；5秒后消耗目标全部破防，每层造成一次W基础攻击力减当前法抗的法术伤害，先结算再恢复法抗",
-		  "short_description": "继承法抗削减",
+		  "description": "5秒后消耗目标全部破防，每层造成一次W基础攻击力减当前法抗的法术伤害，先结算再恢复法抗",
+		  "short_description": "5秒后消耗目标全部破防，每层造成一次W基础攻击力减当前法抗的法术伤害，先结算再恢复法抗",
 		  "min_stage": 5,
 		  "pool_enabled": false,
 		  "allowed_pool_types": [
@@ -1674,8 +1674,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "同胞II",
-		  "description": "第四层起，继承基础支援并累加大剑士1名与弩手1名；触发概率仍为25%",
-		  "short_description": "第四层起，继承基础支援并累加大剑士1名与弩手1名",
+		  "description": "支援额外召来大剑士1名与弩手1名",
+		  "short_description": "支援额外召来大剑士1名与弩手1名",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -1692,8 +1692,8 @@
 		  "level": 3,
 		  "rarity": 4,
 		  "display": "同胞III",
-		  "description": "第四层起，继承II级支援并累加术士1名；触发概率仍为25%",
-		  "short_description": "第四层起，继承II级支援并累加术士1名",
+		  "description": "支援再额外召来术士1名",
+		  "short_description": "支援再额外召来术士1名",
 		  "min_stage": 5,
 		  "pool_enabled": false,
 		  "allowed_pool_types": [
@@ -1747,8 +1747,8 @@
 		  "level": 2,
 		  "rarity": 2,
 		  "display": "揭瓦II",
-		  "description": "继承登台投放；站在高台上时有25%概率闪避敌人的攻击。",
-		  "short_description": "继承登台投放",
+		  "description": "站在高台上时有25%概率闪避敌人的攻击。",
+		  "short_description": "站在高台上时有25%概率闪避敌人的攻击。",
 		  "min_stage": 1,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -1765,8 +1765,8 @@
 		  "level": 3,
 		  "rarity": 3,
 		  "display": "揭瓦III",
-		  "description": "继承台上闪避；弑君者和碎骨均存活且都在W附近时，台上W获得隐匿。",
-		  "short_description": "继承台上闪避",
+		  "description": "弑君者和碎骨均存活且都在W附近时，台上W获得隐匿。",
+		  "short_description": "弑君者和碎骨均存活且都在W附近时，台上W获得隐匿。",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -1906,7 +1906,7 @@
 		},
 		{
 		  "level": 2,
-		  "rarity": 1,
+		  "rarity": 2,
 		  "display": "攻击II",
 		  "description": "伤害+1",
 		  "short_description": "伤害+1",
@@ -1922,11 +1922,11 @@
 		},
 		{
 		  "level": 3,
-		  "rarity": 2,
+		  "rarity": 3,
 		  "display": "攻击III",
 		  "description": "伤害+1.5",
 		  "short_description": "伤害+1.5",
-		  "min_stage": 1,
+		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
 			"growth",
@@ -3067,8 +3067,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "血刃II",
-		  "description": "继承强化期间的法术近战与充能代价；暴击时无视1点法术抗性",
-		  "short_description": "继承强化期间的法术近战与充能代价",
+		  "description": "暴击时无视1点法术抗性",
+		  "short_description": "暴击时无视1点法术抗性",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -3276,8 +3276,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "夺冕II",
-		  "description": "第四层起，继承基础支援并累加猎犬2名；触发概率仍为25%",
-		  "short_description": "第四层起，继承基础支援并累加猎犬2名",
+		  "description": "支援额外召来猎犬2名",
+		  "short_description": "支援额外召来猎犬2名",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -3294,8 +3294,8 @@
 		  "level": 3,
 		  "rarity": 4,
 		  "display": "夺冕III",
-		  "description": "第四层起，继承II级支援并累加精锐突袭兵1名；触发概率仍为25%",
-		  "short_description": "第四层起，继承II级支援并累加精锐突袭兵1名",
+		  "description": "支援再额外召来精锐突袭兵1名",
+		  "short_description": "支援再额外召来精锐突袭兵1名",
 		  "min_stage": 5,
 		  "pool_enabled": false,
 		  "allowed_pool_types": [
@@ -3584,7 +3584,7 @@
 		},
 		{
 		  "level": 2,
-		  "rarity": 1,
+		  "rarity": 2,
 		  "display": "攻击II",
 		  "description": "伤害倍率+0.2，并额外伤害+0.5",
 		  "short_description": "伤害倍率+0.2，并额外伤害+0.5",
@@ -3601,11 +3601,11 @@
 		},
 		{
 		  "level": 3,
-		  "rarity": 2,
+		  "rarity": 3,
 		  "display": "攻击III",
 		  "description": "伤害倍率+0.3，并额外伤害+0.5",
 		  "short_description": "伤害倍率+0.3，并额外伤害+0.5",
-		  "min_stage": 1,
+		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
 			"growth",
@@ -4785,8 +4785,8 @@
 		  "level": 2,
 		  "rarity": 2,
 		  "display": "刺阵II",
-		  "description": "继承范围提升；刺刀伤害+1，但刺刀攻击时无法同时普通射击",
-		  "short_description": "继承范围提升",
+		  "description": "刺刀伤害+1，但刺刀攻击时无法同时普通射击",
+		  "short_description": "刺刀伤害+1，但刺刀攻击时无法同时普通射击",
 		  "min_stage": 1,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -4803,8 +4803,8 @@
 		  "level": 3,
 		  "rarity": 3,
 		  "display": "刺阵III",
-		  "description": "继承刺刀强化；刺刀击杀恢复1格技能储存，每3秒最多触发一次",
-		  "short_description": "继承刺刀强化",
+		  "description": "刺刀击杀恢复1格技能储存，每3秒最多触发一次",
+		  "short_description": "刺刀击杀恢复1格技能储存，每3秒最多触发一次",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -4860,8 +4860,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "灼刃II",
-		  "description": "继承法术刺刀与攻速代价；刺刀无视0.5法术抗性",
-		  "short_description": "继承法术刺刀与攻速代价",
+		  "description": "刺刀无视0.5法术抗性",
+		  "short_description": "刺刀无视0.5法术抗性",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -4936,8 +4936,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "熔弹II",
-		  "description": "继承法术榴弹与范围代价；榴弹无视0.5法术抗性",
-		  "short_description": "继承法术榴弹与范围代价",
+		  "description": "榴弹无视0.5法术抗性",
+		  "short_description": "榴弹无视0.5法术抗性",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -5030,8 +5030,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "军需II",
-		  "description": "继承未爆弹；刺刀可以向攻击方向推弹，被推动的未爆弹不再伤害队友",
-		  "short_description": "继承未爆弹",
+		  "description": "刺刀可以向攻击方向推弹，被推动的未爆弹不再伤害队友",
+		  "short_description": "刺刀可以向攻击方向推弹，被推动的未爆弹不再伤害队友",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -5163,8 +5163,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "余烬行军II",
-		  "description": "第四层起，继承基础支援并累加弩手1名与重装1名；触发概率仍为25%",
-		  "short_description": "第四层起，继承基础支援并累加弩手1名与重装1名",
+		  "description": "支援额外召来弩手1名与重装1名",
+		  "short_description": "支援额外召来弩手1名与重装1名",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -5181,8 +5181,8 @@
 		  "level": 3,
 		  "rarity": 4,
 		  "display": "余烬行军III",
-		  "description": "第四层起，继承II级支援并累加术士1名；触发概率仍为25%",
-		  "short_description": "第四层起，继承II级支援并累加术士1名",
+		  "description": "支援再额外召来术士1名",
+		  "short_description": "支援再额外召来术士1名",
 		  "min_stage": 5,
 		  "pool_enabled": false,
 		  "allowed_pool_types": [
@@ -5411,8 +5411,8 @@
 		  "level": 2,
 		  "rarity": 3,
 		  "display": "感召II",
-		  "description": "整合运动支援小队人数+2，每位成员生命上限+5、移速+10%。",
-		  "short_description": "整合运动支援小队人数+2，每位成员生命上限+5、移速+10%。",
+		  "description": "每位成员生命上限+5、移速+10%。",
+		  "short_description": "每位成员生命上限+5、移速+10%。",
 		  "min_stage": 4,
 		  "pool_enabled": true,
 		  "allowed_pool_types": [
@@ -5421,7 +5421,7 @@
             "high_build"
 		  ],
 		  "stats": {
-			"rally_extra_members": 2.0,
+			"rally_extra_members": 1.0,
 			"rally_hp_bonus": 5.0,
 			"rally_speed_bonus": 0.1
 		  },

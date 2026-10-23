@@ -1603,7 +1603,10 @@ func _update_bullet_deflect() -> void:
 	var level: int = int(round(_ks_stat("counter", "deflect_level")))
 	if level <= 0:
 		return
-	if _attack_elapsed < 0.08 or _attack_elapsed > 0.30:
+	## 刀圈（扳机过载／状态强化冲刺）持续挥刀，全程可反弹；突刺从起刺开始计入反弹窗口。
+	var window_start: float = THRUST_START if attack_override == AttackOverride.THRUST else 0.08
+	var swinging: bool = _attack_elapsed >= window_start and _attack_elapsed <= 0.30
+	if attack_override != AttackOverride.SPIN and not swinging:
 		return
 	var reach: float = get_attack_radius()
 	for node: Node in get_tree().get_nodes_in_group(&"enemy_bullet"):

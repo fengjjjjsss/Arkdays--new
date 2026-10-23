@@ -37,7 +37,7 @@ func _run() -> void:
 			var route: EarlyFloorRoute = EarlyFloorRoute.new()
 			route.start(chapter, seed)
 			check(route.room_count() == (6 if chapter == 2 else 8), "room count")
-			check(int(route.capture()["version"]) == 4, "new routes use version four")
+			check(int(route.capture()["version"]) == 5, "new routes use version five")
 			while not route.choices().is_empty():
 				var options: Array[Dictionary] = route.choices()
 				var next_depth: int = route.visited.size()
@@ -101,7 +101,12 @@ func _run() -> void:
 	state.call("reset_run")
 	check(change_scene_to_file("res://scene/floor2/floor2_reward1.tscn") == OK, "open relic room")
 	await settle()
-	check((state.get("collectibles") as Dictionary).size() == 1, "one relic automatically")
+	var relic_ui: Node = current_scene.get_node("EarlyFloorFlow").get("loot_ui") as Node
+	for item: Dictionary in (load("res://scene/chapter4/chapter4_rewards.gd") as Script).call("items", str(relic_ui.get("room_key"))):
+		if str(item["kind"]) == "collectible":
+			relic_ui.call("claim_item", str(item["id"]))
+	relic_ui.call("close_loot")
+	check((state.get("collectibles") as Dictionary).size() == 1, "one relic from loot page")
 	check((state.get("role_effect_levels") as Dictionary).is_empty(), "no legacy effect selection")
 	var relics: Dictionary = state.get("collectibles").duplicate(true)
 	check(reload_current_scene() == OK, "retry relic room")
@@ -216,7 +221,7 @@ func _test_currency_gradient(state: Node) -> void:
 	var backend: Script = load("res://scene/chapter4/chapter4_rewards.gd")
 	for chapter: int in [1, 2, 3, 4]:
 		for tier: String in ["normal", "hard", "extreme"]:
-			var baseline: int = 8 if tier == "normal" else 12 if tier == "hard" else 20
+			var baseline: int = 8 if tier == "normal" else 12 if tier == "hard" else 15
 			var expected: int = baseline - (4 - chapter)
 			var key: String = "gradient:%d:%s" % [chapter, tier]
 			var loot: Dictionary = backend.call("ensure_loot", key, tier, 0, 0, 42, chapter)
@@ -232,7 +237,7 @@ func _test_currency_gradient(state: Node) -> void:
 			check(backend.call("ensure_loot", key, tier, 0, 0, 99, chapter) == loot, "cached amounts cannot reroll")
 	state.set("collectibles", {"C004": 1, "C028": 1})
 	var boosted: Dictionary = backend.call("ensure_loot", "gradient:boosted", "extreme", 0, 0, 42, 2)
-	check(int(boosted["base_ingots"]) == 50, "floor two 18 times 1.4 times 2 rounded once")
+	check(int(boosted["base_ingots"]) == 36, "floor two 13 times 1.4 times 2 rounded once")
 	var suppressed: Dictionary = backend.call("ensure_loot", "gradient:suppressed", "normal", 0, 0, 42, 1)
 	check(int(suppressed["base_ingots"]) == 0, "C028 still suppresses normal base currency")
 	state.call("reset_run")

@@ -209,14 +209,23 @@ func _relic_count() -> int:
 		total += int(count)
 	return total
 
-## 前三层奖励房入房自动发一件遗物再开出口（README「前三层奖励房统一自动获得一件遗物」），不再发角色词条。
+## 前三层奖励房入房把一件遗物列在搜刮页并开出口（玩家经搜刮领取），不再发角色词条。
 func _test_reward_and_route() -> void:
 	var relics_before: int = _relic_count()
 	var owned_before: int = (_gs.call("owned_effect_ids") as Array).size()
 	await _enter("res://scene/floor1/floor1_reward.tscn")
 	_freeze()
 	_check(bool(_room.get("_reward_done")) and "floor1_reward" in (_gs.get("claimed_rewards") as Array), "奖励房入房即自动结算")
-	_check(_relic_count() == relics_before + 1, "奖励房自动发放一件遗物（实际 %d -> %d）" % [relics_before, _relic_count()])
+	var relic_key: String = str((_room.get_node("EarlyFloorFlow").get("loot_ui") as Node).get("room_key"))
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	var listed: Array[Dictionary] = []
+	for item: Dictionary in rewards.call("items", relic_key):
+		if str(item["kind"]) == "collectible" and not bool(item["claimed"]):
+			listed.append(item)
+	_check(listed.size() == 1 and _relic_count() == relics_before, "奖励房把一件遗物列在搜刮页等待领取")
+	if not listed.is_empty():
+		rewards.call("claim_item", relic_key, str(listed[0]["id"]))
+	_check(_relic_count() == relics_before + 1, "搜刮领取后获得一件遗物（实际 %d -> %d）" % [relics_before, _relic_count()])
 	_check((_gs.call("owned_effect_ids") as Array).size() == owned_before, "奖励房不再发放角色词条")
 	if bool(_manager.get("cinematic")):
 		_check(not bool(_room.get_node("LevelGate").get("gate_active")), "教学对白期间出口保持关闭")
@@ -270,13 +279,18 @@ func _test_autoplay(members: Array) -> void:
 	for index: int in range(2):
 		_check(ais[index].get_instance_id() == ids[index], "托管开关保留原角色AI实例")
 
-## 第二层奖励房同样入房自动发一件遗物，重进不重发；W 的实际子弹伤害读取该角色成长。
+## 第二层奖励房同样把一件遗物列在搜刮页，重进不重发；W 的实际子弹伤害读取该角色成长。
 func _test_shared_damage_reward(relics_before: int) -> void:
 	if bool(_manager.get("cinematic")):
 		_finish_dialogue()
 	var reward_id: String = str(_room.get("reward_id"))
 	_check(bool(_room.get("_reward_done")) and reward_id in (_gs.get("claimed_rewards") as Array), "第二层奖励房入房自动结算")
-	_check(_relic_count() == relics_before + 1, "第二层奖励房自动发放一件遗物（实际 %d -> %d）" % [relics_before, _relic_count()])
+	var relic_key: String = str((_room.get_node("EarlyFloorFlow").get("loot_ui") as Node).get("room_key"))
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	for item: Dictionary in rewards.call("items", relic_key):
+		if str(item["kind"]) == "collectible" and not bool(item["claimed"]):
+			rewards.call("claim_item", relic_key, str(item["id"]))
+	_check(_relic_count() == relics_before + 1, "第二层奖励房搜刮领取一件遗物（实际 %d -> %d）" % [relics_before, _relic_count()])
 	_check(bool(_room.get_node("LevelGate").get("gate_active")), "第二层奖励房领取后开启出口")
 	var relics_after: int = _relic_count()
 	_room.call("open_pool_panel")

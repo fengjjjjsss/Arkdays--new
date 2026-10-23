@@ -102,7 +102,7 @@ func live_handoff(prior_shop: bool) -> void:
 	var route: RefCounted = flow.get("route")
 	check(route != null and bool(route.get("prior_floor_shop")) == prior_shop, "live chapter handoff preserves actual second-floor shop history")
 	var snapshot: Dictionary = route.call("capture")
-	check(int(snapshot["version"]) == 4, "live handoff starts guaranteed v4 route")
+	check(int(snapshot["version"]) == 5, "live handoff starts guaranteed v5 route")
 	var squad: Node = current_scene.get_node("MainlineSquad")
 	squad.call("save_party")
 	state.call("capture_squad_checkpoint", squad.get("members"), str(squad.get("members")[int(squad.get("controlled_index"))].get("role_id")))

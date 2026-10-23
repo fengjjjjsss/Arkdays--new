@@ -23,6 +23,18 @@ func _run() -> void:
 			squad.get("_dialogue").call("_process", 30.0)
 		await create_timer(0.02).timeout
 	check(bool(current_scene.get("_reward_done")), "story grants relic")
+	for index: int in range(30):
+		await process_frame
+	var loot_ui: Node = current_scene.get_node("EarlyFloorFlow").get("loot_ui") as Node
+	var backend: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	var relics: Array[Dictionary] = []
+	for item: Dictionary in backend.call("items", str(loot_ui.get("room_key"))):
+		if str(item["kind"]) == "collectible" and not bool(item["claimed"]):
+			relics.append(item)
+	check(relics.size() == 1 and (state.get("collectibles") as Dictionary).is_empty(), "relic listed in loot page")
+	if not relics.is_empty():
+		loot_ui.call("claim_item", str(relics[0]["id"]))
+	loot_ui.call("close_loot")
 	check((state.get("collectibles") as Dictionary).size() == 1, "one relic")
 	check(not bool(state.get("w_bomb_unlocked")), "relic does not unlock surprise")
 	var gate: Node = current_scene.get_node("LevelGate")

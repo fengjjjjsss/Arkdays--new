@@ -203,9 +203,9 @@ func _initialize() -> void:
 		w.global_position = _safe_spawn(king.global_position + Vector2(-48, 0))
 	if _camera != null:
 		_camera.global_position = members[controlled_index].global_position
-		if _map_name.begins_with("chapter5_"):
-			_camera.reset_smoothing() ## 入场安全落点确定后立即对齐，不从旧位置滑入。
-			_camera.force_update_scroll()
+		## 入场安全落点确定后立即对齐，不从旧位置滑入；标题期间房间停止处理，镜头必须此刻落在主控身上。
+		_camera.reset_smoothing()
+		_camera.force_update_scroll()
 	GameState.capture_squad_checkpoint(members, str(members[controlled_index].get("role_id")))
 	if _map_name == "floor1_4":
 		phase = "title"
@@ -710,11 +710,18 @@ func _physics_process(delta: float) -> void:
 	if not cinematic and not failed and not has_meta(&"event_duel"):
 		_update_rescue(delta)
 	if _camera != null:
-		_camera.global_position = members[controlled_index].global_position
+		_camera.global_position = _camera_focus()
 	_hud_time += delta
 	_update_hud()
 	if _overlay != null:
 		_overlay.queue_redraw()
+
+## 镜头跟随主控；主控碎骨在高台上时改为跟随榴弹准心。
+func _camera_focus() -> Vector2:
+	var member: Node2D = members[controlled_index]
+	if bool(member.get("is_controlled")) and bool(member.get("is_elevated")) and member.get("grenade_aim") is Vector2:
+		return member.get("grenade_aim") as Vector2
+	return member.global_position
 
 ## 救援3.5秒（C046减1秒，见rescue_duration_for）；离开2秒后按基础3.5秒的20%每秒衰减，沿用双人原型。
 func _update_rescue(delta: float) -> void:

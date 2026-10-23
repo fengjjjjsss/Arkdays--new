@@ -87,7 +87,7 @@ func _test_fourth() -> void:
 
 ## 直达重新分类的旧地图时也按真实注册难度结算搜刮与源石锭。
 func _test_direct_old_tiers() -> void:
-	for spec: Array in [["floor2/floor2_junction", "hard", 10], ["floor2/floor2_foundry", "extreme", 18], ["chapter3/chapter3_watchtower", "hard", 11], ["chapter3/chapter3_camp", "hard", 11], ["chapter3/chapter3_pass", "extreme", 19], ["floor2/floor2_arena", "normal", 6], ["chapter3/chapter3_heart", "normal", 7]]:
+	for spec: Array in [["floor2/floor2_junction", "hard", 10], ["floor2/floor2_foundry", "extreme", 13], ["chapter3/chapter3_watchtower", "hard", 11], ["chapter3/chapter3_camp", "hard", 11], ["chapter3/chapter3_pass", "extreme", 14], ["floor2/floor2_arena", "boss", 14], ["chapter3/chapter3_heart", "boss", 15]]:
 		state.call("reset_run")
 		state.set("kingslayer_unlocked", true)
 		state.set("skullshatterer_unlocked", true)
