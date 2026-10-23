@@ -101,18 +101,18 @@ waves = Array[Dictionary]([{
 "Blue2": [],
 "Blue3": ["strong_squad_arts_master1_yaoguai4"],
 "Blue4": ["weak_squad_rhodes3"],
-"Blue5": ["strong_phalanx_arts_master4_yaoguai8"]
+"Blue5": ["strong_phalanx_arts_master2_yaoguai8"]
 },
-"hostile_count": 24,
+"hostile_count": 22,
 "name": "03 · 空地协同",
-"ranged_count": 20,
+"ranged_count": 18,
 "rosters": {
 "Blue0": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
 "Blue1": [],
 "Blue2": [],
 "Blue3": [["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]],
 "Blue4": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
-"Blue5": [["arts_master", "arts_master", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]]
+"Blue5": [["arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]]
 },
 "seeds": {
 "Blue0": [400722],
@@ -180,18 +180,18 @@ waves = Array[Dictionary]([{
 "Blue2": [],
 "Blue3": ["weak_squad_police4"],
 "Blue4": [],
-"Blue5": ["strong_phalanx_arts_master4_yaoguai8"]
+"Blue5": ["strong_phalanx_arts_master2_yaoguai8"]
 },
-"hostile_count": 19,
+"hostile_count": 17,
 "name": "05 · 无人机圆阵",
-"ranged_count": 15,
+"ranged_count": 13,
 "rosters": {
 "Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
 "Blue1": [],
 "Blue2": [],
 "Blue3": [["police_melee", "police_ranged", "police_melee", "police_ranged"]],
 "Blue4": [],
-"Blue5": [["arts_master", "arts_master", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]]
+"Blue5": [["arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]]
 },
 "seeds": {
 "Blue0": [400742],

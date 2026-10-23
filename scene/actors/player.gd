@@ -1381,7 +1381,8 @@ func try_place_time_bomb() -> bool:
 	bomb.set("source", self)
 	var arts: int = GameState.get_effect_level("w", "w_arts_infusion")
 	bomb.set("arts_level", arts)
-	bomb.set("fuse", 4.0 if arts > 0 else 3.0)
+	## 白色引线：盒子开启时间缩短，至少保留0.5秒。
+	bomb.set("fuse", maxf(0.5, (4.0 if arts > 0 else 3.0) - GameState.get_role_series_stat("w", "white_fuse", "fuse_time_reduction")))
 	bomb.set("center_stealth", GameState.get_effect_level("w", "w_surprise") >= 3)
 	bomb.set("afterwave_attack_scale", 0.75 if GameState.get_effect_level("w", "w_aftermath") >= 2 else 1.0)
 	## 惊喜系列参数：I 才有盒子（半径 60%）、II 半径回满并 +1 伤害、

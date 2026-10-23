@@ -23,6 +23,7 @@ const TEMPLATES: Dictionary = {
 "strong_group_heli1_yaoguai10": {"name":"直升机及十妖怪", "category":"strong_group", "formation":"ring", "fixed":{"helicopter":1,"yaoguai":10}},
 "strong_squad_arts_master1_yaoguai4": {"name":"法术大师及妖怪护卫", "category":"strong_squad", "formation":"ring", "fixed":{"arts_master":1,"yaoguai":4}},
 "strong_phalanx_arts_master4_yaoguai8": {"name":"四法术大师八妖怪圆阵", "category":"strong_phalanx", "formation":"ring", "fixed":{"arts_master":4,"yaoguai":8}},
+"strong_phalanx_arts_master2_yaoguai8": {"name":"双法术大师八妖怪圆阵", "category":"strong_phalanx", "formation":"ring", "fixed":{"arts_master":2,"yaoguai":8}},
 "strong_group_heli1_weilong2_arts_master2": {"name":"直升机威龙法术大师集团", "category":"strong_group", "formation":"grid", "fixed":{"helicopter":1,"weilong":2,"arts_master":2}},
 "strong_group_supply_convoy": {"name":"军警军需车队", "category":"strong_group", "formation":"grid", "fixed":{"armored_car":2,"police_melee":4,"police_ranged":4}, "order":["police_melee","police_melee","police_melee","police_melee","armored_car","police_ranged","police_ranged","armored_car","police_ranged","police_ranged"], "front":true, "interlude":true},
 "strong_phalanx_crossfire12": {"name":"交叉火力方阵", "category":"strong_phalanx", "formation":"grid", "fixed":{"police_melee":6,"police_ranged":6}, "order":["police_melee","police_melee","police_melee","police_melee","police_melee","police_ranged","police_ranged","police_melee","police_ranged","police_ranged","police_ranged","police_ranged"], "front":true, "attack_schedule":"crossfire", "interlude":true},
@@ -30,7 +31,7 @@ const TEMPLATES: Dictionary = {
 "strong_squad_weilong3_yaoguai8": {"name":"威龙突击群", "category":"strong_squad", "formation":"ring", "fixed":{"weilong":3,"yaoguai":8}, "order":["weilong","weilong","weilong","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai"], "attack_schedule":"stagger", "interlude":true}
 }
 
-## List all twenty-five hostile formations (the last four are P4 interlude overrides); support is a separate batch.
+## List all twenty-six hostile formations (the last four are P4 interlude overrides); support is a separate batch.
 static func template_ids() -> Array[String]:
 	var result: Array[String] = []
 	for key: String in TEMPLATES:

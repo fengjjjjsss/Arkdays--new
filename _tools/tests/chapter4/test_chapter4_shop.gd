@@ -169,26 +169,29 @@ func _run() -> void:
 func _bank_cases(shop: Script, bank: Script, state_node: Node, temporary: String) -> void:
 	var rules: Dictionary = shop.config()["bank"]
 	var original_chance: float = float(rules["jam_peak_chance"])
-	_check(float(rules["jam_curve_power"]) == 2.0 and original_chance == 1.0, "production jam curve is quadratic with 100 percent peak")
+	_check(float(rules["jam_curve_power"]) == 2.0 and original_chance == 1.0 and int(rules["min_deposit"]) == 6 and int(rules["max_deposit"]) == 18, "production jam curve is quadratic, safe until the sixth deposit, 100 percent at eighteen")
 	var previous: float = 0.0
 	var last_step: float = 0.0
-	for n: int in range(1, 15):
+	for n: int in range(1, 19):
 		var chance: float = float(shop.deposit_jam_chance(n))
-		_check(is_equal_approx(chance, pow(float(n) / 14.0, 2.0)), "exact per-deposit quadratic probability")
+		if n < 6:
+			_check(chance == 0.0, "first five deposits never jam")
+			continue
+		_check(is_equal_approx(chance, pow(float(n - 5) / 13.0, 2.0)), "exact per-deposit quadratic probability")
 		_check(chance > previous and chance - previous > last_step, "jam risk increases with accelerating increments")
 		last_step = chance - previous
 		previous = chance
-	_check(shop.deposit_jam_chance(0) == 0.0 and shop.deposit_jam_chance(14) == 1.0 and shop.deposit_jam_chance(15) == 1.0, "jam curve endpoints clamped")
+	_check(shop.deposit_jam_chance(0) == 0.0 and shop.deposit_jam_chance(18) == 1.0 and shop.deposit_jam_chance(19) == 1.0, "jam curve endpoints clamped")
 	rules["jam_peak_chance"] = 0.0
 	state_node.chapter4_bank_run.clear()
 	var before: int = state_node.originium_ingots
 	_check(not shop.deposit(2) and state_node.originium_ingots == before, "bulk deposit forbidden")
-	for index: int in range(14):
+	for index: int in range(18):
 		_check(shop.deposit(1), "single deposit within limit")
 		_check(int(shop.bank_status()["deposited"]) == index + 1, "whole run deposit count")
 	shop.ensure_shop("second_bank", 11)
-	_check(not shop.deposit(1), "fourteen cap shared between shops")
-	_check(bank.balance() == 14 and bank.total() == 14, "balance and lifetime credit")
+	_check(not shop.deposit(1), "eighteen cap shared between shops")
+	_check(bank.balance() == 18 and bank.total() == 18, "balance and lifetime credit")
 	_check(int(shop.bank_status()["remaining"]) == 0, "remaining allowance")
 	_check(bank.add(20), "withdraw fixture funds")
 	before = state_node.originium_ingots
@@ -199,7 +202,7 @@ func _bank_cases(shop: Script, bank: Script, state_node: Node, temporary: String
 		stored -= cost
 		before += 1
 		_check(bank.balance() == stored and state_node.originium_ingots == before, "withdraw one coin at rising bank cost")
-	_check(bank.total() == 34, "withdraw retains historical unlock progress")
+	_check(bank.total() == 38, "withdraw retains historical unlock progress")
 	_check(bank.take(bank.balance()), "empty balance fixture")
 	before = state_node.originium_ingots
 	var attempts: int = int(shop.bank_status()["withdrawals"])
@@ -209,9 +212,10 @@ func _bank_cases(shop: Script, bank: Script, state_node: Node, temporary: String
 	_check(not shop.withdraw() and shop.withdrawal_cost() > 0, "overflow cost cannot create negative withdrawal")
 	state_node.reset_run()
 	_check(int(shop.bank_status()["deposited"]) == 0 and not bool(shop.bank_status()["jammed"]) and int(shop.bank_status()["withdrawals"]) == 0, "new run resets bank counters only")
-	_check(bank.total() == 34 and bank.balance() == 0, "new run keeps permanent bank")
+	_check(bank.total() == 38 and bank.balance() == 0, "new run keeps permanent bank")
 	state_node.originium_ingots = 10000
-	rules["jam_peak_chance"] = 196.0
+	rules["min_deposit"] = 1
+	rules["jam_peak_chance"] = 324.0
 	before = state_node.originium_ingots
 	_check(shop.deposit(1), "faulting coin succeeds")
 	_check(bool(shop.bank_status()["jammed"]) and bank.balance() == 1 and state_node.originium_ingots == before - 1, "fault retains successful coin")
@@ -219,6 +223,7 @@ func _bank_cases(shop: Script, bank: Script, state_node: Node, temporary: String
 	_check(shop.withdraw(), "fault does not block withdrawal")
 	state_node.reset_run()
 	state_node.originium_ingots = 10000
+	rules["min_deposit"] = 6
 	rules["jam_peak_chance"] = 0.0
 	_check(shop.deposit(1), "new run fixes fault")
 	## 检查点重试保留本局计数，不能重复享受前三次低成本提款。
@@ -248,10 +253,14 @@ func _bank_cases(shop: Script, bank: Script, state_node: Node, temporary: String
 	state_node.reset_run()
 	state_node.originium_ingots = 10000
 	rules["jam_peak_chance"] = original_chance
-	state_node.chapter4_bank_run["deposited"] = 13
-	_check(shop.deposit(1), "fourteenth coin is successfully saved before jam")
-	_check(bool(shop.bank_status()["jammed"]) and int(shop.bank_status()["deposited"]) == 14, "production fourteenth deposit always jams")
-	_check(not shop.deposit(1), "no fifteenth deposit after certain jam")
+	state_node.chapter4_bank_run["deposited"] = 17
+	_check(shop.deposit(1), "eighteenth coin is successfully saved before jam")
+	_check(bool(shop.bank_status()["jammed"]) and int(shop.bank_status()["deposited"]) == 18, "production eighteenth deposit always jams")
+	_check(not shop.deposit(1), "no nineteenth deposit after certain jam")
+	state_node.reset_run()
+	state_node.originium_ingots = 10000
+	for index: int in range(5):
+		_check(shop.deposit(1) and not bool(shop.bank_status()["jammed"]), "production first five deposits never jam")
 	DirAccess.remove_absolute(temporary)
 	state_node.reset_run()
 	state_node.originium_ingots = 10000

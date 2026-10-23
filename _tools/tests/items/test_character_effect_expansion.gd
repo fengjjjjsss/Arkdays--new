@@ -205,6 +205,61 @@ func _reinforcements() -> void:
 	_gs.call("grant_effect", "ks_raiders_2")
 	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 20.0), "奇兵II 20秒")
 
+## 浓缩试玩调参：碎骨基础储存/充能/防御/榴弹、感召覆盖余烬行军、长刃与白色引线。
+func _demo_tuning() -> void:
+	_check(int(_gs.call("get_skill_capacity", "skull")) == 3 and int(_gs.call("get_skill_capacity", "skullshatterer")) == 3 and int(_gs.call("get_skill_capacity", "w")) == 2, "碎骨初始技能储存3，W不变")
+	_check(is_equal_approx(float(_skull.call("_grenade_recharge_interval")), 4.5), "碎骨榴弹基础充能4.5秒")
+	var was_elevated: bool = bool(_skull.get("is_elevated"))
+	_skull.set("is_elevated", true)
+	var platform_defense: float = float(_skull.call("get_defense"))
+	_skull.set("is_elevated", false)
+	var ground_defense: float = float(_skull.call("get_defense"))
+	_skull.set("is_elevated", was_elevated)
+	_check(is_equal_approx(platform_defense, 1.0) and is_equal_approx(ground_defense, 1.0), "碎骨高台与地面初始防御均为1")
+	_skull.set("flashburst_crit_roll_source", func() -> float: return 0.99)
+	var grenade: Node = _skull.call("_spawn_grenade", _skull.global_position + Vector2(40, 0), Vector2.ZERO, true, -1.0, false)
+	_check(is_equal_approx(float(grenade.get("damage")), 4.0), "榴弹基础8×0.5=4（%.2f）" % float(grenade.get("damage")))
+	grenade.free()
+	_skull.set("flashburst_crit_roll_source", Callable())
+	## 感召：余烬行军小队同样+1人并获得成员加成。
+	_gs.call("grant_effect", "sk_reunion_1")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 11
+	var reunion_roster: Array = []
+	for attempt: int in range(400):
+		for squad: Dictionary in ReinforcementCatalog.roll_round(rng):
+			if str(squad["template"]) == "support_reunion" and reunion_roster.is_empty():
+				reunion_roster = squad["roster"] as Array
+		if not reunion_roster.is_empty():
+			break
+	_check(reunion_roster.size() == 4, "感召：余烬行军I 3人+1（%d）" % reunion_roster.size())
+	var reunion_bonus: Dictionary = ReinforcementCatalog.member_bonus("support_reunion", "support_soldier")
+	_check(is_equal_approx(float(reunion_bonus["hp"]), 5.0) and is_equal_approx(float(reunion_bonus["speed"]), 0.1), "感召II 余烬行军成员+5生命、+10%移速")
+	_check(is_equal_approx(EffectCatalog.stat("sk_reunion", 1, "support_proc_chance"), 0.33) and is_equal_approx(EffectCatalog.stat("w_compatriots", 1, "support_proc_chance"), 0.33) and is_equal_approx(EffectCatalog.stat("ks_usurp", 1, "support_proc_chance"), 0.33), "三支特殊小队统一33%")
+	## 长刃：刺刀范围+10%/+20%/+40%，攻速代价叠加到刺刀间隔。
+	var base_radius: float = float(_skull.call("get_attack_radius"))
+	var base_cooldown: float = float(_skull.call("_melee_cooldown"))
+	var expected_radius: Array = [1.1, 1.2, 1.4]
+	var expected_penalty: Array = [0.05, 0.08, 0.12]
+	for level: int in range(1, 4):
+		_check(bool(_gs.call("grant_effect", "sk_long_blade_%d" % level)), "授予长刃%d" % level)
+		_check(is_equal_approx(float(_skull.call("get_attack_radius")), base_radius * float(expected_radius[level - 1])), "长刃%d 刺刀距离×%.1f" % [level, float(expected_radius[level - 1])])
+		_check(is_equal_approx(float(_skull.call("_melee_cooldown")), base_cooldown / (1.0 - float(expected_penalty[level - 1]))), "长刃%d 攻速略降" % level)
+	## 白色引线：真实投放入口下盒子开启时间3→2秒。
+	_gs.set("w_bomb_unlocked", true)
+	_gs.call("grant_effect", "w_surprise_1")
+	_check(bool(_gs.call("grant_effect", "w_white_fuse_1")), "授予白色引线")
+	_w.set("bomb_cells", 2)
+	var before: Array[Node] = _room.get_children()
+	_check(bool(_w.call("try_place_time_bomb")), "白色引线：W正常投放盒子")
+	var placed: Node = null
+	for child: Node in _room.get_children():
+		if not before.has(child) and child.get("fuse_hits_required") != null:
+			placed = child
+	_check(placed != null and is_equal_approx(float(placed.get("fuse")), 2.0), "白色引线：盒子爆炸时间-1秒")
+	if placed != null:
+		placed.free()
+
 ## W 登台：走到高台旁用正式入口并推进到动作完成。
 func _w_mount(target: Node2D) -> bool:
 	_w.set("mount_cooldown", 0.0)
@@ -369,6 +424,7 @@ func _run() -> void:
 	_skull_crits()
 	_vantage()
 	_reinforcements()
+	_demo_tuning()
 	_skull.global_position = Vector2(-2100, -2000)
 	_rooftop()
 	_handoff()

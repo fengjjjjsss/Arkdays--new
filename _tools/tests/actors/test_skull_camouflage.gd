@@ -177,9 +177,9 @@ func _dodge() -> void:
 	## II：50%
 	_check(bool(_gs.call("grant_effect", "sk_camouflage_2")), "授予迷彩II")
 	_check(_hit(0.49) == 0.0 and _hit(0.50) > 0.0, "迷彩II：0.49 闪避、0.50 失败")
-	_check(is_equal_approx(float(_skull.call("get_defense")), 0.0), "I/II 不扣高台防御")
+	_check(is_equal_approx(float(_skull.call("get_defense")), 1.0), "I/II 不扣高台防御（基准1）")
 	## 失败后原保护：护盾吸收 + 普通受击无敌；伏击III 抵消
-	_check(is_equal_approx(_hit(0.9, 1.0, &"direct", 5.0, 1.0), 1.0) and is_equal_approx(float(_skull.get("shield_cells")), 0.0) and is_equal_approx(float(_skull.get("current_hp")), 5.0), "闪避失败：护盾照常吸收")
+	_check(is_equal_approx(_hit(0.9, 2.0, &"direct", 5.0, 1.0), 1.0) and is_equal_approx(float(_skull.get("shield_cells")), 0.0) and is_equal_approx(float(_skull.get("current_hp")), 5.0), "闪避失败：护盾照常吸收")
 	_check(bool(_skull.get("is_invincible")), "闪避失败：普通受击无敌照常开启")
 	for level: int in [1, 2, 3]:
 		_gs.call("grant_effect", "sk_ambush_%d" % level)
@@ -199,8 +199,8 @@ func _cost() -> void:
 	await _mount()
 	_check(bool(_gs.call("grant_effect", "sk_camouflage_3")), "授予迷彩III")
 	_check(_hit(0.74) == 0.0 and _hit(0.75) > 0.0, "迷彩III：0.74 闪避、0.75 失败")
-	_check(is_equal_approx(float(_skull.call("get_defense")), -1.0), "III 高台基准防御 0 → -1")
-	_check(is_equal_approx(_hit(0.99, 1.0, &"direct"), 2.0), "III 高台：攻击1按负防御结算为2")
+	_check(is_equal_approx(float(_skull.call("get_defense")), 0.0), "III 高台基准防御 1 → 0")
+	_check(is_equal_approx(_hit(0.99, 1.0, &"direct"), 1.0), "III 高台：攻击1按0防御结算为1")
 	_check(is_equal_approx(float(_skull.call("get_magic_resistance")), -1.0) and is_equal_approx(_hit(0.99, 1.0, &"spell"), 1.0), "III 法抗0 → 有效0：法伤1仍为1，不额外增伤")
 	await _dismount()
 	_check(is_equal_approx(float(_skull.call("get_defense")), 1.0) and is_equal_approx(float(_skull.call("get_magic_resistance")), 0.0), "离台立即恢复地面防御1、法抗0")
@@ -211,7 +211,7 @@ func _cost() -> void:
 	_check(bool(_gs.call("grant_effect", "sk_magic_resistance_1")) and bool(_gs.call("grant_effect", "sk_magic_resistance_2")), "授予法抗II（+1.5）")
 	await _mount()
 	_check(is_equal_approx(float(_skull.call("get_magic_resistance")), 0.5) and is_equal_approx(_hit(0.99, 1.0, &"spell"), 0.5), "III 高台法抗 1.5 → 0.5")
-	_check(is_equal_approx(float(_skull.call("get_defense")), -1.0 + float(_gs.call("get_defense_bonus", "skull"))), "防御奖励与代价同时生效")
+	_check(is_equal_approx(float(_skull.call("get_defense")), float(_gs.call("get_defense_bonus", "skull"))), "防御奖励与代价同时生效")
 	## W 与弑君者没有迷彩收益或代价
 	_check(float(_gs.call("get_role_series_stat", "w", "camouflage", "elevated_dodge_chance")) == 0.0 and float(_gs.call("get_role_series_stat", "kingslayer", "camouflage", "elevated_dodge_chance")) == 0.0, "W/弑君者读不到迷彩")
 	_w.set("current_hp", 3.0)
