@@ -795,6 +795,11 @@ func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 5
 	add_child(_hud)
+	## 视野外敌人与已开启出口：屏幕边缘扁三角箭头，画在队伍面板之下。
+	var indicators: Control = load("res://scene/ui/offscreen_indicators.gd").new() as Control
+	indicators.name = "OffscreenIndicators"
+	indicators.set("squad_manager", self)
+	_hud.add_child(indicators)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "PartyHUD"
 	panel.position = Vector2(12, 12)
