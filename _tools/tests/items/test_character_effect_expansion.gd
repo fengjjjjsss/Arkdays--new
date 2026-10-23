@@ -205,7 +205,7 @@ func _reinforcements() -> void:
 	_gs.call("grant_effect", "ks_raiders_2")
 	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 20.0), "奇兵II 20秒")
 
-## 浓缩试玩调参：碎骨基础储存/充能/防御/榴弹、感召覆盖余烬行军、长刃与白色引线。
+## 平衡调参：碎骨基础储存/充能/防御/榴弹、感召覆盖余烬行军、长刃与白色引线。
 func _demo_tuning() -> void:
 	_check(int(_gs.call("get_skill_capacity", "skull")) == 3 and int(_gs.call("get_skill_capacity", "skullshatterer")) == 3 and int(_gs.call("get_skill_capacity", "w")) == 2, "碎骨初始技能储存3，W不变")
 	_check(is_equal_approx(float(_skull.call("_grenade_recharge_interval")), 4.5), "碎骨榴弹基础充能4.5秒")

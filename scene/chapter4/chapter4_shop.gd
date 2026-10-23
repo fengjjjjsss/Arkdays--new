@@ -192,7 +192,7 @@ static func wash_effect(role: String, series: String) -> bool:
 static func _bank_run() -> Dictionary:
 	return GameState.chapter4_bank_run
 
-## 第n次存入后的故障概率按平方曲线提升：未满min_deposit次不会故障，第max_deposit次达到100%（浓缩试玩为6～18枚）。
+## 第n次存入后的故障概率按平方曲线提升：未满min_deposit次不会故障，第max_deposit次达到100%（当前为6～18枚）。
 static func deposit_jam_chance(deposit_count: int) -> float:
 	var rules: Dictionary = config().get("bank", {})
 	var maximum: int = maxi(1, int(rules.get("max_deposit", 18)))
