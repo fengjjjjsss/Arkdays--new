@@ -1,6 +1,8 @@
 ## ===== 章首安全房：剧情结束即可离开，操作练习可选 =====
+## 浓缩试玩局的第二层初始房另发开局搜刮，并依次引导双人基础操作、配合与搜刮。
 extends "res://scene/floor2/floor2_room.gd"
 
+const DEMO_BUILD = preload("res://scene/systems/demo_build.gd") ## 试玩开局搜刮与引导配置。
 @export var start_floor: int = 2 ## 章首所属层，第三层沿用原补给和路线身份。
 var practice_stage: String = "waiting" ## 仅本房生命周期内记录实际操作。
 var _hint: Label = null ## 共用HUD下方显示当前练习目标。
@@ -9,6 +11,10 @@ var _initial_formation: String = "" ## 二层实际切阵型的起点。
 var _switched: bool = false ## 只有练习开始后的真实切换才计入。
 var _exit_opened: bool = false ## 本房只初始化一次路线，练习完成不重新摇图。
 var _formed: bool = false ## 只有练习开始后的真实阵型变化才计入。
+var _duo: bool = false ## 浓缩试玩的双人引导进行中。
+var _slashed: bool = false ## 双人引导中弑君者已真实挥刀。
+var _rolled: bool = false ## 双人引导中弑君者已真实翻滚。
+var _opening_loot: Chapter4LootUI = null ## 试玩开局搜刮界面。
 
 ## 等标题与队伍初始化结束，章首独立承载剧情，不启动敌人或额外搜刮。
 func _setup() -> void:
@@ -32,6 +38,9 @@ func _setup() -> void:
 	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, story)
 	if not is_inside_tree():
 		return
+	if start_floor == 2 and GameState.demo_run:
+		_setup_demo(squad)
+		return
 	if start_floor == 2 and squad != null and (squad.get("members") as Array).size() > 1 and not _guide_seen("floor2_practice"):
 		_mark_guide("floor2_practice")
 		_initial_control = int(squad.get("controlled_index"))
@@ -46,16 +55,31 @@ func _setup() -> void:
 	else:
 		_finish_practice()
 
-## 原碎骨对白结束后开放出口，同时保留可选高台实操（按存档只出现一次）。
-func begin_platform_practice() -> void:
-	if _guide_seen("platform_practice"):
-		practice_stage = "done"
-		_open_exit()
-		return
-	_mark_guide("platform_practice")
-	practice_stage = "mount"
+## 试玩章首：剧情后直接弹出开局搜刮并开放出口；双人引导每局都出现（现场多人轮流试玩同一存档）。
+func _setup_demo(squad: Node) -> void:
+	DEMO_BUILD.ensure_opening_loot()
+	_opening_loot = Chapter4LootUI.new()
+	_opening_loot.name = "DemoOpeningLoot"
+	_opening_loot.room_key = DEMO_BUILD.OPENING_LOOT_KEY
+	_opening_loot._room = self
+	add_child(_opening_loot)
 	_open_exit()
-	_show_practice_hint("可直接前往出口 · 可选练习：Q 切到碎骨，靠近中央高台，空格登台")
+	if DEMO_BUILD.opening_loot_pending():
+		_opening_loot.present_after_clear("", false)
+	if squad != null and (squad.get("members") as Array).size() > 1:
+		_begin_duo_practice(squad)
+	else:
+		practice_stage = "done"
+
+## 双人引导从当前主控开始；搜刮期间暂停，关掉搜刮后再推进。
+func _begin_duo_practice(squad: Node) -> void:
+	_duo = true
+	if _controlled_role(squad) == "kingslayer":
+		practice_stage = "ks_attack"
+		_show_practice_hint("可直接前往出口 · 弑君者：方向键挥刀，按 E/空格 释放技能")
+	else:
+		practice_stage = "w_fire"
+		_show_practice_hint("可直接前往出口 · W：WASD 移动，方向键射击，按 E 释放技能")
 
 ## 每帧只检查真实角色状态；暂停、剧情和标题期间不推进练习。
 func _process(_delta: float) -> void:
@@ -70,6 +94,9 @@ func _process(_delta: float) -> void:
 		if _switched and _formed:
 			_finish_practice()
 		return
+	if _duo:
+		_process_duo(squad)
+		return
 	for actor: Node in squad.get("members"):
 		if str(actor.get("role_id")) != "skullshatterer" or not bool(actor.get("is_controlled")):
 			continue
@@ -78,6 +105,60 @@ func _process(_delta: float) -> void:
 			_show_practice_hint("可随时前往出口 · 台上：WASD 移准心，方向键架枪，E 榴弹，冷却后空格下台")
 		elif practice_stage == "dismount" and not bool(actor.get("is_elevated")) and float(actor.get("_transition_left")) <= 0.0:
 			_finish_practice()
+
+## 双人引导：W 射击 → Q 切到弑君者 → 挥刀与翻滚 → F 阵型与救援 → 搜刮说明。
+func _process_duo(squad: Node) -> void:
+	var actor: Node = _controlled_actor(squad)
+	var role: String = _controlled_role(squad)
+	if practice_stage == "w_fire":
+		if role == "kingslayer" or (role == "w" and actor != null and _attack_input(actor) != Vector2.ZERO):
+			practice_stage = "ks_switch"
+			_show_practice_hint("可直接前往出口 · 双人作战：按 Q 切换主控到弑君者，另一人会自主战斗和跟随")
+	elif practice_stage == "ks_switch":
+		if role == "kingslayer":
+			practice_stage = "ks_attack"
+			_show_practice_hint("可直接前往出口 · 弑君者：方向键挥刀，按 E/空格 释放技能")
+	elif practice_stage == "ks_attack":
+		if role == "kingslayer" and actor != null:
+			_slashed = _slashed or _attack_input(actor) != Vector2.ZERO
+			_rolled = _rolled or float(actor.get("dodge_time_left")) > 0.0
+		if _slashed and _rolled:
+			practice_stage = "formation"
+			_initial_formation = str(squad.get("formation"))
+			_show_practice_hint("可直接前往出口 · 双人配合：按 F 切换紧密或散开阵型；队友倒地后靠近并停留可救援")
+	elif practice_stage == "formation":
+		if str(squad.get("formation")) != _initial_formation:
+			practice_stage = "done"
+			_show_practice_hint("搜刮：清场后领取源石锭、藏品与效果，效果需依次领取，Tab 可重新打开 · 前往出口")
+
+## 当前真人控制的队员；队伍为空时返回 null。
+func _controlled_actor(squad: Node) -> Node:
+	var members: Array = squad.get("members") as Array
+	var index: int = int(squad.get("controlled_index"))
+	if index < 0 or index >= members.size():
+		return null
+	return members[index] as Node
+
+## 当前主控的角色 id（w / kingslayer / skullshatterer）。
+func _controlled_role(squad: Node) -> String:
+	var actor: Node = _controlled_actor(squad)
+	return str(actor.get("role_id")) if actor != null else ""
+
+## 主控本帧的手动攻击方向（射击或挥刀）。
+func _attack_input(actor: Node) -> Vector2:
+	var value: Variant = actor.get("manual_attack_input")
+	return value as Vector2 if value is Vector2 else Vector2.ZERO
+
+## 原碎骨对白结束后开放出口，同时保留可选高台实操（按存档只出现一次）。
+func begin_platform_practice() -> void:
+	if _guide_seen("platform_practice"):
+		practice_stage = "done"
+		_open_exit()
+		return
+	_mark_guide("platform_practice")
+	practice_stage = "mount"
+	_open_exit()
+	_show_practice_hint("可直接前往出口 · 可选练习：Q 切到碎骨，靠近中央高台，空格登台")
 
 ## 可选练习完成后更新提示；出口与路线不因反复练习而重置。
 func _finish_practice() -> void:

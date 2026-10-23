@@ -101,6 +101,44 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		((loot["items"] as Array).back() as Dictionary)["source_collectible"] = "C031"
 	return loot
 
+## 固定规格清单（试玩开局）：源石锭、互不重复的通用藏品与依次领取的效果池；只生成一次，无清房治疗。
+static func ensure_preset_loot(room_key: String, chapter: int, seed: int, collectible_count: int, effect_sizes: Array[int], ingots: int) -> Dictionary:
+	if GameState.chapter4_loot.has(room_key):
+		return GameState.chapter4_loot[room_key] as Dictionary
+	var loot: Dictionary = {"room_key": room_key, "tier": "preset", "chapter": chapter, "captured": 0, "total": 0, "seed": seed, "items": [], "abandoned": false,
+		"clear_effects_applied": true, "clear_heal": 0.0, "clear_bonus_ingots": 0}
+	GameState.chapter4_loot[room_key] = loot
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed
+	if ingots > 0:
+		_add_currency(loot, ingots, false)
+	var candidates: Array[Dictionary] = []
+	for row: Dictionary in CollectibleCatalog.reward_rows("general", chapter):
+		if CollectibleCatalog.reward_weight(row) > 0.0:
+			candidates.append(row)
+	for _index: int in range(collectible_count):
+		var entry: Dictionary = _add(loot, "collectible", false)
+		entry["amount"] = 1
+		entry["collectible_id"] = "hot_water_kettle"
+		if candidates.is_empty():
+			continue
+		var weight_total: float = 0.0
+		for row: Dictionary in candidates:
+			weight_total += CollectibleCatalog.reward_weight(row)
+		## 浮点余量落空时取最后一项，保证候选未耗尽前不回退热水壶。
+		var selected: int = candidates.size() - 1
+		var roll: float = rng.randf() * weight_total
+		for index: int in range(candidates.size()):
+			roll -= CollectibleCatalog.reward_weight(candidates[index])
+			if roll <= 0.0:
+				selected = index
+				break
+		entry["collectible_id"] = str(candidates[selected]["collectible_id"])
+		candidates.remove_at(selected)
+	for size: int in effect_sizes:
+		_add_effect(loot, size, false, false)
+	return loot
+
 ## Boss专属藏品掉落挂起后并入本房搜刮，每次掉落只追加一次，领取仍走普通藏品接口。
 static func append_boss_drops(room_key: String) -> void:
 	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})

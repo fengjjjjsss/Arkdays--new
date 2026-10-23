@@ -9,6 +9,7 @@ const KINGSLAYER_FRAMES: SpriteFrames = preload("res://resources/animation/squad
 const SKULL_FRAMES: SpriteFrames = preload("res://resources/animation/reunion/reunion_skullshatterer_frames.tres")
 const SKULL_VISUAL: Script = preload("res://scene/ui/title_skull_visual.gd")
 const SETTINGS_MENU: Script = preload("res://scene/ui/settings_menu.gd")
+const DEMO_BUILD = preload("res://scene/systems/demo_build.gd") ## 浓缩试玩署名等配置（保留脚本类型以静态读取常量）。
 const SCREEN: Vector2 = Vector2(1152.0, 648.0)
 const GROUND_Y: float = 474.0 ## 三人脚底所在的地平线。
 const MOTE_COUNT: int = 46
@@ -196,6 +197,17 @@ func _build_title() -> void:
 	title.name = "Title"
 	add_child(shadow)
 	add_child(title)
+	## 浓缩试玩署名：标题正下方居中。
+	var credit: Label = MenuStyle.label(DEMO_BUILD.CREDIT, 20, MenuStyle.GOLD, 6)
+	credit.name = "Credit"
+	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	credit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	credit.offset_left = -360.0
+	credit.offset_right = 360.0
+	credit.offset_top = 156.0
+	credit.offset_bottom = 186.0
+	credit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(credit)
 	var version: Label = MenuStyle.label("开发版", 12, MenuStyle.DIM)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	version.offset_left = -90.0

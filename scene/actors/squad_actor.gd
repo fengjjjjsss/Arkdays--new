@@ -4,6 +4,7 @@ class_name SquadActor
 const THRUST_START: float = 0.04 ## 刀锋从身后起刺。
 const THRUST_HIT: float = 0.18 ## 刀尖到达最大攻击距离；前进全程进行扫掠命中。
 const THRUST_PIXEL_MARGIN: float = 1.5 ## 2px刀光栅格边缘与扫掠采样容差。
+const MELEE_HIT_MARGIN: float = 4.0 ## 刀扇与刀圈在敌人身体半径外的额外擦中容差。
 const REVIVE_PROTECTION_SECONDS: float = 1.5 ## 被救起/清场起身的基础无敌时长；C047在此基础上延长。
 const PREY_MARK_SCRIPT: Script = preload("res://scene/effects/prey_mark.gd") ## 追猎标记（敌人身上的叉）
 const RANGED_BULLET_SCENE: PackedScene = preload("res://scene/ranged_bullet.tscn") ## 防反反射弹
@@ -320,7 +321,7 @@ func _update_melee(delta: float) -> void:
 		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy):
 			continue
 		var candidate: float = global_position.distance_to(enemy.global_position)
-		var extra_reach: float = get_thrust_target_radius(enemy) if attack_override == AttackOverride.THRUST else 0.0
+		var extra_reach: float = get_thrust_target_radius(enemy) if attack_override == AttackOverride.THRUST else _melee_body_reach(enemy)
 		if candidate <= radius + extra_reach and (nearest == null or candidate <= distance):
 			nearest = enemy
 			distance = candidate
@@ -347,7 +348,7 @@ func _resolve_slash() -> void:
 		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy):
 			continue
 		var offset: Vector2 = enemy.global_position - global_position
-		if _attack_contains(offset):
+		if _attack_contains(offset, _melee_body_reach(enemy)):
 			_attack_enemy(enemy)
 	## 第五层持久残骸：刀光按残骸表面最近点判定，只扣耐久，不触发击杀/吸血/充能。
 	for node: Node in get_tree().get_nodes_in_group(&"chapter5_wreck"):
@@ -796,12 +797,29 @@ func _resolve_thrust(from_time: float, to_time: float) -> void:
 				break
 
 ## 刀圈覆盖360度，刺击使用真实月牙扫掠，普通攻击保留100度刀扇。
-func _attack_contains(offset: Vector2) -> bool:
+## reach 为目标身体余量：弑君者按敌人身体圆与刀扇／刀圈相交命中，其余角色传0保持中心判定。
+func _attack_contains(offset: Vector2, reach: float = 0.0) -> bool:
 	if attack_override == AttackOverride.THRUST:
-		return can_thrust_hit(offset)
-	if offset.length() > get_attack_radius():
+		return can_thrust_hit(offset, reach)
+	var distance: float = offset.length()
+	if distance > get_attack_radius() + reach:
 		return false
-	return attack_override == AttackOverride.SPIN or offset.length() < 1.0 or _attack_dir.dot(offset.normalized()) >= cos(deg_to_rad(50.0))
+	if attack_override == AttackOverride.SPIN or distance < 1.0 or distance <= reach:
+		return true
+	var half_angle: float = deg_to_rad(50.0)
+	var angle: float = _attack_dir.angle_to(offset)
+	if absf(angle) <= half_angle:
+		return true
+	## 扇区之外：身体圆到最近刀扇边缘线段的距离不超过余量也算擦中。
+	var edge: Vector2 = _attack_dir.rotated(half_angle * signf(angle))
+	var along: float = clampf(offset.dot(edge), 0.0, get_attack_radius())
+	return offset.distance_to(edge * along) <= reach
+
+## 弑君者普通刀扇与刀圈的目标余量：敌人身体半径加擦中容差；其他角色与刺击（自带身体扫掠）不放宽。
+func _melee_body_reach(enemy: Enemy) -> float:
+	if role_id != "kingslayer" or attack_override == AttackOverride.THRUST:
+		return 0.0
+	return get_thrust_target_radius(enemy) + MELEE_HIT_MARGIN
 
 ## AI跑步朝向持续0.12秒才切换，真人、挥刀和翻滚始终即时显示。
 func _update_visual_facing(delta: float, candidate: StringName, immediate: bool) -> void:

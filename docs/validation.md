@@ -39,7 +39,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 | 角色扩展机制 | `test_character_effect_expansion.gd`：揭瓦、交接、佣兵、看破、超会心、挑战者、奇兵、瞬爆、重炮、重刃、优势枪位、感召，已加入 `effects` 组 |
 | 藏品 | `python _tools/testing/validation_runner.py collectibles`：目录/图标、来源隔离、唯一领取、耗尽兜底和效果联动。候选数来自现行配置，不复写旧版本总数 |
 | 本局/档案/银行 | `test_save_system.gd`、`test_permanent_unlocks.gd`、`test_state_pickup_lifecycle.gd`、`test_mainline_squad.gd`：入场检查点、保存/继续/新局、槽位隔离、银行与钱包崩溃窗口、全员倒地终局 |
-| 选路/章首 | `test_early_floor_routes.gd`、`test_early_route_guarantees.gd`、`test_chapter4_route.gd`、`test_floor_start.gd`、`test_route_presentation.gd`：配额、不重图、商店/奖励保证、旧快照、标题/出口身份 |
+| 选路/章首 | `test_early_floor_routes.gd`、`test_early_route_guarantees.gd`、`test_chapter4_route.gd`、`test_floor_start.gd`、`test_demo_start.gd`（试玩双人引导与开局搜刮）、`test_route_presentation.gd`：配额、不重图、商店/奖励保证、旧快照、标题/出口身份 |
 | 四层经济/剧情 | `test_chapter4_rewards.gd`、`test_chapter4_shop.gd`、`test_event_transactions.gd`、`test_event_live_confirmation.gd`、`test_event_flow_repair.gd`、`test_campaign_dialogue.gd`、`test_story_sequence.gd` |
 | 第二/三层真实资源与战斗 | `validation_runner.py floor2-combat`、`validation_runner.py floor2-flow`、`validation_runner.py chapter3`；自然流程仍用 `run_chapter3_flow.py`。单项 `test_early_hp_resources.gd`、`test_chapter3_enemies.gd`、`test_chapter3_attacks_v2.gd`、`test_chapter3_drop_profiles.gd`、`test_spell_damage.gd`。不要将旧配置文字统计当实际ResourceLoader值 |
 | Boss | `validation_runner.py centurion`、`test_heisuo_boss.gd`、`test_chapter4_heisuo_room.gd`、`test_chapter4_boss_actors.gd`、`test_chapter4_boss_battle.gd`、`test_chapter4_finale.gd`、`test_operator_boss_combat.gd`；百夫长自然观察单独选 `centurion-observe-fresh` 或 `centurion-observe-grown` |

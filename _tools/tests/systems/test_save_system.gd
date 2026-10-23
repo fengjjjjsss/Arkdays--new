@@ -6,6 +6,7 @@
 extends "res://_tools/tests/support/test_harness.gd"
 
 const TEST_DIR: String = "user://test_saves"
+const FIRST_ROOM: String = "res://scene/floor2/floor2_start.tscn" ## 浓缩试玩新局入口（第二层初始房）。
 
 
 func _initialize() -> void:
@@ -102,6 +103,7 @@ func _run() -> void:
 	var title: Node = current_scene
 	check(title.is_in_group(&"menu_scene"), "title screen is a menu scene")
 	check(title.find_child("Title", true, false) is Label and (title.find_child("Title", true, false) as Label).text == "ARKDAYS!", "title text ARKDAYS!")
+	check(title.find_child("Credit", true, false) is Label and (title.find_child("Credit", true, false) as Label).text == "@东阳马神君", "demo credit under title")
 	for node_name: String in ["Actor_idle_right", "Actor_idle_down", "Actor_skull"]:
 		check(title.find_child(node_name, true, false) != null, "title actor present: " + node_name)
 	var kingslayer: Node2D = title.find_child("Actor_idle_right", true, false) as Node2D
@@ -127,15 +129,16 @@ func _run() -> void:
 
 	## 新游戏 → 建立全新进度档案并进入初始房，出口通往小试牛刀。
 	saves.call("start_new_game", 0)
-	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "new game enters tutorial")
+	check(await _wait_scene(FIRST_ROOM, 3.0), "new game enters tutorial")
 	check(not paused, "tutorial no longer waits on old start screen")
 	check(bool(state.get("run_timer_active")), "run timer active after new game")
 	check(int(saves.get("active_slot")) == 0, "active slot 0")
 	check(bool(saves.call("has_slot", 0)), "new game writes a progress profile")
 	var info: Dictionary = saves.call("slot_info", 0) as Dictionary
 	check(int(info.get("runs", -1)) == 0 and not bool(info.get("veteran", true)), "fresh profile starts from zero: " + str(info))
-	check(str(current_scene.call("_first_battle_path")) == "res://scene/floor1/floor1_0.tscn", "fresh profile exits to 0-0")
-	check(int(state.get("originium_ingots")) == 0 and not bool(state.call("has_effect", "w", "surprise")), "fresh profile has no starting perks")
+	check(bool(state.get("demo_run")) and bool(state.get("kingslayer_unlocked")) and not bool(state.get("skullshatterer_unlocked")), "demo run starts as the W/Kingslayer duo")
+	check(int(state.get("current_level_index")) == 7, "demo run starts at the second-floor room index")
+	check(int(state.get("originium_ingots")) == 0 and bool(state.call("has_effect", "w", "surprise")), "demo run starts with 惊喜I and no ingots before the opening loot")
 
 	## 操作指引：播完记入档案，下一局（reset_run 后）仍视为已看过；剧情对白不受影响。
 	check(not bool(saves.call("guide_seen", "tutorial")), "tutorial guide unseen in a fresh profile")
@@ -193,7 +196,7 @@ func _run() -> void:
 
 	## 再来一局：沿用同一份进度档案从初始房开始，指引记录仍在。
 	(dossier.find_child("Summary_再来一局", true, false) as Button).emit_signal("pressed")
-	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "restart from summary enters tutorial")
+	check(await _wait_scene(FIRST_ROOM, 3.0), "restart from summary enters tutorial")
 	check(int(saves.get("active_slot")) == 0, "restart keeps slot")
 	check(bool(saves.call("guide_seen", "tutorial")), "restart keeps seen guides")
 
@@ -208,18 +211,15 @@ func _run() -> void:
 	check(bool(saves.call("load_slot", 0)), "load selects a profile without starting")
 	check(not bool(state.get("run_timer_active")), "selecting profile does not start timer")
 	saves.call("start_new_game")
-	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "loaded profile starts in tutorial")
+	check(await _wait_scene(FIRST_ROOM, 3.0), "loaded profile starts in tutorial")
 	check(bool(state.call("has_effect", "w", "surprise")) and bool(state.get("w_bomb_unlocked")), "veteran run starts with 惊喜I")
 	check(int(state.get("originium_ingots")) == 4, "veteran run starts with 4 ingots")
-	var skip_path: String = str(current_scene.call("_first_battle_path"))
-	check(skip_path in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn"], "veteran tutorial exit skips 0-0: " + skip_path)
-	check(str(state.get("floor1_parallel_path")) == skip_path, "skip reuses the run's parallel map roll")
 
 	## 另一个存档是独立的：从零开始，没有指引记录与开局福利。
 	saves.call("return_to_title")
 	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "return before creating second profile")
 	saves.call("start_new_game", 1)
-	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "slot 1 new game enters tutorial")
+	check(await _wait_scene(FIRST_ROOM, 3.0), "slot 1 new game enters tutorial")
 	check(not bool(saves.call("veteran_start")) and not bool(saves.call("guide_seen", "tutorial")), "slot 1 profile is independent")
 	check(int(state.get("originium_ingots")) == 0, "slot 1 has no veteran ingots")
 
@@ -238,7 +238,7 @@ func _run() -> void:
 	## 中断局：真实房间返回标题，重置内存模拟重启后恢复；新局只覆盖本局。
 	check(bool(saves.call("select_slot", 0)), "select veteran profile for resume regression")
 	saves.call("start_new_game")
-	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "resume setup tutorial")
+	check(await _wait_scene(FIRST_ROOM, 3.0), "resume setup tutorial")
 	await _goto("res://scene/floor1/floor1_0.tscn")
 	for frame: int in range(12):
 		await physics_frame
@@ -286,10 +286,10 @@ func _run() -> void:
 	saves.call("return_to_title")
 	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "second interruption returns to title")
 	saves.call("start_new_game")
-	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "new game in current profile starts tutorial")
+	check(await _wait_scene(FIRST_ROOM, 3.0), "new game in current profile starts tutorial")
 	check(int(state.get("originium_ingots")) == 4 and (state.get("collectibles") as Dictionary).is_empty(), "new game abandons old run and reapplies veteran perks")
 	check(bool(saves.call("guide_seen", "tutorial")) and bool(saves.call("veteran_start")) and int(bank.call("balance")) == 7, "new game retains guides, unlocks and bank")
-	check(bool(saves.call("can_continue")) and str((saves.call("_read_run", 0) as Dictionary).get("scene_path", "")) == "res://scene/tutorial.tscn", "old interrupted room replaced by new run")
+	check(bool(saves.call("can_continue")) and str((saves.call("_read_run", 0) as Dictionary).get("scene_path", "")) == FIRST_ROOM, "old interrupted room replaced by new run")
 	saves.call("return_to_title")
 	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "new run can be interrupted at initial room")
 	## 正式第四层路线与三人小队，启用实际渐黑验证场景初始化后的恢复。

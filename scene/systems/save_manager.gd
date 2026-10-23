@@ -5,10 +5,11 @@ extends Node
 
 const SLOT_COUNT: int = 5
 const RUN_VERSION: int = 1 ## 中断局数据格式。
-var save_dir: String = "user://saves" ## 回归测试改到独立目录，避免碰玩家存档。
+var save_dir: String = "user://demo_saves" ## 浓缩试玩独立存档目录，不读写完整版档案；回归测试改到独立目录。
 const TITLE_SCENE: String = "res://scene/title_screen.tscn"
 const SUMMARY_SCENE: String = "res://scene/run_summary.tscn"
-const FIRST_ROOM: String = "res://scene/tutorial.tscn"
+const DEMO_BUILD: String = "res://scene/systems/demo_build.gd" ## 试玩开局配置，运行时动态加载，避免 autoload 预载链。
+const FIRST_ROOM: String = "res://scene/floor2/floor2_start.tscn" ## 浓缩试玩从第二层初始房开局，与 DemoBuild.FIRST_ROOM 一致。
 const FLOOR_NAMES: Array[String] = ["第一层", "第二层", "第三层"]
 ## 首次击败庞贝后的开局福利：跳过小试牛刀，W 自带惊喜I与 4 枚源石锭。
 const VETERAN_PROGRESS: String = "boss_pompeii"
@@ -170,8 +171,10 @@ func begin_run(slot: int) -> void:
 	if veteran_start():
 		state.call("grant_effect", VETERAN_EFFECT)
 		state.set("originium_ingots", int(state.get("originium_ingots")) + VETERAN_INGOTS)
+	var demo: Script = load(DEMO_BUILD) as Script
+	demo.call("prepare_run", state)
 	state.set("run_timer_active", true)
-	_write_run(FIRST_ROOM, "初始房")
+	_write_run(FIRST_ROOM, str(demo.get_script_constant_map().get("FIRST_ROOM_TITLE", "初始房")))
 	get_tree().paused = false
 	preload("res://scene/world/room_transition.gd").go(FIRST_ROOM)
 

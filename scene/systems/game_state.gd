@@ -53,6 +53,7 @@ var run_play_seconds: float = 0.0 ## 本局实际游玩时间（暂停不计）�
 var run_timer_active: bool = false ## 由 SaveManager 在开局/读档时打开；标题与结算界面不计时。
 var unlock_run_progress: Dictionary = {} ## 永久解锁的单局统计（源石锭最高持有、难图精英等）；随槽位存档，新局清零。
 var run_unlocks: Array[String] = [] ## 本局新达成的永久解锁条目 id，结算页"本局解锁"读取。
+var demo_run: bool = false ## 浓缩试玩局：标题新游戏开启，章首房据此发开局搜刮与三人引导；随中断局保存。
 var _challenger_bosses: Dictionary = {} ## 挑战者：已真实结束第一阶段的领袖 instance_id -> WeakRef；房内临时，不存档。
 
 ## 只在树未暂停时累计本局时间（本节点随树暂停）。
@@ -66,6 +67,7 @@ func reset_run() -> void:
 	run_play_seconds = 0.0
 	unlock_run_progress.clear()
 	run_unlocks.clear()
+	demo_run = false
 	floor1_parallel_path = ""
 	surprise_tutorial_room_key = ""
 	campaign_dialogue_seen.clear()
@@ -610,7 +612,7 @@ const RUN_SAVE_FIELDS: Array[String] = [
 	"effect_pool_state", "effect_pool_progress", "effect_pool_current", "lv4_pools_enabled",
 	"room_checkpoint", "skullshatterer_unlocked", "kingslayer_unlocked", "squad_member_states",
 	"squad_controlled_role", "squad_formation", "run_play_seconds", "unlock_run_progress",
-	"run_unlocks",
+	"run_unlocks", "demo_run",
 ]
 
 
