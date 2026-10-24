@@ -22,6 +22,7 @@ venv/
 node_modules/
 
 # Local editor settings
+/AGENTS.md
 .vscode/
 .idea/
 *.code-workspace

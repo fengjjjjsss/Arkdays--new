@@ -8,7 +8,8 @@ rem   3. Smoke test: run 180 frames headless, ensure no crash
 rem   5. Pre-commit hook self-test (python; the hook gates every commit, and
 rem      its comment-prose heuristic has a regression table)
 rem      Doc links: every ](relative path) in *.md must resolve
-rem   6. AGENTS.md structure block vs reality (docs drift)
+rem   6. Development-guide structure block vs reality (docs drift;
+rem      also checks the local, untracked AGENTS.md entry when present)
 rem   7. Retired-path guard (nothing removed by the cleanup may return)
 rem   8. Git working tree status
 rem Usage: _tools\check.cmd
@@ -63,7 +64,7 @@ if errorlevel 1 goto :fail
 %PYTHON% "%ROOT%\_tools\maintenance\verify_docs.py"
 if errorlevel 1 goto :fail
 
-echo [6/8] AGENTS.md structure check (docs vs filesystem)...
+echo [6/8] Structure check (development guide vs filesystem)...
 %PYTHON% "%ROOT%\_tools\maintenance\check_agents_structure.py"
 if errorlevel 1 goto :fail
 
