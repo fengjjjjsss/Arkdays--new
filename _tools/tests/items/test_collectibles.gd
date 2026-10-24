@@ -114,6 +114,11 @@ func _actors() -> void:
 		squad.call("_select_member",index)
 		var selected: String = str(members[index].call("effect_role"))
 		_check(str(state.squad_controlled_role) == selected, "actual control switch updates C002 identity")
+		var typed: Array[Node2D] = []
+		for actor: Node in members:
+			typed.append(actor as Node2D)
+		state.capture_squad_checkpoint(typed, str(state.squad_controlled_role))
+		_check(str(state.squad_controlled_role) == selected, "saving the party keeps the normalised controlled role (Skull is not reset to W)")
 		for actor: Node in members:
 			_check(is_equal_approx(state.get_damage_bonus(str(actor.call("effect_role"))),0.5 if actor == members[index] else 0.0), "C002 moves attack bonus only to actual selected actor")
 	_own([])
@@ -126,10 +131,12 @@ func _actors() -> void:
 	_check(is_equal_approx(w.call("_bomb_recharge_duration"),bomb*0.9) and is_equal_approx(ks.call("get_dodge_recharge_duration"),dodge*0.9), "C012 modifies real W and Kingslayer skills")
 	skull.set("grenade_charges",0)
 	skull.set("grenade_recharge",0.0)
-	skull.call("_update_grenade_recharge",4.5)
-	_check(int(skull.get("grenade_charges")) == 1, "C012 actual Skull recharge completes at 4.5 seconds")
+	skull.call("_update_grenade_recharge",4.04)
+	_check(int(skull.get("grenade_charges")) == 0, "C012 actual Skull recharge is incomplete before 4.05 seconds")
+	skull.call("_update_grenade_recharge",0.01)
+	_check(int(skull.get("grenade_charges")) == 1, "C012 actual Skull recharge completes at 4.05 seconds")
 	var collection_panel: Node = root.get_node("CharacterPanel")
-	_check(is_equal_approx(float(collection_panel.call("_recharge_seconds","skull")),4.5), "C012 character panel shows actual Skull 4.5-second skill cooldown")
+	_check(is_equal_approx(float(collection_panel.call("_recharge_seconds","skull")),4.05), "C012 character panel shows actual Skull 4.05-second skill cooldown")
 	for index: int in range(members.size()):
 		_check(is_equal_approx(members[index].call("_get_effective_fire_interval"),fire[index]), "C012 does not alter normal attack interval")
 	_own(["C005"])

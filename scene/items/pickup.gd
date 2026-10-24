@@ -29,7 +29,8 @@ class_name Pickup
 const BLINK_ENABLED_SHADER_PAEAMETER := &"blink_enabled"
 ## 地面图标最长边限制为一个16px瓦片，只缩放精灵，不扩大拾取碰撞。
 const MAX_ICON_EDGE: float = 16.0
-const CONTROLLED_STATE_RADIUS: float = 64.0 ## 主控四格内的状态强化先留给主控。
+const CONTROLLED_STATE_RADIUS: float = 128.0 ## 主控八格内的状态强化先留给主控。
+const CONTROLLED_ITEM_RADIUS: float = 96.0 ## 主控六格内主控用得上的普通道具先留给主控。
 const STATE_LAST_CHANCE_SECONDS: float = 1.2 ## 只在最后1.2秒开放队友抢救领取。
 
 # ——— 导出变量 ———
@@ -250,17 +251,48 @@ func _contact_precedes(first: Player, second: Player) -> bool:
 	return first.global_position.distance_squared_to(global_position) < second.global_position.distance_squared_to(global_position)
 
 
-## 所有队友AI共用：主控64px内的状态强化先保留，最后1.2秒允许抢救领取。
+## 所有队友AI共用：主控附近、主控用得上的道具先保留（状态强化128px，其余96px），最后1.2秒允许抢救领取。
 func should_yield_to_controlled(collector: Player) -> bool:
-	if config == null or config.pickup_type != PickupConfig.PickupType.SPIRAL or collector == null or collector.get("is_controlled") == true or state_pickup_expiring():
+	if config == null or collector == null or collector.get("is_controlled") == true or not leader_reservable(collector) or pickup_expiring():
 		return false
+	var radius: float = CONTROLLED_STATE_RADIUS if config.pickup_type == PickupConfig.PickupType.SPIRAL else CONTROLLED_ITEM_RADIUS
 	for node: Node in get_tree().get_nodes_in_group(&"player"):
 		var actor: Player = node as Player
 		if not _contact_actor_active(actor) or actor == collector or actor.get("is_controlled") != true:
 			continue
-		if actor.global_position.distance_squared_to(global_position) <= CONTROLLED_STATE_RADIUS * CONTROLLED_STATE_RADIUS:
+		if not useful_for(actor):
+			continue
+		if actor.global_position.distance_squared_to(global_position) <= radius * radius:
 			return true
 	return false
+
+
+## 支援类道具由拾取者分配给队友，不为主控预留；AI自身1血时的护盾/医疗属于救命补给，也不预留。
+func leader_reservable(collector: Player) -> bool:
+	if config.pickup_type in [PickupConfig.PickupType.ALLY_SHIELD, PickupConfig.PickupType.ALLY_HEAL]:
+		return false
+	if config.pickup_type in [PickupConfig.PickupType.SHIELD, PickupConfig.PickupType.MEDKIT] and collector.current_hp <= 1.0 and collector.shield_cells < 1.0:
+		return false
+	return true
+
+
+## 道具对该角色是否仍有实际收益：护盾已满、满血医疗、无法使用的支援道具都不算。
+## 掉落场景会被敌人脚本预载，autoload 一律动态读取，避免无 autoload 的编译上下文断链。
+func useful_for(actor: Player) -> bool:
+	match config.pickup_type:
+		PickupConfig.PickupType.SHIELD:
+			var state: Node = get_node_or_null("/root/GameState")
+			return state == null or actor.shield_cells < float(state.call("get_max_shield_cells", state.call("role_of", actor)))
+		PickupConfig.PickupType.MEDKIT:
+			return actor.can_receive_healing() and actor.medkit_pickup_useful()
+		PickupConfig.PickupType.REINFORCEMENT_BEACON, PickupConfig.PickupType.TACTICAL_BATTERY:
+			return actor.can_apply_support_pickup(config)
+	return true
+
+
+## 任意道具剩余寿命进入最后1.2秒；暂停或停止计时不能误放行。
+func pickup_expiring() -> bool:
+	return is_inside_tree() and config != null and not lifetime_timer.is_stopped() and lifetime_timer.time_left > 0.0 and lifetime_timer.time_left <= STATE_LAST_CHANCE_SECONDS
 
 
 ## 剩余寿命实际进入最后1.2秒才算临近消失；暂停或停止计时不能误放行。
@@ -268,11 +300,13 @@ func state_pickup_expiring() -> bool:
 	return is_inside_tree() and config != null and config.pickup_type == PickupConfig.PickupType.SPIRAL and not lifetime_timer.is_stopped() and lifetime_timer.time_left > 0.0 and lifetime_timer.time_left <= STATE_LAST_CHANCE_SECONDS
 
 
-## AI远程吸取也遵守主控预留；自身已有强化时仅临近消失才重复领取。
+## AI远程吸取也遵守主控预留；状态强化在自身已有强化时仅临近消失才重复领取。
 func _reserve_state_pickup(collector: Player) -> bool:
-	if config.pickup_type != PickupConfig.PickupType.SPIRAL or collector.get("is_controlled") == true:
+	if collector.get("is_controlled") == true:
 		return false
-	return should_yield_to_controlled(collector) or collector.form_buff_time_left >= 1.5 and not state_pickup_expiring()
+	if should_yield_to_controlled(collector):
+		return true
+	return config.pickup_type == PickupConfig.PickupType.SPIRAL and collector.form_buff_time_left >= 1.5 and not state_pickup_expiring()
 
 
 ## _on_lifetime_timer_timeout() — 计时器到期

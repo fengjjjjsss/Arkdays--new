@@ -75,6 +75,9 @@ func _rescue_case(down: Node2D, helper: Node2D, other: Node2D, expected: float, 
 	_stand_all()
 	down.call("force_down")
 	_place(down, helper, other)
+	## 救援者带着移动速度与翻滚状态，读条照常推进
+	helper.set("velocity", Vector2(80, 0))
+	helper.set("dodge_time_left", 0.2)
 	var duration: float = float(_manager.call("rescue_duration_for", down))
 	_check(is_equal_approx(duration, expected), "%s：救援时长 %.2f（期望 %.2f）" % [label, duration, expected])
 	_manager.call("_update_rescue", expected - 0.1)

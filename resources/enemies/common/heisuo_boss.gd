@@ -213,6 +213,10 @@ func _begin_appear(attack_after: bool) -> void:
 func is_stealthed() -> bool:
 	return action in [&"dormant", &"vanish", &"hidden", &"appear"] or super.is_stealthed()
 
+## 黑蓑隐身由动作与 visible 控制；消散/出现动画期间保持原来的淡影，不随普通敌人完全隐形。
+func stealth_alpha() -> float:
+	return 0.25
+
 ## 兼容现有队员策略的Boss无敌排除接口。
 func is_centurion_invulnerable() -> bool:
 	return is_stealthed()

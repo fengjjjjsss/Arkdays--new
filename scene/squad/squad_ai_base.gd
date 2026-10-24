@@ -207,17 +207,15 @@ func _separate_teammates(desired: Vector2) -> Vector2:
 ## 安全拾取评估真实路径和落点，残血护盾收益可抵消少量远处威胁。
 func _scan_pickups() -> Array[Node]:
 	var available: Array[Node] = []
-	var partner: SquadActor = _partner()
+	var leader: SquadActor = _controlled_leader()
 	var health_need: bool = _target.current_hp <= 1
 	for node: Node in get_tree().get_nodes_in_group(&"pickup"):
 		var item: Pickup = node as Pickup
 		## 已经决定去捡的道具放宽距离与风险门槛：门槛贴着边界时，"去捡/去打"每帧互切就是来回抽搐。
 		var committed: bool = item != null and item.get_instance_id() == _pickup_commit_id
-		if item == null or item.is_queued_for_deletion() or _pickup_ignore.has(item.get_instance_id()) or not _pickup_is_useful(item.config) or _target.global_position.distance_to(item.global_position) > (96.0 if committed else 72.0):
+		if item == null or item.is_queued_for_deletion() or _pickup_ignore.has(item.get_instance_id()) or not _pickup_is_useful(item.config) or _target.global_position.distance_to(item.global_position) > (80.0 if committed else 56.0):
 			continue
-		if item.should_yield_to_controlled(_target):
-			continue
-		if item.config.pickup_type != PickupConfig.PickupType.SPIRAL and partner != null and partner.is_controlled and partner.global_position.distance_to(item.global_position) <= 24.0:
+		if item.should_yield_to_controlled(_target) or _leave_for_leader(item, leader):
 			continue
 		var defensive: bool = health_need and item.config.pickup_type == PickupConfig.PickupType.SHIELD
 		var tolerance: float = (1.2 if defensive else 0.55) + (0.35 if committed else 0.0)
@@ -230,6 +228,26 @@ func _scan_pickups() -> Array[Node]:
 			continue
 		available.append(item)
 	return available
+
+## 当前主控队员（存活且未倒地）；自己就是主控或无人主控时为空。
+func _controlled_leader() -> SquadActor:
+	for node: Node in get_tree().get_nodes_in_group(&"squad_member"):
+		var actor: SquadActor = node as SquadActor
+		if actor == null or actor == _target or not actor.is_controlled or actor.is_downed:
+			continue
+		if actor.current_hp > 0.0 or actor.is_last_stand_active():
+			return actor
+	return null
+
+## 规划层比接触预留更克制：主控用得上且主控比自己更近、或状态强化在主控224px内时不去捡；
+## 救命补给、支援类道具与临近消失的道具例外。
+func _leave_for_leader(item: Pickup, leader: SquadActor) -> bool:
+	if leader == null or not item.leader_reservable(_target) or item.pickup_expiring() or not item.useful_for(leader):
+		return false
+	var leader_distance: float = leader.global_position.distance_to(item.global_position)
+	if item.config.pickup_type == PickupConfig.PickupType.SPIRAL and leader_distance <= 224.0:
+		return true
+	return leader_distance <= _target.global_position.distance_to(item.global_position)
 
 ## 优先最近且低风险的有用道具，紧急护盾获得较高价值。
 func _choose_safe_pickup() -> Pickup:

@@ -102,10 +102,16 @@ func _run() -> void:
 	skull.call("_collect_elevated_pickups")
 	_check(shield.is_queued_for_deletion() and is_equal_approx(float(w.get("shield_cells")), 3.0) and is_equal_approx(float(skull.get("shield_cells")), 1.0), "contact rejection falls back to a useful remote shield recipient")
 	await process_frame
-	## Other remote pickups keep their existing behavior.
+	## Ordinary supplies near the active player are also left for the player; far from it the AI may collect.
 	var rapid: Node2D = _item(room, Vector2(224, 200), "rapid")
 	skull.call("_collect_elevated_pickups")
-	_check(rapid.is_queued_for_deletion() and float(skull.get("rapid_buff_time_left")) > 0.0, "state reservation does not change ordinary remote supplies")
+	_check(not rapid.is_queued_for_deletion() and is_zero_approx(float(skull.get("rapid_buff_time_left"))), "AI leaves an ordinary supply near the active player")
+	w.position = Vector2(100, 400)
+	await physics_frame
+	skull.call("_collect_elevated_pickups")
+	_check(rapid.is_queued_for_deletion() and float(skull.get("rapid_buff_time_left")) > 0.0, "AI collects an ordinary supply once the active player is away")
+	w.position = Vector2(200, 200)
+	await physics_frame
 	await process_frame
 	## Zero-HP last-stand members are still active recipients of state pickups.
 	w.position = Vector2(100, 200)

@@ -10,6 +10,9 @@ extends "res://scene/world/mainline_level.gd"
 @export_range(0.0, 10.0, 0.1) var guard_activation_delay: float = 4.5 ## Intro ends before stationed casters start their first windup.
 @export var ordinary_enemy_hp_multiplier: float = 1.25 ## Combat-room ordinary health scale.
 @export var boss_hp_multiplier: float = 1.0 ## Boss placeholder preserves authored health.
+## 第二层专属基础生命（按敌人配置文件名），在房间倍率前替换共享配置；
+## 第三层房间复用本脚本且共用猎狗资源，所以只对 scene/floor2 下的场景生效。
+const FLOOR2_BASE_HP_OVERRIDES: Dictionary = {"enemy_reunion_hound": 4}
 var _panel: PanelContainer ## Reward choices are an overlay in the shared HUD.
 var _reward_done: bool = false ## Immediate double-input protection.
 var _pool_index: int = 0 ## 当前是本房的第几个池（0 基）。
@@ -21,6 +24,8 @@ func _enter_tree() -> void:
 	if not reward_room:
 		set_meta(&"ordinary_enemy_hp_multiplier", ordinary_enemy_hp_multiplier)
 		set_meta(&"boss_hp_multiplier", boss_hp_multiplier)
+		if scene_file_path.begins_with("res://scene/floor2/"):
+			set_meta(&"enemy_base_hp_overrides", FLOOR2_BASE_HP_OVERRIDES)
 		set_meta(&"skull_supply_enabled", true)
 	super._enter_tree()
 

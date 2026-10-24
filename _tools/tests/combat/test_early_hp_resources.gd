@@ -99,7 +99,7 @@ func _run() -> void:
 	await process_frame
 	var floor2: Node = await _open_room("res://scene/floor2/floor2_arena.tscn")
 	_check(is_equal_approx(float(floor2.get_meta(&"ordinary_enemy_hp_multiplier")), 1.25), "正式第二层保留1.25倍率")
-	for row: Array in [["enemy_floor2_basic", 9], ["enemy_floor2_bomber", 8], ["enemy_floor2_shelled", 13], ["enemy_floor2_fast", 8], ["enemy_floor2_supply", 5], ["enemy_reunion_caster", 10], ["enemy_reunion_caster_elite", 20], ["enemy_reunion_rioter_elite", 35], ["enemy_skullshatterer", 164]]:
+	for row: Array in [["enemy_reunion_hound", 5], ["enemy_floor2_basic", 9], ["enemy_floor2_bomber", 8], ["enemy_floor2_shelled", 13], ["enemy_floor2_fast", 8], ["enemy_floor2_supply", 5], ["enemy_reunion_caster", 10], ["enemy_reunion_caster_elite", 20], ["enemy_reunion_rioter_elite", 35], ["enemy_skullshatterer", 164]]:
 		_check_enemy(floor2, str(row[0]), int(row[1]))
 	var third: Node = await _open_room("res://scene/chapter3/chapter3_sandridge.tscn")
 	_check(is_equal_approx(float(third.get_meta(&"ordinary_enemy_hp_multiplier")), 2.0), "正式第三层保留2倍普通生命")

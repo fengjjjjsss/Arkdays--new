@@ -333,7 +333,9 @@ func _test_jackpot() -> void:
 	_check(int(w.call("jackpot_pool_size")) >= 4, "大奖：奖励池里有 %d 种道具" % int(w.call("jackpot_pool_size")))
 	_reset_w_buffs()
 	var before: int = get_nodes_in_group(&"pickup").size() + get_nodes_in_group(&"enemy").size()
-	w.call("on_clown_box_detonated", 0)
+	## 奖励生成在远离队员的爆点，等待延迟生成时不会先被接触拾取。
+	w.call("on_clown_box_detonated", 0, Vector2(2000, 2000))
+	await process_frame
 	_check(get_nodes_in_group(&"pickup").size() + get_nodes_in_group(&"enemy").size() == before + 1, "大奖：爆炸后生成一件道具或一名精英")
 	var seen: Dictionary = {}
 	for index: int in range(200):

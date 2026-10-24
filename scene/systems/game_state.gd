@@ -243,7 +243,13 @@ func save_squad(members: Array[Node2D], controlled_role: String = "w") -> void:
 			w_equipment_state = (carried[role].get("role_state", {}) as Dictionary).duplicate(true)
 			save_player_state(hp, shield)
 	squad_member_states = carried
-	squad_controlled_role = controlled_role if carried.has(controlled_role) else "w"
+	## 存档键是原始 role_id（碎骨为 skullshatterer），调用方可能传归一名 skull；
+	## 按归一名判断主控是否在队，保留调用方写法，避免主控碎骨时被重置成W。
+	var present: bool = false
+	for key: Variant in carried.keys():
+		if normalize_role(str(key)) == normalize_role(controlled_role):
+			present = true
+	squad_controlled_role = controlled_role if present else "w"
 
 
 ## Restore room carry into an initialized SquadActor; fresh W falls back to legacy HP/shield.

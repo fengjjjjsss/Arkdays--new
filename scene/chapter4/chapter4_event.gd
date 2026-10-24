@@ -119,7 +119,7 @@ func _prop(style: String, at: Vector2, text: String, action: String) -> void:
 ## 只响应实际站立主控，AI队友靠近不会交易。
 func controlled_actor() -> Node2D:
 	for actor: Node in get_tree().get_nodes_in_group(&"player"):
-		if GameState.role_of(actor) == GameState.squad_controlled_role and actor.get("is_downed") != true and float(actor.get("current_hp")) > 0.0:
+		if GameState.role_of(actor) == GameState.normalize_role(GameState.squad_controlled_role) and actor.get("is_downed") != true and float(actor.get("current_hp")) > 0.0:
 			return actor as Node2D
 	return null
 

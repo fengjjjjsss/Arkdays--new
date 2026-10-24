@@ -7,6 +7,7 @@ var _support: SquadAIBase = null
 var _fire_target: Enemy = null ## 持续射击同一伤敌，避免群怪里逐帧分散火力。
 var _fire_lock_left: float = 0.0
 var _escape_left: float = 0.0
+var _retreating: bool = false ## 正在后撤拉开射距；离开后撤距离+12px才停，避免卡在边界来回反向。
 var _escape_goal: Vector2 = Vector2.ZERO
 var _escape_valid: bool = false
 var cover_seek_count: int = 0 ## 真正选择掩体的次数。
@@ -63,10 +64,13 @@ func _physics_process(delta: float) -> void:
 			## 隔墙：去一个能看见它、距离合适的可达射击位，而不是贴着墙直冲——
 			## 旧逻辑冲到看见后落进后撤距离又退回墙后，形成来回踱步。
 			move = _support._pursue_enemy_move(threat, retreat_distance + 20.0)
-		elif distance < retreat_distance:
+		elif distance < retreat_distance or _retreating and distance < retreat_distance + 12.0:
+			_retreating = true
 			move = _support._wall_slide_direction(-offset.normalized())
 		elif distance > approach_limit:
 			move = _support._toward(threat.global_position, 90.0 if aggressive else 135.0)
+		if distance >= retreat_distance + 12.0:
+			_retreating = false
 		if not pursuit and partner != null and not partner.is_downed and actor.global_position.distance_to(partner.global_position) > _support._cohesion_limit("w"):
 			move = _support._toward(partner.global_position, 100.0)
 	else:
@@ -93,7 +97,7 @@ func _physics_process(delta: float) -> void:
 		if risk > 0.8:
 			actor.is_rescuing = false
 	_update_rooftop(actor, branch, threat, delta)
-	if not actor.is_rescuing and GameState.w_bomb_unlocked and _bomb_left <= 0.0 and _bomb_worth_placing(actor):
+	if GameState.w_bomb_unlocked and _bomb_left <= 0.0 and _bomb_worth_placing(actor):
 		if actor.try_place_time_bomb():
 			_bomb_left = BOMB_SPACING
 	_support.debug_branch = branch
@@ -220,6 +224,7 @@ func reset_brain() -> void:
 	_threat_previous = null
 	_fire_lock_left = 0.0
 	_escape_left = 0.0
+	_retreating = false
 	_escape_valid = false
 	_bomb_left = 0.0
 	_rooftop_idle = 0.0

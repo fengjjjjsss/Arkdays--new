@@ -107,6 +107,8 @@ const SHOCKWAVE_FX_SCRIPT: Script = preload("res://scene/effects/shockwave_fx.gd
 const SHOCKWAVE_FX_CONFIG: FxConfig = preload("res://resources/fx/shockwave.tres")
 ## 奇袭小爆炸脚本（W 隐匿射击的额外爆炸，不是小丑盒子）
 const SNEAK_BLAST_SCRIPT: Script = preload("res://scene/effects/sneak_blast.gd")
+## 我方角色隐匿时身体透明度
+const STEALTH_BODY_ALPHA: float = 0.5
 ## 大奖（W Lv4）：盒子爆炸后从这个表里随机抽一种掉落道具的 Buff 直接给 W
 const JACKPOT_POOL: Array[String] = [
 	"res://resources/pickups/pickup_speed.tres",
@@ -313,6 +315,7 @@ func _ensure_safe_spawn() -> void:
 func _physics_process(delta: float) -> void:
 	_update_centurion_control(delta)
 	status.update(delta)
+	_sync_stealth_alpha()
 	_update_time_bombs(delta)
 	# === 第一步：更新计时器 ===
 	_update_invincibility(delta)
@@ -624,6 +627,15 @@ func apply_stealth(seconds: float) -> void:
 ## 敌人索敌读取（Enemy._can_target）；受到伤害时自动解除。
 func is_stealthed() -> bool:
 	return status.is_stealthed()
+
+
+## 隐匿期间身体与浮游炮半透明；倒地时恢复不透明。
+func _sync_stealth_alpha() -> void:
+	var alpha: float = STEALTH_BODY_ALPHA if status.is_stealthed() and get("is_downed") != true else 1.0
+	if body_sprite != null:
+		body_sprite.modulate.a = alpha
+	if armed_effected_sprite != null:
+		armed_effected_sprite.modulate.a = alpha
 
 
 ## 启动无敌帧 — 开启闪烁着色器
@@ -1048,9 +1060,6 @@ func estimate_threat_damage(target: Vector2, window: float) -> float:
 		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, target, 1)
 		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			return 0.0
-	var rescue: Variant = get("is_rescuing")
-	if rescue != null and bool(rescue):
-		return 0.0
 	var distance: float = global_position.distance_to(target)
 	if role != null and str(role) == "kingslayer":
 		var boosted: bool = float(get("sprint_time_left")) > 0.0
@@ -1448,8 +1457,10 @@ func on_clown_box_detonated(hit_count: int, point: Vector2 = Vector2(INF, INF), 
 			actor.apply_stealth(5.0)
 			if actor != self and actor.global_position.distance_to(origin) <= blast_radius * 0.3:
 				actor.status.apply_stun(0.5)
+	## 引信/接力引爆发生在子弹碰撞回调里，此时新增 Area2D/敌人会被物理服务器拒绝改状态；
+	## 推迟到本帧查询结束后再生成大奖，保证道具与精英是完整可交互的实体。
 	if jackpot_pool_size() > 0:
-		_spawn_jackpot(origin)
+		_spawn_jackpot.call_deferred(origin)
 
 ## 大奖在爆炸位置掉落道具或生成一名精英，其死亡固定掉两件。
 func _spawn_jackpot(point: Vector2) -> void:

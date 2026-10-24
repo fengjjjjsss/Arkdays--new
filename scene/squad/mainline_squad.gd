@@ -5,6 +5,7 @@ const MAINLINE_CAMERA_ZOOM: Vector2 = Vector2(2.25, 2.25) ## 从1-1起统一拉�
 const RESCUE_DURATION: float = 3.5
 const RESCUE_DECAY_DELAY: float = 2.0
 const RESCUE_DECAY_RATE: float = 0.2
+const RESCUE_SEGMENTS: int = 2 ## 救援条分段数；已完成的段不受离开衰减影响。
 const INTRO_LINES: DialogueScript = preload("res://resources/dialogue/intro.tres")
 const OUTRO_LINES: DialogueScript = preload("res://resources/dialogue/outro.tres")
 const TUTORIAL_LINES: DialogueScript = preload("res://resources/dialogue/tutorial.tres")
@@ -182,7 +183,7 @@ func _initialize() -> void:
 	controlled_index = 0
 	if _map_name != "floor1_4":
 		for index: int in range(members.size()):
-			if str(members[index].get("role_id")) == GameState.squad_controlled_role:
+			if GameState.normalize_role(str(members[index].get("role_id"))) == GameState.normalize_role(GameState.squad_controlled_role):
 				controlled_index = index
 	_select_member(controlled_index)
 	for index: int in range(2):
@@ -723,7 +724,8 @@ func _camera_focus() -> Vector2:
 		return member.get("grenade_aim") as Vector2
 	return member.global_position
 
-## 救援3.5秒（C046减1秒，见rescue_duration_for）；离开2秒后按基础3.5秒的20%每秒衰减，沿用双人原型。
+## 救援3.5秒（C046减1秒，见rescue_duration_for）；站立队员在倒地者24px内即推进，移动、攻击、闪避等操作都不打断。
+## 离开2秒后按基础3.5秒的20%每秒衰减；读条分两段，衰减最多退到已完成段的末端。
 func _update_rescue(delta: float) -> void:
 	rescue_progress = 0.0
 	for member: Node2D in members:
@@ -735,8 +737,7 @@ func _update_rescue(delta: float) -> void:
 		for candidate: Node2D in members:
 			if candidate == member or candidate.get("is_downed") or candidate.get("is_elevated") == true:
 				continue
-			var motion: Vector2 = candidate.get("velocity") as Vector2
-			if candidate.global_position.distance_to(member.global_position) <= 24.0 and motion.length() <= 4.0 and float(candidate.get("dodge_time_left")) <= 0.0:
+			if candidate.global_position.distance_to(member.global_position) <= 24.0:
 				helper = candidate
 				break
 		var rescue_duration: float = rescue_duration_for(member)
@@ -753,7 +754,9 @@ func _update_rescue(delta: float) -> void:
 			var previous: float = float(state["away"])
 			var away: float = previous + delta
 			state["away"] = away
-			state["progress"] = maxf(0.0, float(state["progress"]) - RESCUE_DURATION * RESCUE_DECAY_RATE * (maxf(away - RESCUE_DECAY_DELAY, 0.0) - maxf(previous - RESCUE_DECAY_DELAY, 0.0)))
+			## 已填满的段锁定，衰减只扣当前未满的一段。
+			var kept: float = rescue_segment_floor(float(state["progress"]), rescue_duration)
+			state["progress"] = maxf(kept, float(state["progress"]) - RESCUE_DURATION * RESCUE_DECAY_RATE * (maxf(away - RESCUE_DECAY_DELAY, 0.0) - maxf(previous - RESCUE_DECAY_DELAY, 0.0)))
 		_rescue_states[key] = state
 		rescue_progress = maxf(rescue_progress, float(state["progress"]))
 
@@ -762,6 +765,11 @@ func rescue_duration_for(member: Node2D) -> float:
 	var base: float = maxf(0.5, RESCUE_DURATION - CollectibleCatalog.stat("rescue_duration_reduction"))
 	var duration_scale: float = float(member.call("get_rescue_duration_multiplier")) if member != null and member.has_method("get_rescue_duration_multiplier") else 1.0
 	return base * duration_scale
+
+## 已完成段对应的进度下限：救援时长等分为RESCUE_SEGMENTS段，满段向下取整（留浮点余量，且不超过当前进度）。
+static func rescue_segment_floor(progress: float, duration: float) -> float:
+	var segment: float = duration / float(RESCUE_SEGMENTS)
+	return minf(progress, floorf(progress / segment + 0.0001) * segment)
 
 ## 正式键位只开放Q切主控与F切阵型，训练作弊操作不进入主线。
 func _unhandled_input(event: InputEvent) -> void:
@@ -1032,6 +1040,9 @@ func _draw_markers() -> void:
 		_overlay.draw_rect(bar.grow(1), Color(0.04, 0.04, 0.06))
 		_overlay.draw_rect(bar, Color(0.19, 0.19, 0.24))
 		_overlay.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(state["progress"]) / rescue_duration_for(member), 0.0, 1.0), bar.size.y)), Color(0.3, 0.9, 0.6))
+		## 段间1px深色分隔线，标出已完成后不再衰减的段。
+		for cut: int in range(1, RESCUE_SEGMENTS):
+			_overlay.draw_rect(Rect2(Vector2(roundf(bar.position.x + bar.size.x * float(cut) / float(RESCUE_SEGMENTS)), bar.position.y), Vector2(1, bar.size.y)), Color(0.04, 0.04, 0.06))
 
 ## 正式F1托管使用当前角色独立策略，关闭后恢复真人输入。
 func set_player_autoplay(value: bool) -> void:

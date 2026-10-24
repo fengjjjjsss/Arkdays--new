@@ -198,7 +198,7 @@ func _physics_process(delta: float) -> void:
 	if shoot != Vector2.ZERO:
 		_last_gun_direction = snap_attack_direction(shoot)
 	_update_auto_grenades(delta)
-	if not is_rescuing and _grenade_cast_left <= 0.0:
+	if _grenade_cast_left <= 0.0:
 		if not is_elevated and form_buff_time_left <= 0.0:
 			_update_skull_melee(delta)
 		else:
@@ -210,7 +210,7 @@ func _physics_process(delta: float) -> void:
 		_burst_directions.clear()
 		_attack_elapsed = -1.0
 	_update_skull_pose(shoot)
-	_reticle.visible = is_controlled and is_elevated and not is_rescuing
+	_reticle.visible = is_controlled and is_elevated
 	_reticle.global_position = grenade_aim
 	_reticle.queue_redraw()
 	queue_redraw()
@@ -230,7 +230,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func request_platform_toggle() -> bool:
 	if centurion_stun_left > 0.0 or status.is_stunned() or (not is_elevated and _has_burning_ground()):
 		return false
-	if is_downed or is_rescuing or _grenade_cast_left > 0.0 or _transition_left > 0.0 or (mount_cooldown > 0.0 and speed_buff_time_left <= 0.0):
+	if is_downed or _grenade_cast_left > 0.0 or _transition_left > 0.0 or (mount_cooldown > 0.0 and speed_buff_time_left <= 0.0):
 		return false
 	var start: Vector2 = global_position
 	if is_elevated:
@@ -286,9 +286,9 @@ func _begin_mount(target: TacticalPlatform, start: Vector2) -> void:
 	_mount_in_transition = true
 	_on_platform_mount(start)
 
-## 交接前置：碎骨存活、未救援/晕眩/动作/抬炮/钩爪中；被换上台时还要求没有灼刃火区。碎骨自身冷却不作门槛。
+## 交接前置：碎骨存活、未晕眩/动作/抬炮/钩爪中；被换上台时还要求没有灼刃火区。碎骨自身冷却不作门槛。
 func handoff_ready(for_mount: bool) -> bool:
-	if is_downed or is_rescuing or centurion_stun_left > 0.0 or status.is_stunned():
+	if is_downed or centurion_stun_left > 0.0 or status.is_stunned():
 		return false
 	if _transition_left > 0.0 or _grenade_cast_left > 0.0 or _hook_left > 0.0:
 		return false
@@ -677,7 +677,7 @@ func _sync_grenade_mode() -> void:
 ## 自动炮击无须输入；首轮立即起手，后续每秒锁定当前准心。
 func _update_auto_grenades(delta: float) -> void:
 	_sync_grenade_mode()
-	if not _infinite_grenades or is_rescuing or _transition_left > 0.0:
+	if not _infinite_grenades or _transition_left > 0.0:
 		return
 	_auto_grenade_left = maxf(0.0, _auto_grenade_left - delta)
 	if _auto_grenade_left <= 0.000001 and _start_grenade_cast(5):
@@ -689,7 +689,7 @@ func get_grenade_stock_text() -> String:
 
 ## 开炮锁定落点和伤害；五枚落在准心12px内，允许重合。
 func _start_grenade_cast(count: int) -> bool:
-	if not is_elevated or is_downed or is_rescuing or _grenade_cast_left > 0.0 or _transition_left > 0.0 or not _valid_grenade_floor(grenade_aim):
+	if not is_elevated or is_downed or _grenade_cast_left > 0.0 or _transition_left > 0.0 or not _valid_grenade_floor(grenade_aim):
 		return false
 	_grenade_cast_points.clear()
 	for index: int in range(count):
@@ -1034,7 +1034,8 @@ func _update_skull_pose(shoot_input: Vector2 = Vector2.ZERO) -> void:
 	if int(_skull_visual.get("phase_index")) != phase:
 		_skull_visual.call("set_phase", phase)
 	_skull_visual.position.y = -4.0 if is_elevated else 0.0
-	_skull_visual.modulate.a = 0.45 if _camouflage_flash_left > 0.0 else 1.0 ## 迷彩闪避：短暂半透明
+	## 迷彩闪避与隐匿：半透明
+	_skull_visual.modulate.a = 0.45 if _camouflage_flash_left > 0.0 else (STEALTH_BODY_ALPHA if status.is_stealthed() and not is_downed else 1.0)
 	_skull_visual.call("set_action", action, progress, gun_direction)
 	var slash_progress: float = -1.0
 	if not is_downed and not is_elevated and form_buff_time_left <= 0.0 and _attack_elapsed >= 0.12 and _attack_elapsed <= 0.34:
@@ -1144,7 +1145,7 @@ func restore_role_state(state: Dictionary) -> void:
 
 ## 预测采用实际散射对线和倍率，避免Boss把碎骨当成W估算。
 func estimate_threat_damage(target: Vector2, window: float) -> float:
-	if is_downed or is_rescuing or window <= 0.0 or not _has_line_to(target):
+	if is_downed or window <= 0.0 or not _has_line_to(target):
 		return 0.0
 	var offset: Vector2 = target - global_position
 	var aim: Vector2 = snap_attack_direction(offset)

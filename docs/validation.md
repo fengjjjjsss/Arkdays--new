@@ -47,7 +47,8 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 | 第四层视觉与高台 | `python _tools/testing/validation_runner.py chapter4-focused`；`test_chapter4_visual_lifecycle.gd`统一门标记、刀线、斩光和雨的来源/取消/寿命；`test_chapter4_platforms.gd`统一驻留处决与真实自动上台/下台 |
 | 第五层 | `python _tools/testing/validation_runner.py chapter5`，可附过滤。包含层级平衡、Boss集团、兵种、堡垒残骸、调度、出生保护、清障、地图池和插曲；缺项不跳过，核对planned与failed |
 | 第五层光环/性能 | `test_chapter5_boss_auras.gd`、`test_chapter5_aura_schedule.gd`、`test_chapter5_aura_rates.gd`；`report_chapter5_frame_cost.gd`用于密集场景成本观察，记录平均/P95/最慢帧和单位数，旧机器样本不代替本次测量 |
-| 导航/队友AI | `test_squad_builds.gd`、`test_caster_laser_ai.gd`、`test_chapter3_ground_routes.gd`、`test_chapter3_platform.gd`、`test_skull_ai.gd`、`test_level_gate_physics.gd`、`test_elevated_target_priority.gd`。保留真实物理与身体偏移，不以瞬移/移除碰撞修测试 |
+| 导航/队友AI | `test_squad_builds.gd`、`test_caster_laser_ai.gd`、`test_chapter3_ground_routes.gd`、`test_chapter3_platform.gd`、`test_skull_ai.gd`、`test_level_gate_physics.gd`、`test_elevated_target_priority.gd`、`test_pickup_priority.gd`（主控道具预留）。弑君者走位与生存用 `python _tools/diagnostics/run_ai_combat_lab.py --modes kingslayer,duet --label <名>` 前后对照同一组案例与seed，比较受伤、倒地与超时。保留真实物理与身体偏移，不以瞬移/移除碰撞修测试 |
+| 隐匿 | `test_stealth_visibility.gd`：敌方完全隐形、可受伤且受伤现身，我方半透明 |
 | 开发入口 | `test_dev_room_picker.gd`、`test_chapter4_dev_flow.gd`：实际按钮绑定、跳波和隐藏尾段；断言须读取当前注册表，不沿用旧固定房间数 |
 
 普通进程包装已合并；`run_chapter3_flow.py`、组合压测及AI观测保留专用参数和结果后处理，部分Godot观察脚本仍写 `.godot/` 中间JSON，外部日志不表示脚本内部没有缓存输出。纯预览、截图、素材展台和旧像素对比工具已清退；混合测试仅保留机制、状态和必要的内存图像测量，不保存截图。

@@ -8,6 +8,7 @@ const HUD_ICONS: Script = preload("res://scene/ui/squad_hud_icons.gd")
 const RESCUE_DURATION: float = 3.5
 const RESCUE_DECAY_DELAY: float = 2.0
 const RESCUE_DECAY_RATE: float = 0.2
+const RESCUE_SEGMENTS: int = 2 ## 救援条分段数；已完成的段不受离开衰减影响。
 var members: Array[Node] = []
 var controlled_index: int = 0
 var rescue_progress: float = 0.0
@@ -148,7 +149,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_R: reset_room()
 		KEY_C: clear_encounter()
 
-## 支援期间静止读条；清房与队伍失败独立判定。
+## 救援读条不限制操作；清房与队伍失败独立判定。
 func _physics_process(delta: float) -> void:
 	if members.size() < 2:
 		return
@@ -169,7 +170,7 @@ func _physics_process(delta: float) -> void:
 	_update_hud()
 	_overlay.queue_redraw()
 
-## 静止救援3.5秒；中断保留2秒后按每秒20%最大进度连续衰减。
+## 倒地者24px内即救援3.5秒，不限制操作；离开保留2秒后按每秒20%最大进度连续衰减，最多退到已完成段的末端。
 func _update_rescue(delta: float) -> void:
 	rescue_progress = 0.0
 	for member: Node in members:
@@ -183,8 +184,7 @@ func _update_rescue(delta: float) -> void:
 			if candidate == member or candidate.get("is_downed") or candidate.get("is_elevated") == true:
 				continue
 			var candidate_body: Node2D = candidate as Node2D
-			var velocity_value: Vector2 = candidate.get("velocity")
-			if candidate_body.global_position.distance_to(down.global_position) <= 24.0 and velocity_value.length() <= 4.0 and float(candidate.get("dodge_time_left")) <= 0.0:
+			if candidate_body.global_position.distance_to(down.global_position) <= 24.0:
 				helper = candidate_body
 				break
 		var state: Dictionary = _rescue_states.get(key, {"progress": 0.0, "away": 0.0})
@@ -202,9 +202,16 @@ func _update_rescue(delta: float) -> void:
 			var away: float = previous + delta
 			var decay_time: float = maxf(away - RESCUE_DECAY_DELAY, 0.0) - maxf(previous - RESCUE_DECAY_DELAY, 0.0)
 			state["away"] = away
-			state["progress"] = maxf(0.0, float(state["progress"]) - RESCUE_DURATION * RESCUE_DECAY_RATE * decay_time)
+			## 已填满的段锁定，衰减只扣当前未满的一段。
+			var kept: float = rescue_segment_floor(float(state["progress"]), RESCUE_DURATION)
+			state["progress"] = maxf(kept, float(state["progress"]) - RESCUE_DURATION * RESCUE_DECAY_RATE * decay_time)
 		_rescue_states[key] = state
 		rescue_progress = maxf(rescue_progress, float(state["progress"]))
+
+## 已完成段对应的进度下限：救援时长等分为RESCUE_SEGMENTS段，满段向下取整（留浮点余量，且不超过当前进度）。
+static func rescue_segment_floor(progress: float, duration: float) -> float:
+	var segment: float = duration / float(RESCUE_SEGMENTS)
+	return minf(progress, floorf(progress / segment + 0.0001) * segment)
 
 ## 自动将主控交给幸存者，两人倒地才失败。
 func _on_member_downed(member: Node) -> void:
@@ -476,6 +483,9 @@ func _draw_markers() -> void:
 			_overlay.draw_rect(bar.grow(1.0), Color(0.04, 0.04, 0.06))
 			_overlay.draw_rect(bar, Color(0.19, 0.19, 0.24))
 			_overlay.draw_rect(Rect2(bar.position, Vector2(bar.size.x * fraction, bar.size.y)), Color(0.3, 0.9, 0.6))
+			## 段间1px深色分隔线，标出已完成后不再衰减的段。
+			for cut: int in range(1, RESCUE_SEGMENTS):
+				_overlay.draw_rect(Rect2(Vector2(roundf(bar.position.x + bar.size.x * float(cut) / float(RESCUE_SEGMENTS)), bar.position.y), Vector2(1, bar.size.y)), Color(0.04, 0.04, 0.06))
 
 ## 复用原HUD心与盾贴图，每格18px并保持像素边缘清晰。
 func _health_icon(parent: HBoxContainer, texture: Texture2D) -> TextureRect:

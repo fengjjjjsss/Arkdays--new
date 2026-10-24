@@ -120,7 +120,8 @@ func _release_attack() -> void:
 			bullet.speed = 115.0 if role == Role.WEILONG else 95.0
 			bullet.max_lifetime = 2.8
 			bullet.setup(_aim.rotated(deg_to_rad(angle)), resolve_outgoing_damage(1.0))
-			bullet.configure_pixel_visual(Color(0.95, 0.69, 0.38), true)
+			## 威龙三连弹改深橙红，与沙地底色拉开；其余飞机保留原色。
+			bullet.configure_pixel_visual(Color(0.8, 0.27, 0.08) if role == Role.WEILONG else Color(0.95, 0.69, 0.38), true)
 			get_parent().add_child(bullet)
 			bullet.global_position = global_position
 		_bomb_next = role == Role.WEILONG

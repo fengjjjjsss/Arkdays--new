@@ -5,10 +5,13 @@ class_name KingslayerAI
 @export var target_lock_duration: float = 0.9 ## 保持同一敌人，避免逐帧改向。
 @export var reaction_interval: float = 0.18 ## 有限反应速度，不完美读心。
 @export var offensive_dodge_cooldown: float = 1.2 ## 避免连续消耗突进储能。
+@export var survival_hp: float = 1.0 ## 生命不高于此值且无护盾时进入保命走位。
+@export var crowd_radius: float = 30.0 ## 贴身包围计数半径（敌人中心距离）。
 var _combat_target: Enemy = null
 var _lock_left: float = 0.0
 var _reaction_left: float = 0.0
 var _offense_left: float = 0.0
+var _explosive_wait: float = 0.0 ## 当前目标是"一刀致死的自爆敌人"且一直留给队友处理的累计秒数。
 const DIRECTIONS: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2(0.7071, 0.7071), Vector2(-0.7071, 0.7071), Vector2(0.7071, -0.7071), Vector2(-0.7071, -0.7071)]
 
 ## 支援优先，近战移动和闪避不借用远程射击算法。
@@ -18,6 +21,8 @@ func _physics_process(delta: float) -> void:
 	_lock_left = maxf(_lock_left - delta, 0.0)
 	_reaction_left = maxf(_reaction_left - delta, 0.0)
 	_offense_left = maxf(_offense_left - delta, 0.0)
+	var explosive_pending: bool = is_instance_valid(_combat_target) and not _combat_target.is_dead and _combat_target.config != null and _combat_target.config.explode_on_death and _combat_target.current_hp <= _target.get_attack_damage()
+	_explosive_wait = _explosive_wait + delta if explosive_pending else 0.0
 	var partner: SquadActor = _partner()
 	var move: Vector2 = Vector2.ZERO
 	if partner != null and partner.is_downed and _can_rescue(partner):
@@ -25,12 +30,16 @@ func _physics_process(delta: float) -> void:
 		move = _support_move(partner)
 	else:
 		var item: Pickup = _choose_safe_pickup()
+		var survive: bool = _survival_mode(partner)
 		if item != null and not _has_empowered_offense():
 			debug_branch = "pickup"
 			move = _toward(item.global_position, 2.0)
 		else:
 			_choose_combat_target()
-			if _combat_target != null and (partner == null or _has_low_combat_pressure() or _has_empowered_offense() or _target.global_position.distance_to(partner.global_position) <= _cohesion_limit("kingslayer")):
+			if survive and not _safe_finisher(_combat_target):
+				debug_branch = "survive"
+				move = _survive_move(partner)
+			elif _combat_target != null and (partner == null or _has_low_combat_pressure() or _has_empowered_offense() or _target.global_position.distance_to(partner.global_position) <= _cohesion_limit("kingslayer")):
 				debug_branch = "combat"
 				move = _combat_move()
 			else:
@@ -52,7 +61,10 @@ func _physics_process(delta: float) -> void:
 		_target.is_rescuing = false
 	move = _separate_teammates(move)
 	var speed: float = _actual_move_speed()
-	if not last_stand and _position_risk(_target.global_position, 0.4, move * speed) > 1.1:
+	## 保命模式，或有队友依托时被两名以上近敌贴身，更早切换到安全走位；孤身作战保留原门槛以免不敢出刀。
+	var supported: bool = partner != null and not partner.is_downed
+	var risk_limit: float = 0.75 if _survival_mode(partner) or supported and _crowd_count(_target.global_position, crowd_radius + 8.0) >= 2 else 1.1
+	if not last_stand and _position_risk(_target.global_position, 0.4, move * speed) > risk_limit:
 		debug_branch += "+safe"
 		move = _safe_motion(move, speed, 0.3)
 		_target.is_rescuing = false
@@ -110,6 +122,17 @@ func _combat_move() -> Vector2:
 		var damage: float = _target.get_attack_damage()
 		if _combat_target.current_hp <= damage and not _can_finish_explosive(_combat_target):
 			radius = maxf(radius, _combat_target.config.explode_radius + 14.0)
+	## 打了就走：两刀之间被多名近敌贴着时退到刀距外缘，冷却快结束再切回去；
+	## 已掉血且有队友依托、或2血无护盾时两名即撤，否则要三名，自爆目标不撤以免拖着不杀。
+	var partner: SquadActor = _partner()
+	var wounded: bool = _target.current_hp < float(_target.get_max_health()) and _target.shield_cells < 1.0
+	var crowd_limit: int = 2 if wounded and partner != null and not partner.is_downed or _target.current_hp <= 2.0 and _target.shield_cells < 1.0 else 3
+	var explosive: bool = _combat_target.config != null and _combat_target.config.explode_on_death
+	## 致死自爆目标留给远程队友；队友没有视线时把它引向队友，而不是隔着刀距原地对峙。
+	if explosive and _unsafe_finishing_target(_combat_target) and partner != null and not partner.is_downed and _target.global_position.distance_to(partner.global_position) > 36.0 and not _point_line_clear(partner.global_position, _combat_target.global_position):
+		return _toward(partner.global_position, 32.0)
+	if not aggressive and not explosive and not _combat_target is Boss and _target._attack_elapsed < 0.0 and _target._attack_cooldown > 0.15 and distance < radius + 4.0 and _crowd_count(_target.global_position, radius + 6.0) >= crowd_limit:
+		return _wall_slide_direction(-offset.normalized() if distance > 0.1 else Vector2.LEFT) * 0.85
 	if (not _combat_target is Boss and _has_low_combat_pressure() or aggressive) and not _unsafe_finishing_target(_combat_target):
 		var snapped: Vector2 = _target.snap_attack_direction(offset)
 		var aligned: bool = _target.can_thrust_hit(offset, _target.get_thrust_target_radius(_combat_target), snapped) if _target.attack_override == SquadActor.AttackOverride.THRUST else true
@@ -125,18 +148,59 @@ func _combat_move() -> Vector2:
 	if distance < radius - inset - 3.0:
 		var away: Vector2 = -offset.normalized() if distance > 0.1 else Vector2.LEFT
 		var correction: float = clampf((radius - inset - distance) / 12.0, 0.2, 1.0)
-		return _wall_slide_direction(away) * correction
+		var retreat: Vector2 = _wall_slide_direction(away)
+		## 被自爆目标逼到墙角时沿墙侧移脱离爆圈，否则远程队友顾忌误伤不敢补枪，双方原地对峙。
+		if retreat.is_zero_approx() and explosive:
+			retreat = _safe_motion(away, _actual_move_speed(), 0.3)
+		return retreat * correction
 	return Vector2.ZERO
 
 ## 当前形态的真实刀距来自角色配置，数值调整无需复制到AI。
 func _attack_radius() -> float:
 	return _target.get_attack_radius()
 
-## 弑君者优先近邻形态强化；状态强化期间扳机过载与穿甲弹不叠加，不去捡。
+## 保命模式：有存活队友可依托时，残血无护盾，或2血无护盾且被三名以上近敌围住；孤注与强化期间不保命。
+func _survival_mode(partner: SquadActor) -> bool:
+	if partner == null or partner.is_downed or _in_last_stand() or _has_empowered_offense() or _target.shield_cells >= 1.0:
+		return false
+	if _target.current_hp <= survival_hp:
+		return true
+	return _target.current_hp <= 2.0 and _crowd_count(_target.global_position, 48.0) >= 3
+
+## 某点附近的可见存活敌人数量（包围与站位判断共用）。
+func _crowd_count(point: Vector2, radius: float) -> int:
+	var count: int = 0
+	for enemy: Enemy in _scan_enemies():
+		if point.distance_to(enemy.global_position) <= radius:
+			count += 1
+	return count
+
+## 保命期间仍可收割：一刀能杀、身边没有别的敌人、且接近途中风险低。
+func _safe_finisher(enemy: Enemy) -> bool:
+	if enemy == null or enemy is Boss or _unsafe_finishing_target(enemy) or enemy.current_hp > _target.get_attack_damage():
+		return false
+	if _crowd_count(enemy.global_position, 40.0) > 1:
+		return false
+	return _position_risk(_target.global_position.lerp(enemy.global_position, 0.6), 0.3) < 0.6
+
+## 保命走位：向队友跟随位靠拢，同时按距离加权远离72px内的敌人。
+func _survive_move(partner: SquadActor) -> Vector2:
+	var follow: Vector2 = _support_move(partner)
+	var away: Vector2 = Vector2.ZERO
+	for enemy: Enemy in _scan_enemies():
+		var offset: Vector2 = _target.global_position - enemy.global_position
+		var distance: float = offset.length()
+		if distance > 0.1 and distance < 72.0:
+			away += offset / distance * (72.0 - distance) / 72.0
+	if away.is_zero_approx():
+		return follow
+	return _wall_slide_direction((follow + away.normalized() * 1.5).normalized())
+
+## 状态强化不再额外偏好（避免与主控抢）；状态强化期间扳机过载与穿甲弹不叠加，不去捡。
 func _pickup_weight(config: PickupConfig) -> float:
 	if _target.sprint_time_left > 0.0 and config.pickup_type in [PickupConfig.PickupType.RAPID, PickupConfig.PickupType.PIERCE]:
 		return INF
-	return 0.45 if config.pickup_type == PickupConfig.PickupType.SPIRAL else 1.0
+	return 1.0
 
 ## 扫描真实敌方弹体，计算迫近方向和短期最近距离。
 func _incoming_projectiles() -> Array[Node2D]:
@@ -167,7 +231,7 @@ func _try_emergency_dodge() -> bool:
 			danger = true
 			emergency = true
 			preferred += offset.normalized().orthogonal() * 3.0
-		if offset.length() < 21.0:
+		if offset.length() < 24.0:
 			close_count += 1
 			preferred += offset.normalized()
 			if offset.length() < 14.0:
@@ -175,7 +239,7 @@ func _try_emergency_dodge() -> bool:
 	if close_count >= 2:
 		danger = true
 		emergency = true
-	elif close_count > 0 and _target.current_hp <= 1:
+	elif close_count > 0 and _target.current_hp <= 2 and _target.shield_cells < 1.0:
 		danger = true
 		emergency = true
 	if emergency:
@@ -192,9 +256,9 @@ func _try_emergency_dodge() -> bool:
 		var lateral: float = absf(offset.cross(heading))
 		if deflect_until > 0.0 and along / maxf(speed, 1.0) <= deflect_until:
 			continue
-		if along > 0.0 and lateral < 11.0 and along / maxf(speed, 1.0) < 0.38:
+		if along > 0.0 and lateral < 13.0 and along / maxf(speed, 1.0) < 0.42:
 			danger = true
-			emergency = emergency or along / maxf(speed, 1.0) < 0.23
+			emergency = emergency or along / maxf(speed, 1.0) < 0.25
 			var side: Vector2 = heading.orthogonal()
 			if side.dot(offset) < 0.0:
 				side = -side
@@ -340,6 +404,7 @@ func reset_brain() -> void:
 	_lock_left = 0.0
 	_reaction_left = 0.0
 	_offense_left = 0.0
+	_explosive_wait = 0.0
 ## 只观察真正有伤害且攻击者存活的当前地面预警。
 func _active_telegraphs() -> Array[Floor2Telegraph]:
 	var hazards: Array[Floor2Telegraph] = []
@@ -368,10 +433,11 @@ func _can_finish_explosive(enemy: Enemy) -> bool:
 		return true
 	if _target.shield_cells > 0:
 		return true
+	var blast: float = enemy.resolve_outgoing_damage(enemy.config.explode_damage * enemy.damage_multiplier)
 	var partner: SquadActor = _partner()
 	if partner != null and not partner.is_downed:
-		return false
-	var blast: float = enemy.resolve_outgoing_damage(enemy.config.explode_damage * enemy.damage_multiplier)
+		## 留给队友3秒仍未处理（无视线或顾忌误伤）时，生命充裕就自己吃下爆炸收尾，避免双方原地对峙。
+		return _explosive_wait >= 3.0 and _target.current_hp > blast + 1
 	return _target.current_hp > blast + 1
 ## 无保护的致死自爆目标暂交给远程队友，优先清其他实际可攻击威胁。
 func _unsafe_finishing_target(enemy: Enemy) -> bool:

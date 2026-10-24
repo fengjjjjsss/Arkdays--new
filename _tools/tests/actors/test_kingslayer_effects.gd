@@ -69,6 +69,8 @@ func _run() -> void:
 				break
 			dialogue.call("_process", 30.0)
 	squad.set("cinematic", false)
+	## 手动结束对白演算后解除房间冻结，真实子弹才能执行物理飞行。
+	room.process_mode = Node.PROCESS_MODE_INHERIT
 	## AI 也必须停：弑君者的 AI 会为了「突进一刀」调用 request_dodge()，
 	## 而它会**消耗刚补回来的那一格**（假人只有 1 HP ⇒ 电脑判定可以冲上去收割）。
 	## 不关掉的话，"击杀猎物补一格"的断言会随 AI 决策时机（负载/帧序）随机失败。
@@ -495,6 +497,7 @@ func _run() -> void:
 	ks.set("_attack_elapsed", 0.15)
 	(killer_bullet as Node).set("speed", 120.0)
 	ks.call("_update_bullet_deflect")
+	_check(bool(killer_bullet.get("reflected")), "真实命中用例先确认子弹已成功反射")
 	var hp_before: float = _hp(victim_target)
 	for step: int in range(12):
 		await physics_frame

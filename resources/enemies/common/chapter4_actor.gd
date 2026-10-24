@@ -696,9 +696,13 @@ func _sync_animation() -> void:
 	if absf(velocity.x) > 1.0:
 		animated_sprite.flip_h = (velocity.x > 0.0) if actor_data.attack_faces_left else (velocity.x < 0.0)
 
+## 我方支援（如奇兵入场）隐匿时半透明；敌方阵营沿用父类完全隐形。
+func stealth_alpha() -> float:
+	return 0.45 if team != "enemy" else super.stealth_alpha()
+
 ## Air shadows and short melee strike feedback; ranged attacks have their own sprites.
 func _draw() -> void:
-	if actor_data != null and is_air:
+	if actor_data != null and is_air and (team != "enemy" or not status.is_stealthed()):
 		draw_rect(Rect2(-6, 2, 12, 3), Color(0, 0, 0, 0.3))
 	if _trace_left > 0.0:
 		draw_line(Vector2.ZERO, _trace_end, Color(0.75,0.85,1.0) if actor_data.ranged else Color(1.0,0.7,0.3), 1.0)

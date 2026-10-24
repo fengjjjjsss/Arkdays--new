@@ -232,12 +232,17 @@ func _run() -> void:
 	_test_mobility()
 	await _test_landing()
 	await _test_ambush()
+	## 拾取效果用主控身份验证，避免 AI 让给主人规则遮蔽效果本身。
+	skull.set("is_controlled", true)
 	await _test_wide_pickup()
 	await _test_pilfer()
+	skull.set("is_controlled", false)
 	await _test_high_ground()
 	await _test_parabola()
 	await _test_hook()
+	skull.set("is_controlled", true)
 	await _test_hunting_ground()
+	skull.set("is_controlled", false)
 	await _finish()
 
 

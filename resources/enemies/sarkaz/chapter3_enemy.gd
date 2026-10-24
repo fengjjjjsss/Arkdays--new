@@ -234,7 +234,8 @@ func _fire_bullet(direction: Vector2) -> void:
 	bullet.speed = 132.0
 	bullet.max_lifetime = 3.0
 	bullet.setup(direction, resolve_outgoing_damage(1.0))
-	bullet.configure_pixel_visual(Color(0.9, 0.83, 0.49), role == Role.ARCHER)
+	## 射手弹改深琥珀色，在第三层沙地上更醒目；其他兵种保留原浅黄。
+	bullet.configure_pixel_visual(Color(0.78, 0.45, 0.08) if role == Role.ARCHER else Color(0.9, 0.83, 0.49), role == Role.ARCHER)
 	get_parent().add_child(bullet)
 	bullet.global_position = global_position
 

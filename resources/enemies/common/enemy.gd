@@ -337,7 +337,7 @@ func _apply_config() -> void:
 	is_elite = config.is_elite
 	damage_multiplier = config.elite_damage_multiplier if is_elite else 1.0
 	var hp_scale: float = config.elite_hp_multiplier if is_elite else 1.0
-	max_hp = maxi(1, roundi(float(config.max_hp) * hp_scale))
+	max_hp = maxi(1, roundi(float(_room_base_hp()) * hp_scale))
 	if _collectible_elite_scaling_applies():
 		max_hp = maxi(1, roundi(float(max_hp) * CollectibleCatalog.elite_health_multiplier()))
 	if not is_elite and config.enemy_type != EnemyConfig.EnemyType.BOSS and config.scales_with_room_multiplier:
@@ -380,6 +380,20 @@ func _collectible_elite_scaling_applies() -> bool:
 		return false
 	var faction: Variant = get("team")
 	return faction == null or str(faction) == "enemy"
+
+
+## 所属房间按配置文件名登记的基础生命替换值；未登记时沿用共享配置。
+func _room_base_hp() -> int:
+	var key: String = config.resource_path.get_file().get_basename()
+	var ancestor: Node = get_parent()
+	while ancestor != null:
+		if ancestor.has_meta(&"enemy_base_hp_overrides"):
+			var overrides: Dictionary = ancestor.get_meta(&"enemy_base_hp_overrides") as Dictionary
+			if overrides.has(key):
+				return maxi(1, int(overrides[key]))
+			return config.max_hp
+		ancestor = ancestor.get_parent()
+	return config.max_hp
 
 
 ## 只读取本敌人所属战斗房，不修改共享配置或第一层；补给怪明确豁免。
@@ -1986,9 +2000,13 @@ func _effect_speed_scale(attack: bool) -> float:
 		scale *= float(value["attack" if attack else "move"])
 	return scale
 
-## 中心隐匿不阻止范围伤害。
+## 隐匿只影响可见与自动索敌：子弹、近战与爆炸照常命中，受到伤害即解除（见 _apply_resolved_damage）。
 func apply_stealth(seconds: float) -> void:
 	status.apply_stealth(seconds)
+
+## 隐匿时身体透明度：敌方完全隐形；我方支援等子类按阵营覆盖。
+func stealth_alpha() -> float:
+	return 0.0
 
 ## 供自动瞄准查询。
 func is_stealthed() -> bool:
@@ -2013,8 +2031,12 @@ func _update_effect_states(delta: float) -> void:
 		value["left"] = float(value["left"]) - delta
 		if float(value["left"]) <= 0.0:
 			_effect_speeds.erase(key)
+	var body_alpha: float = stealth_alpha() if status.is_stealthed() else 1.0
 	if animated_sprite != null:
-		animated_sprite.modulate.a = 0.25 if status.is_stealthed() else 1.0
+		animated_sprite.modulate.a = body_alpha
+	## 精英残影随本体一起隐形，否则会暴露位置。
+	if _elite_outline != null:
+		_elite_outline.modulate.a = body_alpha
 	if not _arts_active or is_dead:
 		return
 	_arts_elapsed += delta

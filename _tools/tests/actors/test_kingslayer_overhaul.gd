@@ -58,6 +58,19 @@ func _run() -> void:
 	arena.add_child(actor)
 	actor.set_physics_process(false)
 	actor.collision_layer = 0
+	var edge_target: Variant = _enemy(Vector2(80.0, 0.0), 100.0)
+	var body_reach: float = actor._melee_body_reach(edge_target)
+	var blade_radius: float = actor.get_attack_radius()
+	actor._attack_dir = Vector2.RIGHT
+	_check(body_reach > 0.0, "弑君者挥刀计入敌人身体半径")
+	_check(actor._attack_contains(Vector2.RIGHT * (blade_radius + body_reach - 0.1), body_reach), "普通刀扇身体擦到外缘命中")
+	_check(not actor._attack_contains(Vector2.RIGHT * (blade_radius + body_reach + 0.1), body_reach), "普通刀扇身体超出外缘不命中")
+	_check(actor._attack_contains(Vector2.LEFT * (body_reach - 0.1), body_reach), "普通刀扇贴身背向身体相交仍命中")
+	actor.attack_override = actor.AttackOverride.SPIN
+	_check(actor._attack_contains(Vector2.LEFT * (blade_radius + body_reach - 0.1), body_reach), "刀圈背向身体擦边命中")
+	_check(not actor._attack_contains(Vector2.LEFT * (blade_radius + body_reach + 0.1), body_reach), "刀圈身体超出余量不命中")
+	actor.attack_override = actor.AttackOverride.NORMAL
+	await _clear_enemies()
 	_grant("ks_defense", 3)
 	_grant("ks_wolf_fang", 2)
 	var target: Variant = _enemy(Vector2(80.0, 0.0), 100.0)
@@ -123,7 +136,7 @@ func _run() -> void:
 	var shared_rapid: PickupConfig = (load("res://resources/pickups/pickup_rapid.tres") as PickupConfig).duplicate() as PickupConfig
 	shared_rapid.set_meta(&"wide_shared", true)
 	actor.apply_pickup(shared_rapid)
-	_check(is_equal_approx(actor.attack_override_left, 2.0), "广域共享特化刀圈持续2秒，原4秒不变")
+	_check(is_equal_approx(actor.attack_override_left, 2.5) and is_equal_approx(shared_rapid.duration, 5.0), "广域共享特化刀圈持续2.5秒，原5秒不变")
 	actor.attack_override_left = 0.0
 	actor.attack_override = 0
 	CombatRules.set_crit_disabled(true)

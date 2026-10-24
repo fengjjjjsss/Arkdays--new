@@ -4,6 +4,7 @@ class_name SquadActor
 const THRUST_START: float = 0.04 ## 刀锋从身后起刺。
 const THRUST_HIT: float = 0.18 ## 刀尖到达最大攻击距离；前进全程进行扫掠命中。
 const THRUST_PIXEL_MARGIN: float = 1.5 ## 2px刀光栅格边缘与扫掠采样容差。
+const MELEE_HIT_MARGIN: float = 4.0 ## 刀扇与刀圈在敌人身体半径外的额外擦中容差。
 const REVIVE_PROTECTION_SECONDS: float = 1.5 ## 被救起/清场起身的基础无敌时长；C047在此基础上延长。
 const PREY_MARK_SCRIPT: Script = preload("res://scene/effects/prey_mark.gd") ## 追猎标记（敌人身上的叉）
 const RANGED_BULLET_SCENE: PackedScene = preload("res://scene/ranged_bullet.tscn") ## 防反反射弹
@@ -30,7 +31,7 @@ var _spin_hit_left: float = 0.0
 var is_controlled: bool = false ## 当前真人控制。
 var squad_manager: Node = null ## 测试场景队伍管理器。
 var ai_allow_melee: bool = true ## AI可阻止在爆炸范围内击杀自爆敌人。
-var is_rescuing: bool = false ## 救援时停火但计时继续。
+var is_rescuing: bool = false ## 正在救援倒地队友；仅作状态标记，不限制任何操作。
 var is_downed: bool = false ## 倒地节点仍留在场景。
 ## 状态容器 status 继承自 Player（SquadActor extends Player），此处不再重复声明。
 var max_hp: int = 3 ## 各角色生命上限。
@@ -132,12 +133,14 @@ func configure_role(role: String) -> void:
 func _physics_process(delta: float) -> void:
 	_update_kingslayer_overhaul(delta)
 	if is_downed:
+		_sync_stealth_alpha()
 		_update_body_breath(delta, false)
 		_down_elapsed += delta
 		_sync_pose(&"down" if _down_elapsed < 0.5 else &"downed", _down_elapsed / 0.5 if _down_elapsed < 0.5 else 0.0)
 		return
 	_update_centurion_control(delta)
 	status.update(delta)
+	_sync_stealth_alpha()
 	_update_invincibility(delta)
 	_update_pickup_effects(delta)
 	if role_id == "w":
@@ -149,8 +152,6 @@ func _physics_process(delta: float) -> void:
 	_update_recharge(delta)
 	if role_id == "w":
 		_update_w_rooftop(delta)
-	if is_rescuing:
-		_attack_elapsed = -1.0
 	var move_input: Vector2 = ai_move_input
 	var shoot_input: Vector2 = ai_shoot_input
 	if is_controlled:
@@ -182,9 +183,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_footsteps(delta)
 	if role_id == "w":
-		if not is_rescuing and not status.is_stunned() and centurion_stun_left <= 0.0 and currunt_shot_pattern == PickupConfig.ShotPattern.SPIRAL:
+		if not status.is_stunned() and centurion_stun_left <= 0.0 and currunt_shot_pattern == PickupConfig.ShotPattern.SPIRAL:
 			_try_auto_spiral_shoot()
-		elif not is_rescuing and shoot_input != Vector2.ZERO:
+		elif shoot_input != Vector2.ZERO:
 			_try_shoot(shoot_input)
 		_update_facing(move_input, shoot_input)
 		_update_visual_facing(delta, facing_suffix, is_controlled)
@@ -192,7 +193,7 @@ func _physics_process(delta: float) -> void:
 		_update_body_breath(delta, velocity.length_squared() < 1.0)
 		_update_armed_effect()
 	else:
-		if not dodging and not is_rescuing and centurion_stun_left <= 0.0 and not status.is_stunned():
+		if not dodging and centurion_stun_left <= 0.0 and not status.is_stunned():
 			_update_melee(delta)
 		_update_bullet_deflect()
 		if dodging:
@@ -241,7 +242,7 @@ func request_manual_dodge() -> bool:
 
 ## 消耗一格闪避；打断刀动作，位移由碰撞体截停。
 func request_dodge(dir: Vector2) -> bool:
-	if centurion_stun_left > 0.0 or status.is_stunned() or role_id != "kingslayer" or is_rescuing or is_downed or dodge_charges <= 0 or dodge_time_left > 0.0 or dir.length_squared() < 0.01:
+	if centurion_stun_left > 0.0 or status.is_stunned() or role_id != "kingslayer" or is_downed or dodge_charges <= 0 or dodge_time_left > 0.0 or dir.length_squared() < 0.01:
 		return false
 	dodge_charges -= 1
 	_dodge_dir = dir.normalized()
@@ -320,7 +321,7 @@ func _update_melee(delta: float) -> void:
 		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy):
 			continue
 		var candidate: float = global_position.distance_to(enemy.global_position)
-		var extra_reach: float = get_thrust_target_radius(enemy) if attack_override == AttackOverride.THRUST else 0.0
+		var extra_reach: float = get_thrust_target_radius(enemy) if attack_override == AttackOverride.THRUST else _melee_body_reach(enemy)
 		if candidate <= radius + extra_reach and (nearest == null or candidate <= distance):
 			nearest = enemy
 			distance = candidate
@@ -347,7 +348,7 @@ func _resolve_slash() -> void:
 		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy):
 			continue
 		var offset: Vector2 = enemy.global_position - global_position
-		if _attack_contains(offset):
+		if _attack_contains(offset, _melee_body_reach(enemy)):
 			_attack_enemy(enemy)
 	## 第五层持久残骸：刀光按残骸表面最近点判定，只扣耐久，不触发击杀/吸血/充能。
 	for node: Node in get_tree().get_nodes_in_group(&"chapter5_wreck"):
@@ -796,12 +797,29 @@ func _resolve_thrust(from_time: float, to_time: float) -> void:
 				break
 
 ## 刀圈覆盖360度，刺击使用真实月牙扫掠，普通攻击保留100度刀扇。
-func _attack_contains(offset: Vector2) -> bool:
+## reach 为目标身体余量：弑君者按敌人身体圆与刀扇／刀圈相交命中，其余角色传0保持中心判定。
+func _attack_contains(offset: Vector2, reach: float = 0.0) -> bool:
 	if attack_override == AttackOverride.THRUST:
-		return can_thrust_hit(offset)
-	if offset.length() > get_attack_radius():
+		return can_thrust_hit(offset, reach)
+	var distance: float = offset.length()
+	if distance > get_attack_radius() + reach:
 		return false
-	return attack_override == AttackOverride.SPIN or offset.length() < 1.0 or _attack_dir.dot(offset.normalized()) >= cos(deg_to_rad(50.0))
+	if attack_override == AttackOverride.SPIN or distance < 1.0 or distance <= reach:
+		return true
+	var half_angle: float = deg_to_rad(50.0)
+	var angle: float = _attack_dir.angle_to(offset)
+	if absf(angle) <= half_angle:
+		return true
+	## 扇区之外：身体圆到最近刀扇边缘线段的距离不超过余量也算擦中。
+	var edge: Vector2 = _attack_dir.rotated(half_angle * signf(angle))
+	var along: float = clampf(offset.dot(edge), 0.0, get_attack_radius())
+	return offset.distance_to(edge * along) <= reach
+
+## 弑君者普通刀扇与刀圈的目标余量：敌人身体半径加擦中容差；其他角色与刺击（自带身体扫掠）不放宽。
+func _melee_body_reach(enemy: Enemy) -> float:
+	if role_id != "kingslayer" or attack_override == AttackOverride.THRUST:
+		return 0.0
+	return get_thrust_target_radius(enemy) + MELEE_HIT_MARGIN
 
 ## AI跑步朝向持续0.12秒才切换，真人、挥刀和翻滚始终即时显示。
 func _update_visual_facing(delta: float, candidate: StringName, immediate: bool) -> void:
@@ -1114,7 +1132,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func request_w_platform_toggle() -> bool:
 	if role_id != "w" or not can_mount_platform():
 		return false
-	if is_downed or is_rescuing or centurion_stun_left > 0.0 or status.is_stunned() or _transition_left > 0.0 or mount_cooldown > 0.0:
+	if is_downed or centurion_stun_left > 0.0 or status.is_stunned() or _transition_left > 0.0 or mount_cooldown > 0.0:
 		return false
 	if try_handoff():
 		return true
@@ -1237,7 +1255,7 @@ func _end_rooftop_stealth(revoke: bool) -> void:
 
 ## 主控 W 台上显示盒子准心：合法落点青色、非法红色，圈为当前盒子爆炸半径。
 func _update_w_reticle() -> void:
-	var visible_now: bool = is_controlled and is_elevated and not is_downed and not is_rescuing
+	var visible_now: bool = is_controlled and is_elevated and not is_downed
 	if _w_reticle == null:
 		if not visible_now:
 			return
@@ -1340,7 +1358,7 @@ func _relay_box_valid(box: Node2D) -> bool:
 
 ## 只有主控按住攻击方向（八向吸附）时才找盒子：输入±22.5°内、实际近战半径内、无墙遮挡，取最近一只。
 func _relay_box_target() -> Node2D:
-	if not is_controlled or is_downed or is_rescuing or not _relay_allowed():
+	if not is_controlled or is_downed or not _relay_allowed():
 		return null
 	var input: Vector2 = Input.get_vector("shoot_left", "shoot_right", "shoot_up", "shoot_down")
 	if input == Vector2.ZERO:
@@ -1598,7 +1616,7 @@ func _chain_grenades_on_break_death(_dead: Node) -> void:
 
 ## 每物理帧在斩击窗口内扫描敌方子弹（窗口与刀光可见区间一致：0.08~0.30 秒）。
 func _update_bullet_deflect() -> void:
-	if role_id != "kingslayer" or is_downed or is_rescuing or status.is_stunned() or centurion_stun_left > 0.0:
+	if role_id != "kingslayer" or is_downed or status.is_stunned() or centurion_stun_left > 0.0:
 		return
 	var level: int = int(round(_ks_stat("counter", "deflect_level")))
 	if level <= 0:
