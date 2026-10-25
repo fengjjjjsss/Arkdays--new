@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Floor 5 fixed battle map pool: four normal + four hard + three extreme maps (65 waves).",
+  "note": "Floor 5 route rooms: four normal + four hard + three extreme maps (52 waves), the Boss arena, plus the start, shop, reward and event rooms of the twelve-room route.",
   "rooms": [
     {
       "id": "c5_normal_1",
@@ -144,6 +144,126 @@
       "encounter_path": "res://resources/config/chapter5_extreme_3.tres",
       "user_authored_layout": false,
       "layout_source": "baked once by _tools/data/bake_chapter5_maps.gd; the saved scene is the geometry source"
+    },
+    {
+      "id": "c5_boss",
+      "design_id": "boss",
+      "title": "5-NO.12 · 断垒决战",
+      "tier": "boss",
+      "kind": "Boss场地（Boss与波次待设计）",
+      "blue_gates": 7,
+      "red_gates": 3,
+      "scene_path": "res://scene/chapter5/chapter5_boss.tscn",
+      "encounter_path": "res://resources/config/chapter5_boss.tres",
+      "user_authored_layout": false,
+      "layout_source": "baked once by _tools/data/bake_chapter5_maps.gd; the saved scene is the geometry source"
+    },
+    {
+      "id": "c5_start",
+      "title": "黄沙荒原 · 初始房",
+      "tier": "start",
+      "route_pool": false,
+      "scene_path": "res://scene/chapter5/chapter5_start.tscn"
+    },
+    {
+      "id": "c5_shop_1",
+      "title": "黄沙商铺",
+      "tier": "shop",
+      "scene_path": "res://scene/chapter5/chapter5_shop_1.tscn",
+      "encounter_path": "res://scene/chapter5/chapter5_shop_1.tscn::ShopEncounter",
+      "blue_gates": 0,
+      "red_gates": 0
+    },
+    {
+      "id": "c5_shop_2",
+      "title": "驼队商铺",
+      "tier": "shop",
+      "scene_path": "res://scene/chapter5/chapter5_shop_2.tscn",
+      "encounter_path": "res://scene/chapter5/chapter5_shop_2.tscn::ShopEncounter",
+      "blue_gates": 0,
+      "red_gates": 0
+    },
+    {
+      "id": "c5_reward_1",
+      "title": "5-NO.13 · 沙丘补给点",
+      "tier": "reward",
+      "scene_path": "res://scene/chapter5/chapter5_reward_1.tscn",
+      "encounter_path": "res://resources/config/chapter5_reward_1.tres",
+      "blue_gates": 0,
+      "red_gates": 0
+    },
+    {
+      "id": "c5_reward_2",
+      "title": "5-NO.14 · 废站物资库",
+      "tier": "reward",
+      "scene_path": "res://scene/chapter5/chapter5_reward_2.tscn",
+      "encounter_path": "res://resources/config/chapter5_reward_2.tres",
+      "blue_gates": 0,
+      "red_gates": 0
+    },
+    {
+      "id": "c5_event_exchange",
+      "title": "藏品交换商",
+      "tier": "event",
+      "scene_path": "res://scene/chapter5/chapter5_event_exchange.tscn",
+      "encounter_path": "res://resources/config/chapter5_event_exchange.tres",
+      "blue_gates": 0,
+      "red_gates": 0
+    },
+    {
+      "id": "c5_event_lottery",
+      "title": "流动抽奖摊",
+      "tier": "event",
+      "scene_path": "res://scene/chapter5/chapter5_event_lottery.tscn",
+      "encounter_path": "res://resources/config/chapter5_event_lottery.tres",
+      "blue_gates": 0,
+      "red_gates": 0
+    },
+    {
+      "id": "c5_event_duel",
+      "title": "斗蛐蛐",
+      "tier": "event",
+      "scene_path": "res://scene/chapter5/chapter5_event_duel.tscn",
+      "encounter_path": "res://resources/config/chapter5_event_duel.tres",
+      "blue_gates": 0,
+      "red_gates": 0
     }
-  ]
+  ],
+  "route_rules": {
+    "note": "Twelve-room route: depth 0 start, depth 11 Boss; every finished route holds at least the required rooms.",
+    "room_count": 12,
+    "options": [
+      2,
+      3
+    ],
+    "three_option_chance": 0.5,
+    "max_safe_options": 2,
+    "required": {
+      "shop": 1,
+      "reward": 1,
+      "event": 2,
+      "normal": 1,
+      "extreme": 1
+    },
+    "caps": {
+      "shop": 2,
+      "reward": 2,
+      "event": 3,
+      "normal": 4,
+      "hard": 4,
+      "extreme": 3
+    },
+    "weights": {
+      "normal": 30,
+      "hard": 32,
+      "extreme": 10,
+      "event": 14,
+      "shop": 7,
+      "reward": 7
+    },
+    "min_depth": {
+      "hard": 2,
+      "extreme": 4
+    }
+  }
 }

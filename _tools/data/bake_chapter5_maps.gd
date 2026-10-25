@@ -13,6 +13,8 @@ const FLOOR_ROW: Dictionary = {"sand": 0, "stone": 2, "steel_floor": 3, "steel":
 const SOLID_COLUMN: Dictionary = {"sand": 4, "stone": 5, "steel_floor": 6, "steel": 6, "road": 7}
 const GROUND_SPLIT_CELLS: int = 3000 ## 超过此格数的地图把地面瓦片拆成独立子场景（文本文件 < 60 KB）。
 const GROUND_TAIL_CELLS: int = 3600 ## 地面子场景再超过此格数时按行拆出尾段子场景（高难图）。
+const GATE_SOURCE: int = 3 ## floor5_tileset.tres 的门叶预览图集（替代 0 红门、1 蓝门）。
+const PLATFORM_PREVIEW: String = "res://resources/texture/floor5/platform_preview.png" ## 高台编辑器预览贴图（pack_floor5_assets.py 生成）
 var _baked: int = 0
 var _skipped: int = 0
 
@@ -202,13 +204,24 @@ func _scene(d: Dictionary, encounter: Resource) -> Node2D:
 		platform.set("platform_size", Vector2(32, 32))
 		platform.position = Vector2((float(cell[0]) + 1.0) * 16.0, (float(cell[1]) + 1.0) * 16.0)
 		_add(root, platform)
+		## 编辑器预览：高台本体只在运行时 _draw，这张同款贴图让场景里能看见台位，运行时由高台隐藏。
+		var preview: Sprite2D = Sprite2D.new()
+		preview.name = "EditorPreview"
+		preview.texture = load(PLATFORM_PREVIEW) as Texture2D
+		_add(platform, preview)
 	for index: int in range((d["blue"] as Array).size()):
 		var gate: Dictionary = d["blue"][index] as Dictionary
 		var door: Node2D = _door("Blue%d" % index, gate["cell"] as Array, true, Vector2(float(gate["offset"][0]), float(gate["offset"][1])) * 16.0)
 		door.set_meta(&"response_role", str(gate["role"]))
+		_widen(door, int(gate.get("columns", 3)))
 		_add(root, door)
+		_gate_tiles(dynamic, door)
+	var red_columns: Dictionary = d.get("red_columns", {}) as Dictionary
 	for index: int in range((d["red"] as Array).size()):
-		_add(root, _door("Red%d" % index, d["red"][index] as Array, false, Vector2(16, 0)))
+		var red: Node2D = _door("Red%d" % index, d["red"][index] as Array, false, Vector2(16, 0))
+		_widen(red, int(red_columns.get(str(index), 3)))
+		_add(root, red)
+		_gate_tiles(dynamic, red)
 	var facings: Dictionary = {"W": Vector2.LEFT, "E": Vector2.RIGHT, "N": Vector2.UP, "S": Vector2.DOWN}
 	for entry: Variant in d["fortresses"]:
 		var fortress: CharacterBody2D = CharacterBody2D.new()
@@ -254,9 +267,11 @@ func _scene(d: Dictionary, encounter: Resource) -> Node2D:
 	ui.name = "UI"
 	ui.set_script(load("res://scene/chapter4/chapter4_ui.gd"))
 	_add(root, ui)
-	for index: int in range(2):
+	## 第三个出口（LevelGateMid）只在任务书给出第三个出口点时建立；选路三项时才启用。
+	var exit_names: Array[String] = ["LevelGate", "LevelGateRight", "LevelGateMid"]
+	for index: int in range(mini(exit_names.size(), (d["exits"] as Array).size())):
 		var exit: Area2D = Area2D.new()
-		exit.name = "LevelGate" if index == 0 else "LevelGateRight"
+		exit.name = exit_names[index]
 		exit.set_script(load("res://scene/chapter4/chapter4_route_gate.gd"))
 		exit.set("gate_radius", 26.0)
 		var cell: Array = d["exits"][index] as Array
@@ -326,6 +341,21 @@ func _door(gate_id: String, cell: Array, blue: bool, offset: Vector2) -> Node2D:
 	door.set("spawn_offset", offset)
 	door.position = Vector2(float(cell[0]) * 16.0 + 8.0, float(cell[1]) * 16.0 + 8.0)
 	return door
+
+## 编辑器预览：门叶画进动态装饰层（红门替代 0、蓝门替代 1），运行时 Chapter4Door 擦掉这些格换成真门。
+func _gate_tiles(dynamic: TileMapLayer, door: Node2D) -> void:
+	var columns: int = int(door.get("door_columns"))
+	var alternative: int = 1 if bool(door.get("initial_blue")) else 0
+	for column: int in range(columns):
+		var leaf: Vector2 = door.position + Vector2((float(column) - float(columns - 1) * 0.5) * 16.0, -7.0)
+		dynamic.set_cell(Vector2i(floori(leaf.x / 16.0), floori(leaf.y / 16.0)), GATE_SOURCE, Vector2i.ZERO, alternative)
+
+## 大门组：门叶数按任务书加宽，占领所需人数按门叶比例放大（普通三叶门 10 人）。
+func _widen(door: Node2D, columns: int) -> void:
+	if columns == 3:
+		return
+	door.set("door_columns", columns)
+	door.set("capture_required", int(round(10.0 * float(columns) / 3.0)))
 
 ## 地面材质：后写的区域覆盖先写的，默认沙地。
 func _floor_material(d: Dictionary, x: int, y: int) -> String:

@@ -1,6 +1,6 @@
 {
   "exchange": {
-    "chapters": [3, 4],
+    "chapters": [3, 4, 5],
     "offer_count": 3,
     "rarity_groups": {
       "ordinary": ["普通"],
@@ -16,5 +16,19 @@
   },
   "rare_reward": {
     "rarities": ["稀有", "特殊"]
+  },
+  "drink": {
+    "chapters": [2, 3],
+    "max_health": 1,
+    "heal": 1.0,
+    "shield": 2.0
+  },
+  "scout": {
+    "chapters": [3, 4],
+    "effect_choices": 3,
+    "return_scenes": {
+      "4": "res://scene/chapter4/chapter4_start.tscn",
+      "5": "res://scene/chapter5/chapter5_start.tscn"
+    }
   }
 }

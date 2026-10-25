@@ -52,7 +52,7 @@ func early_routes() -> void:
 							check(str(option["tier"]) in ["normal", "hard", "reward", "shop", "event"], "mixed candidates exclude extreme")
 							hard_seen = hard_seen or str(option["id"]) == ("floor2_hard" if floor_number == 2 else "chapter3_hard")
 					var copy: EarlyFloorRoute = EarlyFloorRoute.new()
-					check(int(route.capture()["version"]) == 5, "default early route captures v5")
+					check(int(route.capture()["version"]) == 6, "default early route captures v6")
 					check(copy.restore(JSON.parse_string(JSON.stringify(route.capture()))) and copy.choices() == options, "early v3 round-trip candidates")
 					if not options.is_empty():
 						check(route.choose(str(options[strategy % options.size()]["id"])), "offered early choice accepted")
@@ -63,7 +63,7 @@ func early_routes() -> void:
 		check(extreme_seen.size() == 2, "both floor extremes reached at reserved tail")
 		check(hard_seen, "dedicated hard map appears in mixed candidates")
 		check(repeat_shop_seen, "v5 routes can revisit the floor shop")
-	check(seen.size() == 5, "all five early mixed event identities reached")
+	check(seen.size() == 8, "all eight early mixed event identities reached")
 
 ## v1无事件、v2有事件；两版保留原首战及固定hard/extreme/Boss尾段。
 func legacy_early_route(floor_number: int, route_seed: int, revision: int) -> void:
@@ -92,7 +92,7 @@ func fourth_routes() -> void:
 	var seen: Dictionary = {}
 	var old_workshop: bool = false
 	for route_seed: int in range(256):
-		for revision: int in [3, 4, 5, 6]:
+		for revision: int in [3, 4, 5, 6, 7, 8]:
 			var route: Chapter4Route = Chapter4Route.new()
 			route.start(route_seed, false, true, revision)
 			for index: int in range(9 if revision >= 5 else 10):
@@ -105,11 +105,11 @@ func fourth_routes() -> void:
 							check(str(room["id"]) in ["event_workshop", "event_dispute", "event_lottery"], "v3 event pool preserved")
 							old_workshop = old_workshop or str(room["id"]) == "event_workshop"
 				var restored: Chapter4Route = Chapter4Route.new()
-				check(restored.restore(route.capture()) and restored.choices() == route.choices(), "fourth v3/v4/v5/v6 candidate compatibility")
+				check(restored.restore(route.capture()) and restored.choices() == route.choices(), "fourth v3-v8 candidate compatibility")
 				var options: Array[Dictionary] = route.choices()
 				if not options.is_empty():
 					route.choose(str(options[route_seed % options.size()]["id"]))
-	check(seen.size() == 5 and old_workshop, "new five event kinds and historical workshop covered")
+	check(seen.size() == 6 and old_workshop, "six event kinds (scout from v8) and historical workshop covered")
 
 ## 每个新增房使用本层实际图集，空遭遇不捏造普通波次。
 func maps() -> void:

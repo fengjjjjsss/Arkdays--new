@@ -40,12 +40,12 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 | 藏品 | `python _tools/testing/validation_runner.py collectibles`：目录/图标、来源隔离、唯一领取、耗尽兜底和效果联动。候选数来自现行配置，不复写旧版本总数 |
 | 本局/档案/银行 | `test_save_system.gd`、`test_permanent_unlocks.gd`、`test_state_pickup_lifecycle.gd`、`test_mainline_squad.gd`：入场检查点、保存/继续/新局、槽位隔离、银行与钱包崩溃窗口、全员倒地终局 |
 | 选路/章首 | `test_early_floor_routes.gd`、`test_early_route_guarantees.gd`、`test_chapter4_route.gd`、`test_floor_start.gd`、`test_route_presentation.gd`：配额、不重图、商店/奖励保证、旧快照、标题/出口身份 |
-| 四层经济/剧情 | `test_chapter4_rewards.gd`、`test_chapter4_shop.gd`、`test_event_transactions.gd`、`test_event_live_confirmation.gd`、`test_event_flow_repair.gd`、`test_campaign_dialogue.gd`、`test_story_sequence.gd` |
+| 四层经济/剧情 | `test_chapter4_rewards.gd`、`test_chapter4_shop.gd`、`test_event_transactions.gd`、`test_event_live_confirmation.gd`、`test_event_flow_repair.gd`、`test_campaign_dialogue.gd`、`test_story_sequence.gd`；`test_event_scout_drink.gd`：饮料机三选一、先行一步后段投放、离队换主控、跨房暂离与下一层初始房归队搜刮 |
 | 第二/三层真实资源与战斗 | `validation_runner.py floor2-combat`、`validation_runner.py floor2-flow`、`validation_runner.py chapter3`；自然流程仍用 `run_chapter3_flow.py`。单项 `test_early_hp_resources.gd`、`test_chapter3_enemies.gd`、`test_chapter3_attacks_v2.gd`、`test_chapter3_drop_profiles.gd`、`test_spell_damage.gd`。不要将旧配置文字统计当实际ResourceLoader值 |
 | Boss | `validation_runner.py centurion`、`test_heisuo_boss.gd`、`test_chapter4_heisuo_room.gd`、`test_chapter4_boss_actors.gd`、`test_chapter4_boss_battle.gd`、`test_chapter4_finale.gd`、`test_operator_boss_combat.gd`；百夫长自然观察单独选 `centurion-observe-fresh` 或 `centurion-observe-grown` |
 | 第四层门战 | `test_chapter4_units.gd`、`test_chapter4_weapon_patterns.gd`、`test_chapter4_battle.gd`、`test_chapter4_scene_pool.gd`、`test_chapter4_drops.gd`、`test_chapter4_revision.gd`：真实攻击、出生/占领、坠毁等待、固定场景和小池 |
 | 第四层视觉与高台 | `python _tools/testing/validation_runner.py chapter4-focused`；`test_chapter4_visual_lifecycle.gd`统一门标记、刀线、斩光和雨的来源/取消/寿命；`test_chapter4_platforms.gd`统一驻留处决与真实自动上台/下台 |
-| 第五层 | `python _tools/testing/validation_runner.py chapter5`，可附过滤。包含层级平衡、Boss集团、兵种、堡垒残骸、调度、出生保护、清障、地图池和插曲；缺项不跳过，核对planned与failed |
+| 第五层 | `python _tools/testing/validation_runner.py chapter5`，可附过滤。包含层级平衡、Boss集团、兵种、堡垒残骸、调度、出生保护、清障、地图池、插曲与十二房路线；缺项不跳过，核对planned与failed。`test_chapter5_route.gd` 随机走1500条路线核对保底、2—3候选、不重复与重放，并真实走初始房出口、商店/奖励/事件房开门和Boss占位到未完待续；地图任务书用 `python _tools/data/chapter5_map_designs.py` 校验（含Boss场地） |
 | 第五层光环/性能 | `test_chapter5_boss_auras.gd`、`test_chapter5_aura_schedule.gd`、`test_chapter5_aura_rates.gd`；`report_chapter5_frame_cost.gd`用于密集场景成本观察，记录平均/P95/最慢帧和单位数，旧机器样本不代替本次测量 |
 | 导航/队友AI | `test_squad_builds.gd`、`test_caster_laser_ai.gd`、`test_chapter3_ground_routes.gd`、`test_chapter3_platform.gd`、`test_skull_ai.gd`、`test_level_gate_physics.gd`、`test_elevated_target_priority.gd`、`test_pickup_priority.gd`（主控道具预留）。弑君者走位与生存用 `python _tools/diagnostics/run_ai_combat_lab.py --modes kingslayer,duet --label <名>` 前后对照同一组案例与seed，比较受伤、倒地与超时。保留真实物理与身体偏移，不以瞬移/移除碰撞修测试 |
 | 隐匿 | `test_stealth_visibility.gd`：敌方完全隐形、可受伤且受伤现身，我方半透明 |
@@ -86,7 +86,7 @@ P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正�
 5. 正式四层连续自然游玩：不同路线压力、补给/经济/效果链、三人构筑、AI救援/卡墙/残局、Boss难度与最终通关。编译通过、跳波接通、自然通关分别报告。
 6. 第五层尚无自然AI托管观察或手动完整验收：双垒争夺/三线壁垒的拉锯攻坚，各战斗类型的完整试玩，追猎/空战/拥堵/强构筑首波占门速度；记录通关时间、损血、夺回次数、同屏数、队列、最慢帧及实际掉落/源石锭路线。难图/高难开阔率偏高的旧设计风险需试玩判断，不能仅因缩图通过校验就关闭。
 7. 第五层荒原会战B1无开场驻军，可能被开局援军过早占领并压制其后波V槽；运输完全堵死后“清障再撤离”未构造完整验证；精英自爆虫15移速使X/U编队行军偏慢；弑君者对空尚未设计。玩家队友AI不主动清障，主要由双方人形编队处理或玩家手动清障。
-8. 第五层动态装饰长期稳定性、晶簇上半淡化/遮挡在多站位的观感、Boss集团高密度自然战斗及光环同屏开销仍待观察。独立试玩不含正式章节奖励、商店/事件/奖励房，不接第四层终局；这些正式接续规则尚未确定。
+8. 第五层动态装饰长期稳定性、晶簇上半淡化/遮挡在多站位的观感、Boss集团高密度自然战斗及光环同屏开销仍待观察。第五层十二房路线只做了流程与保底回归，安全房/事件房的手感、删波后各层节奏与Boss场地的实际走位尚未自然试玩；Boss与配兵未设计。
 
 ## 保留待核实的旧风险
 

@@ -29,35 +29,13 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": ["strong_phalanx_mixed8"],
-"Blue1": ["strong_squad_rhodes5"],
-"Blue2": ["weak_group_car1_police6"],
-"Blue3": []
-},
-"hostile_count": 20.0,
-"name": "02 · 侧翼推进",
-"ranged_count": 10.0,
-"rosters": {
-"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
-"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
-"Blue2": [["armored_car", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged"]],
-"Blue3": []
-},
-"seeds": {
-"Blue0": [130201.0],
-"Blue1": [130202.0],
-"Blue2": [130200.0],
-"Blue3": []
-}
-}, {
-"gates": {
 "Blue0": ["weak_squad_police4"],
 "Blue1": ["strong_phalanx_ranged9"],
 "Blue2": [],
 "Blue3": ["strong_phalanx_melee9"]
 },
 "hostile_count": 22.0,
-"name": "03 · 交叉火力",
+"name": "02 · 交叉火力",
 "ranged_count": 11.0,
 "rosters": {
 "Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
@@ -79,7 +57,7 @@ waves = Array[Dictionary]([{
 "Blue3": ["strong_squad_rhodes5"]
 },
 "hostile_count": 21.0,
-"name": "04 · 纵深压迫",
+"name": "03 · 纵深压迫",
 "ranged_count": 11.0,
 "rosters": {
 "Blue0": [["helicopter", "weilong", "weilong", "arts_master", "arts_master"]],
@@ -101,7 +79,7 @@ waves = Array[Dictionary]([{
 "Blue3": ["strong_phalanx_mixed8"]
 },
 "hostile_count": 21.0,
-"name": "05 · 主力抵近",
+"name": "04 · 主力抵近",
 "ranged_count": 14.0,
 "rosters": {
 "Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
@@ -117,35 +95,13 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": ["strong_phalanx_melee9"],
-"Blue1": ["strong_squad_rhodes5"],
-"Blue2": ["strong_group_heli1_yaoguai10"],
-"Blue3": ["weak_phalanx_ranged6"]
-},
-"hostile_count": 31.0,
-"name": "06 · 合围",
-"ranged_count": 9.0,
-"rosters": {
-"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]],
-"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
-"Blue2": [["helicopter", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]],
-"Blue3": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]]
-},
-"seeds": {
-"Blue0": [130601.0],
-"Blue1": [130602.0],
-"Blue2": [130600.0],
-"Blue3": [130603.0]
-}
-}, {
-"gates": {
 "Blue0": ["strong_phalanx_ranged9"],
 "Blue1": ["strong_phalanx_mixed8"],
 "Blue2": ["strong_squad_police4_yaoguai2"],
 "Blue3": ["weak_group_rhodes11"]
 },
 "hostile_count": 34.0,
-"name": "07 · 最后防线",
+"name": "05 · 最后防线",
 "ranged_count": 19.0,
 "rosters": {
 "Blue0": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],

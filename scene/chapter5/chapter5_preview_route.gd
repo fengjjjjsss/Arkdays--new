@@ -1,5 +1,5 @@
 ## ===== 第五层独立选路（测试性质）：只从 4普通／4难／3高难 中挑本条路线未走过的图 =====
-## 章节总房数、商店/奖励插入与真正Boss未定，因此这里不是正式路线，也不把11图变成每局必走11房：
+## 只服务 F6/F1 直达的单图试玩；正式十二房路线见 chapter5_route.gd，这里不把11图变成每局必走11房：
 ## 默认每房出口给两张未走图（下一难度档优先：普通→难→高难，高难之后仍取高难，档内走完再取任意未走图），
 ## 全部走完回开始界面。显式路径串（难度名或房间ID）用于自动验证与开发入口串联，走完路径串即回开始界面。
 ## 状态存在 GameState.chapter5_route_state：随换房保留、随中断局保存与继续、reset_run（新局/切档）清空；
@@ -38,10 +38,15 @@ static func enter(room_id: String) -> void:
 	visited.append(room_id)
 	route["offered"] = []
 
-## 注册表中的第五层地图。
+## 注册表中的第五层战斗地图（普通/难/高难）；正式路线的初始房、Boss与安全房不进入试玩选路。
 static func rooms() -> Array:
 	var registry: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
-	return (registry as Dictionary).get("rooms", []) as Array if registry is Dictionary else []
+	var result: Array = []
+	if registry is Dictionary:
+		for row: Variant in (registry as Dictionary).get("rooms", []):
+			if NEXT_TIER.has(str((row as Dictionary).get("tier", ""))):
+				result.append(row)
+	return result
 
 ## 本房出口候选（至多两项）；同一路线状态下重复调用结果相同（出口配置与提交时一致）。
 static func choices(room_id: String) -> Array[Dictionary]:

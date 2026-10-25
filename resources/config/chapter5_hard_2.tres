@@ -72,7 +72,7 @@ interlude_candidates = Array[Dictionary]([{
 "replaces": "c5_strong_group_elite_car6",
 "slot": 0,
 "status": "P4 whitelisted (battle_interludes.json floor 5)",
-"wave": 4
+"wave": 3
 }, {
 "code": "F",
 "gate": "Blue4",
@@ -218,7 +218,7 @@ tactics_notes = {
 "route_cells": 47.0,
 "template": "c5_interlude_supply_convoy8",
 "theme": "elite_supply_convoy",
-"wave": 5.0
+"wave": 4.0
 }, {
 "gate": "Blue4",
 "id": "f5_hard_2_rush_w2",
@@ -258,7 +258,7 @@ tactics_notes = {
 }],
 "walkable": 1418.0,
 "warnings": [],
-"wave_actors": 143.0
+"wave_actors": 123.0
 }
 room_id = "c5_hard_2"
 waves = Array[Dictionary]([{
@@ -371,42 +371,6 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": ["c5_strong_squad_breach5"],
-"Blue1": [],
-"Blue2": [],
-"Blue3": ["c5_weak_group_wasteland10"],
-"Blue4": [],
-"Blue5": [],
-"Blue6": [],
-"Blue7": [],
-"Blue8": ["strong_group_heli1_police4"]
-},
-"hostile_count": 20.0,
-"name": "04 · 主力投入",
-"rosters": {
-"Blue0": [Array[String](["c5_shelled_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_shelled_elite"])],
-"Blue1": [],
-"Blue2": [],
-"Blue3": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_hound_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_hound_elite", "police_ranged", "police_ranged"])],
-"Blue4": [],
-"Blue5": [],
-"Blue6": [],
-"Blue7": [],
-"Blue8": [Array[String](["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"])]
-},
-"seeds": {
-"Blue0": [56030.0],
-"Blue1": [],
-"Blue2": [],
-"Blue3": [56033.0],
-"Blue4": [],
-"Blue5": [],
-"Blue6": [],
-"Blue7": [],
-"Blue8": [56038.0]
-}
-}, {
-"gates": {
 "Blue0": [],
 "Blue1": ["c5_strong_group_elite_car6"],
 "Blue2": [],
@@ -418,7 +382,7 @@ waves = Array[Dictionary]([{
 "Blue8": []
 },
 "hostile_count": 24.0,
-"name": "05 · 战线转折",
+"name": "04 · 主力投入",
 "rosters": {
 "Blue0": [],
 "Blue1": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
@@ -454,7 +418,7 @@ waves = Array[Dictionary]([{
 "Blue8": ["c5_strong_group_elite_air8"]
 },
 "hostile_count": 37.0,
-"name": "06 · 纵深反击",
+"name": "05 · 战线转折",
 "rosters": {
 "Blue0": [],
 "Blue1": [],

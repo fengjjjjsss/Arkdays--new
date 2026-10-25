@@ -317,6 +317,19 @@
 	  "encounter_path": "res://resources/config/chapter4_event_ambush.tres",
 	  "introduced_version": 4,
 	  "user_authored_layout": false
+	},
+	{
+	  "id": "event_scout",
+	  "title": "先行一步",
+	  "tier": "event",
+	  "blue_gates": 0,
+	  "red_gates": 0,
+	  "prototype": false,
+	  "scene_path": "res://scene/chapter4/chapter4_event_scout.tscn",
+	  "encounter_path": "res://resources/config/chapter4_event_scout.tres",
+	  "introduced_version": 8,
+	  "min_depth": 4,
+	  "user_authored_layout": false
 	}
   ],
   "event_rules": {

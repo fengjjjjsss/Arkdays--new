@@ -32,31 +32,6 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": [],
-"Blue1": ["weak_phalanx_ranged6"],
-"Blue2": ["strong_squad_rhodes5"],
-"Blue3": [],
-"Blue4": ["weak_group_car1_police6"]
-},
-"hostile_count": 18.0,
-"name": "02 · 侧翼推进",
-"ranged_count": 12.0,
-"rosters": {
-"Blue0": [],
-"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
-"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
-"Blue3": [],
-"Blue4": [["armored_car", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged"]]
-},
-"seeds": {
-"Blue0": [],
-"Blue1": [80202.0],
-"Blue2": [80201.0],
-"Blue3": [],
-"Blue4": [80200.0]
-}
-}, {
-"gates": {
 "Blue0": ["strong_phalanx_melee9"],
 "Blue1": [],
 "Blue2": ["weak_squad_police4"],
@@ -64,7 +39,7 @@ waves = Array[Dictionary]([{
 "Blue4": []
 },
 "hostile_count": 22.0,
-"name": "03 · 交叉火力",
+"name": "02 · 交叉火力",
 "ranged_count": 11.0,
 "rosters": {
 "Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]],
@@ -89,7 +64,7 @@ waves = Array[Dictionary]([{
 "Blue4": ["strong_phalanx_mixed8"]
 },
 "hostile_count": 18.0,
-"name": "04 · 纵深压迫",
+"name": "03 · 纵深压迫",
 "ranged_count": 9.0,
 "rosters": {
 "Blue0": [],
@@ -114,7 +89,7 @@ waves = Array[Dictionary]([{
 "Blue4": ["strong_squad_police4_yaoguai2"]
 },
 "hostile_count": 24.0,
-"name": "05 · 主力抵近",
+"name": "04 · 主力抵近",
 "ranged_count": 12.0,
 "rosters": {
 "Blue0": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
@@ -139,7 +114,7 @@ waves = Array[Dictionary]([{
 "Blue4": ["weak_group_car1_police6"]
 },
 "hostile_count": 27.0,
-"name": "06 · 合围",
+"name": "05 · 合围",
 "ranged_count": 18.0,
 "rosters": {
 "Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],

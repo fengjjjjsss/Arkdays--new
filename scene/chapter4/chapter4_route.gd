@@ -3,7 +3,7 @@ class_name Chapter4Route
 extends RefCounted
 
 const REGISTRY_PATH: String = "res://resources/config/chapter4_rooms.json"
-const SNAPSHOT_VERSION: int = 7
+const SNAPSHOT_VERSION: int = 8 ## v8：事件池加入先行一步，旧版本按introduced_version保持原池。
 const SECOND_SHOP_CHANCE: float = 0.5 ## v7：再安排一间不相邻商店的概率。
 var _legacy_schedule: bool = false ## 兼容未加入商店的旧路线快照。
 var _event_revision: int = SNAPSHOT_VERSION ## v3旧路线保留工坊与原随机序列。
@@ -186,6 +186,9 @@ func choices() -> Array[Dictionary]:
 			continue
 		if room_id == "hidden" and occupation_clears.size() < 2:
 			continue
+		## min_depth限定只在本层后段出现的事件（先行一步）。
+		if int(_rooms[room_id].get("min_depth", 0)) > depth + 1:
+			continue
 		## 商店可在同一路线再次出现（v7第二间商店）；其余房间不重复。
 		if (not visited.has(room_id) or tier == "shop") and not consumed_events.has(room_id):
 			result.append((_rooms[room_id] as Dictionary).duplicate(true))
@@ -217,7 +220,7 @@ func capture() -> Dictionary:
 ## 校验并重放整条路线；事件原位替换也作为合法历史重放，失败不污染当前状态。
 func restore(data: Dictionary) -> bool:
 	var saved_version: Variant = data.get("version", null)
-	if not _is_integer(saved_version) or int(saved_version) not in [1, 2, 3, 4, 5, 6, SNAPSHOT_VERSION]:
+	if not _is_integer(saved_version) or int(saved_version) not in [1, 2, 3, 4, 5, 6, 7, SNAPSHOT_VERSION]:
 		return false
 	var saved_seed: Variant = data.get("seed_value", null)
 	var saved_depth: Variant = data.get("depth", null)

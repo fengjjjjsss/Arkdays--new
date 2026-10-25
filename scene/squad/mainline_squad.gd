@@ -75,6 +75,7 @@ var _hint_exchange: Array[Dictionary] = [] ## 章三多说话人技巧提示；�
 var _reward_pending: bool = false
 var _combat_cleared: bool = false
 var _pocket_watch_left: float = 0.0 ## C040全队共用窗口；切换仅转交剩余保护，不续时。
+var _away_members: Array[Node2D] = [] ## 先行一步暂离的队员节点：不在members、不受控也不参战，仅供对白取头像。
 
 ## 在父房间_enter_tree调用，替换尚未_ready的W，控制原波次首次启动。
 func prepare_room(room: Node2D) -> void:
@@ -86,8 +87,10 @@ func prepare_room(room: Node2D) -> void:
 		var room_camera: Camera2D = room.get_node_or_null("Player/Camera2D") as Camera2D
 		if room_camera != null:
 			room_camera.zoom = MAINLINE_CAMERA_ZOOM
-			if _map_name.begins_with("chapter5_"):
-				room_camera.limit_enabled = false ## 第五层出生点靠近地图边缘，保持主控处于画面中心。
+			## 第五层战斗图与Boss场地出生点靠近地图边缘，保持主控处于画面中心；初始房、商店、奖励与事件房是小型安全房，保留边界。
+			var small_room: bool = _map_name == "chapter5_start" or _map_name.begins_with("chapter5_shop_") or _map_name.begins_with("chapter5_reward_") or _map_name.begins_with("chapter5_event_")
+			if _map_name.begins_with("chapter5_") and not small_room:
+				room_camera.limit_enabled = false
 	var supported: bool = _map_name == "floor1_reward" or _map_name.begins_with("floor1_event_") or _map_name == "pompeii_reward" \
 		or _map_name.begins_with("floor2_") or _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") \
 		or _map_name.begins_with("chapter5_") ## 第五层固定战斗图与第四层同样是三人小队。
@@ -139,6 +142,15 @@ func _initialize() -> void:
 		members.append(king)
 	if GameState.skullshatterer_unlocked:
 		_create_skull()
+	## 先行一步：在外的队员留在场景但完全离场；到达归队点时结清账目并正常入场。
+	var away_role: String = GameState.scout_away_role()
+	if not away_role.is_empty() and EventTransactions.scout_returns_here(_room.scene_file_path):
+		EventTransactions.scout_return()
+		away_role = ""
+	for member: Node2D in members.duplicate():
+		if not away_role.is_empty() and members.size() > 1 and GameState.normalize_role(str(member.get("role_id"))) == GameState.normalize_role(away_role):
+			members.erase(member)
+			_park_member(member)
 	for member: Node2D in members:
 		GameState.restore_squad_member(member)
 		member.set("squad_manager", self)
@@ -195,11 +207,15 @@ func _initialize() -> void:
 		if ground != null:
 			var used: Rect2i = ground.get_used_rect()
 			desired = ground.to_global(ground.map_to_local(used.position + used.size / 2))
-	## king 在备战房是 null（弑君者还没登场），这里按同一个条件跳过她。
-	if king != null:
-		king.global_position = _safe_spawn(desired)
-	if members.size() > 2:
-		members[2].global_position = _safe_spawn(w.global_position + Vector2(-32, 0))
+	## W以外的在场队员依次落在右侧与左侧；备战房弑君者为null，先行一步的队员不占落点。
+	var partners: Array[Node2D] = []
+	for member: Node2D in members:
+		if member != w:
+			partners.append(member)
+	if not partners.is_empty():
+		partners[0].global_position = _safe_spawn(desired)
+	if partners.size() > 1:
+		partners[1].global_position = _safe_spawn(w.global_position + Vector2(-32, 0))
 	if king != null and _map_name == "floor1_4" and w.global_position.distance_to(king.global_position) < 24.0:
 		w.global_position = _safe_spawn(king.global_position + Vector2(-48, 0))
 	if _camera != null:
@@ -343,18 +359,20 @@ func _exchange_from(table: Array[Dictionary]) -> Array[Dictionary]:
 		var line: Dictionary = entry.duplicate()
 		match str(line.get("name", "")):
 			"W":
-				line["speaker"] = members[0]
+				line["speaker"] = _speaker_for("w")
 				line["name"] = "W"
 			"弑君者":
-				if members.size() > 1:
-					line["speaker"] = members[1]
+				var king_speaker: Node2D = _speaker_for("kingslayer")
+				if king_speaker != null:
+					line["speaker"] = king_speaker
 					line["name"] = "弑君者"
 				else:
 					line["speaker"] = members[0]
 					line["name"] = "W"
 			"碎骨":
-				if members.size() > 2:
-					line["speaker"] = members[2]
+				var skull_speaker: Node2D = _speaker_for("skullshatterer")
+				if skull_speaker != null:
+					line["speaker"] = skull_speaker
 					line["name"] = "碎骨"
 				else:
 					line["frames"] = SKULL_FRAMES
@@ -362,6 +380,74 @@ func _exchange_from(table: Array[Dictionary]) -> Array[Dictionary]:
 				line["frames"] = CENTURION_FRAMES
 		exchange.append(line)
 	return exchange
+
+## 对白按角色取说话人：在场队员优先，其次是先行一步的暂离节点；尚未入队返回null。
+func _speaker_for(role: String) -> Node2D:
+	for member: Node2D in members + _away_members:
+		if GameState.normalize_role(str(member.get("role_id"))) == GameState.normalize_role(role):
+			return member
+	return null
+
+## 离场：保留节点与携带状态，但隐藏、停处理并退出队伍分组和碰撞，敌人、拾取与藏品都不再看到它。
+func _park_member(member: Node2D) -> void:
+	member.set("is_controlled", false)
+	member.set("velocity", Vector2.ZERO)
+	member.hide()
+	member.process_mode = Node.PROCESS_MODE_DISABLED
+	for group: StringName in [&"player", &"squad_member", &"kill_listener"]:
+		member.remove_from_group(group)
+	member.set("collision_layer", 0)
+	member.set("collision_mask", 0)
+	_away_members.append(member)
+
+## 事件中能否让该角色先行：须在场且站立，离队后仍至少留一名站立队员。
+func can_send_ahead(role: String) -> bool:
+	if cinematic or failed or has_meta(&"event_duel"):
+		return false
+	var standing: int = 0
+	var found: bool = false
+	for member: Node2D in members:
+		var downed: bool = bool(member.get("is_downed"))
+		if not downed:
+			standing += 1
+		if GameState.normalize_role(str(member.get("role_id"))) == GameState.normalize_role(role):
+			found = not downed
+	return found and standing >= 2
+
+## 先行一步：队员当场离队；若是主控，像倒地一样把主控交给下一名站立队员。
+func send_ahead(role: String) -> bool:
+	if not can_send_ahead(role):
+		return false
+	var index: int = -1
+	for candidate: int in range(members.size()):
+		if GameState.normalize_role(str(members[candidate].get("role_id"))) == GameState.normalize_role(role):
+			index = candidate
+	var member: Node2D = members[index]
+	var was_controlled: bool = index == controlled_index
+	members.remove_at(index)
+	var ai: Node = _ais[index]
+	_ais.remove_at(index)
+	ai.queue_free()
+	_rescue_states.erase(member.get_instance_id())
+	_park_member(member)
+	var next: int = controlled_index
+	if was_controlled:
+		next = 0
+		for step: int in range(members.size()):
+			var candidate_index: int = (index + step) % members.size()
+			if not bool(members[candidate_index].get("is_downed")):
+				next = candidate_index
+				break
+	elif index < controlled_index:
+		next = controlled_index - 1
+	_select_member(next)
+	_barks.call("bind_members", members)
+	_rebuild_hud()
+	if was_controlled:
+		_show_notice("%s 先行一步，已切换到 %s" % [member.get("display_name"), members[next].get("display_name")])
+	else:
+		_show_notice("%s 先行一步" % member.get("display_name"))
+	return true
 
 ## 剧情结束唯一入口：战前启动原波次，战后解锁并开放原出口。
 func _finish_story() -> void:
@@ -1106,6 +1192,10 @@ func _recruit_skull() -> void:
 	add_child(ai)
 	_ais.append(ai)
 	_barks.call("bind_members", members)
+	_rebuild_hud()
+
+## 队伍人数变化后按当前members重建头像、心盾与储能行。
+func _rebuild_hud() -> void:
 	if _hud != null:
 		_hud.queue_free()
 	_markers.clear()

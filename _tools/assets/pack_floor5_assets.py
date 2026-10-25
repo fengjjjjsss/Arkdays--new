@@ -43,6 +43,7 @@ FORTRESS_WIDTH = 72 ## World width of the intact fortress silhouette (collision 
 FORTRESS_FRAME = 80
 FORTRESS_ACTIONS = ['idle', 'fire', 'door', 'damage']
 MORTAR_ACTIONS = ['move', 'attack_full', 'idle', 'down']
+GATE_TEXTURE_ORIGIN_Y = 8 ## 16x32 door leaf sits on the cell below the leaf centre: positive origin draws it 8 px higher.
 POLICE_BODY_HEIGHT = 26 ## Same packed walking height as the two existing police sheets.
 
 
@@ -150,6 +151,23 @@ def apply_palette(image, palette):
 
 # ----------------------------------------------------------------------------- tiles
 
+def frame_wall(tile, face):
+    """Bevel one 16 px wall tile: dark outline, lit top/left rim, shaded right edge and optional front face."""
+    out = tile.astype('float32')
+    ink = tile.reshape(-1, 3)[tile.reshape(-1, 3).sum(1).argmin()].astype('float32') * 0.55
+    out[1, 1:15] = out[1, 1:15] * 0.55 + np.array([250, 240, 214], 'float32') * 0.45
+    out[2:13, 1] = out[2:13, 1] * 0.75 + np.array([250, 240, 214], 'float32') * 0.25
+    out[2:15, 14] *= 0.78
+    if face:
+        out[11, 1:15] *= 0.55
+        out[12:15, 1:15] *= 0.78
+    out[0, :] = ink
+    out[15, :] = ink
+    out[:, 0] = ink
+    out[:, 15] = ink
+    return np.clip(out, 0, 255).astype('uint8')
+
+
 def static_tiles(report):
     source = np.array(Image.open(SOURCE / 'tiles/wasteland_tiles.png').convert('RGB'))
     lum = source.mean(2)
@@ -214,6 +232,14 @@ def static_tiles(report):
             block[(block == np.array(mode)).all(2)] = target
     for column, (row, source) in enumerate(((0, 0), (2, 0), (3, 0), (7, 0)), start=4):
         atlas[128:144, column * 16:column * 16 + 16] = atlas[row * 16:row * 16 + 16, source * 16:source * 16 + 16]
+    # Every collision tile carries its own block frame like floors 1/2/4: front rows
+    # (sandstone/steel/deck) also get a shaded face, thick-wall tops only the frame.
+    # Framing runs after the palette is locked and snaps back to it, so floor tiles keep their colours.
+    walls = [(row, column, True) for row in (4, 5, 6) for column in range(8)] + [(8, column, False) for column in range(4)]
+    for row, column, face in walls:
+        block = atlas[row * 16:row * 16 + 16, column * 16:column * 16 + 16]
+        framed = Image.fromarray(frame_wall(block, face)).quantize(palette=palette, dither=Image.Dither.NONE)
+        atlas[row * 16:row * 16 + 16, column * 16:column * 16 + 16] = np.array(framed.convert('RGB'))
     TEXTURE.mkdir(parents=True, exist_ok=True)
     path = TEXTURE / 'wasteland_static.png'
     Image.fromarray(atlas).save(path, optimize=True)
@@ -370,7 +396,11 @@ def tileset_resource():
     lines = ['[gd_resource type="TileSet" format=3]', '',
              '[ext_resource type="Texture2D" path="res://resources/texture/floor5/wasteland_static.png" id="1"]',
              '[ext_resource type="Texture2D" path="res://resources/texture/floor5/wasteland_dynamic.png" id="2"]',
-             '[ext_resource type="Texture2D" path="res://resources/texture/floor5/wasteland_blend.png" id="3"]', '',
+             '[ext_resource type="Texture2D" path="res://resources/texture/floor5/wasteland_blend.png" id="3"]',
+             '[ext_resource type="Texture2D" path="res://resources/texture/tiles_dynamic.png" id="4"]',
+             '[ext_resource type="Shader" path="res://scene/effects/shaders/chapter4_door.gdshader" id="5"]', '',
+             '[sub_resource type="ShaderMaterial" id="GateBlue"]', 'shader = ExtResource("5")',
+             'shader_parameter/blue = true', '',
              '[sub_resource type="NavigationPolygon" id="Nav"]',
              'vertices = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)',
              'polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])', 'agent_radius = 0.0', '',
@@ -403,9 +433,18 @@ def tileset_resource():
             for column, mask in enumerate(blend_masks()):
                 key = '%d:%d/0' % (column, material_index * BLEND_VARIANTS + variant)
                 lines += [key + ' = 0', key + '/custom_data_0 = "blend_%s_%d_v%d"' % (name, mask, variant)]
+    # Door leaves for editor preview only (DynamicMapDetails); alternative 0 = red, 1 = blue via the door
+    # shader. Chapter4Door erases its own leaf cells at runtime and draws the live, ownership-aware sprites.
+    lines += ['', '[sub_resource type="TileSetAtlasSource" id="Gate"]', 'texture = ExtResource("4")',
+              'texture_region_size = Vector2i(16, 32)', '0:0/animation_speed = 4.0']
+    lines += ['0:0/animation_frame_%d/duration = 1.0' % frame for frame in range(4)]
+    lines += ['0:0/0 = 0', '0:0/0/texture_origin = Vector2i(0, %d)' % GATE_TEXTURE_ORIGIN_Y, '0:0/0/custom_data_0 = "gate_red"',
+              '0:0/1 = 1', '0:0/1/texture_origin = Vector2i(0, %d)' % GATE_TEXTURE_ORIGIN_Y, '0:0/1/material = SubResource("GateBlue")',
+              '0:0/1/custom_data_0 = "gate_blue"']
     lines += ['', '[resource]', 'tile_size = Vector2i(16, 16)', 'physics_layer_0/collision_layer = 1',
               'navigation_layer_0/layers = 1', 'custom_data_layer_0/name = "purpose"', 'custom_data_layer_0/type = 4',
-              'sources/0 = SubResource("Static")', 'sources/1 = SubResource("Dynamic")', 'sources/2 = SubResource("Blend")', '']
+              'sources/0 = SubResource("Static")', 'sources/1 = SubResource("Dynamic")', 'sources/2 = SubResource("Blend")',
+              'sources/3 = SubResource("Gate")', '']
     TILESET.write_text('\n'.join(lines), encoding='utf-8')
 
 
@@ -627,6 +666,31 @@ def props(report):
                        'anchor': 'bottom-centre of each PNG is the ground foot'}
 
 
+def platform_preview(report):
+    # Editor-only stand-in for TacticalPlatform._draw (32x32, empty): same body, face,
+    # warning ring and free corner marks; the node hides it at runtime and draws itself.
+    size = 32
+    image = np.zeros((size, size, 4), np.uint8)
+    image[:, :] = (0x4d, 0x53, 0x60, 255)
+    face = round(size / 3)
+    image[size - face:, :] = (0x30, 0x34, 0x40, 255)
+    image[1:3, 2:size - 2] = (0x92, 0x97, 0xa0, 255)
+    for y in range(size):
+        for x in range(size):
+            edge = min(x, y, size - 1 - x, size - 1 - y)
+            if edge == 0:
+                image[y, x] = (0x1a, 0x17, 0x12, 255)
+            elif edge <= 5:
+                image[y, x] = (0xe8, 0xc2, 0x5a, 255) if ((x + y) >> 2) % 2 == 0 else (0x2b, 0x24, 0x1d, 255)
+    for cx, cy in ((1, 1), (size - 3, 1), (1, size - 3), (size - 3, size - 3)):
+        image[max(cy - 1, 0):cy + 3, max(cx - 1, 0):cx + 3] = (0x1a, 0x17, 0x12, 255)
+        image[cy:cy + 2, cx:cx + 2] = (0x70, 0xd9, 0xcf, 255)
+    path = TEXTURE / 'platform_preview.png'
+    Image.fromarray(image).save(path, optimize=True)
+    report['platform_preview'] = {'path': rel(path), 'size_px': [size, size], 'sha256': sha(path),
+                                  'use': 'HighPlatform/EditorPreview Sprite2D, hidden at runtime'}
+
+
 def vehicle_elite(report):
     """Pack the recoloured elite vehicles with the Floor 4 crop logic and scale."""
     import pack_floor4_enemies as floor4
@@ -803,6 +867,7 @@ def main():
         dynamic_tiles(report)
         tileset_resource()
         props(report)
+        platform_preview(report)
         for kind in ('steel', 'sandstone'):
             fortress(kind, report)
         mortar(report)

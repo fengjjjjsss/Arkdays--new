@@ -225,6 +225,31 @@
       "title": "敌人内讧",
       "tier": "event",
       "scene_path": "res://scene/events/chapter3_event_infighting.tscn"
+    },
+    {
+      "chapter": 2,
+      "id": "floor2_event_drink",
+      "title": "饮料机",
+      "tier": "event",
+      "scene_path": "res://scene/events/floor2_event_drink.tscn",
+      "introduced_version": 6
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_event_drink",
+      "title": "饮料机",
+      "tier": "event",
+      "scene_path": "res://scene/events/chapter3_event_drink.tscn",
+      "introduced_version": 6
+    },
+    {
+      "chapter": 3,
+      "id": "chapter3_event_scout",
+      "title": "先行一步",
+      "tier": "event",
+      "scene_path": "res://scene/events/chapter3_event_scout.tscn",
+      "introduced_version": 6,
+      "min_depth": 4
     }
   ],
   "event_rules": {

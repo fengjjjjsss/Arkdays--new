@@ -199,6 +199,14 @@ func _release(room: Node) -> void:
 	await process_frame
 	await process_frame
 
+## 白名单行的实际波次：各图删波后以配置为准，测试不写死波序。
+func _row_wave(candidate: String) -> int:
+	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://resources/config/battle_interludes.json")) as Dictionary
+	for row: Dictionary in config["candidates"]:
+		if str(row["id"]) == candidate:
+			return int(row["wave"])
+	return -1
+
 ## 直接装入指定波并派遣一次（与正式派遣同一入口）。
 func _deploy(battle: Node, wave: int) -> void:
 	battle.rules.max_hostile_units = 10
@@ -330,7 +338,7 @@ func _test_convoy_destroyed() -> void:
 	var room: Node2D = await _new_room("extreme_2")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	await _deploy(battle, 4)
+	await _deploy(battle, _row_wave("f4_extreme_2_convoy"))
 	var unit: Node2D = _interlude_unit(room)
 	_check(unit != null, "extreme_2 convoy deployed")
 	if unit == null:
@@ -411,7 +419,7 @@ func _test_crossfire() -> void:
 	var room: Node2D = await _new_room("hard_1")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	await _deploy(battle, 3)
+	await _deploy(battle, _row_wave("f4_hard_1_crossfire"))
 	var unit: Node2D = _interlude_unit(room)
 	_check(unit != null and unit.attack_schedule != null and unit.attack_schedule.mode == "crossfire", "crossfire schedule installed")
 	if unit == null:
@@ -591,7 +599,7 @@ func _test_cancellations() -> void:
 	var task: Node = room.get_node("BattleInterlude")
 	battle.rules.max_hostile_units = 10
 	battle.enabled = true
-	battle._current_wave_index = 3
+	battle._current_wave_index = _row_wave("f4_hard_1_crossfire")
 	battle._load_wave()
 	var target_door: Node2D = null
 	for door: Node2D in battle.active_blue_doors():
@@ -608,7 +616,7 @@ func _test_cancellations() -> void:
 				for member: Node in unit.alive_members():
 					member.is_dead = true
 		battle.step(0.0)
-		if int(battle.get("_current_wave_index")) > 3 or bool(battle.completed):
+		if int(battle.get("_current_wave_index")) > _row_wave("f4_hard_1_crossfire") or bool(battle.completed):
 			break
 	_check(str(task.call("state")) == "cancelled" and str(task.get("outcome_reason")) == "wave_suppressed", "suppressed interlude cancelled when its wave ends " + str(task.call("summary")))
 	_check(task.get("supply_pickup") == null and not bool((task.get("plan") as Dictionary)["ingots_issued"]), "cancelled interlude grants nothing")
@@ -646,7 +654,7 @@ func _test_crossfire_silence() -> void:
 	_bi.call("set_forced", {"candidate": "f4_hard_1_crossfire"})
 	var room: Node2D = await _new_room("hard_1")
 	var battle: Node = room.get_node("WaveSpawner")
-	await _deploy(battle, 3)
+	await _deploy(battle, _row_wave("f4_hard_1_crossfire"))
 	var unit: Node2D = _interlude_unit(room)
 	if unit == null:
 		_check(false, "crossfire deployed for silence test")

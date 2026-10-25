@@ -24,8 +24,8 @@ var loot_ui: Chapter4LootUI = null ## 第四章独立搜刮与经济展示。
 var _placeholder_panel: PanelContainer = null ## 未设计房间的明确预览入口。
 ## Restore route identity before party setup; scene geometry is already on disk.
 func _enter_tree() -> void:
-	route = Chapter4Route.new()
-	standalone_preview = GameState.chapter4_route_state.is_empty() or not route.restore(GameState.chapter4_route_state)
+	route = _new_route()
+	standalone_preview = _route_state().is_empty() or not route.restore(_route_state())
 	if not standalone_preview:
 		standalone_preview = str(route.current_room().get("id", "")) != room_id
 	if standalone_preview:
@@ -50,6 +50,22 @@ func _enter_tree() -> void:
 ## 本房描述所在的地图注册表；第五层房间覆盖为自己的注册表。
 func registry_path() -> String:
 	return Chapter4Route.REGISTRY_PATH
+
+## 本层路线规则；第五层房间覆盖为十二房路线。
+func _new_route() -> Chapter4Route:
+	return Chapter4Route.new()
+
+## 本层路线的持久快照（GameState 只存序列化状态）。
+func _route_state() -> Dictionary:
+	return GameState.chapter4_route_state
+
+## 写回本层路线快照。
+func _store_route_state(state: Dictionary) -> void:
+	GameState.chapter4_route_state = state
+
+## 本层路线深度换算成全局房间序号的起点。
+func _level_index_base() -> int:
+	return 27
 
 ## 接入战场、门组、路线选项，未设计的房间明确显示占位说明。
 func _ready() -> void:
@@ -134,8 +150,12 @@ func _configure_exits() -> void:
 	var options: Array[Dictionary] = route.choices()
 	if standalone_preview:
 		options = _preview_exit_choices()
-	for index: int in range(2):
-		var gate: Node2D = get_node("LevelGate" if index == 0 else "LevelGateRight") as Node2D
+	## 第三个出口只在场景提供 LevelGateMid 时参与（第五层选路最多三项）。
+	var gate_names: Array[String] = ["LevelGate", "LevelGateRight", "LevelGateMid"]
+	for index: int in range(gate_names.size()):
+		var gate: Node2D = get_node_or_null(gate_names[index]) as Node2D
+		if gate == null:
+			continue
 		exits.append(gate)
 		if index < options.size():
 			gate.set("option_id", str(options[index]["id"]))
@@ -170,7 +190,7 @@ func _on_room_completed(reason: String) -> void:
 	room_cleared = true
 	if not standalone_preview:
 		route.record_completion(room_id, reason)
-		GameState.chapter4_route_state = route.capture()
+		_store_route_state(route.capture())
 	_configure_exits()
 	var tier: String = str(descriptor.get("tier", "normal"))
 	var battle: Chapter4Battle = get_node("WaveSpawner") as Chapter4Battle
@@ -235,11 +255,11 @@ func _build_placeholder(tier: String) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var detail: Label = Label.new()
-	detail.text = "新奖励机制后续讨论；本房只检查路线。" if tier == "reward" else "隐藏房布局与玩法下一轮设计。" if tier == "hidden" else "Boss场地已完成：六组蓝门、中央八门与四片巷战区。Boss和配兵后续设计。"
+	detail.text = _placeholder_detail(tier)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(detail)
 	var button: Button = Button.new()
-	button.text = "结束框架预览" if tier == "boss" else "继续选择出口"
+	button.text = _placeholder_finish_label(tier)
 	button.pressed.connect(_acknowledge_placeholder.bind(tier))
 	box.add_child(button)
 	if tier == "boss":
@@ -248,6 +268,14 @@ func _build_placeholder(tier: String) -> void:
 		inspect_button.pressed.connect(_preview_boss_layout)
 		box.add_child(inspect_button)
 	ui.add_child(_placeholder_panel)
+
+## 占位说明文字；第五层Boss房覆盖为自己的场地说明。
+func _placeholder_detail(tier: String) -> String:
+	return "新奖励机制后续讨论；本房只检查路线。" if tier == "reward" else "隐藏房布局与玩法下一轮设计。" if tier == "hidden" else "Boss场地已完成：六组蓝门、中央八门与四片巷战区。Boss和配兵后续设计。"
+
+## 占位确认按钮文字。
+func _placeholder_finish_label(tier: String) -> String:
+	return "结束框架预览" if tier == "boss" else "继续选择出口"
 
 ## Hide the Boss design notice for a walk-through, keeping combat and exits locked.
 func _preview_boss_layout() -> void:
@@ -289,7 +317,7 @@ func take_exit(option_id: String, body: Node) -> bool:
 		transition_started = true
 		Chapter4Rewards.abandon(loot_key)
 		loot_ui.close_loot()
-		GameState.chapter4_route_state.clear()
+		_store_route_state({})
 		for gate: Node in exits:
 			gate.call("deactivate")
 		preload("res://scene/world/room_transition.gd").go(destination)
@@ -299,8 +327,8 @@ func take_exit(option_id: String, body: Node) -> bool:
 		return false
 	if squad != null:
 		squad.call("save_party")
-	GameState.chapter4_route_state = route.capture()
-	GameState.current_level_index = 27 + route.depth
+	_store_route_state(route.capture())
+	GameState.current_level_index = _level_index_base() + route.depth
 	transition_started = true
 	loot_ui.close_loot()
 	for gate: Node in exits:
@@ -315,8 +343,8 @@ func _perform_transition(path: String, previous: Dictionary) -> void:
 		Chapter4Rewards.abandon(loot_key)
 	else:
 		route.restore(previous)
-		GameState.chapter4_route_state = previous
-		GameState.current_level_index = 27 + route.depth
+		_store_route_state(previous)
+		GameState.current_level_index = _level_index_base() + route.depth
 		transition_started = false
 		for gate: Node in exits:
 			if not str(gate.get("option_id")).is_empty():

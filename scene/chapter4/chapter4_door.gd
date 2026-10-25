@@ -34,6 +34,7 @@ func _ready() -> void:
 	var editor_preview: CanvasItem = get_node_or_null("EditorPreview") as CanvasItem
 	if editor_preview != null:
 		editor_preview.hide()
+	_clear_preview_tiles()
 	add_to_group(&"chapter4_door")
 	z_index = 4
 	for column: int in range(door_columns):
@@ -66,6 +67,20 @@ func _ready() -> void:
 	_gate_fx.name = "BossGateFX"
 	add_child(_gate_fx)
 	refresh_visual()
+
+## 编辑器预览用的门叶瓦片（兄弟 DynamicMapDetails 上用途为 gate_* 的格子）交给真门接管：入场即擦掉本门组门叶所在格。
+func _clear_preview_tiles() -> void:
+	var parent: Node = get_parent()
+	var details: TileMapLayer = parent.get_node_or_null("DynamicMapDetails") as TileMapLayer if parent != null else null
+	if details == null or details.tile_set == null or details.tile_set.get_custom_data_layers_count() == 0:
+		return
+	for column: int in range(door_columns):
+		## 门叶中心比门组原点高 8 px，取门叶上半格内一点，避开格线取整歧义。
+		var leaf: Vector2 = Vector2((float(column) - float(door_columns - 1) * 0.5) * 16.0, -7.0)
+		var cell: Vector2i = details.local_to_map(details.to_local(to_global(leaf)))
+		var data: TileData = details.get_cell_tile_data(cell)
+		if data != null and str(data.get_custom_data_by_layer_id(0)).begins_with("gate_"):
+			details.erase_cell(cell)
 
 ## 蓝门出怪计时仅在敌方拥有时推进，占领不会丢掉队列。
 func pop_due_unit(delta: float) -> String:

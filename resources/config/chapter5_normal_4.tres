@@ -57,7 +57,7 @@ interlude_candidates = Array[Dictionary]([{
 "replaces": "c5_strong_group_elite_car6",
 "slot": 0,
 "status": "P4 whitelisted (battle_interludes.json floor 5)",
-"wave": 3
+"wave": 2
 }, {
 "code": "X",
 "gate": "Blue1",
@@ -170,7 +170,7 @@ tactics_notes = {
 "route_cells": 27.0,
 "template": "c5_interlude_supply_convoy8",
 "theme": "elite_supply_convoy",
-"wave": 4.0
+"wave": 3.0
 }, {
 "gate": "Blue1",
 "id": "f5_normal_4_breach_w2",
@@ -205,7 +205,7 @@ tactics_notes = {
 }],
 "walkable": 1359.0,
 "warnings": [],
-"wave_actors": 88.0
+"wave_actors": 69.0
 }
 room_id = "c5_normal_4"
 waves = Array[Dictionary]([{
@@ -270,36 +270,6 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": ["c5_weak_group_wasteland10"],
-"Blue1": [],
-"Blue2": [],
-"Blue3": [],
-"Blue4": ["c5_strong_squad_mortar_suppress5"],
-"Blue5": [],
-"Blue6": ["weak_squad_police4"]
-},
-"hostile_count": 19.0,
-"name": "03 · 火力压制",
-"rosters": {
-"Blue0": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_hound_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_hound_elite", "police_ranged", "police_ranged"])],
-"Blue1": [],
-"Blue2": [],
-"Blue3": [],
-"Blue4": [Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
-"Blue5": [],
-"Blue6": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])]
-},
-"seeds": {
-"Blue0": [54020.0],
-"Blue1": [],
-"Blue2": [],
-"Blue3": [],
-"Blue4": [54024.0],
-"Blue5": [],
-"Blue6": [54026.0]
-}
-}, {
-"gates": {
 "Blue0": [],
 "Blue1": [],
 "Blue2": ["c5_strong_squad_hound_elite6"],
@@ -309,7 +279,7 @@ waves = Array[Dictionary]([{
 "Blue6": ["strong_phalanx_mixed8"]
 },
 "hostile_count": 20.0,
-"name": "04 · 主力投入",
+"name": "03 · 火力压制",
 "rosters": {
 "Blue0": [],
 "Blue1": [],
@@ -339,7 +309,7 @@ waves = Array[Dictionary]([{
 "Blue6": ["c5_strong_phalanx_artillery8"]
 },
 "hostile_count": 18.0,
-"name": "05 · 战线转折",
+"name": "04 · 主力投入",
 "rosters": {
 "Blue0": [],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],

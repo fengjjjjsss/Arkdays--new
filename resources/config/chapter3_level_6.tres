@@ -2,9 +2,7 @@
 
 [ext_resource type="Script" path="res://resources/config/level_config.gd" id="level"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_6_1.tres" id="W1"]
-[ext_resource type="Resource" path="res://resources/config/chapter3_wave_6_3.tres" id="W3"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_6_5.tres" id="W5"]
-[ext_resource type="Resource" path="res://resources/config/chapter3_wave_6_6.tres" id="W6"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_6_7.tres" id="W7"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_6_8.tres" id="W8"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_6_9.tres" id="W9"]
@@ -13,4 +11,4 @@
 [resource]
 script = ExtResource("level")
 level_name = "2-6 白石隘口"
-waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W3"), ExtResource("W5"), ExtResource("W6"), ExtResource("W7"), ExtResource("W8"), ExtResource("W9")])
+waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W5"), ExtResource("W7"), ExtResource("W8"), ExtResource("W9")])

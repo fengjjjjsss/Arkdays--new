@@ -182,6 +182,14 @@ func _release(room: Node) -> void:
 	await process_frame
 	await process_frame
 
+## 白名单行的实际波次：各图删波后以配置为准，测试不写死波序。
+func _row_wave(candidate: String) -> int:
+	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://resources/config/battle_interludes.json")) as Dictionary
+	for row: Dictionary in config["candidates"]:
+		if str(row["id"]) == candidate:
+			return int(row["wave"])
+	return -1
+
 ## 走第五层正式派遣入口装入并派出指定波（预算/门权/覆盖回报全部照常）。
 func _deploy(battle: Node, wave: int) -> void:
 	battle.set("enabled", true)
@@ -366,7 +374,7 @@ func _test_convoy_destroyed() -> void:
 	var room: Node2D = await _new_room("c5_hard_1")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_deploy(battle, 3)
+	_deploy(battle, _row_wave("f5_hard_1_convoy_w4"))
 	var unit: Node2D = _unit(room)
 	if unit == null:
 		_check(false, "hard_1 convoy deployed")
@@ -419,7 +427,7 @@ func _test_convoy_escape_around_wreck() -> void:
 	var room: Node2D = await _new_room("c5_hard_4")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_deploy(battle, 3)
+	_deploy(battle, _row_wave("f5_hard_4_convoy_w4"))
 	var unit: Node2D = _unit(room)
 	if unit == null:
 		_check(false, "hard_4 convoy deployed")
@@ -458,7 +466,7 @@ func _test_convoy_owner_change() -> void:
 	var room: Node2D = await _new_room("c5_hard_1")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_deploy(battle, 3)
+	_deploy(battle, _row_wave("f5_hard_1_convoy_w4"))
 	var unit: Node2D = _unit(room)
 	if unit == null:
 		_check(false, "hard_1 convoy deployed for owner change")
@@ -491,7 +499,7 @@ func _test_convoy_owner_change() -> void:
 	room = await _new_room("c5_hard_1")
 	task = room.get_node("BattleInterlude")
 	battle = room.get_node("WaveSpawner")
-	_deploy(battle, 3)
+	_deploy(battle, _row_wave("f5_hard_1_convoy_w4"))
 	var base: int = 800000
 	for door: Node2D in room.get("door_list"):
 		if bool(door.get("initial_blue")):
@@ -512,7 +520,7 @@ func _test_convoy_stall() -> void:
 	var room: Node2D = await _new_room("c5_normal_4")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_deploy(battle, 3)
+	_deploy(battle, _row_wave("f5_normal_4_convoy_w4"))
 	var unit: Node2D = _unit(room)
 	if unit == null:
 		_check(false, "normal_4 convoy deployed")
@@ -543,7 +551,7 @@ func _test_artillery_rush() -> void:
 	var room: Node2D = await _new_room("c5_normal_1")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_deploy(battle, 2)
+	_deploy(battle, _row_wave("f5_normal_1_rush_w3"))
 	var unit: Node2D = _unit(room)
 	if unit == null:
 		_check(false, "rush deployed")
@@ -582,7 +590,7 @@ func _test_air_escort() -> void:
 	var room: Node2D = await _new_room("c5_hard_3")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_deploy(battle, 2)
+	_deploy(battle, _row_wave("f5_hard_3_air_w3"))
 	var unit: Node2D = _unit(room)
 	if unit == null:
 		_check(false, "air escort deployed")
@@ -622,8 +630,8 @@ func _test_air_escort() -> void:
 	await _frames(4)
 	_check(int(task.get("killed_count")) == 1 and bool((task.get("plan") as Dictionary)["supply_issued"]), "heli wreck lifecycle never re-triggers success")
 	await _release(room)
-	await _test_stagger_identity("f5_hard_3_air_w3", "c5_hard_3", 2)
-	await _test_stagger_identity("f5_normal_4_breach_w2", "c5_normal_4", 1)
+	await _test_stagger_identity("f5_hard_3_air_w3", "c5_hard_3", _row_wave("f5_hard_3_air_w3"))
+	await _test_stagger_identity("f5_normal_4_breach_w2", "c5_normal_4", _row_wave("f5_normal_4_breach_w2"))
 
 ## 错峰按身份：第三槽（威龙2 / 第三只爆虫）先接敌也不能 0 秒起手——开钟后它要等 1.0 秒、第二槽 0.5 秒，
 ## 第一槽（精英机 / 第一只爆虫）立即放行；领机阵亡也不改变其余槽位时刻。冻结房间直接驱动日程。
@@ -658,7 +666,7 @@ func _test_breach_column() -> void:
 	var room: Node2D = await _new_room("c5_normal_4")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_deploy(battle, 1)
+	_deploy(battle, _row_wave("f5_normal_4_breach_w2"))
 	var unit: Node2D = _unit(room)
 	if unit == null:
 		_check(false, "breach deployed")
@@ -696,7 +704,7 @@ func _test_breach_column() -> void:
 	room = await _new_room("c5_normal_4")
 	battle = room.get_node("WaveSpawner")
 	task = room.get_node("BattleInterlude")
-	_deploy(battle, 1)
+	_deploy(battle, _row_wave("f5_normal_4_breach_w2"))
 	unit = _unit(room)
 	var bomber_list: Array = unit.call("scheduled_members") as Array
 	(bomber_list[0] as Node).call("self_destruct")
@@ -719,7 +727,7 @@ func _test_command_sweep() -> void:
 	for garrison: Dictionary in (room.get("encounter") as Resource).get("garrisons"):
 		commanders += 1 if str(garrison["template"]) == "c5_strong_group_commander6" else 0
 	_check(commanders == 2, "the two K garrisons stay untouched by the sweep")
-	_deploy(battle, 6)
+	_deploy(battle, _row_wave("f5_extreme_1_sweep_w7"))
 	var unit: Node = _unit(room)
 	_check(unit != null and str(unit.get("template_id")) == "c5_interlude_command_sweep6", "command sweep really replaces the wave 7 Blue9 M slot")
 	if unit == null:
@@ -751,7 +759,7 @@ func _test_cancellations() -> void:
 	var task: Node = room.get_node("BattleInterlude")
 	_capture(_door(room, "Blue4"), 600000)
 	await _frames(2)
-	_deploy(battle, 1)
+	_deploy(battle, _row_wave("f5_hard_2_rush_w2"))
 	_check(_unit(room) == null and int(task.get("spawned_count")) == 0, "captured gate suppresses the interlude slot")
 	for unit: Node in (battle.get("_active_batch") as Array).duplicate():
 		for member: Node in unit.call("alive_members"):
@@ -806,7 +814,7 @@ func _test_unload_and_retry() -> void:
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
 	var key: String = str(room.get("loot_key"))
-	_deploy(battle, 4)
+	_deploy(battle, _row_wave("f5_hard_3_air_w5"))
 	var plan: Dictionary = task.get("plan") as Dictionary
 	_check(str(plan["state"]) == "active", "air escort active before unload")
 	await _release(room)
@@ -817,7 +825,7 @@ func _test_unload_and_retry() -> void:
 	battle = room.get_node("WaveSpawner")
 	task = room.get_node("BattleInterlude")
 	_check(is_same(task.get("plan"), plan) and str(task.get("theme")) == "elite_air_escort", "re-entering the room reads back the frozen plan")
-	_deploy(battle, 4)
+	_deploy(battle, _row_wave("f5_hard_3_air_w5"))
 	_kill((task.get("targets") as Array)[0])
 	await _frames(4)
 	_check(str(task.call("state")) == "success" and bool(plan["supply_issued"]), "retry completes and issues supply once")
@@ -827,7 +835,7 @@ func _test_unload_and_retry() -> void:
 	room = await _new_room("c5_hard_3", false)
 	battle = room.get_node("WaveSpawner")
 	task = room.get_node("BattleInterlude")
-	_deploy(battle, 4)
+	_deploy(battle, _row_wave("f5_hard_3_air_w5"))
 	var targets: Array = task.get("targets") as Array
 	if not targets.is_empty():
 		_kill(targets[0])

@@ -1,0 +1,192 @@
+[gd_resource type="Resource" script_class="Chapter5EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter5_encounter_config.gd" id="1_lsujm"]
+
+[resource]
+script = ExtResource("1_lsujm")
+tier = "boss"
+initial_supports = Array[Dictionary]([{
+"point": [136.0, 296.0],
+"template": "c5_support_assault"
+}, {
+"point": [136.0, 344.0],
+"template": "c5_support_shield"
+}, {
+"point": [136.0, 472.0],
+"template": "c5_support_mortar"
+}, {
+"point": [136.0, 520.0],
+"template": "c5_support_antiair"
+}, {
+"point": [200.0, 376.0],
+"template": "c5_support_assault"
+}, {
+"point": [200.0, 440.0],
+"template": "c5_support_shield"
+}, {
+"point": [72.0, 248.0],
+"template": "c5_support_mortar"
+}, {
+"point": [72.0, 568.0],
+"template": "c5_support_antiair"
+}])
+tactics_notes = {
+"fortresses": {
+"F0": {
+"covered_cells_in_range": 267.0,
+"door": [26.0, 39.0],
+"facing": "W",
+"fire_cells_360": 70.0,
+"fire_share": 2.6,
+"guard": "trench_mid",
+"kind": "sandstone",
+"wreck_rect_px": [456.0, 620.8, 504.0, 652.8],
+"wreck_spawn_margin_px": 36.0
+},
+"F1": {
+"covered_cells_in_range": 137.0,
+"door": [35.0, 40.0],
+"facing": "N",
+"fire_cells_360": 149.0,
+"fire_share": 5.5,
+"guard": "trench_east",
+"kind": "steel",
+"wreck_rect_px": [536.0, 684.8, 584.0, 716.8],
+"wreck_spawn_margin_px": 76.0
+}
+},
+"garrison_actors": 0.0,
+"gates": {
+"Blue0": {
+"cell": [25.0, 6.0],
+"player_path_cells": 35.0,
+"post_route": "squad_doctrine",
+"role": "front",
+"route": ["north_lane", "avenue_west"],
+"route_cells": 21.0,
+"second_approach": true,
+"spawn": [25.0, 9.0],
+"spawn_clear_5x5": false
+},
+"Blue1": {
+"cell": [46.0, 9.0],
+"player_path_cells": 55.0,
+"post_route": "squad_doctrine",
+"role": "flank",
+"route": ["crystal_pass", "north_lane"],
+"route_cells": 38.0,
+"second_approach": true,
+"spawn": [49.0, 9.0],
+"spawn_clear_5x5": true
+},
+"Blue2": {
+"cell": [38.0, 32.0],
+"player_path_cells": 36.0,
+"post_route": "squad_doctrine",
+"role": "front",
+"route": ["avenue_mid", "avenue_west"],
+"route_cells": 24.0,
+"second_approach": true,
+"spawn": [38.0, 29.0],
+"spawn_clear_5x5": true
+},
+"Blue3": {
+"cell": [27.0, 47.0],
+"player_path_cells": 40.0,
+"post_route": "squad_doctrine",
+"role": "flank",
+"route": ["trench_east", "trench_mid"],
+"route_cells": 39.0,
+"second_approach": true,
+"spawn": [27.0, 44.0],
+"spawn_clear_5x5": true
+},
+"Blue4": {
+"cell": [51.0, 45.0],
+"player_path_cells": 62.0,
+"post_route": "squad_doctrine",
+"role": "flank",
+"route": ["south_lane", "avenue_mid"],
+"route_cells": 28.0,
+"second_approach": true,
+"spawn": [51.0, 42.0],
+"spawn_clear_5x5": true
+},
+"Blue5": {
+"cell": [64.0, 5.0],
+"player_path_cells": 75.0,
+"post_route": "squad_doctrine",
+"role": "deep",
+"route": ["northeast_gap", "crystal_pass"],
+"route_cells": 29.0,
+"second_approach": true,
+"spawn": [64.0, 8.0],
+"spawn_clear_5x5": false
+},
+"Blue6": {
+"cell": [66.0, 25.0],
+"player_path_cells": 57.0,
+"post_route": "squad_doctrine",
+"role": "deep",
+"route": ["east_plaza", "avenue_east", "avenue_mid"],
+"route_cells": 32.0,
+"second_approach": true,
+"spawn": [62.0, 25.0],
+"spawn_clear_5x5": true
+}
+},
+"interludes": [],
+"open_ratio": 55.7,
+"open_target": 55.0,
+"peak_wave": 0.0,
+"platforms": [{
+"blind_share": 92.7,
+"cell": [11.0, 15.0],
+"checkpoints": [],
+"coverage_share": 7.3
+}, {
+"blind_share": 94.9,
+"cell": [11.0, 33.0],
+"checkpoints": [],
+"coverage_share": 5.1
+}, {
+"blind_share": 92.9,
+"cell": [17.0, 26.0],
+"checkpoints": ["west_plaza", "avenue_west"],
+"coverage_share": 7.1
+}, {
+"blind_share": 96.6,
+"cell": [39.0, 36.0],
+"checkpoints": ["trench_east"],
+"coverage_share": 3.4
+}, {
+"blind_share": 94.2,
+"cell": [50.0, 21.0],
+"checkpoints": ["avenue_east"],
+"coverage_share": 5.8
+}, {
+"blind_share": 93.2,
+"cell": [61.0, 20.0],
+"checkpoints": ["east_plaza", "northeast_gap"],
+"coverage_share": 6.8
+}],
+"walkable": 2722.0,
+"warnings": [],
+"wave_actors": 0.0
+}
+room_id = "c5_boss"
+checkpoint_routes = {
+"Blue0": ["north_lane", "avenue_west"],
+"Blue1": ["crystal_pass", "north_lane"],
+"Blue2": ["avenue_mid", "avenue_west"],
+"Blue3": ["trench_east", "trench_mid"],
+"Blue4": ["south_lane", "avenue_mid"],
+"Blue5": ["northeast_gap", "crystal_pass"],
+"Blue6": ["east_plaza", "avenue_east", "avenue_mid"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 0
+theme = "西侧大红门广场与东侧大蓝门广场两片开阔地由折线中央大道相连；北巷、中巷、南巷三片密集巷战区沿大道错位咬合，东北源石晶簇带与西南三道战壕的堡垒区分列两翼。"

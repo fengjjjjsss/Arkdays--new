@@ -9,6 +9,7 @@ var _initial_formation: String = "" ## 二层实际切阵型的起点。
 var _switched: bool = false ## 只有练习开始后的真实切换才计入。
 var _exit_opened: bool = false ## 本房只初始化一次路线，练习完成不重新摇图。
 var _formed: bool = false ## 只有练习开始后的真实阵型变化才计入。
+var _transitioning: bool = false ## 第五层出口已提交换房，其余出口不再响应。
 
 ## 等标题与队伍初始化结束，章首独立承载剧情，不启动敌人或额外搜刮。
 func _setup() -> void:
@@ -22,6 +23,10 @@ func _setup() -> void:
 	if wave != null:
 		wave.hide()
 	AudioManager.play_campaign_bgm(self, "alt")
+	if start_floor == 5:
+		_welcome_scout()
+		_finish_practice()
+		return
 	if start_floor == 3:
 		await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, "ch3_intro")
 		if not is_inside_tree():
@@ -32,6 +37,8 @@ func _setup() -> void:
 	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, story)
 	if not is_inside_tree():
 		return
+	if start_floor == 4:
+		_welcome_scout()
 	if start_floor == 2 and squad != null and (squad.get("members") as Array).size() > 1 and not _guide_seen("floor2_practice"):
 		_mark_guide("floor2_practice")
 		_initial_control = int(squad.get("controlled_index"))
@@ -84,6 +91,8 @@ func _finish_practice() -> void:
 	practice_stage = "done"
 	if start_floor == 4:
 		_show_practice_hint("红门呼叫援军；援军进入蓝门积累占领进度。前往出口进入龙门")
+	elif start_floor == 5:
+		_show_practice_hint("黄沙荒原 · 走进任一出口选择前进方向")
 	else:
 		_show_practice_hint("练习完成 · 前往出口")
 	_open_exit()
@@ -97,6 +106,9 @@ func _open_exit() -> void:
 		var route: Chapter4Route = Chapter4Route.new()
 		route.start(int(Time.get_unix_time_from_system() * 1000.0))
 		GameState.chapter4_route_state = route.capture()
+	if start_floor == 5:
+		_open_floor5_exits()
+		return
 	var gate: Node = get_node_or_null("LevelGate")
 	if gate != null:
 		if start_floor == 2:
@@ -105,6 +117,83 @@ func _open_exit() -> void:
 			GameState.early_floor_route_state = route.capture()
 			gate.set("next_level_path", str(route.current_room()["scene_path"]))
 		gate.call("activate")
+
+## 第五层初始房：三个物理出口各绑一个路线候选（2—3个），多余出口保持关闭。
+func _open_floor5_exits() -> void:
+	var options: Array[Dictionary] = _floor5_route().choices()
+	var gate_names: Array[String] = ["LevelGate", "LevelGateRight", "LevelGateMid"]
+	for index: int in range(gate_names.size()):
+		var gate: Node = get_node_or_null(gate_names[index])
+		if gate == null:
+			continue
+		if index < options.size():
+			gate.set("option_id", str(options[index]["id"]))
+			gate.set("next_level_path", str(options[index]["scene_path"]))
+			gate.call("set_option_title", (load("res://scene/world/room_presentation.gd") as Script).call("area_label", str(options[index].get("tier", "event"))))
+			gate.call("activate")
+		else:
+			gate.set("option_id", "")
+			gate.set("next_level_path", "")
+			gate.call("deactivate")
+
+## 读取本局第五层路线；没有或不在初始房深度时以新种子开局（初始房重试与读档沿用同一种子）。
+func _floor5_route() -> Chapter5Route:
+	var route: Chapter5Route = Chapter5Route.new()
+	if GameState.floor5_route_state.is_empty() or not route.restore(GameState.floor5_route_state) or route.depth != 0:
+		route.start(int(Time.get_unix_time_from_system() * 1000.0))
+		GameState.floor5_route_state = route.capture()
+	return route
+
+## 第五层出口：只有主控能提交候选，搜刮页展示中不离开；先存队伍与路线再换房。
+func take_exit(option_id: String, body: Node) -> bool:
+	if start_floor != 5 or _transitioning or body == null or not body.is_in_group(&"player"):
+		return false
+	var scout_loot: Chapter4LootUI = get_node_or_null("ScoutLootUI") as Chapter4LootUI
+	if scout_loot != null and scout_loot.presentation_busy:
+		return false
+	# lint:ignore node_ref — mainline_level._enter_tree动态安装，真实换房测试验证其存在。
+	var squad: Node = get_node_or_null("MainlineSquad")
+	if squad != null and not bool(squad.call("can_exit", body)):
+		return false
+	var route: Chapter5Route = _floor5_route()
+	var previous: Dictionary = route.capture()
+	if not route.choose(option_id):
+		return false
+	if squad != null:
+		squad.call("save_party")
+	GameState.floor5_route_state = route.capture()
+	GameState.current_level_index = Chapter5Route.LEVEL_BASE + route.depth
+	_transitioning = true
+	for gate_name: String in ["LevelGate", "LevelGateRight", "LevelGateMid"]:
+		var gate: Node = get_node_or_null(gate_name)
+		if gate != null:
+			gate.call("deactivate")
+	_perform_floor5_transition.call_deferred(str(route.current_room()["scene_path"]), previous)
+	return true
+
+## 换房请求失败时回滚路线并重新开门，避免只保存进度却没换房。
+func _perform_floor5_transition(path: String, previous: Dictionary) -> void:
+	var error: Error = preload("res://scene/world/room_transition.gd").go(path)
+	if error == OK:
+		return
+	GameState.floor5_route_state = previous
+	GameState.current_level_index = Chapter5Route.LEVEL_BASE
+	_transitioning = false
+	_open_floor5_exits()
+	push_error("第五层换房失败: %s (%d)" % [path, error])
+
+## 先行一步的队员在下一层初始房归队：搜刮页列出带回的藏品与效果选择，离开前可用Tab重开。
+func _welcome_scout() -> void:
+	var loot_key: String = EventTransactions.scout_loot_key(start_floor)
+	if not GameState.chapter4_loot.has(loot_key) or not Chapter4Events.has_unclaimed(loot_key):
+		return
+	var loot_ui: Chapter4LootUI = Chapter4LootUI.new()
+	loot_ui.name = "ScoutLootUI"
+	loot_ui.room_key = loot_key
+	loot_ui._room = self
+	add_child(loot_ui)
+	_show_notice(EventTransactions.scout_return_notice())
+	loot_ui.present_after_clear("", false)
 
 ## 本存档是否已出现过该操作练习（没有存档槽位时总是出现）。
 func _guide_seen(guide_id: String) -> bool:

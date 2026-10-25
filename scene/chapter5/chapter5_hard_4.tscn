@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scene/chapter5/chapter5_battle.gd" id="17_6nqx3"]
 [ext_resource type="Script" path="res://scene/chapter4/chapter4_ui.gd" id="18_4cc7n"]
 [ext_resource type="Script" path="res://scene/chapter4/chapter4_route_gate.gd" id="19_fwehc"]
+[ext_resource type="Texture2D" uid="uid://docx7gxbclbc8" path="res://resources/texture/floor5/platform_preview.png" id="90_platpv"]
 
 [node name="Chapter5_hard_4" type="Node2D" unique_id=1045229082]
 texture_filter = 1
@@ -33,7 +34,7 @@ tile_map_data = PackedByteArray("AAAAAAAAAAAAAAgAAAABAAAAAAABAAQAAAACAAAAAAACAAQ
 tile_set = ExtResource("3_sxaup")
 
 [node name="DynamicMapDetails" type="TileMapLayer" parent="." unique_id=970415094]
-tile_map_data = PackedByteArray("AAAFAAMAAQAAAAQAAAAFACQAAQAAAAQAAAAdAAcAAQAAAAIAAAAsACIAAQAAAAIAAAA4AAcAAQAAAAUAAAA7ACIAAQAAAAYAAAANAAMAAQAAAAcAAAANACUAAQAAAAcAAAA1ABMAAQAAAAMAAAA=")
+tile_map_data = PackedByteArray("AAAFAAMAAQAAAAQAAAAFACQAAQAAAAQAAAAdAAcAAQAAAAIAAAAsACIAAQAAAAIAAAA4AAcAAQAAAAUAAAA7ACIAAQAAAAYAAAANAAMAAQAAAAcAAAANACUAAQAAAAcAAAA1ABMAAQAAAAMAAAAVAAUAAwAAAAAAAQAWAAUAAwAAAAAAAQAXAAUAAwAAAAAAAQAVAA4AAwAAAAAAAQAWAA4AAwAAAAAAAQAXAA4AAwAAAAAAAQAUACIAAwAAAAAAAQAVACIAAwAAAAAAAQAWACIAAwAAAAAAAQAkAAUAAwAAAAAAAQAlAAUAAwAAAAAAAQAmAAUAAwAAAAAAAQAkABQAAwAAAAAAAQAlABQAAwAAAAAAAQAmABQAAwAAAAAAAQAkACMAAwAAAAAAAQAlACMAAwAAAAAAAQAmACMAAwAAAAAAAQA0AAUAAwAAAAAAAQA1AAUAAwAAAAAAAQA2AAUAAwAAAAAAAQA0ABQAAwAAAAAAAQA1ABQAAwAAAAAAAQA2ABQAAwAAAAAAAQA1ACMAAwAAAAAAAQA2ACMAAwAAAAAAAQA3ACMAAwAAAAAAAQADABMAAwAAAAAAAAAEABMAAwAAAAAAAAAFABMAAwAAAAAAAAA=")
 tile_set = ExtResource("3_sxaup")
 
 [node name="Props" type="Node2D" parent="." unique_id=1074540947]
@@ -76,30 +77,48 @@ position = Vector2(320, 208)
 script = ExtResource("10_exgos")
 platform_size = Vector2(32, 32)
 
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform0" unique_id=697177304]
+texture = ExtResource("90_platpv")
+
 [node name="HighPlatform1" type="StaticBody2D" parent="." unique_id=1148926755]
 position = Vector2(320, 432)
 script = ExtResource("10_exgos")
 platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform1" unique_id=1694250802]
+texture = ExtResource("90_platpv")
 
 [node name="HighPlatform2" type="StaticBody2D" parent="." unique_id=833500300]
 position = Vector2(576, 208)
 script = ExtResource("10_exgos")
 platform_size = Vector2(32, 32)
 
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform2" unique_id=726015863]
+texture = ExtResource("90_platpv")
+
 [node name="HighPlatform3" type="StaticBody2D" parent="." unique_id=99710656]
 position = Vector2(576, 432)
 script = ExtResource("10_exgos")
 platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform3" unique_id=443653987]
+texture = ExtResource("90_platpv")
 
 [node name="HighPlatform4" type="StaticBody2D" parent="." unique_id=387413122]
 position = Vector2(816, 224)
 script = ExtResource("10_exgos")
 platform_size = Vector2(32, 32)
 
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform4" unique_id=1603725928]
+texture = ExtResource("90_platpv")
+
 [node name="HighPlatform5" type="StaticBody2D" parent="." unique_id=1006026760]
 position = Vector2(816, 416)
 script = ExtResource("10_exgos")
 platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform5" unique_id=773291618]
+texture = ExtResource("90_platpv")
 
 [node name="Blue0" type="Node2D" parent="." unique_id=1406076064]
 position = Vector2(360, 88)
@@ -262,5 +281,10 @@ gate_radius = 26.0
 
 [node name="LevelGateRight" type="Area2D" parent="." unique_id=2094751403]
 position = Vector2(40, 472)
+script = ExtResource("19_fwehc")
+gate_radius = 26.0
+
+[node name="LevelGateMid" type="Area2D" parent="."]
+position = Vector2(88, 360)
 script = ExtResource("19_fwehc")
 gate_radius = 26.0

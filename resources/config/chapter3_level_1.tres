@@ -4,7 +4,6 @@
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_1_1.tres" id="W1"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_1_3.tres" id="W3"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_1_5.tres" id="W5"]
-[ext_resource type="Resource" path="res://resources/config/chapter3_wave_1_6.tres" id="W6"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_1_7.tres" id="W7"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_1_8.tres" id="W8"]
 [ext_resource type="Script" path="res://resources/config/wave_config.gd" id="wave"]
@@ -12,4 +11,4 @@
 [resource]
 script = ExtResource("level")
 level_name = "2-1 沙脊哨道"
-waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W3"), ExtResource("W5"), ExtResource("W6"), ExtResource("W7"), ExtResource("W8")])
+waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W3"), ExtResource("W5"), ExtResource("W7"), ExtResource("W8")])

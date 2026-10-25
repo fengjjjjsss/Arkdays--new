@@ -6,23 +6,23 @@ extends SceneTree
 const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
 ## 设计文档第2节与第5节数字；size 是按图缩到 65%/75%/85% 后的实际画布（见 _tools/data/chapter5_map_scaling.py）。
 const TABLE: Dictionary = {
-"c5_normal_1": {"size": Vector2i(42, 27), "blue": 7, "red": 2, "platforms": 4, "steel": 1, "sandstone": 1, "waves": 5, "actors": 91, "garrison": 27, "peaks": [15, 18, 20, 17, 21]},
-"c5_normal_2": {"size": Vector2i(51, 37), "blue": 7, "red": 1, "platforms": 4, "steel": 0, "sandstone": 1, "waves": 5, "actors": 85, "garrison": 19, "peaks": [14, 16, 18, 20, 17]},
-"c5_normal_3": {"size": Vector2i(42, 26), "blue": 6, "red": 2, "platforms": 4, "steel": 0, "sandstone": 0, "waves": 5, "actors": 75, "garrison": 15, "peaks": [11, 14, 15, 16, 19]},
-"c5_normal_4": {"size": Vector2i(65, 29), "blue": 7, "red": 1, "platforms": 4, "steel": 0, "sandstone": 1, "waves": 5, "actors": 88, "garrison": 19, "peaks": [15, 16, 19, 20, 18]},
-"c5_hard_1": {"size": Vector2i(58, 41), "blue": 8, "red": 2, "platforms": 5, "steel": 1, "sandstone": 1, "waves": 6, "actors": 123, "garrison": 24, "peaks": [20, 18, 17, 21, 21, 26]},
-"c5_hard_2": {"size": Vector2i(54, 33), "blue": 9, "red": 2, "platforms": 5, "steel": 2, "sandstone": 0, "waves": 6, "actors": 143, "garrison": 32, "peaks": [22, 20, 20, 20, 24, 37]},
-"c5_hard_3": {"size": Vector2i(47, 31), "blue": 8, "red": 2, "platforms": 5, "steel": 1, "sandstone": 0, "waves": 6, "actors": 125, "garrison": 23, "peaks": [16, 12, 21, 19, 22, 35]},
-"c5_hard_4": {"size": Vector2i(63, 41), "blue": 9, "red": 1, "platforms": 6, "steel": 1, "sandstone": 2, "waves": 6, "actors": 129, "garrison": 37, "peaks": [15, 21, 18, 19, 21, 35]},
-"c5_extreme_1": {"size": Vector2i(63, 42), "blue": 10, "red": 2, "platforms": 6, "steel": 2, "sandstone": 1, "waves": 7, "actors": 219, "garrison": 40, "peaks": [24, 26, 29, 26, 29, 47, 38]},
-"c5_extreme_2": {"size": Vector2i(72, 28), "blue": 10, "red": 1, "platforms": 6, "steel": 1, "sandstone": 1, "waves": 7, "actors": 198, "garrison": 35, "peaks": [20, 23, 20, 19, 49, 27, 40]},
-"c5_extreme_3": {"size": Vector2i(62, 45), "blue": 12, "red": 2, "platforms": 7, "steel": 2, "sandstone": 2, "waves": 7, "actors": 223, "garrison": 46, "peaks": [24, 26, 26, 29, 29, 32, 57]}}
+"c5_normal_1": {"size": Vector2i(42, 27), "blue": 7, "red": 2, "platforms": 4, "steel": 1, "sandstone": 1, "waves": 4, "actors": 73, "garrison": 27, "peaks": [15, 20, 17, 21]},
+"c5_normal_2": {"size": Vector2i(51, 37), "blue": 7, "red": 1, "platforms": 4, "steel": 0, "sandstone": 1, "waves": 4, "actors": 69, "garrison": 19, "peaks": [14, 18, 20, 17]},
+"c5_normal_3": {"size": Vector2i(42, 26), "blue": 6, "red": 2, "platforms": 4, "steel": 0, "sandstone": 0, "waves": 4, "actors": 61, "garrison": 15, "peaks": [11, 15, 16, 19]},
+"c5_normal_4": {"size": Vector2i(65, 29), "blue": 7, "red": 1, "platforms": 4, "steel": 0, "sandstone": 1, "waves": 4, "actors": 69, "garrison": 19, "peaks": [15, 16, 20, 18]},
+"c5_hard_1": {"size": Vector2i(58, 41), "blue": 8, "red": 2, "platforms": 5, "steel": 1, "sandstone": 1, "waves": 5, "actors": 106, "garrison": 24, "peaks": [20, 18, 21, 21, 26]},
+"c5_hard_2": {"size": Vector2i(54, 33), "blue": 9, "red": 2, "platforms": 5, "steel": 2, "sandstone": 0, "waves": 5, "actors": 123, "garrison": 32, "peaks": [22, 20, 20, 24, 37]},
+"c5_hard_3": {"size": Vector2i(47, 31), "blue": 8, "red": 2, "platforms": 5, "steel": 1, "sandstone": 0, "waves": 5, "actors": 113, "garrison": 23, "peaks": [16, 21, 19, 22, 35]},
+"c5_hard_4": {"size": Vector2i(63, 41), "blue": 9, "red": 1, "platforms": 6, "steel": 1, "sandstone": 2, "waves": 5, "actors": 111, "garrison": 37, "peaks": [15, 21, 19, 21, 35]},
+"c5_extreme_1": {"size": Vector2i(63, 42), "blue": 10, "red": 2, "platforms": 6, "steel": 2, "sandstone": 1, "waves": 5, "actors": 164, "garrison": 40, "peaks": [24, 29, 26, 47, 38]},
+"c5_extreme_2": {"size": Vector2i(72, 28), "blue": 10, "red": 1, "platforms": 6, "steel": 1, "sandstone": 1, "waves": 6, "actors": 171, "garrison": 35, "peaks": [20, 23, 20, 19, 49, 40]},
+"c5_extreme_3": {"size": Vector2i(62, 45), "blue": 12, "red": 2, "platforms": 7, "steel": 2, "sandstone": 2, "waves": 5, "actors": 168, "garrison": 46, "peaks": [24, 26, 29, 32, 57]}}
 ## 设计文档第2节按难度的池合计（预定波波数/演员、开场驻军、堡垒）与开局我方编队数。
-const TIER_TOTALS: Dictionary = {"normal": {"maps": 4, "waves": 20, "actors": 339, "garrison": 80, "fortresses": 4},
-"hard": {"maps": 4, "waves": 24, "actors": 520, "garrison": 116, "fortresses": 8},
-"extreme": {"maps": 3, "waves": 21, "actors": 640, "garrison": 121, "fortresses": 9}}
-## 设计文档第2节整池：11图、65波、1499名预定波演员、317名开场驻军、21座堡垒、14名占位指挥官。
-const POOL_TOTALS: Dictionary = {"maps": 11, "waves": 65, "actors": 1499, "garrison": 317, "fortresses": 21, "commanders": 14}
+const TIER_TOTALS: Dictionary = {"normal": {"maps": 4, "waves": 16, "actors": 272, "garrison": 80, "fortresses": 4},
+"hard": {"maps": 4, "waves": 20, "actors": 453, "garrison": 116, "fortresses": 8},
+"extreme": {"maps": 3, "waves": 16, "actors": 503, "garrison": 121, "fortresses": 9}}
+## 设计文档第2节整池：11图、52波（每图删去1—2个中段波）、1228名预定波演员、317名开场驻军、21座堡垒、14名占位指挥官。
+const POOL_TOTALS: Dictionary = {"maps": 11, "waves": 52, "actors": 1228, "garrison": 317, "fortresses": 21, "commanders": 14}
 const COMMANDERS: Dictionary = {"normal": 1, "hard": 1, "extreme": 2} ## 每图占位指挥官（K，驻军或波次）。
 var _commanders: int = 0 ## 实际遭遇资源里的 K 编队累计。
 const INITIAL_SUPPORTS: Dictionary = {"normal": 4, "hard": 6, "extreme": 8}
@@ -56,8 +56,7 @@ func _run() -> void:
 	_test_preview_route()
 	await _test_squad()
 	var only: String = OS.get_environment("CHAPTER5_ONLY")
-	var registry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
-	for entry: Dictionary in registry["rooms"]:
+	for entry: Dictionary in _combat_rooms():
 		if not only.is_empty() and not str(entry["id"]).contains(only):
 			continue
 		var room: Node2D = await _new_room(str(entry["scene_path"]))
@@ -89,10 +88,22 @@ func _run() -> void:
 	print("CHAPTER5_POOL_RESULT: checks=%d failures=%d spawned_actors=%d clear_spawns=%d" % [_checks, _failures, _spawned_actors, _clear_spawns])
 	quit(0 if _failures == 0 else 1)
 
+## 注册表中的战斗池（普通/难/高难）；正式路线的初始房、Boss、商店、奖励与事件房另行登记。
+func _combat_rooms() -> Array:
+	var registry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
+	var result: Array = []
+	for entry: Dictionary in registry["rooms"]:
+		if str(entry["tier"]) in ["normal", "hard", "extreme"]:
+			result.append(entry)
+	return result
+
 ## 注册表：4张普通图＋4张难图，ID 带 c5_ 前缀，不与第四层同名图冲突；文档代号表与运行时目录一致。
 func _test_registry() -> void:
 	var registry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
-	var rooms: Array = registry["rooms"]
+	for entry: Dictionary in registry["rooms"]:
+		_check(str(entry["id"]).begins_with("c5_") and ResourceLoader.exists(str(entry["scene_path"])), str(entry["id"]) + " route room scene exists")
+		_check(FileAccess.get_file_as_bytes(str(entry["scene_path"])).size() < 60 * 1024, str(entry["scene_path"]) + " scene text stays under 60 KB")
+	var rooms: Array = _combat_rooms()
 	_check(rooms.size() == 11, "P5 pool registers four normal, four hard and three extreme maps")
 	var tiers: Dictionary = {}
 	for entry: Dictionary in rooms:

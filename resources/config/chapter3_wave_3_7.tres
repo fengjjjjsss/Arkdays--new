@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="WaveConfig" format=3]
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://cr6l1qgy8m4jk"]
 
-[ext_resource type="Script" path="res://resources/config/wave_config.gd" id="1_wave"]
-[ext_resource type="Script" path="res://resources/config/spawn_group.gd" id="2_group"]
-[ext_resource type="Script" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
 [ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_greatsword.tscn" id="s0"]
 [ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_blade.tscn" id="s1"]
 [ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_archer.tscn" id="s2"]
@@ -29,8 +29,6 @@ script = ExtResource("2_group")
 spawn_point_name = "SpawnPoint2"
 spawn_entries = Array[ExtResource("3_entry")]([SubResource("E0_0"), SubResource("E0_1"), SubResource("E0_2")])
 patrol_points = Array[String](["W2", "W7", "W5"])
-patrol_loops = 0
-chase_after_patrol = true
 
 [sub_resource type="Resource" id="E1_0"]
 script = ExtResource("3_entry")
@@ -45,11 +43,9 @@ count = 2
 [sub_resource type="Resource" id="G1"]
 script = ExtResource("2_group")
 spawn_point_name = "SpawnPoint3"
-start_delay = 6
 spawn_entries = Array[ExtResource("3_entry")]([SubResource("E1_0"), SubResource("E1_1")])
+start_delay = 6
 patrol_points = Array[String](["W3", "W6", "W8", "W5"])
-patrol_loops = 0
-chase_after_patrol = true
 
 [resource]
 script = ExtResource("1_wave")

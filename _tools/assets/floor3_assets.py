@@ -511,23 +511,34 @@ def _rock_body(g: Grid, rng: random.Random) -> None:
     dots(g, rng, GRAVEL_B, 9)
 
 
+CLIFF_FACE_TOP = TILE - 5  # 立面起始行：上 11 行是岩顶，下 4 行立面 + 1 行描边。
+
+
+def _cliff_block(g: Grid) -> None:
+    """每格崖壁自带完整块面（同第一/二/四层墙）：亮顶沿、岩顶、压暗分界、立面接缝和四周深描边。"""
+    g.rect(1, 1, TILE - 2, 1, PALE_L0)
+    g.rect(1, 1, 1, CLIFF_FACE_TOP - 2, PALE_L0)
+    g.rect(TILE - 2, 2, TILE - 2, CLIFF_FACE_TOP - 2, GRAY_M0)
+    g.rect(1, CLIFF_FACE_TOP - 1, TILE - 2, CLIFF_FACE_TOP - 1, GRAY_D0)
+    g.rect(1, CLIFF_FACE_TOP, TILE - 2, TILE - 2, GRAY_M0)
+    for x in (4, 10):
+        g.rect(x, CLIFF_FACE_TOP + 1, x, TILE - 2, GRAY_D0)
+    g.frame_rect(0, 0, TILE - 1, TILE - 1, INK)
+
+
 def _cliff(edges: str, rng: random.Random) -> Grid:
     g = Grid(TILE, TILE)
     _rock_body(g, rng)
+    _cliff_block(g)
+    # 外露方向（edges）只在朝外一侧加一道沙色压边，八个槽位仍按原方向语义区分。
     if "t" in edges:
-        g.rect(0, 0, TILE - 1, 2, GROUND_MID)
-        g.rect(0, 1, TILE - 1, 1, GROUND_HI)
-        g.rect(0, 0, TILE - 1, 0, INK)
+        g.rect(2, 1, TILE - 3, 1, GROUND_HI)
     if "b" in edges:
-        g.rect(0, TILE - 3, TILE - 1, TILE - 2, GRAY_D1)
-        g.rect(0, TILE - 1, TILE - 1, TILE - 1, INK)
+        g.rect(1, TILE - 2, TILE - 2, TILE - 2, GRAY_D1)
     if "l" in edges:
-        g.rect(0, 0, 2, TILE - 1, GROUND_MID)
-        g.rect(1, 0, 1, TILE - 1, GROUND_HI)
-        g.rect(0, 0, 0, TILE - 1, INK)
+        g.rect(1, 2, 1, CLIFF_FACE_TOP - 2, GROUND_HI)
     if "r" in edges:
-        g.rect(TILE - 3, 0, TILE - 2, TILE - 1, GRAY_D1)
-        g.rect(TILE - 1, 0, TILE - 1, TILE - 1, INK)
+        g.rect(TILE - 2, 2, TILE - 2, CLIFF_FACE_TOP - 2, GRAY_D0)
     return g
 
 

@@ -207,6 +207,93 @@ static func claim_collectible(key: String, chapter: int) -> bool:
 	_sync_checkpoint()
 	return true
 
+## 饮料机三选一：主控生命上限+1并回满、全队回血或全队回盾；选择即结案，不重复领取。
+static func choose_drink(key: String, index: int, members: Array, controlled: Node, chapter: int) -> bool:
+	var record: Dictionary = state(key)
+	if bool(record.get("resolved", false)) or not _chapter_allowed("drink", chapter) or index < 0 or index > 2:
+		return false
+	var rules: Dictionary = config()["drink"]
+	var standing: Array[Node] = []
+	for member: Node in members:
+		if is_instance_valid(member) and member.get("is_downed") != true and float(member.get("current_hp")) > 0.0:
+			standing.append(member)
+	if standing.is_empty() or (index == 0 and not standing.has(controlled)):
+		return false
+	if index == 0:
+		var role: String = GameState.role_of(controlled)
+		GameState.role_max_health_bonus[role] = int(GameState.role_max_health_bonus.get(role, 0)) + int(rules["max_health"])
+		controlled.set("current_hp", float(controlled.call("get_max_health")))
+		controlled.emit_signal("hp_changed", float(controlled.get("current_hp")))
+		record["last_notice"] = "生命上限+%d，生命已回满" % int(rules["max_health"])
+	elif index == 1:
+		for member: Node in standing:
+			member.call("receive_healing", float(rules["heal"]), false)
+		record["last_notice"] = "全队恢复生命"
+	else:
+		for member: Node in standing:
+			var maximum: float = float(GameState.get_max_shield_cells(GameState.role_of(member)))
+			member.set("shield_cells", minf(maximum, float(member.get("shield_cells")) + float(rules["shield"])))
+			member.emit_signal("shield_changed", float(member.get("shield_cells")))
+		record["last_notice"] = "全队恢复护盾"
+	record["resolved"] = true
+	record["selected_index"] = index
+	return true
+
+## 先行一步：一名站立队员暂离，下一层初始房归队；同一时间只允许一人在外，一房一次。
+static func scout_depart(key: String, role: String, chapter: int) -> bool:
+	var record: Dictionary = state(key)
+	if bool(record.get("resolved", false)) or not _chapter_allowed("scout", chapter) or role.is_empty() or not GameState.scout_away_role().is_empty():
+		return false
+	if scout_return_scene(chapter + 1).is_empty():
+		return false
+	GameState.chapter4_events[GameState.SCOUT_LEDGER] = {"role": role, "from_key": key, "return_floor": chapter + 1, "returned": false, "seed": randi()}
+	record["resolved"] = true
+	record["scout_role"] = role
+	record["last_notice"] = "%s先行一步" % EffectCatalog.character_name(GameState.normalize_role(role))
+	return true
+
+## 归队层的初始房路径，未配置的层没有归队点。
+static func scout_return_scene(floor_number: int) -> String:
+	return str(config().get("scout", {}).get("return_scenes", {}).get(str(floor_number), ""))
+
+## 当前房间是否为暂离队员的归队点。
+static func scout_returns_here(scene_path: String) -> bool:
+	if GameState.scout_away_role().is_empty():
+		return false
+	var record: Dictionary = GameState.chapter4_events[GameState.SCOUT_LEDGER]
+	return scout_return_scene(int(record.get("return_floor", 0))) == scene_path
+
+## 归队即结清账目，并冻结带回的一件通用藏品与一次效果选择；重进房间不重发。
+static func scout_return() -> String:
+	if GameState.scout_away_role().is_empty():
+		return ""
+	var record: Dictionary = GameState.chapter4_events[GameState.SCOUT_LEDGER]
+	var floor_number: int = int(record.get("return_floor", 0))
+	var loot_key: String = scout_loot_key(floor_number)
+	record["returned"] = true
+	record["loot_key"] = loot_key
+	if GameState.chapter4_loot.has(loot_key):
+		return loot_key
+	GameState.chapter4_loot[loot_key] = {"tier": "event", "seed": int(record.get("seed", 0)) ^ loot_key.hash(), "chapter": floor_number, "items": [], "abandoned": false}
+	var collectible_id: String = freeze_collectible(loot_key, floor_number, false)
+	if not collectible_id.is_empty():
+		Chapter4Events.queue_reward(loot_key, "collectible", 0, collectible_id)
+	Chapter4Events.queue_reward(loot_key, "effect")
+	var effect: Dictionary = (GameState.chapter4_loot[loot_key]["items"] as Array).back()
+	## 不预填候选：首次展开时按当时构筑与该层稀有度上限生成，之后沿用缓存。
+	effect.erase("options")
+	effect["size"] = int(config()["scout"]["effect_choices"])
+	return loot_key
+
+## 指定层归队搜刮的稳定键。
+static func scout_loot_key(floor_number: int) -> String:
+	return "scout:%d" % floor_number
+
+## 归队提示使用暂离角色的显示名。
+static func scout_return_notice() -> String:
+	var record: Dictionary = GameState.chapter4_events.get(GameState.SCOUT_LEDGER, {})
+	return "%s归队，带回了一些东西" % EffectCatalog.character_name(GameState.normalize_role(str(record.get("role", ""))))
+
 ## 库存不在死亡回滚范围，仍同步检查点显式副本并截断容量，避免未来恢复旧物。
 static func _sync_checkpoint() -> void:
 	if GameState.room_checkpoint.has("hp"):

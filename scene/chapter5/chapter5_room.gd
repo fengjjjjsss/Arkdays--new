@@ -1,6 +1,7 @@
-## ===== 第五层固定战斗地图：复用第四层房间流程，独立注册表与试玩出口 =====
-## 正式第五层路线、章节房数与终局另议；11图（4普通/4难/3高难）每图可 F6 单图试玩、F1 直达。
-## 清场后出口走第五层独立选路（测试性质）：只给本条路线未走过的图，走完回到开始界面。
+## ===== 第五层房间：复用第四层房间流程，独立注册表、十二房正式路线与试玩出口 =====
+## 正式路线（chapter5_route.gd）：初始房→十间选路房→Boss，状态存 GameState.floor5_route_state；
+## 战斗、商店、奖励、事件与Boss房都用本脚本。F6/F1 直达的战斗图仍走独立试玩选路（chapter5_preview_route.gd）。
+## Boss房目前只有地图：占位说明确认后播放未完待续并以胜利结算本局。
 extends Chapter4Room
 class_name Chapter5Room
 
@@ -12,6 +13,7 @@ const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
 
 var ground_blend_cells: int = 0 ## 本房实际铺下的材质过渡格数。
 var wall_edge_count: int = 0 ## 本房墙体外露描边条数（轮廓层）。
+var _tour_hint: Label = null ## Boss占位巡览时的底部提示。
 
 ## 子节点入树前登记环境加值，覆盖驻军、后续波次、精英、Boss与堡垒。
 ## 房间根与道具层开启 Y 排序：晶簇/残骸道具与角色、敌人按脚底高低前后遮挡，站在道具前方时不再被盖住头。
@@ -37,6 +39,78 @@ func _ready() -> void:
 ## 第五层房间描述来自独立注册表，ID 带 c5_ 前缀不与第四层同名图冲突。
 func registry_path() -> String:
 	return REGISTRY
+
+## 第五层正式路线：十二房选路，状态独立于第四层。
+func _new_route() -> Chapter4Route:
+	return Chapter5Route.new()
+
+## 第五层路线快照。
+func _route_state() -> Dictionary:
+	return GameState.floor5_route_state
+
+## 写回第五层路线快照。
+func _store_route_state(state: Dictionary) -> void:
+	GameState.floor5_route_state = state
+
+## 第五层房间序号接在第四层终局之后。
+func _level_index_base() -> int:
+	return Chapter5Route.LEVEL_BASE
+
+## Boss场地说明：地图已完成，Boss与配兵后续设计。
+func _placeholder_detail(tier: String) -> String:
+	if tier != "boss":
+		return super._placeholder_detail(tier)
+	return "Boss场地已完成：西侧大红门与东侧大蓝门两片开阔广场、两扇小红门与六组小蓝门、三片交错巷战区、源石晶簇带与战壕堡垒区。Boss和配兵后续设计。"
+
+## 第五层Boss占位以结束本次行动收尾。
+func _placeholder_finish_label(tier: String) -> String:
+	return "结束本次行动" if tier == "boss" else super._placeholder_finish_label(tier)
+
+## 第五层Boss占位：确认后播放未完待续并以胜利结算本局；其余占位沿用第四层流程。
+func _acknowledge_placeholder(tier: String) -> void:
+	if tier != "boss":
+		super._acknowledge_placeholder(tier)
+		return
+	if _placeholder_panel != null:
+		_placeholder_panel.hide()
+	if _tour_hint != null:
+		_tour_hint.hide()
+	if has_node("Chapter4Finale"):
+		return
+	var ending: Node = (load("res://scene/chapter4/chapter4_finale.gd") as Script).new() as Node
+	ending.name = "Chapter4Finale"
+	add_child(ending)
+	ending.call("show_to_be_continued")
+
+## 巡览Boss场地：隐藏说明并在画面底部提示按 Enter 重新打开。
+func _preview_boss_layout() -> void:
+	super._preview_boss_layout()
+	if _tour_hint == null:
+		_tour_hint = Label.new()
+		_tour_hint.name = "BossTourHint"
+		_tour_hint.text = "巡览Boss场地 · 按 Enter 重新打开说明"
+		_tour_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		_tour_hint.offset_top = -64
+		_tour_hint.offset_bottom = -24
+		_tour_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_tour_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tour_hint.add_theme_font_override("font", preload("res://resources/font/IPix.ttf"))
+		_tour_hint.add_theme_font_size_override("font_size", 16)
+		_tour_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+		_tour_hint.add_theme_constant_override("outline_size", 5)
+		get_node("UI").add_child(_tour_hint)
+	_tour_hint.show()
+
+## 巡览中按 Enter 重新打开Boss说明；商店交互沿用第四层。
+func _input(event: InputEvent) -> void:
+	super._input(event)
+	if _tour_hint == null or not _tour_hint.visible or _placeholder_panel == null or _placeholder_panel.visible:
+		return
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_tour_hint.hide()
+		_placeholder_panel.show()
+		get_viewport().set_input_as_handled()
 
 const FLOOR_INDEX: int = 5 ## 插曲白名单与回报按第五层独立章节查询。
 

@@ -64,7 +64,7 @@ interlude_candidates = Array[Dictionary]([{
 "replaces": "c5_strong_group_elite_air8",
 "slot": 0,
 "status": "P4 whitelisted (battle_interludes.json floor 5)",
-"wave": 2
+"wave": 1
 }, {
 "code": "Z",
 "gate": "Blue1",
@@ -72,7 +72,7 @@ interlude_candidates = Array[Dictionary]([{
 "replaces": "c5_strong_group_elite_air11",
 "slot": 0,
 "status": "P4 whitelisted (battle_interludes.json floor 5)",
-"wave": 4
+"wave": 3
 }])
 tactics_notes = {
 "fortresses": {
@@ -185,14 +185,14 @@ tactics_notes = {
 "replaces": "c5_strong_group_elite_air8",
 "template": "c5_interlude_air_escort8",
 "theme": "elite_air_escort",
-"wave": 3.0
+"wave": 2.0
 }, {
 "gate": "Blue1",
 "id": "f5_hard_3_air_w5",
 "replaces": "c5_strong_group_elite_air11",
 "template": "c5_interlude_air_escort8",
 "theme": "elite_air_escort",
-"wave": 5.0
+"wave": 4.0
 }],
 "open_ratio": 65.4,
 "open_target": 78.0,
@@ -225,7 +225,7 @@ tactics_notes = {
 }],
 "walkable": 1173.0,
 "warnings": [],
-"wave_actors": 125.0
+"wave_actors": 113.0
 }
 room_id = "c5_hard_3"
 waves = Array[Dictionary]([{
@@ -263,39 +263,6 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": [],
-"Blue1": ["strong_group_heli1_weilong2_arts_master2"],
-"Blue2": [],
-"Blue3": ["c5_strong_squad_mortar_suppress5"],
-"Blue4": [],
-"Blue5": ["strong_squad_weilong2"],
-"Blue6": [],
-"Blue7": []
-},
-"hostile_count": 12.0,
-"name": "02 · 侧翼交错",
-"rosters": {
-"Blue0": [],
-"Blue1": [Array[String](["helicopter", "weilong", "weilong", "arts_master", "arts_master"])],
-"Blue2": [],
-"Blue3": [Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
-"Blue4": [],
-"Blue5": [Array[String](["weilong", "weilong"])],
-"Blue6": [],
-"Blue7": []
-},
-"seeds": {
-"Blue0": [],
-"Blue1": [57011.0],
-"Blue2": [],
-"Blue3": [57013.0],
-"Blue4": [],
-"Blue5": [57015.0],
-"Blue6": [],
-"Blue7": []
-}
-}, {
-"gates": {
 "Blue0": ["c5_strong_group_elite_air8"],
 "Blue1": [],
 "Blue2": [],
@@ -306,7 +273,7 @@ waves = Array[Dictionary]([{
 "Blue7": ["strong_squad_arts_master1_yaoguai4"]
 },
 "hostile_count": 21.0,
-"name": "03 · 火力压制",
+"name": "02 · 侧翼交错",
 "rosters": {
 "Blue0": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [],
@@ -339,7 +306,7 @@ waves = Array[Dictionary]([{
 "Blue7": []
 },
 "hostile_count": 19.0,
-"name": "04 · 主力投入",
+"name": "03 · 火力压制",
 "rosters": {
 "Blue0": [],
 "Blue1": [],
@@ -372,7 +339,7 @@ waves = Array[Dictionary]([{
 "Blue7": ["strong_squad_rhodes5"]
 },
 "hostile_count": 22.0,
-"name": "05 · 战线转折",
+"name": "04 · 主力投入",
 "rosters": {
 "Blue0": [],
 "Blue1": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
@@ -405,7 +372,7 @@ waves = Array[Dictionary]([{
 "Blue7": []
 },
 "hostile_count": 35.0,
-"name": "06 · 纵深反击",
+"name": "05 · 战线转折",
 "rosters": {
 "Blue0": [Array[String](["enemy_angelina", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [],

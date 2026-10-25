@@ -14,9 +14,12 @@ func _fixture(id: String) -> Node2D:
 	await process_frame
 	return room
 ## Verify every skip advances one wave, preserves support, and finishes only at the end.
+## expected < 0 读取该图遭遇资源的实际波数（删波后不在测试里写死）。
 func _skip(id: String, expected: int) -> void:
 	var room: Node2D = await _fixture(id)
 	var battle: Node = room.get_node("WaveSpawner")
+	if expected < 0:
+		expected = (room.get("encounter").get("waves") as Array).size()
 	battle.call("_start_next_wave")
 	var support: Node = battle.call("_spawn_unit", "support_placeholder", "support", Vector2(100,100))
 	var hostile: Node = battle.call("_spawn_unit", "weak_squad_rhodes3", "enemy", Vector2(160,100))
@@ -101,7 +104,7 @@ func _route() -> void:
 	_check(found, "hidden seed exercised")
 ## Run both ordinary and seven-wave controllers plus real standalone exit nodes.
 func _run() -> void:
-	await _skip("normal_1", 5)
+	await _skip("normal_1", -1)
 	await _skip("boss", 7)
 	await _tail()
 	await _traverse_tail()

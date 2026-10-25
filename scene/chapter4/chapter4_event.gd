@@ -22,7 +22,8 @@ var busy_left: float = 0.0 ## 抽奖短动画期间拒绝下一次投币。
 func setup(target: Node2D) -> void:
 	room = target
 	key = str(room.get("loot_key"))
-	kind = str(room.get("room_id")).trim_prefix("event_")
+	## 第五层事件房ID带 c5_ 前缀，事件身份与其他层同名。
+	kind = str(room.get("room_id")).trim_prefix("c5_").trim_prefix("event_")
 	chapter = int(room.get("event_floor")) if _room_has_property("event_floor") else CollectibleCatalog.current_chapter()
 	combat = (load("res://scene/events/event_combat.gd") as Script).new() as Node
 	combat.name = "EventCombat"
@@ -333,7 +334,7 @@ func combat_is_active() -> bool:
 
 ## 新事件的实物选择，交换三个选项样式相同，不显示稀有度提示。
 func _build_expansion() -> bool:
-	if kind not in ["exchange","wish","duel","infighting","ambush"]:
+	if kind not in ["exchange","wish","duel","infighting","ambush","drink","scout"]:
 		return false
 	var record: Dictionary = EVENTS.state(key)
 	var resolved: bool = bool(record["resolved"])
@@ -370,7 +371,32 @@ func _build_expansion() -> bool:
 		if not resolved:
 			_prop("crate",Vector2(82,127),"扶她起来","rescue")
 			_prop("crate",Vector2(207,127),"转身离开","decline")
+	elif kind == "drink":
+		_prop("machine",Vector2(144,60),"饮料机","")
+		if not resolved:
+			var drinks: Array[String] = ["加量特饮","温热汤罐","护盾气泡水"]
+			for index: int in range(3):
+				_prop("crate",Vector2(72+index*72,119),drinks[index],"drink:%d" % index)
+	elif kind == "scout":
+		_prop("bench",Vector2(144,62),"侦察路线图","")
+		if not resolved:
+			var roles: Array[String] = _scout_roles()
+			var slots: float = float(roles.size()+1)
+			for index: int in range(roles.size()):
+				## 牌面只放队员头像与名字，按E后才说明先行与归队规则。
+				_prop("crate",Vector2(144.0+(float(index)-(slots-1.0)/2.0)*64.0,119),EffectCatalog.character_name(GameState.normalize_role(roles[index])),"scout:"+roles[index])
+			_prop("crate",Vector2(144.0+(slots-1.0)/2.0*64.0,119),"一起走","scout_stay")
 	return true
+
+## 已入队且仍在队中的角色都能先行；实际站立校验在队伍确认时进行。
+func _scout_roles() -> Array[String]:
+	var result: Array[String] = []
+	var away: String = GameState.normalize_role(GameState.scout_away_role())
+	for role: String in ["w","kingslayer","skullshatterer"]:
+		var joined: bool = role == "w" or (role == "kingslayer" and GameState.kingslayer_unlocked) or (role == "skullshatterer" and GameState.skullshatterer_unlocked)
+		if joined and GameState.normalize_role(role) != away:
+			result.append(role)
+	return result
 
 ## 只显示目录名称，稀有交换不附加额外说明或不同颜色。
 func _collectible_name(id: String) -> String:
@@ -399,6 +425,18 @@ func _expansion_description(action: String) -> String:
 		return "扶她起来，看看伤势。"
 	if action in ["decline"]:
 		return "冷血在战场上是必要的。"
+	if action.begins_with("drink:"):
+		var rules: Dictionary = EventTransactions.config()["drink"]
+		var choices: Array[String] = ["当前主控喝下它：生命上限+%d，并回满生命。" % int(rules["max_health"]),"分给全队：每人恢复%d点生命。" % int(rules["heal"]),"分给全队：每人恢复%d点护盾。" % int(rules["shield"])]
+		return choices[int(action.get_slice(":",1))]
+	if action.begins_with("scout:"):
+		var role: String = action.get_slice(":",1)
+		var text: String = "%s先行一步，探明前路。下一层初始房归队，带回一件藏品与一次效果选择。" % EffectCatalog.character_name(GameState.normalize_role(role))
+		if GameState.normalize_role(role) == GameState.normalize_role(GameState.squad_controlled_role):
+			text += "（离队后主控交给其他队员）"
+		return text
+	if action == "scout_stay":
+		return "大家一起走，谁也不落下。"
 	return ""
 
 ## 选择原子提交，参与战斗后不再保留其他选项。
@@ -435,6 +473,14 @@ func _execute_expansion(action: String) -> bool:
 		record["resolved"] = true
 		record["last_notice"] = "你们离开了这里"
 		success = true
+	elif action.begins_with("drink:"):
+		success = EventTransactions.choose_drink(key,int(action.get_slice(":",1)),get_tree().get_nodes_in_group(&"player"),controlled_actor(),chapter)
+	elif action.begins_with("scout:"):
+		success = _send_scout(action.get_slice(":",1))
+	elif action == "scout_stay":
+		record["resolved"] = true
+		record["last_notice"] = "全队一同前进"
+		success = true
 	else:
 		return false
 	notice_left = 2.5
@@ -445,6 +491,17 @@ func _execute_expansion(action: String) -> bool:
 		_present_rewards.call_deferred()
 	else:
 		record["last_notice"] = "眼下做不成这笔交易。"
+	return true
+
+## 先存在场状态并记账，再让队员离场；队伍拒绝（倒地或只剩一人）时不记账。
+func _send_scout(role: String) -> bool:
+	var squad: Node = room.get_node_or_null("MainlineSquad")
+	if squad == null or not bool(squad.call("can_send_ahead",role)):
+		return false
+	squad.call("save_party")
+	if not EventTransactions.scout_depart(key,role,chapter):
+		return false
+	squad.call("send_ahead",role)
 	return true
 
 ## 账本先记已开始，战斗重试不重新抽取已落定的奖励。
@@ -541,11 +598,14 @@ func _opponent_art(object: Node2D, enemy_key: String) -> void:
 
 ## 出口移至后侧两角，实际碰撞圈避开所有选择牌的靠近区域。
 func _separate_exits() -> void:
-	for index: int in range(2):
-		var gate: Node2D = room.get_node_or_null("LevelGate" if index == 0 else "LevelGateRight") as Node2D
+	## 第五层事件房另有居中的第三出口。
+	var gate_names: Array[String] = ["LevelGate","LevelGateRight","LevelGateMid"]
+	var gate_x: Array[float] = [40.0,248.0,144.0]
+	for index: int in range(gate_names.size()):
+		var gate: Node2D = room.get_node_or_null(gate_names[index]) as Node2D
 		if gate == null:
 			continue
-		gate.position = Vector2(40 if index == 0 else 248,168)
+		gate.position = Vector2(gate_x[index],168)
 		gate.set("gate_radius",9.0)
 		var collision: CollisionShape2D = gate.get("_collision_shape") as CollisionShape2D
 		if collision != null and collision.shape is CircleShape2D:
@@ -579,6 +639,18 @@ func _decorate_choice(object: Node2D, action: String) -> void:
 		textures.append(preload("res://resources/texture/rewards/originium_ingot.png"))
 	elif action in ["decline","infight_fight"]:
 		textures.append(preload("res://resources/texture/collectibles/c002.tres"))
+	elif action.begins_with("drink:"):
+		var index: int = int(action.get_slice(":",1))
+		var medical: PickupConfig = preload("res://resources/pickups/pickup_medkit.tres")
+		var shield: PickupConfig = preload("res://resources/pickups/pickup_shield.tres")
+		if index == 0:
+			textures.append(preload("res://resources/texture/heart.png"))
+		elif index == 1:
+			textures.append(medical.icon_texture)
+		else:
+			textures.append(shield.icon_texture)
+	elif action.begins_with("scout:"):
+		textures.append((preload("res://scene/ui/squad_portraits.gd") as Script).call("for_role",action.get_slice(":",1)) as Texture2D)
 	if not textures.is_empty():
 		object.call("set_display_items",textures)
 

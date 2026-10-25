@@ -5,7 +5,7 @@ extends RefCounted
 const REGISTRY: String = "res://resources/config/early_floor_rooms.json"
 var chapter: int = 2 ## 第二层六房、第三层八房，含安全房与Boss。
 var _events_enabled: bool = true ## v1旧快照保持原候选顺序。
-var _route_version: int = 5 ## v1/v2原路线，v3随机图，v4增加安全与跨层商店保底，v5商店可重复且更常出现。
+var _route_version: int = 6 ## v1/v2原路线，v3随机图，v4增加安全与跨层商店保底，v5商店可重复且更常出现，v6加入饮料机与先行一步。
 const SHOP_CHANCE: float = 0.4 ## v5：混合节点按种子以此概率把商店排进两个出口之一。
 var prior_floor_shop: bool = false ## 第三层携带第二层实际走过的商店记录。
 var _safe_deadline: int = 1 ## 本层混合节点内，按种子确定安全房最晚出现位置。
@@ -14,7 +14,7 @@ var visited: Array[String] = [] ## 当前房也计入，禁止重复。
 var rooms: Array[Dictionary] = [] ## 当前章节独立候选池。
 
 ## 新路线二层随机普通首战，三层保留章首教学；旧快照重放原入口。
-func start(floor_number: int, seed_number: int, events_enabled: bool = true, routing_version: int = 5, previous_floor_shop: bool = false) -> void:
+func start(floor_number: int, seed_number: int, events_enabled: bool = true, routing_version: int = 6, previous_floor_shop: bool = false) -> void:
 	_events_enabled = events_enabled
 	_route_version = routing_version
 	prior_floor_shop = previous_floor_shop if floor_number == 3 else false
@@ -27,7 +27,8 @@ func start(floor_number: int, seed_number: int, events_enabled: bool = true, rou
 	rooms.clear()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
 	for row: Dictionary in data.get("rooms", []):
-		if int(row["chapter"]) == chapter and (_events_enabled or str(row["tier"]) != "event"):
+		## 新事件带introduced_version，旧版本快照的候选池与原序保持不变。
+		if int(row["chapter"]) == chapter and (_events_enabled or str(row["tier"]) != "event") and int(row.get("introduced_version", 0)) <= _route_version:
 			rooms.append(row.duplicate(true))
 	if chapter == 3:
 		visited.append("chapter3_reward0")
@@ -86,6 +87,9 @@ func choices() -> Array[Dictionary]:
 		## v5商店可在同层再次出现，但不会连续两间都是商店。
 		var repeatable: bool = _route_version >= 5 and tier == "shop" and str(descriptor(visited.back()).get("tier", "")) != "shop"
 		if (visited.has(id) and not repeatable) or bool(row.get("entry_only", false)):
+			continue
+		## min_depth限定只在本层后段出现的事件（先行一步）。
+		if int(row.get("min_depth", 0)) > next:
 			continue
 		if _route_version >= 5 and tier == "shop" and not repeatable:
 			continue
@@ -165,7 +169,7 @@ func capture() -> Dictionary:
 
 ## 校验后原子恢复，非法快照不破坏当前路线。
 func restore(data: Dictionary) -> bool:
-	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4, 5] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
+	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4, 5, 6] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
 		return false
 	var ids: Array = data["visited"]
 	var candidate: EarlyFloorRoute = EarlyFloorRoute.new()

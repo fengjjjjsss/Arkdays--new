@@ -84,7 +84,7 @@ func routes() -> void:
 	print("CH4_ROUTE_DISTRIBUTION runs=1024 events=%d extra_rewards=%d" % [event_runs, reward_runs])
 	check(event_runs > 0 and no_event_runs > 0, "events possible but not guaranteed")
 	_test_distribution()
-	check(kinds.size() == 5 and replaced_runs > 0, "all events and dispute replacement reached")
+	check(kinds.size() == 6 and replaced_runs > 0, "all events and dispute replacement reached")
 
 ## 独立扩大种子样本验证配置概率，避免512种子的抽样波动误报。
 func _test_distribution() -> void:

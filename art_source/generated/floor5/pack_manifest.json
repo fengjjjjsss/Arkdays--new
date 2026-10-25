@@ -54,7 +54,7 @@
   ],
   "colours": 48,
   "derived": "row 9: sandstone/steel wall tops repeated from authored module rows",
-  "sha256": "aafdd78251d725c41755119123fdd6451c0a154684640a56c7ab6bfdaff39cbc"
+  "sha256": "f8cada6dbcd3a88e7e30f79a17b7cc927fd8fe41059324add370d8b262089573"
  },
  "blend": {
   "materials": [
@@ -113,7 +113,7 @@
    240
   ],
   "tile_px": 16,
-  "rule": "higher-priority material fringes over lower-priority neighbours; runtime layer built by scene/floor5_ground_blend.gd",
+  "rule": "higher-priority material fringes over lower-priority neighbours; runtime layer built by scene/chapter5/floor5_ground_blend.gd",
   "sha256": "2a95d2ff61d488e791bab6f84cacd57f9a6fc4fb337b6b7b5a6bbb8ead880b2e"
  },
  "dynamic_extents_px": {
@@ -1255,7 +1255,7 @@
  "lungmen_helicopter_elite": {
   "source": "art_source/generated/floor5/enemies/lungmen_helicopter_elite.png",
   "source_sha256": "0b2572c72135cb8c7dcfcc500754fab7e97d073d02ca096bbf948f7585370722",
-  "crop_logic": "_tools/pack_floor4_enemies.py (lungmen_helicopter)",
+  "crop_logic": "_tools/assets/pack_floor4_enemies.py (lungmen_helicopter)",
   "scale": 0.970873786407767,
   "scale_drift_vs_floor4": 0.01904761904761909,
   "frame_px": [
@@ -1276,7 +1276,7 @@
  "lungmen_armored_car_elite": {
   "source": "art_source/generated/floor5/enemies/lungmen_armored_car_elite.png",
   "source_sha256": "648d567a3b9153376319c04b768b52f260b5504fd7b80d9c48f5f2753be07878",
-  "crop_logic": "_tools/pack_floor4_enemies.py (lungmen_armored_car)",
+  "crop_logic": "_tools/assets/pack_floor4_enemies.py (lungmen_armored_car)",
   "scale": 0.2403846153846154,
   "scale_drift_vs_floor4": 0.0,
   "frame_px": [
@@ -1359,5 +1359,14 @@
    }
   },
   "failures": []
+ },
+ "platform_preview": {
+  "path": "resources/texture/floor5/platform_preview.png",
+  "size_px": [
+   32,
+   32
+  ],
+  "sha256": "21805abf45bb6498e9aea9c02d2cb0f63d9c28fe1536de182c5e40dc1290d90d",
+  "use": "HighPlatform/EditorPreview Sprite2D, hidden at runtime"
  }
 }

@@ -48,18 +48,20 @@ PROPS = {'crystal_tall_0': (3, 2), 'crystal_tall_1': (3, 2), 'crystal_tall_2': (
          'wreck_transport': (3, 2), 'wreck_helicopter': (3, 2), 'wreck_engine': (3, 2), 'wreck_barricade': (3, 1),
          'ruin_sandstone_corner': (3, 2), 'ruin_steel_corner': (3, 2), 'ruin_checkpoint': (3, 2), 'ruin_foundation': (3, 2)}
 # Design document section 2 / section 5 numbers for the four P3 maps.
-TABLE = {'normal_1': dict(size=(64, 42), open=70, blue=7, red=2, platforms=4, steel=1, sand=1, waves=5, actors=91, garrison=27),
-         'normal_2': dict(size=(60, 44), open=38, blue=7, red=1, platforms=4, steel=0, sand=1, waves=5, actors=85, garrison=19),
-         'normal_3': dict(size=(64, 40), open=76, blue=6, red=2, platforms=4, steel=0, sand=0, waves=5, actors=75, garrison=15),
-         'normal_4': dict(size=(76, 34), open=54, blue=7, red=1, platforms=4, steel=0, sand=1, waves=5, actors=88, garrison=19),
-         'hard_1': dict(size=(68, 48), open=52, blue=8, red=2, platforms=5, steel=1, sand=1, waves=6, actors=123, garrison=24),
-         'hard_2': dict(size=(72, 44), open=66, blue=9, red=2, platforms=5, steel=2, sand=0, waves=6, actors=143, garrison=32),
-         'hard_3': dict(size=(72, 48), open=78, blue=8, red=2, platforms=5, steel=1, sand=0, waves=6, actors=125, garrison=23),
-         'hard_4': dict(size=(74, 48), open=44, blue=9, red=1, platforms=6, steel=1, sand=2, waves=6, actors=129, garrison=37),
-         'extreme_1': dict(size=(84, 56), open=72, blue=10, red=2, platforms=6, steel=2, sand=1, waves=7, actors=219, garrison=40),
-         'extreme_2': dict(size=(96, 38), open=58, blue=10, red=1, platforms=6, steel=1, sand=1, waves=7, actors=198, garrison=35),
-         'extreme_3': dict(size=(82, 60), open=60, blue=12, red=2, platforms=7, steel=2, sand=2, waves=7, actors=223, garrison=46)}
-COMMANDERS = {'normal': 1, 'hard': 1, 'extreme': 2} ## Design section 5: placeholder commanders (K) per map, garrison or wave.
+TABLE = {'normal_1': dict(size=(64, 42), open=70, blue=7, red=2, platforms=4, steel=1, sand=1, waves=4, actors=73, garrison=27),
+         'normal_2': dict(size=(60, 44), open=38, blue=7, red=1, platforms=4, steel=0, sand=1, waves=4, actors=69, garrison=19),
+         'normal_3': dict(size=(64, 40), open=76, blue=6, red=2, platforms=4, steel=0, sand=0, waves=4, actors=61, garrison=15),
+         'normal_4': dict(size=(76, 34), open=54, blue=7, red=1, platforms=4, steel=0, sand=1, waves=4, actors=69, garrison=19),
+         'hard_1': dict(size=(68, 48), open=52, blue=8, red=2, platforms=5, steel=1, sand=1, waves=5, actors=106, garrison=24),
+         'hard_2': dict(size=(72, 44), open=66, blue=9, red=2, platforms=5, steel=2, sand=0, waves=5, actors=123, garrison=32),
+         'hard_3': dict(size=(72, 48), open=78, blue=8, red=2, platforms=5, steel=1, sand=0, waves=5, actors=113, garrison=23),
+         'hard_4': dict(size=(74, 48), open=44, blue=9, red=1, platforms=6, steel=1, sand=2, waves=5, actors=111, garrison=37),
+         'extreme_1': dict(size=(84, 56), open=72, blue=10, red=2, platforms=6, steel=2, sand=1, waves=5, actors=164, garrison=40),
+         'extreme_2': dict(size=(96, 38), open=58, blue=10, red=1, platforms=6, steel=1, sand=1, waves=6, actors=171, garrison=35),
+         'extreme_3': dict(size=(82, 60), open=60, blue=12, red=2, platforms=7, steel=2, sand=2, waves=5, actors=168, garrison=46),
+         # Route Boss arena: same 72x50 canvas as the floor-4 Boss hall; Boss, garrisons and waves are still to be designed.
+         'boss': dict(size=(72, 50), open=55, blue=7, red=3, platforms=6, steel=1, sand=1, waves=0, actors=0, garrison=0)}
+COMMANDERS = {'normal': 1, 'hard': 1, 'extreme': 2, 'boss': 0} ## Design section 5: placeholder commanders (K) per map, garrison or wave.
 INTERLUDES = ROOT / 'resources/config/battle_interludes.json'
 
 
@@ -420,10 +422,65 @@ DATA = [
       interludes=[(2, 7, 'T'), (3, 0, 'J'), (6, 10, 'M')],
       decor=[(20, 14, 0), (21, 14, 0), (8, 34, 1), (40, 16, 0), (30, 52, 1), (52, 48, 0), (24, 44, 1), (62, 22, 2), (16, 26, 2),
              (4, 4, 4), (77, 4, 5), (77, 56, 5), (4, 56, 4), (42, 26, 3), (64, 46, 7), (48, 8, 6)]),
+ # Route Boss arena (map only): two open plazas (west 6-leaf red gate, east 6-leaf blue gate) joined by a zig-zag avenue;
+ # three dense alley districts interlock along it (north-west, centre, south-east), with the crystal belt to the north-east
+ # and the three-trench fortress line to the south-west. red_columns / a blue gate's columns widen that door group.
+ dict(id='boss', title='断垒决战', number=12, kind='Boss场地（Boss与波次待设计）', base='sand',
+      theme='西侧大红门广场与东侧大蓝门广场两片开阔地由折线中央大道相连；北巷、中巷、南巷三片密集巷战区沿大道错位咬合，'
+            '东北源石晶簇带与西南三道战壕的堡垒区分列两翼。',
+      zones=[(1, 12, 13, 26, 'stone'), (58, 13, 13, 24, 'steel_floor'), (13, 22, 18, 4, 'road'), (31, 22, 4, 8, 'road'),
+             (31, 26, 16, 4, 'road'), (43, 21, 4, 9, 'road'), (43, 21, 16, 4, 'road'), (13, 11, 21, 3, 'road'), (24, 1, 3, 13, 'road'),
+             (44, 30, 3, 18, 'road'), (40, 39, 18, 3, 'road')],
+      walls=[(1, 11, 7, 1, 'sandstone'), (1, 38, 7, 1, 'sandstone'), (10, 2, 1, 5, 'sandstone'), (10, 43, 1, 5, 'sandstone'),
+             (12, 19, 1, 2, 'sandstone'), (12, 29, 1, 2, 'sandstone'),
+             (15, 1, 4, 3, 'sandstone'), (21, 1, 3, 2, 'sandstone'), (15, 6, 3, 3, 'sandstone'), (20, 4, 4, 3, 'sandstone'),
+             (20, 9, 4, 2, 'sandstone'), (27, 1, 3, 3, 'sandstone'), (32, 1, 2, 5, 'sandstone'), (27, 6, 4, 3, 'sandstone'),
+             (32, 8, 2, 3, 'sandstone'), (29, 9, 2, 2, 'sandstone'),
+             (15, 15, 3, 4, 'sandstone'), (20, 14, 3, 3, 'sandstone'), (20, 18, 4, 3, 'sandstone'), (25, 15, 3, 4, 'sandstone'),
+             (29, 14, 4, 3, 'sandstone'), (29, 18, 4, 3, 'sandstone'),
+             (35, 16, 3, 3, 'steel'), (39, 16, 3, 2, 'sandstone'), (43, 16, 3, 3, 'steel'), (47, 16, 3, 4, 'sandstone'),
+             (35, 22, 3, 3, 'steel'), (40, 22, 2, 3, 'steel'), (37, 19, 2, 1, 'deck'), (23, 27, 3, 3, 'sandstone'),
+             (27, 27, 3, 3, 'steel'), (23, 32, 3, 2, 'sandstone'), (27, 31, 3, 3, 'sandstone'), (20, 28, 2, 3, 'sandstone'),
+             (20, 32, 2, 2, 'steel'), (48, 26, 3, 3, 'steel'), (53, 27, 3, 3, 'sandstone'),
+             (42, 32, 2, 3, 'steel'), (41, 36, 3, 2, 'steel'), (47, 31, 3, 3, 'steel'), (51, 30, 4, 3, 'steel'), (47, 35, 4, 3, 'steel'),
+             (53, 34, 3, 4, 'steel'), (41, 43, 2, 4, 'steel'), (55, 43, 2, 4, 'steel'), (47, 47, 3, 1, 'steel'),
+             (16, 37, 6, 1, 'deck'), (25, 37, 9, 1, 'deck'), (15, 41, 6, 1, 'deck'), (24, 41, 7, 1, 'deck'), (18, 45, 6, 1, 'deck'),
+             (31, 45, 6, 1, 'deck'), (21, 34, 1, 2, 'deck'), (37, 37, 1, 3, 'deck'),
+             (59, 15, 1, 4, 'steel'), (59, 32, 1, 4, 'steel'), (68, 14, 2, 1, 'steel'), (68, 36, 2, 1, 'steel'),
+             (60, 40, 3, 2, 'sandstone'), (65, 43, 3, 3, 'sandstone'), (61, 46, 2, 2, 'sandstone')],
+      props=(ridge_v(35, 1, 9, 0) + ridge_h(38, 44, 3, 1) + ridge_v(40, 6, 11, 2) + ridge_h(48, 56, 3, 3) + ridge_v(52, 7, 11, 1)
+             + ridge_h(43, 46, 12, 0) + [('crystal_tall_2', 58, 3), ('crystal_low_1', 60, 9), ('crystal_tall_0', 67, 8),
+                                        ('crystal_low_3', 67, 2), ('crystal_tall_3', 55, 9), ('crystal_low_0', 45, 6)]),
+      red=[[5, 5], [5, 44], [5, 25]], red_columns={2: 7},
+      blue=[_gate(25, 6, 'front', 0, 3), _gate(46, 9, 'flank', 3, 0), _gate(38, 32, 'front', 0, -3),
+            _gate(27, 47, 'flank', 0, -3), _gate(51, 45, 'flank', 0, -3), _gate(64, 5, 'deep', 0, 3),
+            dict(_gate(66, 25, 'deep', -4, 0), columns=7)],
+      platforms=[[11, 15], [11, 33], [17, 26], [39, 36], [50, 21], [61, 20]],
+      fortresses=[('F0', 'sandstone', 28, 38, 'W', 'trench_mid'), ('F1', 'steel', 33, 42, 'N', 'trench_east')],
+      checkpoints={'west_plaza': [10, 25], 'avenue_west': [20, 23], 'avenue_mid': [38, 27], 'avenue_east': [52, 22],
+                   'north_lane': [20, 12], 'crystal_pass': [42, 15], 'trench_mid': [23, 39], 'trench_east': [39, 43],
+                   'south_lane': [45, 40], 'east_plaza': [62, 25], 'northeast_gap': [62, 12], 'southeast_gap': [62, 38]},
+      routes={0: ['north_lane', 'avenue_west'], 1: ['crystal_pass', 'north_lane'], 2: ['avenue_mid', 'avenue_west'],
+              3: ['trench_east', 'trench_mid'], 4: ['south_lane', 'avenue_mid'], 5: ['northeast_gap', 'crystal_pass'],
+              6: ['east_plaza', 'avenue_east', 'avenue_mid']},
+      player=[10, 25], exits=[[3, 14], [3, 36]],
+      supports=[[8, 18], [8, 21], [8, 29], [8, 32], [12, 23], [12, 27], [4, 15], [4, 35]],
+      garrisons=[], waves=[], interludes=[],
+      decor=[(12, 5, 0), (13, 6, 0), (12, 44, 1), (66, 46, 1), (64, 40, 0), (3, 20, 4), (3, 30, 4), (69, 20, 5), (69, 30, 5),
+             (33, 24, 3), (50, 23, 3), (38, 12, 7), (55, 13, 7), (30, 44, 2), (20, 43, 2), (45, 33, 6)]),
 ]
 
+# Wave trim: each map dropped its lightest middle wave(s) holding no interlude, commander (K) or Boss group;
+# seven-wave maps lost two, the rest one (extreme_2 keeps six: its other middle waves are all taken).
+# Indices are 0-based authored waves; the saved encounter resources were trimmed the same way.
+WAVE_TRIM = {'normal_1': [1], 'normal_2': [1], 'normal_3': [1], 'normal_4': [2], 'hard_1': [2], 'hard_2': [3], 'hard_3': [1], 'hard_4': [2], 'extreme_1': [1, 4], 'extreme_2': [5], 'extreme_3': [1, 4]}
+for _design in DATA:
+    _removed = WAVE_TRIM.get(_design['id'], [])
+    _design['waves'] = [wave for index, wave in enumerate(_design['waves']) if index not in _removed]
+    _design['interludes'] = [(wave - sum(1 for r in _removed if r < wave), gate, code) for wave, gate, code in _design['interludes']]
 
-SUPPORTS = {'normal': 4, 'hard': 6, 'extreme': 8} ## Design 2.2: initial friendly squads per tier.
+
+SUPPORTS = {'normal': 4, 'hard': 6, 'extreme': 8, 'boss': 8} ## Design 2.2: initial friendly squads per tier.
 for _design in DATA:
     _design['size'] = list(TABLE[_design['id']]['size'])
     _design['tier'] = _design['id'].split('_')[0]
@@ -435,7 +492,7 @@ import chapter5_map_scaling as _scaling
 AUTHORED = DATA
 DATA = []
 for _design in AUTHORED:
-    _scaled = _scaling.scale_design(_design, _scaling.SCALE[_design['id']])
+    _scaled = _scaling.scale_design(_design, _scaling.SCALE.get(_design['id'], 1.0))
     TABLE[_design['id']] = dict(TABLE[_design['id']], size=tuple(_scaled['size']), authored_size=TABLE[_design['id']]['size'])
     DATA.append(_scaled)
 
@@ -521,6 +578,12 @@ def open_ratio(walkable):
     """Share of walkable cells outside 1-2 cell alleys and wall-hugging belts (3x3 clearance)."""
     wide = [p for p in walkable if clear(walkable, p, 1)]
     return 100.0 * len(wide) / max(1, len(walkable))
+
+
+def wide_door_clear(walkable, cell, columns):
+    """A door group draws `columns` 16px leaves centred on its cell; the whole leaf row and a row each side stay open."""
+    reach = columns // 2
+    return all((cell[0] + dx, cell[1] + dy) in walkable for dx in range(-reach, reach + 1) for dy in range(-1, 2))
 
 
 def box_clear(walkable, point, size):
@@ -680,10 +743,14 @@ def validate(d, report):
             failures.append('B%d spawn 3x3 blocked' % index)
         if vehicle and not box_clear(walkable, spawn, 4):
             failures.append('B%d vehicle spawn lacks a 4x4 body clearance' % index)
+        if not wide_door_clear(walkable, g['cell'], g.get('columns', 3)):
+            failures.append('B%d wide door row blocked' % index)
     for index, r in enumerate(d['red']):
         critical['R%d' % index] = tuple(r)
         if not clear(walkable, tuple(r), 1):
             failures.append('R%d 3x3 blocked' % index)
+        if not wide_door_clear(walkable, r, d.get('red_columns', {}).get(index, 3)):
+            failures.append('R%d wide door row blocked' % index)
     for key, point in d['checkpoints'].items():
         critical['cp_' + key] = tuple(point)
     for index, point in enumerate(d['exits'] + d['supports']):
@@ -789,7 +856,7 @@ def validate(d, report):
         failures.append('open ratio %.1f far from target %d' % (ratio, table['open']))
     report[name] = dict(walkable=len(walkable), open_ratio=round(ratio, 1), open_target=table['open'], wave_actors=actors,
                         garrison_actors=garrison, gates=gate_notes, platforms=plat_notes, fortresses=fort_notes,
-                        peak_wave=max(sum(SIZES[c] for _, c in wave) for wave in d['waves']), warnings=warnings)
+                        peak_wave=max((sum(SIZES[c] for _, c in wave) for wave in d['waves']), default=0), warnings=warnings)
     return failures
 
 
@@ -912,8 +979,13 @@ def export(report):
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'bake_input.json').write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding='utf-8')
     registry_path = ROOT / 'resources/config/chapter5_rooms.json'
-    registry_path.write_text(json.dumps(dict(version=1, note='Floor 5 fixed battle map pool: four normal + four hard + three extreme maps (65 waves).',
-                                             rooms=registry), ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+    # Route-only rooms (start, shops, rewards, events) and the route rules are authored in the registry itself; keep them.
+    previous = json.loads(registry_path.read_text(encoding='utf-8')) if registry_path.exists() else {}
+    designed = {row['id'] for row in registry}
+    registry += [row for row in previous.get('rooms', []) if row.get('id') not in designed]
+    content = dict(previous, version=1, note='Floor 5 route rooms: four normal + four hard + three extreme maps (52 waves), '
+                   'the Boss arena, plus the start, shop, reward and event rooms of the twelve-room route.', rooms=registry)
+    registry_path.write_text(json.dumps(content, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     return OUT / 'bake_input.json'
 
 

@@ -1,4 +1,4 @@
-## ===== 最终Boss真实终局：开场、撤退、物理蓝门、真时间黑屏与键盘重开 =====
+## ===== 最终Boss真实终局：开场、撤退、物理蓝门、真时间黑屏、第五层初始房出口与键盘重开 =====
 extends "res://_tools/tests/support/test_harness.gd"
 var state: Node = null ## 实际GameState。
 var physical_entries: int = 0 ## 真正Area2D进入计数。
@@ -131,8 +131,64 @@ func _run() -> void:
 		await _advance(dialogue)
 		check(str(finale.get("phase")) == "misha", "first Misha line cannot skip ending")
 		await _advance(dialogue)
-	check(await _phase(finale, "continued"), "complete Misha dialogue reaches TBC")
+	## 终局节点随换房释放，只等待场景切换，不再读取旧节点。
+	for frame: int in range(500):
+		if current_scene != null and current_scene != room and current_scene.scene_file_path == "res://scene/chapter5/chapter5_start.tscn":
+			break
+		await _pump()
 	check(bool(state.get("campaign_dialogue_seen").get("chapter4_ending", false)), "ending seen recorded after both actual lines")
+	check(current_scene != null and current_scene.scene_file_path == "res://scene/chapter5/chapter5_start.tscn", "finale continues into floor five start room")
+	room = current_scene
+	var gate: Node2D = room.get_node("LevelGate") as Node2D
+	for frame: int in range(500):
+		if bool(gate.get("gate_active")):
+			break
+		await _pump()
+	var start_squad: Node = room.get_node("MainlineSquad")
+	check(bool(gate.get("gate_active")) and (start_squad.get("members") as Array).size() == 3, "floor five start opens its route exits with the carried trio")
+	var start_route: Dictionary = state.get("floor5_route_state") as Dictionary
+	check(int(start_route.get("depth", -1)) == 0 and (start_route.get("visited", []) as Array) == ["c5_start"], "floor five route starts at its start room")
+	var first_choice: String = str(gate.get("option_id"))
+	var first_path: String = str(gate.get("next_level_path"))
+	var leader: Node2D = (start_squad.get("members") as Array)[int(start_squad.get("controlled_index"))] as Node2D
+	leader.global_position = gate.global_position
+	for frame: int in range(300):
+		if current_scene != null and current_scene != room and current_scene.scene_file_path == first_path:
+			break
+		await _pump()
+	check(current_scene != null and current_scene.scene_file_path == first_path and str(current_scene.get("room_id")) == first_choice, "walking into a start exit enters the chosen floor five room")
+	check(current_scene != null and not bool(current_scene.get("standalone_preview")) and int(state.get("current_level_index")) == 37, "first floor five room runs on the formal route")
+	## Boss场地暂为占位：沿当前路线一路走到深度11，进入Boss房后确认说明即播放未完待续。
+	var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
+	check(bool(route.call("restore", state.get("floor5_route_state"))), "saved floor five route restores")
+	while int(route.get("depth")) < 11:
+		var options: Array = route.call("choices")
+		check(not options.is_empty() and bool(route.call("choose", str((options[0] as Dictionary)["id"]))), "route advances by an offered choice")
+		if options.is_empty():
+			break
+	state.set("floor5_route_state", route.call("capture"))
+	check(change_scene_to_file("res://scene/chapter5/chapter5_boss.tscn") == OK, "load floor five Boss arena")
+	await scene_changed
+	room = current_scene
+	for frame: int in range(30):
+		await _pump()
+	var panel: Node = room.find_child("Chapter4Placeholder", true, false)
+	check(panel != null and not bool(room.get("standalone_preview")), "floor five Boss arena shows its design placeholder on the route")
+	var finish: Button = null
+	if panel != null:
+		for button: Node in panel.find_children("*", "Button", true, false):
+			if (button as Button).text == "结束本次行动":
+				finish = button as Button
+	check(finish != null, "Boss placeholder offers ending the run")
+	if finish != null:
+		finish.pressed.emit()
+	var ending: Node = null
+	for frame: int in range(200):
+		ending = room.get_node_or_null("Chapter4Finale")
+		if ending != null and str(ending.get("phase")) == "continued":
+			break
+		await _pump()
+	check(ending != null and str(ending.get("phase")) == "continued", "ending the floor five Boss placeholder reaches TBC")
 	check(room.find_child("ToBeContinued", true, false) != null, "TO BE CONTINUED actually rendered")
 	check(int(room.get_node("UI").get("_game_state")) != 4, "VICTORY state remains unused at TBC")
 	state.call("grant_effect", "w_attack")

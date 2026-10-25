@@ -1,7 +1,8 @@
-## ===== 第四层终局：警戒对白、撤退、中央蓝门、米莎与未完待续 =====
+## ===== 第四层终局：警戒对白、撤退、中央蓝门、米莎，随后进入第五层初始房 =====
 extends Node
 
-var phase: String = "waiting" ## waiting/intro/combat/outro/gate/fade/misha/continued。
+const FLOOR5_START: String = "res://scene/chapter5/chapter5_start.tscn" ## 第五层目前只开放初始房。
+var phase: String = "waiting" ## waiting/intro/combat/outro/gate/fade/misha/floor5/continued。
 var _room: Node2D = null ## 仅挂在第四层最终Boss房。
 var _gate: Chapter4Door = null ## 实际中央八叶蓝门。
 var _entrance: Area2D = null ## 仅战后开放，实际主控进入触发。
@@ -120,11 +121,36 @@ func _process(_delta: float) -> void:
 		phase = "misha"
 		_finish_story.call_deferred()
 
-## 米莎完整说完后显示TO BE CONTINUED，提供重新开始出口。
+## 米莎完整说完后进入第五层初始房；队伍状态已在渐黑前保存，换房失败才就地显示未完待续。
 func _finish_story() -> void:
 	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, "chapter4_ending")
 	if not is_inside_tree():
 		return
+	phase = "floor5"
+	get_tree().paused = false
+	GameState.current_level_index += 1
+	if preload("res://scene/world/room_transition.gd").go(FLOOR5_START) != OK:
+		push_error("Finale could not open floor five start room")
+		show_to_be_continued()
+
+## 黑幕上显示TO BE CONTINUED与行动档案入口；第五层初始房出口直接调用，未经渐黑时先冻结房间。
+func show_to_be_continued() -> void:
+	if phase == "continued":
+		return
+	if _overlay == null:
+		var squad: Node = _room.get_node_or_null("MainlineSquad")
+		if squad != null:
+			squad.call("save_party")
+			squad.set("cinematic", true)
+		_room.process_mode = Node.PROCESS_MODE_DISABLED
+		_overlay = CanvasLayer.new()
+		_overlay.name = "CampaignEnding"
+		_overlay.layer = 120
+		add_child(_overlay)
+		_black = ColorRect.new()
+		_black.color = Color.BLACK
+		_overlay.add_child(_black)
+		_black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	phase = "continued"
 	var center: CenterContainer = CenterContainer.new()
 	_overlay.add_child(center)

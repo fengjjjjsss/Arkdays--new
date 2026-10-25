@@ -57,31 +57,6 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": ["strong_squad_rhodes5"],
-"Blue1": [],
-"Blue2": [],
-"Blue3": ["strong_group_heli1_weilong2_arts_master2"],
-"Blue4": ["strong_squad_police4_yaoguai2"]
-},
-"hostile_count": 16.0,
-"name": "03 · 交叉火力",
-"ranged_count": 9.0,
-"rosters": {
-"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
-"Blue1": [],
-"Blue2": [],
-"Blue3": [["helicopter", "weilong", "weilong", "arts_master", "arts_master"]],
-"Blue4": [["police_melee", "police_melee", "police_ranged", "police_ranged", "yaoguai", "yaoguai"]]
-},
-"seeds": {
-"Blue0": [110301.0],
-"Blue1": [],
-"Blue2": [],
-"Blue3": [110300.0],
-"Blue4": [110302.0]
-}
-}, {
-"gates": {
 "Blue0": [],
 "Blue1": ["strong_phalanx_mixed8"],
 "Blue2": ["strong_squad_arts_master1_yaoguai4"],
@@ -89,7 +64,7 @@ waves = Array[Dictionary]([{
 "Blue4": ["weak_group_car1_police6"]
 },
 "hostile_count": 20.0,
-"name": "04 · 纵深压迫",
+"name": "03 · 纵深压迫",
 "ranged_count": 9.0,
 "rosters": {
 "Blue0": [],
@@ -114,7 +89,7 @@ waves = Array[Dictionary]([{
 "Blue4": []
 },
 "hostile_count": 22.0,
-"name": "05 · 主力抵近",
+"name": "04 · 主力抵近",
 "ranged_count": 12.0,
 "rosters": {
 "Blue0": [["arts_master", "arts_master", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]],
@@ -139,7 +114,7 @@ waves = Array[Dictionary]([{
 "Blue4": ["strong_phalanx_mixed8"]
 },
 "hostile_count": 30.0,
-"name": "06 · 合围",
+"name": "05 · 合围",
 "ranged_count": 13.0,
 "rosters": {
 "Blue0": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],

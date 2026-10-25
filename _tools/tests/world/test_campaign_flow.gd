@@ -278,12 +278,49 @@ func _finish_finale(room: Node) -> void:
 	await physics_frame
 	var entered_ms: int = Time.get_ticks_msec()
 	main.global_position = entrance.global_position
-	deadline = Time.get_ticks_msec() + 6000
-	while str(finale.get("phase")) != "continued" and Time.get_ticks_msec() < deadline:
+	deadline = Time.get_ticks_msec() + 8000
+	## 米莎对白后终局随换房释放：只等场景切到第五层初始房，不再读取旧终局节点。
+	while is_instance_valid(room) and current_scene == room and Time.get_ticks_msec() < deadline:
 		await _pump()
 	check(entries[0] == 1, "Actual controlled body entered central Area2D exactly once")
-	check(str(finale.get("phase")) == "continued" and Time.get_ticks_msec() - entered_ms >= 1950, "Real two-second fade and Misha dialogue reach continued")
-	var title: Label = finale.find_child("ToBeContinued", true, false) as Label
+	check(current_scene != null and current_scene.scene_file_path == "res://scene/chapter5/chapter5_start.tscn" and Time.get_ticks_msec() - entered_ms >= 1950, "Real two-second fade and Misha dialogue continue into the floor five start room")
+
+## 第五层：初始房按正式路线开门并真实走进第一间；Boss场地仍是占位，按路线直达Boss房确认后播放未完待续。
+func _finish_floor5() -> void:
+	await _settle()
+	var start: Node = current_scene
+	rooms_seen.append(start.scene_file_path)
+	var gate: Node = start.get_node("LevelGate")
+	var deadline: int = Time.get_ticks_msec() + 6000
+	while not bool(gate.get("gate_active")) and Time.get_ticks_msec() < deadline:
+		await _pump()
+	check(bool(gate.get("gate_active")) and not str(gate.get("option_id")).is_empty(), "floor five start room opens its route exits")
+	if not await _exit(start):
+		return
+	check(not bool(current_scene.get("standalone_preview")) and int((state.get("floor5_route_state") as Dictionary).get("depth", -1)) == 1, "first floor five room runs on the formal route")
+	var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
+	check(bool(route.call("restore", state.get("floor5_route_state"))), "floor five route snapshot restores")
+	while int(route.get("depth")) < 11:
+		route.call("choose", str((route.call("choices") as Array)[0]["id"]))
+	state.set("floor5_route_state", route.call("capture"))
+	check(change_scene_to_file("res://scene/chapter5/chapter5_boss.tscn") == OK, "floor five Boss arena loads")
+	await scene_changed
+	await _settle()
+	var panel: Node = current_scene.find_child("Chapter4Placeholder", true, false)
+	var finish: Button = null
+	if panel != null:
+		for button: Node in panel.find_children("*", "Button", true, false):
+			if (button as Button).text == "结束本次行动":
+				finish = button as Button
+	check(finish != null, "floor five Boss placeholder offers ending the run")
+	if finish != null:
+		finish.pressed.emit()
+	deadline = Time.get_ticks_msec() + 6000
+	var ending: Node = current_scene.get_node_or_null("Chapter4Finale")
+	while (ending == null or str(ending.get("phase")) != "continued") and Time.get_ticks_msec() < deadline:
+		await _pump()
+		ending = current_scene.get_node_or_null("Chapter4Finale")
+	var title: Label = current_scene.find_child("ToBeContinued", true, false) as Label
 	check(title != null and title.text == "TO BE CONTINUED" and title.is_visible_in_tree(), "Black ending displays TO BE CONTINUED")
 
 ## Complete each new initial room through real input and the live platform controller.
@@ -414,8 +451,10 @@ func _run() -> void:
 		if _fourth(room) and str(room.get("descriptor")["tier"]) == "boss":
 			check(bool(room.get("room_cleared")), "final boss controller completes")
 			await _finish_finale(room)
-			check(str(room.get_node("Chapter4Finale").get("phase")) == "continued", "final campaign ending is continued")
 			check((state.get("chapter4_route_state")["visited"] as Array).size() == 9, "nine actual fourth-floor rooms")
+			await _finish_floor5()
+			var ending: Node = current_scene.get_node_or_null("Chapter4Finale")
+			check(ending != null and str(ending.get("phase")) == "continued", "final campaign ending is continued")
 			break
 		var branch: int = 0
 		if branch_mode >= 0:

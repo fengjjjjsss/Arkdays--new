@@ -8,6 +8,7 @@ var campaign_dialogue_seen: Dictionary = {} ## 旁支剧情 story_id -> true：�
 var early_floor_route_state: Dictionary = {} ## 第二、三层种子与实际选图，重试回到入房节点。
 var chapter4_route_state: Dictionary = {} ## 第四章固定种子、已选地图与房间深度。
 var chapter5_route_state: Dictionary = {} ## 第五层测试选路：visited 已走图、offered 上房出口候选、plan 显式路径串（随中断局保存，新局清空）。
+var floor5_route_state: Dictionary = {} ## 第五层正式十二房路线：种子、已走房间与深度；重试回到入房节点。
 var chapter4_bank_run: Dictionary = {} ## 存钱限额、故障和提款次数只按整局累计，重试不回退。
 var chapter4_events: Dictionary = {} ## room loot_key -> 事件交易与抽奖账本；重试保留，新局清空。
 var chapter4_shops: Dictionary = {} ## 房间商店库存、购买和刷新记录，本局重试保留。
@@ -18,6 +19,8 @@ var collectible_boss_claims: Dictionary = {} ## Boss本局战斗掉落判定，�
 var collectible_insurance_rooms: Dictionary = {} ## 入房护盾已发身份，检查点重建不重复补盾。
 var collectible_elite_claims: Dictionary = {} ## C014 精英出生身份领取记录；重试不回滚，防重复刷币。
 var chapter4_fallback_counts: Dictionary = {} ## 角色默认微量成长次数，每次攻速与移速各 +0.1%。
+var role_max_health_bonus: Dictionary = {} ## 事件永久生命上限 role -> 点数（饮料机），重试不回滚，新局清零。
+const SCOUT_LEDGER: String = "run:scout" ## 先行一步账目在chapter4_events中的键：暂离角色、归队层与是否已归队。
 var player_hp: float = -1.0 ## Negative means a fresh full-health player.
 var player_shield: float = 0.0 ## Carried shield cells.
 var damage_bonus: int = 0 ## Permanent projectile damage bonus, capped at three.
@@ -72,6 +75,7 @@ func reset_run() -> void:
 	early_floor_route_state.clear()
 	chapter4_route_state.clear()
 	chapter5_route_state.clear()
+	floor5_route_state.clear()
 	chapter4_loot.clear()
 	chapter4_shops.clear()
 	chapter4_events.clear()
@@ -82,6 +86,7 @@ func reset_run() -> void:
 	collectible_boss_claims.clear()
 	collectible_insurance_rooms.clear()
 	chapter4_fallback_counts.clear()
+	role_max_health_bonus.clear()
 	player_hp = -1
 	player_shield = 0
 	damage_bonus = 0
@@ -114,7 +119,8 @@ func save_player_state(hp: float, shield: float, role_state: Dictionary = {}) ->
 
 ## Capture a deep room-entry snapshot without overwriting upgrade ownership.
 func capture_room_checkpoint(hp: float, shield: float) -> void:
-	room_checkpoint = {"early_floor_route": early_floor_route_state.duplicate(true), "chapter4_route": chapter4_route_state.duplicate(true), "hp": hp, "shield": shield, "damage": damage_bonus,
+	room_checkpoint = {"early_floor_route": early_floor_route_state.duplicate(true), "chapter4_route": chapter4_route_state.duplicate(true),
+		"floor5_route": floor5_route_state.duplicate(true), "hp": hp, "shield": shield, "damage": damage_bonus,
 		"w_equipment_state": w_equipment_state.duplicate(true),
 		"skill_capacity_upgrade": skill_capacity_upgrade, "shield_capacity_upgrade": shield_capacity_upgrade, "w_bomb_override": _w_bomb_override,
 		"speed": speed_bonus, "fire": fire_bonus, "explosion_resistance": explosion_resistance, "rewards": claimed_rewards.duplicate(),
@@ -139,6 +145,7 @@ func restore_room_checkpoint() -> void:
 		return
 	early_floor_route_state = (room_checkpoint.get("early_floor_route", {}) as Dictionary).duplicate(true)
 	chapter4_route_state = (room_checkpoint.get("chapter4_route", {}) as Dictionary).duplicate(true)
+	floor5_route_state = (room_checkpoint.get("floor5_route", {}) as Dictionary).duplicate(true)
 	player_hp = float(room_checkpoint["hp"])
 	player_shield = float(room_checkpoint["shield"])
 	skill_capacity_upgrade = skill_capacity_upgrade or bool(room_checkpoint.get("skill_capacity_upgrade", false))
@@ -196,6 +203,7 @@ func jump_to_level(level_index: int) -> void:
 	var kept_boss_claims: Dictionary = collectible_boss_claims.duplicate(true)
 	var kept_insurance: Dictionary = collectible_insurance_rooms.duplicate(true)
 	var kept_fallback: Dictionary = chapter4_fallback_counts.duplicate(true)
+	var kept_max_health: Dictionary = role_max_health_bonus.duplicate(true)
 	var kept_surprise_tutorial: String = surprise_tutorial_room_key
 	var kept_play_seconds: float = run_play_seconds
 	reset_run()
@@ -219,6 +227,7 @@ func jump_to_level(level_index: int) -> void:
 	collectible_boss_claims = kept_boss_claims
 	collectible_insurance_rooms = kept_insurance
 	chapter4_fallback_counts = kept_fallback
+	role_max_health_bonus = kept_max_health
 	surprise_tutorial_room_key = kept_surprise_tutorial
 	current_level_index = level_index
 	player_hp = -1.0
@@ -242,6 +251,11 @@ func save_squad(members: Array[Node2D], controlled_role: String = "w") -> void:
 		if role == "w":
 			w_equipment_state = (carried[role].get("role_state", {}) as Dictionary).duplicate(true)
 			save_player_state(hp, shield)
+	## 先行一步的队员不在场，沿用离队时的携带状态，归队时原样恢复。
+	var away: String = normalize_role(scout_away_role())
+	for role_key: Variant in squad_member_states.keys():
+		if not away.is_empty() and not carried.has(role_key) and normalize_role(str(role_key)) == away:
+			carried[role_key] = (squad_member_states[role_key] as Dictionary).duplicate(true)
 	squad_member_states = carried
 	## 存档键是原始 role_id（碎骨为 skullshatterer），调用方可能传归一名 skull；
 	## 按归一名判断主控是否在队，保留调用方写法，避免主控碎骨时被重置成W。
@@ -250,6 +264,14 @@ func save_squad(members: Array[Node2D], controlled_role: String = "w") -> void:
 		if normalize_role(str(key)) == normalize_role(controlled_role):
 			present = true
 	squad_controlled_role = controlled_role if present else "w"
+
+
+## 先行一步仍在外的队员原始role_id；没有暂离或已归队时为空。
+func scout_away_role() -> String:
+	var record: Variant = chapter4_events.get(SCOUT_LEDGER, {})
+	if not record is Dictionary or bool((record as Dictionary).get("returned", true)):
+		return ""
+	return str((record as Dictionary).get("role", ""))
 
 
 ## Restore room carry into an initialized SquadActor; fresh W falls back to legacy HP/shield.
@@ -567,9 +589,9 @@ func collectible_heal_amount(base: float, in_combat: bool = true) -> float:
 	var catalog: Script = load("res://scene/items/collectible_catalog.gd") as Script
 	return float(catalog.call("heal_amount", base, in_combat)) if catalog != null else base
 
-## 生命上限只改变上限，取得藏品不会即时填满生命。
+## 生命上限只改变上限，取得藏品不会即时填满生命；事件永久上限按角色另计。
 func get_max_health_bonus(role: String = "") -> int:
-	return int(round(collectible_stat("max_health_bonus", role)))
+	return int(round(collectible_stat("max_health_bonus", role))) + int(role_max_health_bonus.get(normalize_role(role), 0))
 
 ## C027 非主控防御惩罚（正数）；角色 get_defense 在自身下限截断之后减去。
 func collectible_defense_penalty(role: String = "") -> float:
@@ -609,9 +631,9 @@ func claim_collectible_entry_shield(room_path: String) -> bool:
 ## ===== 中断局持久化：只序列化明确列出的纯数据，不包含节点或资源 =====
 const RUN_SAVE_FIELDS: Array[String] = [
 	"current_level_index", "floor1_parallel_path", "surprise_tutorial_room_key", "campaign_dialogue_seen",
-	"early_floor_route_state", "chapter4_route_state", "chapter5_route_state", "chapter4_bank_run", "chapter4_events",
+	"early_floor_route_state", "chapter4_route_state", "chapter5_route_state", "floor5_route_state", "chapter4_bank_run", "chapter4_events",
 	"chapter4_shops", "chapter4_loot", "originium_ingots", "collectibles",
-	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "chapter4_fallback_counts",
+	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "chapter4_fallback_counts", "role_max_health_bonus",
 	"player_hp", "player_shield", "damage_bonus", "speed_bonus",
 	"fire_bonus", "explosion_resistance", "skill_capacity_upgrade", "shield_capacity_upgrade",
 	"role_effect_levels", "_w_bomb_override", "w_equipment_state", "claimed_rewards",

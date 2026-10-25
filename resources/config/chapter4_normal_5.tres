@@ -29,35 +29,13 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": [],
-"Blue1": ["weak_group_rhodes11"],
-"Blue2": [],
-"Blue3": ["weak_squad_police4"]
-},
-"hostile_count": 15.0,
-"name": "02 · 侧翼推进",
-"ranged_count": 6.0,
-"rosters": {
-"Blue0": [],
-"Blue1": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]],
-"Blue2": [],
-"Blue3": [["police_melee", "police_melee", "police_ranged", "police_ranged"]]
-},
-"seeds": {
-"Blue0": [],
-"Blue1": [50200.0],
-"Blue2": [],
-"Blue3": [50201.0]
-}
-}, {
-"gates": {
 "Blue0": ["strong_phalanx_mixed8"],
 "Blue1": [],
 "Blue2": ["strong_squad_rhodes5"],
 "Blue3": ["weak_squad_rhodes3"]
 },
 "hostile_count": 16.0,
-"name": "03 · 交叉火力",
+"name": "02 · 交叉火力",
 "ranged_count": 7.0,
 "rosters": {
 "Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
@@ -79,7 +57,7 @@ waves = Array[Dictionary]([{
 "Blue3": ["weak_group_rhodes11"]
 },
 "hostile_count": 21.0,
-"name": "04 · 纵深压迫",
+"name": "03 · 纵深压迫",
 "ranged_count": 12.0,
 "rosters": {
 "Blue0": [],

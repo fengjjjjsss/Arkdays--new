@@ -52,6 +52,7 @@ SUITES = {
         Case(name='test_chapter5_clearing', script='tests/chapter5/test_chapter5_clearing.gd', timeout=600),
         Case(name='test_chapter5_scene_pool', script='tests/chapter5/test_chapter5_scene_pool.gd', timeout=5400),
         Case(name='test_chapter5_interludes', script='tests/chapter5/test_chapter5_interludes.gd', timeout=1500),
+        Case(name='test_chapter5_route', script='tests/chapter5/test_chapter5_route.gd', timeout=600),
     ],
     'chapter3': [
         Case(name='chapter3_enemies', script='tests/chapter3/test_chapter3_enemies.gd'),

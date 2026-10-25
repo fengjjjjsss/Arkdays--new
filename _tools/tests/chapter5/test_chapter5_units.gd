@@ -96,7 +96,7 @@ func _test_frames() -> void:
 		for animation: String in expect[path]:
 			_check(frames.has_animation(animation) and frames.get_frame_count(animation) == int(expect[path][animation]), "%s %s frame count" % [path.get_file(), animation])
 	var tiles: TileSet = load("res://resources/floor5_tileset.tres") as TileSet
-	_check(tiles != null and tiles.tile_size == Vector2i(16, 16) and tiles.get_source_count() == 3, "floor5 tileset 16px with static, dynamic and material-blend sources")
+	_check(tiles != null and tiles.tile_size == Vector2i(16, 16) and tiles.get_source_count() == 4, "floor5 tileset 16px with static, dynamic, material-blend and door-preview sources")
 	var mortar: SpriteFrames = load("res://resources/animation/floor5/lungmen_police_mortar_frames.tres") as SpriteFrames
 	var attack_seconds: float = float(mortar.get_frame_count("attack")) / mortar.get_animation_speed("attack")
 	_check(absf(attack_seconds - 0.9) < 0.01, "mortar attack animation is the 0.9s warned windup")
