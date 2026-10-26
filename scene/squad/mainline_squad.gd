@@ -766,7 +766,10 @@ func _on_member_downed(member: Node) -> void:
 			arena.call_deferred("finish",false)
 		return
 	_rescue_states[member.get_instance_id()] = {"progress": 0.0, "away": 0.0}
+	CollectibleCombat.on_party_downed(get_tree())
 	if members.all(func(actor: Node2D) -> bool: return bool(actor.get("is_downed"))):
+		if _try_team_revive():
+			return
 		failed = true
 		_barks.call("set_enabled", false)
 		_update_ai_control()
@@ -780,16 +783,31 @@ func _on_member_downed(member: Node) -> void:
 				_show_notice("%s 倒地，已切换到 %s" % [member.get("display_name"), members[next].get("display_name")])
 				break
 
+## C058：正式全员倒地结束本局之前结算一次全队复起；只复活本队成员，1血并获得无敌，不补护盾与技能储能。
+func _try_team_revive() -> bool:
+	if not CollectibleCatalog.consume_team_revive():
+		return false
+	var hp: float = float(CollectibleCatalog.parameter("C058", "team_revive_hp", 1.0))
+	var seconds: float = float(CollectibleCatalog.parameter("C058", "team_revive_invulnerability", 3.0))
+	for member: Node2D in members:
+		member.call("revive", hp)
+		member.set("invincible_time_left", maxf(float(member.get("invincible_time_left")), seconds))
+	_rescue_states.clear()
+	_show_notice("集合哨响起，全员重新站起")
+	return true
+
 ## 复活角色恢复队友AI，当前主控保持不变。
 func _on_member_revived(member: Node) -> void:
 	_rescue_states.erase(member.get_instance_id())
 	_update_ai_control()
-	_show_notice("%s 已以一滴血站起" % member.get("display_name"))
+	var hp: float = float(member.get("current_hp"))
+	_show_notice("%s 已以一滴血站起" % member.get("display_name") if hp <= 1.0 else "%s 已以%s生命站起" % [member.get("display_name"), String.num(hp)])
 
 ## 救援、镜头与紧凑HUD只在真实游戏物理帧更新。
 func _physics_process(delta: float) -> void:
 	if not cinematic and not failed:
 		_update_pocket_watch(delta)
+		CollectibleCombat.advance_party(delta)
 	if not active or members.size() < 2:
 		return
 	for member: Node2D in members:
@@ -833,7 +851,7 @@ func _update_rescue(delta: float) -> void:
 			state["away"] = 0.0
 			state["progress"] = minf(rescue_duration, float(state["progress"]) + delta)
 			if float(state["progress"]) >= rescue_duration:
-				member.call("revive")
+				member.call("revive", CollectibleCatalog.rescue_revive_health())
 				_rescue_states.erase(key)
 				continue
 		else:

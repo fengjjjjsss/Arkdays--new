@@ -1,0 +1,70 @@
+{
+  "status": "packed_runtime_icons",
+  "tool": "built-in image_gen",
+  "transparent_background": true,
+  "items": [
+    {
+      "id": "C058",
+      "name": "最后的集合哨",
+      "file": "c058_last_muster_whistle.png",
+      "subject": "A battered dark brass military signal whistle, a short worn burgundy braided lanyard knotted around its ring, three tiny notches cut into the metal. One single whistle, not multiple whistles. A subtle seam and old solder hint that it can only be used one final time.",
+      "source_path": "C:\\Users\\27079\\.codex\\generated_images\\01a1684f-9487-7980-8b81-577430b06c7f\\exec-4e548f2f-076a-444d-874d-90fa51bb37bf.png",
+      "image_prompt": "Use case: stylized-concept. Create exactly ONE standalone transparent-background raster source image for a military roguelike inventory collectible. Subject: A battered dark brass military signal whistle, a short worn burgundy braided lanyard knotted around its ring, three tiny notches cut into the metal. One single whistle, not multiple whistles. A subtle seam and old solder hint that it can only be used one final time.\nArt direction: match worn tactical pixel-art collectible assets: a crisp dark closed outline, chunky visible pixel clusters, warm restrained highlights from upper left, rich but subdued earth colors, substantial readable silhouette, slightly isometric three-quarter view. Designed to remain readable when later packed as a 64x64 game icon, but render a large clean source image. Object centered, fully inside canvas with generous transparent padding; fully transparent alpha backdrop. No environment, no ground plane, no cast shadow outside object, no UI tile, no border frame, no lettering, no watermark, no characters, no extra objects. Keep small details limited and silhouette distinct. The output is only the object cutout, no caption. Item design name for context only: 最后的集合哨.",
+      "sha256": "5d717fbe278f3c00fdb2f57220d90791d489ad72115c913d2b2e02e3b9c2871c"
+    },
+    {
+      "id": "C059",
+      "name": "备用身份牌",
+      "file": "c059_spare_identity_tag.png",
+      "subject": "A single thick steel military identification tag on a short broken ball chain, with a small crimson enamel inset shield and one deep diagonal dent that stopped a bullet. No legible writing, numbers or letters. Clearly a metal ID tag, not a playing card.",
+      "source_path": "C:\\Users\\27079\\.codex\\generated_images\\01a1684f-9487-7980-8b81-577430b06c7f\\exec-14d5b9b8-f2f8-4e12-981f-eec2e53c8b5c.png",
+      "image_prompt": "Use case: stylized-concept. Create exactly ONE standalone transparent-background raster source image for a military roguelike inventory collectible. Subject: A single thick steel military identification tag on a short broken ball chain, with a small crimson enamel inset shield and one deep diagonal dent that stopped a bullet. No legible writing, numbers or letters. Clearly a metal ID tag, not a playing card.\nArt direction: match worn tactical pixel-art collectible assets: a crisp dark closed outline, chunky visible pixel clusters, warm restrained highlights from upper left, rich but subdued earth colors, substantial readable silhouette, slightly isometric three-quarter view. Designed to remain readable when later packed as a 64x64 game icon, but render a large clean source image. Object centered, fully inside canvas with generous transparent padding; fully transparent alpha backdrop. No environment, no ground plane, no cast shadow outside object, no UI tile, no border frame, no lettering, no watermark, no characters, no extra objects. Keep small details limited and silhouette distinct. The output is only the object cutout, no caption. Item design name for context only: 备用身份牌.",
+      "sha256": "e63f90983789b5bdbc442ad88aa6ed371f45859857e60809c0674595d355d586"
+    },
+    {
+      "id": "C060",
+      "name": "缝补过的担架",
+      "file": "c060_patched_stretcher.png",
+      "subject": "A compact folded military canvas rescue stretcher viewed diagonally in three-quarter view, olive canvas, two exposed short wooden handles, a clearly visible large ivory stitched repair patch and oxblood fastening straps. One portable folded stretcher, not a bed or a medical bag.",
+      "source_path": "C:\\Users\\27079\\.codex\\generated_images\\01a1684f-9487-7980-8b81-577430b06c7f\\exec-40162fa7-6afb-4c0c-be09-749254d6f04d.png",
+      "image_prompt": "Use case: stylized-concept. Create exactly ONE standalone transparent-background raster source image for a military roguelike inventory collectible. Subject: A compact folded military canvas rescue stretcher viewed diagonally in three-quarter view, olive canvas, two exposed short wooden handles, a clearly visible large ivory stitched repair patch and oxblood fastening straps. One portable folded stretcher, not a bed or a medical bag.\nArt direction: match worn tactical pixel-art collectible assets: a crisp dark closed outline, chunky visible pixel clusters, warm restrained highlights from upper left, rich but subdued earth colors, substantial readable silhouette, slightly isometric three-quarter view. Designed to remain readable when later packed as a 64x64 game icon, but render a large clean source image. Object centered, fully inside canvas with generous transparent padding; fully transparent alpha backdrop. No environment, no ground plane, no cast shadow outside object, no UI tile, no border frame, no lettering, no watermark, no characters, no extra objects. Keep small details limited and silhouette distinct. The output is only the object cutout, no caption. Item design name for context only: 缝补过的担架.",
+      "sha256": "7bb97d52881410f3c141408189e6c96dfa5fdae50ddc5cfcfb9dafd4c6aeb960"
+    },
+    {
+      "id": "C061",
+      "name": "卸甲急救包",
+      "file": "c061_unarmored_medical_kit.png",
+      "subject": "A compact olive-drab canvas first-aid pouch, ivory fabric strip with a small burgundy medical cross, its front flap held open by a detached scratched dark steel armor plate tucked behind it. The pouch and plate form one clear compact inventory object, symbolizing exchanging armor for survivability.",
+      "source_path": "C:\\Users\\27079\\.codex\\generated_images\\01a1684f-9487-7980-8b81-577430b06c7f\\exec-ee7fa29d-8d94-4e98-92f9-f25fcd730866.png",
+      "image_prompt": "Use case: stylized-concept. Create exactly ONE standalone transparent-background raster source image for a military roguelike inventory collectible. Subject: A compact olive-drab canvas first-aid pouch, ivory fabric strip with a small burgundy medical cross, its front flap held open by a detached scratched dark steel armor plate tucked behind it. The pouch and plate form one clear compact inventory object, symbolizing exchanging armor for survivability.\nArt direction: match worn tactical pixel-art collectible assets: a crisp dark closed outline, chunky visible pixel clusters, warm restrained highlights from upper left, rich but subdued earth colors, substantial readable silhouette, slightly isometric three-quarter view. Designed to remain readable when later packed as a 64x64 game icon, but render a large clean source image. Object centered, fully inside canvas with generous transparent padding; fully transparent alpha backdrop. No environment, no ground plane, no cast shadow outside object, no UI tile, no border frame, no lettering, no watermark, no characters, no extra objects. Keep small details limited and silhouette distinct. The output is only the object cutout, no caption. Item design name for context only: 卸甲急救包.",
+      "sha256": "17c65f6a60ca93cc7ec63a8e7e19f0135232ec9eef746c66a039ec9dc009caad"
+    },
+    {
+      "id": "C063",
+      "name": "惩戒线圈",
+      "file": "c063_punishment_coil.png",
+      "subject": "A small salvaged military electrical induction coil, tightly wound dark copper wire around a black iron core, two chipped ivory ceramic terminals, with a tiny sharp pale lavender electric arc between the terminals. One compact physical coil, muted copper and charcoal palette.",
+      "source_path": "C:\\Users\\27079\\.codex\\generated_images\\01a1684f-9487-7980-8b81-577430b06c7f\\exec-551e83bd-2838-42c4-a7bb-25598df740ac.png",
+      "image_prompt": "Use case: stylized-concept. Create exactly ONE standalone transparent-background raster source image for a military roguelike inventory collectible. Subject: A small salvaged military electrical induction coil, tightly wound dark copper wire around a black iron core, two chipped ivory ceramic terminals, with a tiny sharp pale lavender electric arc between the terminals. One compact physical coil, muted copper and charcoal palette.\nArt direction: match worn tactical pixel-art collectible assets: a crisp dark closed outline, chunky visible pixel clusters, warm restrained highlights from upper left, rich but subdued earth colors, substantial readable silhouette, slightly isometric three-quarter view. Designed to remain readable when later packed as a 64x64 game icon, but render a large clean source image. Object centered, fully inside canvas with generous transparent padding; fully transparent alpha backdrop. No environment, no ground plane, no cast shadow outside object, no UI tile, no border frame, no lettering, no watermark, no characters, no extra objects. Keep small details limited and silhouette distinct. The output is only the object cutout, no caption. Item design name for context only: 惩戒线圈.",
+      "sha256": "a4cfa59a325cb26f7642193193cfe070c2af8feb9c4c60ffa48ef9e81ebc0379"
+    },
+    {
+      "id": "C064",
+      "name": "同袍警报器",
+      "file": "c064_comrade_alarm.png",
+      "subject": "A worn compact portable field alarm siren with a dark steel square base, a single deep crimson translucent beacon dome on top protected by two steel ribs, three short dog-tag-like metal tabs attached along its base. Slight burgundy highlight in dome but no halo and no background glow. Not an ambulance.",
+      "source_path": "C:\\Users\\27079\\.codex\\generated_images\\01a1684f-9487-7980-8b81-577430b06c7f\\exec-60e14dd9-6e1d-41cf-9a5b-f7483a005ab0.png",
+      "image_prompt": "Use case: stylized-concept. Create exactly ONE standalone transparent-background raster source image for a military roguelike inventory collectible. Subject: A worn compact portable field alarm siren with a dark steel square base, a single deep crimson translucent beacon dome on top protected by two steel ribs, three short dog-tag-like metal tabs attached along its base. Slight burgundy highlight in dome but no halo and no background glow. Not an ambulance.\nArt direction: match worn tactical pixel-art collectible assets: a crisp dark closed outline, chunky visible pixel clusters, warm restrained highlights from upper left, rich but subdued earth colors, substantial readable silhouette, slightly isometric three-quarter view. Designed to remain readable when later packed as a 64x64 game icon, but render a large clean source image. Object centered, fully inside canvas with generous transparent padding; fully transparent alpha backdrop. No environment, no ground plane, no cast shadow outside object, no UI tile, no border frame, no lettering, no watermark, no characters, no extra objects. Keep small details limited and silhouette distinct. The output is only the object cutout, no caption. Item design name for context only: 同袍警报器.",
+      "sha256": "109cbedfb754bb0c1836bd71057f4cd52922c8fd50fbaa8d848c53fe92e9c263"
+    },
+    {
+      "id": "C065",
+      "name": "复写纸",
+      "file": "c065_carbon_copy_paper.png",
+      "subject": "Two offset sheets of old carbon copy paper held by one small tarnished brass binder clip: one indigo-black carbon sheet and one aged cream sheet with faint duplicate impressed rectangular object contours, no letters, no numbers, no readable writing. Corners curled and worn, clearly a single stationery collectible.",
+      "source_path": "C:\\Users\\27079\\.codex\\generated_images\\01a1684f-9487-7980-8b81-577430b06c7f\\exec-51e94023-0214-4592-888d-1b0c1a70f5f2.png",
+      "image_prompt": "Use case: stylized-concept. Create exactly ONE standalone transparent-background raster source image for a military roguelike inventory collectible. Subject: Two offset sheets of old carbon copy paper held by one small tarnished brass binder clip: one indigo-black carbon sheet and one aged cream sheet with faint duplicate impressed rectangular object contours, no letters, no numbers, no readable writing. Corners curled and worn, clearly a single stationery collectible.\nArt direction: match worn tactical pixel-art collectible assets: a crisp dark closed outline, chunky visible pixel clusters, warm restrained highlights from upper left, rich but subdued earth colors, substantial readable silhouette, slightly isometric three-quarter view. Designed to remain readable when later packed as a 64x64 game icon, but render a large clean source image. Object centered, fully inside canvas with generous transparent padding; fully transparent alpha backdrop. No environment, no ground plane, no cast shadow outside object, no UI tile, no border frame, no lettering, no watermark, no characters, no extra objects. Keep small details limited and silhouette distinct. The output is only the object cutout, no caption. Item design name for context only: 复写纸.",
+      "sha256": "fc0c732fa65e34f3ea0c8ec245474b97897ea8c0c3c448fd4b8325ef9f66da9a"
+    }
+  ]
+}

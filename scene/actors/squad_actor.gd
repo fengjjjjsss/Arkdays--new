@@ -520,11 +520,16 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 		return
 	# 护盾是伤害池：1 格吸收 1 点（防御已先结算）；溢出部分才进生命值
 	var had_shield: bool = shield_cells > 0.0
+	## C059 免死需要还原受击前的护盾与血盾。
+	var shield_before: float = shield_cells
+	var blood_shield_before: float = temporary_blood_shield
 	var overflow: float = _absorb_damage_with_shields(amount)
 	var broke_shield: bool = had_shield and shield_cells <= 0.0
 	if overflow <= 0.0 or (had_shield and has_guardian()):
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
 		_start_invincibility()
+		return
+	if overflow >= current_hp and _guard_lethal_hit(shield_before, blood_shield_before):
 		return
 	current_hp = maxf(0.0, current_hp - overflow)
 	PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, overflow, current_hp > 0.0)
@@ -534,6 +539,23 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 			force_down()
 	else:
 		_start_invincibility()
+
+## C059：当前主控受到致命伤害时免疫整次伤害（还原受击前生命与护盾），并获得无敌；
+## 先于孤注等角色保命效果判断，事件决斗不触发。成功返回 true。
+func _guard_lethal_hit(shield_before: float, blood_shield_before: float) -> bool:
+	if not is_controlled or squad_manager == null or squad_manager.has_meta(&"event_duel") or not CollectibleCatalog.has_owned("C059"):
+		return false
+	var tree: SceneTree = get_tree()
+	var room_path: String = tree.current_scene.scene_file_path if tree != null and tree.current_scene != null else ""
+	if not CollectibleCatalog.consume_lethal_guard(GameState.collectible_room_key(room_path)):
+		return false
+	shield_cells = shield_before
+	temporary_blood_shield = blood_shield_before
+	shield_changed.emit(shield_cells)
+	is_invincible = true
+	invincible_time_left = maxf(invincible_time_left, float(CollectibleCatalog.parameter("C059", "lethal_guard_invulnerability", 3.0)))
+	_set_blink_enabled(true)
+	return true
 
 ## 已结算正伤害的回避判定：W 揭瓦II 台上闪避；SkullActor（迷彩）覆写。
 ## 调用前已过滤无敌/倒地/翻滚保护与0伤害，每次有效伤害只掷一次；成功不扣血盾、不破隐、不报受伤。
@@ -590,8 +612,8 @@ func force_down() -> void:
 	hp_changed.emit(0)
 	member_downed.emit(self)
 
-## 救援和清房均恢复一滴血，并给短暂复活保护（基础1.5秒 + C047延长）；非倒地调用不续时。
-func revive() -> void:
+## 救援和清房默认恢复一滴血（C060 救援、C058 全队复起由调用方传入），并给短暂复活保护（基础1.5秒 + C047延长）；非倒地调用不续时。
+func revive(hp: float = 1.0) -> void:
 	if not is_downed:
 		return
 	_clear_centurion_control()
@@ -601,10 +623,10 @@ func revive() -> void:
 	status.clear()
 	is_downed = false
 	is_rescuing = false
-	current_hp = 1
+	current_hp = clampf(hp, 1.0, float(get_max_health()))
 	is_invincible = true
 	invincible_time_left = REVIVE_PROTECTION_SECONDS + CollectibleCatalog.stat("revive_invulnerability_bonus")
-	hp_changed.emit(1)
+	hp_changed.emit(current_hp)
 	member_revived.emit(self)
 
 ## 测试重置还原生命、闪避和形态。

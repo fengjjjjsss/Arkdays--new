@@ -75,14 +75,14 @@ func _catalog() -> void:
 		if id.begins_with("C") and bool(row["enabled"]):
 			enabled.append(id)
 			_check(bool(row["unique"]), "formal collectible remains unique: " + id)
-	_check(enabled.size() == 55, "55 formal collectibles enabled")
+	_check(enabled.size() == 62, "62 formal collectibles enabled")
 	for id: String in ["C019", "C037"]:
 		_check(not enabled.has(id), "deferred item stays disabled: " + id)
 	for number: int in range(21, 33):
 		_check(enabled.has("C%03d" % number), "phase 2/3 item enabled: C%03d" % number)
 	_own(["C013", "C016", "C017", "C019"])
 	_check(not CollectibleCatalog.has_owned("C019") and CollectibleCatalog.has_owned("C013"), "force-owned disabled items never count as owned")
-	_check(CollectibleCatalog.reward_rows().size() == 40, "three owned general items excluded; shop/boss exclusive and deferred items not drawn")
+	_check(CollectibleCatalog.reward_rows().size() == 47, "three owned general items excluded; shop/boss exclusive and deferred items not drawn")
 	_check(is_equal_approx(float(CollectibleCatalog.parameter("C022", "radius", 0.0)), 96.0), "C022 radius is configured data")
 
 ## C021: real switches cut the new leader's running skill recharge by one second, clamped.

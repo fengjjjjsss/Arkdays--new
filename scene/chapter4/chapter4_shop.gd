@@ -98,8 +98,7 @@ static func buy(room_key: String, id: String) -> bool:
 		var collectible_id: String = str(good["collectible_id"])
 		if bool(CollectibleCatalog.row(collectible_id).get("unique", true)) and int(GameState.collectibles.get(collectible_id, 0)) > 0:
 			return false
-		GameState.collectibles[collectible_id] = int(GameState.collectibles.get(collectible_id, 0)) + 1
-		GameState.apply_collectible_capacity()
+		CollectibleCatalog.grant(collectible_id)
 	else:
 		return false
 	GameState.originium_ingots -= cost

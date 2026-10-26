@@ -18,6 +18,7 @@ var collectibles: Dictionary = {} ## 全队藏品 id -> 数量，独立于角色
 var collectible_boss_claims: Dictionary = {} ## Boss本局战斗掉落判定，重试不回滚。
 var collectible_insurance_rooms: Dictionary = {} ## 入房护盾已发身份，检查点重建不重复补盾。
 var collectible_elite_claims: Dictionary = {} ## C014 精英出生身份领取记录；重试不回滚，防重复刷币。
+var collectible_run_state: Dictionary = {} ## C058-C065 运行账本：获得顺序、已用次数、每房免死与复制记录；重试不回滚，新局清空。
 var chapter4_fallback_counts: Dictionary = {} ## 角色默认微量成长次数，每次攻速与移速各 +0.1%。
 var role_max_health_bonus: Dictionary = {} ## 事件永久生命上限 role -> 点数（饮料机），重试不回滚，新局清零。
 const SCOUT_LEDGER: String = "run:scout" ## 先行一步账目在chapter4_events中的键：暂离角色、归队层与是否已归队。
@@ -85,6 +86,7 @@ func reset_run() -> void:
 	collectible_elite_claims.clear()
 	collectible_boss_claims.clear()
 	collectible_insurance_rooms.clear()
+	collectible_run_state.clear()
 	chapter4_fallback_counts.clear()
 	role_max_health_bonus.clear()
 	player_hp = -1
@@ -202,6 +204,7 @@ func jump_to_level(level_index: int) -> void:
 	var kept_elite_claims: Dictionary = collectible_elite_claims.duplicate(true)
 	var kept_boss_claims: Dictionary = collectible_boss_claims.duplicate(true)
 	var kept_insurance: Dictionary = collectible_insurance_rooms.duplicate(true)
+	var kept_run_ledger: Dictionary = collectible_run_state.duplicate(true)
 	var kept_fallback: Dictionary = chapter4_fallback_counts.duplicate(true)
 	var kept_max_health: Dictionary = role_max_health_bonus.duplicate(true)
 	var kept_surprise_tutorial: String = surprise_tutorial_room_key
@@ -226,6 +229,7 @@ func jump_to_level(level_index: int) -> void:
 	collectible_elite_claims = kept_elite_claims
 	collectible_boss_claims = kept_boss_claims
 	collectible_insurance_rooms = kept_insurance
+	collectible_run_state = kept_run_ledger
 	chapter4_fallback_counts = kept_fallback
 	role_max_health_bonus = kept_max_health
 	surprise_tutorial_room_key = kept_surprise_tutorial
@@ -620,9 +624,13 @@ func platform_cooldown_multiplier(role: String = "") -> float:
 	var charge_only: float = float(catalog.call("owned_parameter", "C054", "skill_cooldown_reduction", 0.0)) if catalog != null else 0.0
 	return maxf(0.01, 1.0 - (collectible_stat("skill_cooldown_reduction", role) - charge_only))
 
+## 藏品"每房一次"类账目共用的房间身份：场景、房间序号与本局路线种子；重试同房不变。
+func collectible_room_key(room_path: String) -> String:
+	return "%s:%d:%s" % [room_path, current_level_index, str(chapter4_route_state.get("seed_value", early_floor_route_state.get("seed_value", 0)))]
+
 ## 只在真实战斗房领取一次入房护盾；重试恢复的是已补盾的检查点。
 func claim_collectible_entry_shield(room_path: String) -> bool:
-	var key: String = "%s:%d:%s" % [room_path, current_level_index, str(chapter4_route_state.get("seed_value", early_floor_route_state.get("seed_value", 0)))]
+	var key: String = collectible_room_key(room_path)
 	if collectible_insurance_rooms.has(key):
 		return false
 	collectible_insurance_rooms[key] = true
@@ -633,7 +641,7 @@ const RUN_SAVE_FIELDS: Array[String] = [
 	"current_level_index", "floor1_parallel_path", "surprise_tutorial_room_key", "campaign_dialogue_seen",
 	"early_floor_route_state", "chapter4_route_state", "chapter5_route_state", "floor5_route_state", "chapter4_bank_run", "chapter4_events",
 	"chapter4_shops", "chapter4_loot", "originium_ingots", "collectibles",
-	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "chapter4_fallback_counts", "role_max_health_bonus",
+	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "collectible_run_state", "chapter4_fallback_counts", "role_max_health_bonus",
 	"player_hp", "player_shield", "damage_bonus", "speed_bonus",
 	"fire_bonus", "explosion_resistance", "skill_capacity_upgrade", "shield_capacity_upgrade",
 	"role_effect_levels", "_w_bomb_override", "w_equipment_state", "claimed_rewards",

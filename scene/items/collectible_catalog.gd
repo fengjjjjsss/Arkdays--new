@@ -4,6 +4,7 @@ class_name CollectibleCatalog
 
 const CONFIG_PATH: String = "res://resources/config/collectibles.json"
 const CONTROLLED_ONLY: Array[String] = ["C002", "C027"] ## 只对当前主控生效的数值藏品。
+const COPY_ID: String = "C065" ## 复写纸：获得时复制本件之前最后获得的一件。
 static var _config: Dictionary = {} ## 唯一数据源；未实现藏品不投放也不生效。
 
 ## 按需读取完整藏品表，供UI和行为共用。
@@ -94,7 +95,7 @@ static func controlled_role() -> String:
 	var state: Node = _state()
 	return str(state.get("squad_controlled_role")) if state != null else ""
 
-## 汇总唯一藏品数值，当前主控限定加成（C002/C027）跟随真实切人身份。
+## 汇总藏品数值并按持有份数叠加（C065 复制品计入），当前主控限定加成（C002/C027）跟随真实切人身份。
 static func stat(key: String, role: String = "") -> float:
 	var total: float = 0.0
 	var state: Node = _state()
@@ -111,7 +112,7 @@ static func stat(key: String, role: String = "") -> float:
 		var parameters: Dictionary = entry.get("effect_parameters", {})
 		var value: Variant = parameters.get(key, 0.0)
 		if value is float or value is int:
-			total += float(value)
+			total += float(value) * float(int(owned[collectible_id]))
 	if key == "attack_speed_bonus" and has_owned("C033"):
 		var ingots: float = maxf(0.0, float(state.get("originium_ingots")))
 		total += minf(ingots * owned_parameter("C033", "attack_speed_per_ingot"), owned_parameter("C033", "attack_speed_cap"))
@@ -203,6 +204,127 @@ static func natural_support_duplicate_chance() -> float:
 ## C052：医疗余量转交半径；未持有为0。
 static func medkit_overflow_radius() -> float:
 	return maxf(0.0, owned_parameter("C052", "medkit_overflow_share_radius", 0.0))
+
+## ===== 救援、生存与复制（C058-C065）：入账、次数账本与获得时效果 =====
+
+## 持有份数（C065 复制后可大于1）；未启用或未持有为0。
+static func owned_count(collectible_id: String) -> int:
+	var state: Node = _state()
+	if state == null or not bool(row(collectible_id).get("enabled", false)):
+		return 0
+	return maxi(0, int(state.get("collectibles").get(collectible_id, 0)))
+
+## 运行账本的可写子表；没有 GameState 时返回临时空表。
+static func _ledger(key: String) -> Dictionary:
+	var state: Node = _state()
+	if state == null:
+		return {}
+	var ledger: Dictionary = state.get("collectible_run_state")
+	if not ledger.get(key) is Dictionary:
+		ledger[key] = {}
+	return ledger[key] as Dictionary
+
+## 本局真实获得顺序（不含热水壶与复制品），C065 只读取这里。
+static func acquisition_order() -> Array:
+	var state: Node = _state()
+	if state == null:
+		return []
+	var ledger: Dictionary = state.get("collectible_run_state")
+	if not ledger.get("order") is Array:
+		ledger["order"] = []
+	return ledger["order"] as Array
+
+## 统一入账：唯一藏品已持有时改发热水壶；计数+1、登记获得顺序并结算获得时效果，最后截断容量。
+## C065 复制本件之前最后获得的一件（不读上局、不复制自己）；没有可复制对象时本件无效果。返回实际入账ID。
+static func grant(collectible_id: String) -> String:
+	var state: Node = _state()
+	if state == null or collectible_id.is_empty():
+		return ""
+	var actual: String = collectible_id
+	if bool(row(actual).get("unique", true)) and int(state.get("collectibles").get(actual, 0)) > 0:
+		actual = "hot_water_kettle"
+	var previous: String = ""
+	var order: Array = acquisition_order()
+	for index: int in range(order.size() - 1, -1, -1):
+		if str(order[index]) != COPY_ID:
+			previous = str(order[index])
+			break
+	_add_copy(actual)
+	if not bool(row(actual).get("fallback_only", false)):
+		order.append(actual)
+	if actual == COPY_ID and has_owned(COPY_ID) and not previous.is_empty():
+		_add_copy(previous)
+		_ledger("copy")["id"] = previous
+	state.call("apply_collectible_capacity")
+	return actual
+
+## 计数+1并结算该份的获得时效果（C061 当前生命同步增加）。
+static func _add_copy(collectible_id: String) -> void:
+	var owned: Dictionary = _state().get("collectibles")
+	owned[collectible_id] = int(owned.get(collectible_id, 0)) + 1
+	if has_owned(collectible_id):
+		_apply_acquire_health(float(parameter(collectible_id, "acquire_current_hp", 0.0)))
+
+## C061：获得时全队当前生命同步+N（不是治疗事件，不吃C006/C029），不超过新上限；
+## 倒地与零血行动者不变，离场队员只改已有携带生命。
+static func _apply_acquire_health(amount: float) -> void:
+	var state: Node = _state()
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if state == null or tree == null or amount <= 0.0:
+		return
+	var present: Dictionary = {}
+	for node: Node in tree.get_nodes_in_group(&"player"):
+		if not node.has_method("get_max_health") or not node.has_signal("hp_changed"):
+			continue
+		present[str(state.call("role_of", node))] = true
+		if node.get("is_downed") == true or (node.has_method("is_last_stand_active") and bool(node.call("is_last_stand_active"))):
+			continue
+		node.set("current_hp", minf(float(node.call("get_max_health")), float(node.get("current_hp")) + amount))
+		node.emit_signal("hp_changed", float(node.get("current_hp")))
+	var saved_members: Dictionary = state.get("squad_member_states")
+	for role_key: Variant in saved_members.keys():
+		var saved: Dictionary = saved_members[role_key]
+		if present.has(str(state.call("normalize_role", str(role_key)))) or bool(saved.get("downed", false)) or not saved.has("hp"):
+			continue
+		saved["hp"] = float(saved["hp"]) + amount
+
+## C058：剩余全队复起次数 = 持有份数 - 已用次数；换房、重试与继续游戏都不恢复。
+static func team_revive_charges() -> int:
+	return maxi(0, owned_count("C058") - int(_ledger("used").get("C058", 0)))
+
+## 消耗一次 C058；没有剩余次数时返回 false。
+static func consume_team_revive() -> bool:
+	if team_revive_charges() <= 0:
+		return false
+	var used: Dictionary = _ledger("used")
+	used["C058"] = int(used.get("C058", 0)) + 1
+	return true
+
+## C059：本房仍有免死次数时消耗一次（每份每房一次，队伍共享；切人与同房重进不刷新）。
+static func consume_lethal_guard(room_key: String) -> bool:
+	var allowed: int = owned_count("C059") * maxi(1, int(parameter("C059", "lethal_guard_per_room", 1)))
+	var rooms: Dictionary = _ledger("lethal_guard_rooms")
+	var used: int = int(rooms.get(room_key, 0))
+	if used >= allowed:
+		return false
+	rooms[room_key] = used + 1
+	return true
+
+## C060：队友救援完成后的起身生命（复活基础值，不吃治疗增益、不按份数叠加）；未持有为1。
+static func rescue_revive_health() -> float:
+	return maxf(1.0, owned_parameter("C060", "rescue_revive_hp", 1.0))
+
+## 藏品详情的运行状态补充（C058 次数/损坏、C065 复制对象）；无状态为空。
+static func status_text(collectible_id: String) -> String:
+	if collectible_id == "C058" and owned_count("C058") > 0:
+		var charges: int = team_revive_charges()
+		if charges <= 0:
+			return "已损坏，失去效果。"
+		return "剩余%d次。" % charges if charges > 1 else ""
+	if collectible_id == COPY_ID and owned_count(COPY_ID) > 0:
+		var copied: String = str(_ledger("copy").get("id", ""))
+		return "没有可复制的藏品。" if copied.is_empty() else "已复制：%s。" % str(row(copied).get("display_name", copied))
+	return ""
 
 ## 藏品背景小字（只用于完整详情的灰色小字，不并入规则正文）；无字段为空。
 static func flavor_text(collectible_id: String) -> String:

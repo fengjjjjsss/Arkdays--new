@@ -8,6 +8,7 @@ const PARTY_ROLES: Array[String] = ["w", "kingslayer", "skull"] ## C024 需要�
 const HANDOFF_META: StringName = &"collectible_handoff_damage" ## C023 原主控下一次普攻伤害令牌。
 static var _suppressed: int = 0 ## >0 时伤害不算队伍攻击事件（C024 追加伤害、敌方连锁爆炸）。
 static var _basic_source_id: int = 0 ## 正在结算普攻命中的角色实例；C023 令牌只被普攻消耗。
+static var _alarm_cooldown_left: float = 0.0 ## C064 全队共享冷却（队伍物理时间），换房清零。
 
 ## 队伍角色归因：只认有效的 Player 来源（W/弑君者/碎骨），支援、敌人与抑制期间返回空。
 static func party_role(source: Object) -> String:
@@ -41,6 +42,25 @@ static func end_basic_attack(previous: int) -> void:
 static func reset_transient() -> void:
 	_suppressed = 0
 	_basic_source_id = 0
+	_alarm_cooldown_left = 0.0
+
+## 队员新倒地：C064 冷却结束时对场上所有存活敌人造成真实伤害（无视防御与法抗，不算队伍攻击）；
+## 冷却全队共享，同帧多人倒地只触发一次。返回是否触发。
+static func on_party_downed(tree: SceneTree) -> bool:
+	if tree == null or _alarm_cooldown_left > 0.0 or not CollectibleCatalog.has_owned("C064"):
+		return false
+	_alarm_cooldown_left = float(CollectibleCatalog.parameter("C064", "downed_alarm_cooldown", 10.0))
+	var damage: float = float(CollectibleCatalog.parameter("C064", "downed_alarm_damage", 5.0))
+	begin_suppressed()
+	for node: Node in tree.get_nodes_in_group(&"enemy"):
+		if is_instance_valid(node) and node.get("is_dead") != true and node.has_method("_take_damage"):
+			node.call("_take_damage", damage, null, &"direct", true)
+	end_suppressed()
+	return true
+
+## 队伍物理帧推进 C064 冷却。
+static func advance_party(delta: float) -> void:
+	_alarm_cooldown_left = maxf(0.0, _alarm_cooldown_left - delta)
 
 ## 真实切换主控：C021 新主控技能冷却 -1 秒；C023 原主控获得一次普攻 +1 令牌（不叠加）。
 static func on_control_switch(previous: Node, current: Node) -> void:
@@ -196,3 +216,19 @@ static func advance_target(enemy: Node, delta: float) -> void:
 		hits[role] = maxf(0.0, float(hits[role]) - delta)
 		if float(hits[role]) <= 0.0:
 			hits.erase(role)
+	_advance_stun_shock(enemy, delta)
+
+## C063：晕眩中每满一个间隔结算一次法术伤害，刚晕眩不立即结算；晕眩结束清空不足一个间隔的进度。
+static func _advance_stun_shock(enemy: Node, delta: float) -> void:
+	if enemy.get("is_dead") == true or not enemy.has_method("is_stunned") or not bool(enemy.call("is_stunned")) or not CollectibleCatalog.has_owned("C063"):
+		if enemy.has_meta(&"collectible_stun_shock"):
+			enemy.remove_meta(&"collectible_stun_shock")
+		return
+	var interval: float = maxf(0.05, float(CollectibleCatalog.parameter("C063", "stun_shock_interval", 1.0)))
+	var progress: float = float(enemy.get_meta(&"collectible_stun_shock", 0.0)) + delta
+	while progress >= interval and enemy.get("is_dead") != true:
+		progress -= interval
+		begin_suppressed()
+		enemy.call("take_spell_damage", float(CollectibleCatalog.parameter("C063", "stun_shock_damage", 1.0)), null)
+		end_suppressed()
+	enemy.set_meta(&"collectible_stun_shock", progress)

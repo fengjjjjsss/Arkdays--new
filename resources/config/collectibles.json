@@ -883,6 +883,122 @@
       "acquisition_pool": "general"
     },
     {
+      "collectible_id": "C058",
+      "display_name": "最后的集合哨",
+      "description": "全员倒地时，全员以1生命值复活，并获得3秒无敌。触发后本藏品损坏，失去效果。",
+      "flavor_text": "哨声响起的时候，不许有人掉队。",
+      "rarity": "特殊",
+      "icon_path": "res://resources/texture/collectibles/c058.tres",
+      "effect_type": "team_wipe_revive",
+      "effect_parameters": {
+        "team_revive_hp": 1,
+        "team_revive_invulnerability": 3
+      },
+      "unique": true,
+      "enabled": true,
+      "phase": 7,
+      "acquisition_pool": "general"
+    },
+    {
+      "collectible_id": "C059",
+      "display_name": "备用身份牌",
+      "description": "每个房间限触发1次：当前主控干员受到致命伤害时，免疫该次伤害，并获得3秒无敌。优先于角色自身的保命效果触发。",
+      "flavor_text": "这一块，还用不上。",
+      "rarity": "稀有",
+      "icon_path": "res://resources/texture/collectibles/c059.tres",
+      "effect_type": "controlled_lethal_guard",
+      "effect_parameters": {
+        "lethal_guard_invulnerability": 3,
+        "lethal_guard_per_room": 1
+      },
+      "unique": true,
+      "enabled": true,
+      "phase": 7,
+      "acquisition_pool": "general"
+    },
+    {
+      "collectible_id": "C060",
+      "display_name": "缝补过的担架",
+      "description": "倒地队友被救起时，以1.5生命值复活。",
+      "flavor_text": "抬过多少人，已经数不清了。",
+      "rarity": "普通",
+      "icon_path": "res://resources/texture/collectibles/c060.tres",
+      "effect_type": "rescue_revive_health",
+      "effect_parameters": {
+        "rescue_revive_hp": 1.5
+      },
+      "unique": true,
+      "enabled": true,
+      "phase": 7,
+      "acquisition_pool": "general"
+    },
+    {
+      "collectible_id": "C061",
+      "display_name": "卸甲急救包",
+      "description": "全队生命上限+1，护盾上限-1；获得时当前生命同步+1。",
+      "flavor_text": "把挡住伤口的铁片先卸下来。",
+      "rarity": "特殊",
+      "icon_path": "res://resources/texture/collectibles/c061.tres",
+      "effect_type": "health_shield_trade",
+      "effect_parameters": {
+        "max_health_bonus": 1,
+        "shield_capacity_bonus": -1,
+        "acquire_current_hp": 1
+      },
+      "unique": true,
+      "enabled": true,
+      "phase": 7,
+      "acquisition_pool": "general"
+    },
+    {
+      "collectible_id": "C063",
+      "display_name": "惩戒线圈",
+      "description": "晕眩中的敌人每秒受到1点法术伤害。",
+      "flavor_text": "等电流停下，再试着站起来。",
+      "rarity": "稀有",
+      "icon_path": "res://resources/texture/collectibles/c063.tres",
+      "effect_type": "stun_shock",
+      "effect_parameters": {
+        "stun_shock_damage": 1,
+        "stun_shock_interval": 1
+      },
+      "unique": true,
+      "enabled": true,
+      "phase": 7,
+      "acquisition_pool": "general"
+    },
+    {
+      "collectible_id": "C064",
+      "display_name": "同袍警报器",
+      "description": "有队友倒地时，对场上所有敌人造成5点真实伤害；触发冷却10秒。",
+      "flavor_text": "不是撤退，是回头。",
+      "rarity": "稀有",
+      "icon_path": "res://resources/texture/collectibles/c064.tres",
+      "effect_type": "downed_alarm",
+      "effect_parameters": {
+        "downed_alarm_damage": 5,
+        "downed_alarm_cooldown": 10
+      },
+      "unique": true,
+      "enabled": true,
+      "phase": 7,
+      "acquisition_pool": "general"
+    },
+    {
+      "collectible_id": "C065",
+      "display_name": "复写纸",
+      "description": "获得时，复制本局上一次获得的藏品。",
+      "flavor_text": "上一页留下的压痕，也能成为新的凭据。",
+      "rarity": "特殊",
+      "icon_path": "res://resources/texture/collectibles/c065.tres",
+      "effect_type": "copy_previous",
+      "effect_parameters": {},
+      "unique": true,
+      "enabled": true,
+      "phase": 7,
+      "acquisition_pool": "general"
+    },
+    {
       "collectible_id": "hot_water_kettle",
       "display_name": "热水壶",
       "description": "暂无实际效果。藏品池耗尽时可重复获得。",

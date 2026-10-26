@@ -70,8 +70,7 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 		if _has_loot_page(boss):
 			result["pending_loot"] = true
 		else:
-			owned[id] = 1
-			state.call("apply_collectible_capacity")
+			CollectibleCatalog.grant(id)
 			_notice(boss, id)
 	claims[boss_id] = result
 	return result

@@ -396,7 +396,7 @@ func _rebuild_effects(box: VBoxContainer, role: String) -> void:
 
 ## 队伍藏品只有图案，数量与效果留在鼠标/方向焦点详情中。
 func _rebuild_collectibles() -> void:
-	var signature: String = str(GameState.collectibles)
+	var signature: String = str(GameState.collectibles) + str(GameState.collectible_run_state.get("used", {}))
 	if _collectibles_signature == signature:
 		return
 	_collectibles_signature = signature
@@ -423,6 +423,9 @@ func _rebuild_collectibles() -> void:
 		if count > 1:
 			title += " ×%d" % count
 		var description: String = Chapter4Rewards.collectible_description(collectible_id)
+		var status_text: String = CollectibleCatalog.status_text(collectible_id)
+		if not status_text.is_empty():
+			description += "\n" + status_text
 		var detail_ui: Script = load("res://scene/ui/reward_detail_ui.gd") as Script
 		detail_ui.call("attach", _panel, button, title, description, color, Chapter4Rewards.collectible_flavor(collectible_id))
 

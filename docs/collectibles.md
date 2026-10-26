@@ -1,6 +1,6 @@
 # 藏品：唯一维护表
 
-本文是藏品名称、说明、数值、投放开关及目录字段的唯一维护源；[运行时 JSON](../resources/config/collectibles.json)由本表生成，不手改。正式目录 C001–C057；C019、C037停用，另有可重复的兜底热水壶。来源字段空缺表示沿用运行时默认通用来源，最低层空缺表示沿用运行时默认；空缺与显式值严格区分。
+本文是藏品名称、说明、数值、投放开关及目录字段的唯一维护源；[运行时 JSON](../resources/config/collectibles.json)由本表生成，不手改。正式目录 C001–C065；C019、C037停用，C062设计阶段取消、编号空缺不复用，另有可重复的兜底热水壶。来源字段空缺表示沿用运行时默认通用来源，最低层空缺表示沿用运行时默认；空缺与显式值严格区分。
 
 修改下表后运行 `python _tools/data/build_collectibles_json.py`，检查一致性用 `python _tools/data/build_collectibles_json.py --check`（只读）。先检查 `git diff`，再按开发指南运行回归。参数和说明各自独立，修改数值时同步玩家说明。表格机器列使用合法 JSON；`—`仅表示“未设置来源/最低层字段”，其余字段须保留。JSON 内竖线写成 `\u007c`，名称/说明内不要直接写竖线或换行。其他字段列完整保存图标、唯一性、阶段、背景小字、Boss身份与兜底标记等；禁止在列间重复同一字段。
 
@@ -115,6 +115,13 @@
 | C055 | 佣兵改装匣 | 稀有 | 扳机过载、状态强化与穿甲弹持续时间延长50%；震荡弹伤害提高50%。 | pickup_armament | {"armament_duration_bonus":0.5,"shockwave_damage_bonus":0.5} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c055.tres","unique":true,"phase":6} |
 | C056 | 罗德岛急救挎包 | 稀有 | 应急再生、急救支援的治疗量+0.5；战术力场、协同护盾的护盾恢复量+0.5，不超过护盾上限。 | pickup_medical | {"medical_pickup_bonus":0.5,"shield_pickup_bonus":0.5} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c056.tres","unique":true,"phase":6} |
 | C057 | 战术接线盘 | 稀有 | 疾行注射、滞缓力场与静默领域持续时间延长50%；紧急增援信标每轮额外增加1名基础援兵；战术电池额外恢复1格技能，不超过容量上限。 | pickup_tactical | {"tactical_duration_bonus":0.5,"beacon_extra_members":1,"battery_extra_charges":1} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c057.tres","unique":true,"phase":6} |
+| C058 | 最后的集合哨 | 特殊 | 全员倒地时，全员以1生命值复活，并获得3秒无敌。触发后本藏品损坏，失去效果。 | team_wipe_revive | {"team_revive_hp":1,"team_revive_invulnerability":3} | true | "general" | — | {"flavor_text":"哨声响起的时候，不许有人掉队。","icon_path":"res://resources/texture/collectibles/c058.tres","unique":true,"phase":7} |
+| C059 | 备用身份牌 | 稀有 | 每个房间限触发1次：当前主控干员受到致命伤害时，免疫该次伤害，并获得3秒无敌。优先于角色自身的保命效果触发。 | controlled_lethal_guard | {"lethal_guard_invulnerability":3,"lethal_guard_per_room":1} | true | "general" | — | {"flavor_text":"这一块，还用不上。","icon_path":"res://resources/texture/collectibles/c059.tres","unique":true,"phase":7} |
+| C060 | 缝补过的担架 | 普通 | 倒地队友被救起时，以1.5生命值复活。 | rescue_revive_health | {"rescue_revive_hp":1.5} | true | "general" | — | {"flavor_text":"抬过多少人，已经数不清了。","icon_path":"res://resources/texture/collectibles/c060.tres","unique":true,"phase":7} |
+| C061 | 卸甲急救包 | 特殊 | 全队生命上限+1，护盾上限-1；获得时当前生命同步+1。 | health_shield_trade | {"max_health_bonus":1,"shield_capacity_bonus":-1,"acquire_current_hp":1} | true | "general" | — | {"flavor_text":"把挡住伤口的铁片先卸下来。","icon_path":"res://resources/texture/collectibles/c061.tres","unique":true,"phase":7} |
+| C063 | 惩戒线圈 | 稀有 | 晕眩中的敌人每秒受到1点法术伤害。 | stun_shock | {"stun_shock_damage":1,"stun_shock_interval":1} | true | "general" | — | {"flavor_text":"等电流停下，再试着站起来。","icon_path":"res://resources/texture/collectibles/c063.tres","unique":true,"phase":7} |
+| C064 | 同袍警报器 | 稀有 | 有队友倒地时，对场上所有敌人造成5点真实伤害；触发冷却10秒。 | downed_alarm | {"downed_alarm_damage":5,"downed_alarm_cooldown":10} | true | "general" | — | {"flavor_text":"不是撤退，是回头。","icon_path":"res://resources/texture/collectibles/c064.tres","unique":true,"phase":7} |
+| C065 | 复写纸 | 特殊 | 获得时，复制本局上一次获得的藏品。 | copy_previous | {} | true | "general" | — | {"flavor_text":"上一页留下的压痕，也能成为新的凭据。","icon_path":"res://resources/texture/collectibles/c065.tres","unique":true,"phase":7} |
 | hot_water_kettle | 热水壶 | 普通 | 暂无实际效果。藏品池耗尽时可重复获得。 | placeholder | {} | true | — | — | {"icon_path":"res://resources/texture/rewards/hot_water_kettle.png","unique":false,"fallback_only":true,"phase":0} |
 <!-- /collectible-table -->
 
@@ -127,8 +134,12 @@
 - C051仅自然援军请求掷骰，复制本轮一支完整小队，信标不触发且不递归。C052医疗主包只算一次加成，先自疗，再在帧末转交余量给范围内缺血最多的存活队友；广域半包不再次转交，不救倒地、不转护盾。
 - C053只降低正常移速，不改变翻滚与技能位移；C054沿用技能冷却加法与既有下限，防御扣减允许负数，碎骨上下台冷却排除C054。
 - C055/C056/C057在独立道具副本上增强一次，广域随后按角色原规则减半。C056先提高基础治疗/护盾，C006随后加成、C029再减半；不增加清房治疗。C057信标整轮仅增加一名基础援兵，与C045每队扩编分开；电池保留已有进度并满格截断。
+- 藏品统一经 `CollectibleCatalog.grant` 入账（奖励、商店、Boss掉落），登记本局获得顺序。C065 复制本件之前最后获得的一件（不含热水壶，不读上局、不复制自己，无前一件时无效果），复制品使计数+1：经全队数值汇总的参数按份数叠加，C058/C059 次数随份数增加，其余触发、倍率与概率类不重复触发；复制已损坏的 C058 得到一次新次数。
+- C058 在正式全员倒地结束本局之前结算：先处理本次倒地的 C064，再全队以1生命复起并获得3秒无敌，只复活本队成员，不补护盾与技能储能；已用次数记入运行账本，换房、重试与继续游戏不恢复。事件决斗不触发 C058/C059/C064。
+- C059 只保护当前主控，免疫整次致命伤害并还原受击前生命、护盾与血盾；按房间身份每份每房一次，队伍共享，切人与同房重进不刷新；先于孤注等角色保命判断，失败才倒地。C060 只作用于队友救援完成，1.5为起身基础生命，不吃治疗增益、不超上限，清场起身与 C058 仍为1血。
+- C061 只改上限，获得时站立队员当前生命直接+1（非治疗事件），倒地与零血行动者不变；护盾上限沿用既有下限1，超出截断。C063 按每名敌人实际晕眩时间每满1秒结算1点法术伤害，刚晕眩不立即结算，晕眩结束清空不足1秒的进度。C064 仅在新发生倒地的瞬间触发（含主控），冷却由全队共享、换房清零，同帧多人倒地只触发一次；伤害无视防御与法抗，不算队伍攻击事件。
 - 背景小字由其他字段的 `flavor_text` 控制，只在完整藏品详情独立显示。图标从 `icon_path` 引用，世界像素采样与现有 Atlas/独立图资源保持。
 
-运行时入口是 `scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd`，角色命中与切人由既有事件钩子接入。离线表测试：`python _tools/data/test_collectible_table.py`；数值一致不代表自然游玩平衡。功能回归见 `_tools/tests/items/test_collectibles.gd`、`test_collectible_links.gd`、`test_collectible_pools.gd`、`test_collectible_boss_drops.gd`、`test_p2_collectibles.gd`、`test_pickup_collectibles.gd`，统一验证流程见[开发指南](development_guide.md)。
+运行时入口是 `scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd`，角色命中与切人由既有事件钩子接入。离线表测试：`python _tools/data/test_collectible_table.py`；数值一致不代表自然游玩平衡。功能回归见 `_tools/tests/items/test_collectibles.gd`、`test_collectible_links.gd`、`test_collectible_pools.gd`、`test_collectible_boss_drops.gd`、`test_p2_collectibles.gd`、`test_pickup_collectibles.gd`、`test_survival_collectibles.gd`，统一验证流程见[开发指南](development_guide.md)。
 
-美术打包器 `_tools/assets/pack_collectible_expansion.py`、`pack_rescue_collectibles.py`、`pack_p2_collectibles.py`、`pack_pickup_collectibles.py`仅处理图集/Atlas及预览报告，不生成藏品目录，避免形成第二个数值源。
+美术打包器 `_tools/assets/pack_collectible_expansion.py`、`pack_rescue_collectibles.py`、`pack_p2_collectibles.py`、`pack_pickup_collectibles.py`、`pack_survival_collectibles.py`仅处理图集/Atlas及预览报告，不生成藏品目录，避免形成第二个数值源。

@@ -247,8 +247,7 @@ static func claim_item(room_key: String, item_id: String) -> bool:
 		if bool(row.get("unique", true)) and int(GameState.collectibles.get(collectible_id, 0)) > 0:
 			collectible_id = "hot_water_kettle"
 			entry["collectible_id"] = collectible_id
-		GameState.collectibles[collectible_id] = int(GameState.collectibles.get(collectible_id, 0)) + 1
-		GameState.apply_collectible_capacity()
+		CollectibleCatalog.grant(collectible_id)
 	else:
 		return false
 	entry["claimed"] = true
