@@ -2,6 +2,8 @@
 ## 优先级 沙地 > 石板 > 路面 > 钢板：高优先级材质沿交界向低优先级格子蔓延出不规则边缘（来自该材质自身像素）。
 ## 每种来源材质一层 TileMapLayer，叠在 GroundTileMapLayer 之上、动态装饰之下；无碰撞、无寻路，
 ## 只读地面瓦片计算，手工改过的场景重新进房即自动跟上，场景里不另存一份过渡数据。
+## 编辑器里由 addons/floor5_blend_preview 插件调用同一个 build() 预览，故为 @tool。
+@tool
 extends RefCounted
 
 const BLEND_SOURCE: int = 2 ## floor5_tileset.tres 的过渡图集。
