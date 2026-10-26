@@ -95,8 +95,8 @@ tactics_notes = {
 "player_path_cells": 18.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["nw_island", "west_mid"],
-"route_cells": 14.0,
+"route": ["front_north", "west_mid"],
+"route_cells": 10.0,
 "second_approach": true,
 "spawn": [10.0, 8.0],
 "spawn_clear_5x5": false
@@ -106,8 +106,8 @@ tactics_notes = {
 "player_path_cells": 19.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["sw_island", "west_mid"],
-"route_cells": 15.0,
+"route": ["front_south", "west_mid"],
+"route_cells": 11.0,
 "second_approach": true,
 "spawn": [10.0, 23.0],
 "spawn_clear_5x5": false
@@ -117,8 +117,8 @@ tactics_notes = {
 "player_path_cells": 30.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["nw_island", "west_mid"],
-"route_cells": 20.0,
+"route": ["nw_island", "front_north"],
+"route_cells": 21.0,
 "second_approach": true,
 "spawn": [22.0, 8.0],
 "spawn_clear_5x5": false
@@ -128,8 +128,8 @@ tactics_notes = {
 "player_path_cells": 30.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["sw_island", "west_mid"],
-"route_cells": 21.0,
+"route": ["sw_island", "front_south"],
+"route_cells": 20.0,
 "second_approach": true,
 "spawn": [22.0, 23.0],
 "spawn_clear_5x5": true
@@ -139,8 +139,8 @@ tactics_notes = {
 "player_path_cells": 31.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["center", "west_mid"],
-"route_cells": 24.0,
+"route": ["center", "nw_island", "west_mid"],
+"route_cells": 30.0,
 "second_approach": true,
 "spawn": [32.0, 16.0],
 "spawn_clear_5x5": true
@@ -150,8 +150,8 @@ tactics_notes = {
 "player_path_cells": 32.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["center", "west_mid"],
-"route_cells": 29.0,
+"route": ["center", "sw_island", "west_mid"],
+"route_cells": 37.0,
 "second_approach": true,
 "spawn": [32.0, 21.0],
 "spawn_clear_5x5": false
@@ -161,8 +161,8 @@ tactics_notes = {
 "player_path_cells": 43.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["airfield", "east_front", "center"],
-"route_cells": 31.0,
+"route": ["north_mid", "north_arc", "front_north"],
+"route_cells": 41.0,
 "second_approach": true,
 "spawn": [36.0, 8.0],
 "spawn_clear_5x5": false
@@ -172,8 +172,8 @@ tactics_notes = {
 "player_path_cells": 45.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["airfield", "east_front", "center"],
-"route_cells": 31.0,
+"route": ["south_mid", "south_arc", "front_south"],
+"route_cells": 41.0,
 "second_approach": true,
 "spawn": [37.0, 23.0],
 "spawn_clear_5x5": false
@@ -395,14 +395,14 @@ waves = Array[Dictionary]([{
 }
 }])
 checkpoint_routes = {
-"Blue0": ["nw_island", "west_mid"],
-"Blue1": ["sw_island", "west_mid"],
-"Blue2": ["nw_island", "west_mid"],
-"Blue3": ["sw_island", "west_mid"],
-"Blue4": ["center", "west_mid"],
-"Blue5": ["center", "west_mid"],
-"Blue6": ["airfield", "east_front", "center"],
-"Blue7": ["airfield", "east_front", "center"]
+"Blue0": ["front_north", "west_mid"],
+"Blue1": ["front_south", "west_mid"],
+"Blue2": ["nw_island", "front_north"],
+"Blue3": ["sw_island", "front_south"],
+"Blue4": ["center", "nw_island", "west_mid"],
+"Blue5": ["center", "sw_island", "west_mid"],
+"Blue6": ["north_mid", "north_arc", "front_north"],
+"Blue7": ["south_mid", "south_arc", "front_south"]
 }
 post_route_orders = {
 "group": "hold_key",

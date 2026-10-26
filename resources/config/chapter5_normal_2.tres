@@ -88,8 +88,8 @@ tactics_notes = {
 "player_path_cells": 33.0,
 "post_route": "squad_doctrine",
 "role": "front",
-"route": ["west_street", "north_lane"],
-"route_cells": 34.0,
+"route": ["west_street", "west_south"],
+"route_cells": 22.0,
 "second_approach": true,
 "spawn": [7.0, 6.0],
 "spawn_clear_5x5": false
@@ -99,7 +99,7 @@ tactics_notes = {
 "player_path_cells": 13.0,
 "post_route": "squad_doctrine",
 "role": "front",
-"route": ["south_yard", "west_street"],
+"route": ["south_yard", "west_south", "west_street"],
 "route_cells": 17.0,
 "second_approach": true,
 "spawn": [12.0, 31.0],
@@ -110,8 +110,8 @@ tactics_notes = {
 "player_path_cells": 34.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["mid_street", "mid_south"],
-"route_cells": 9.0,
+"route": ["mid_south", "mid_street"],
+"route_cells": 17.0,
 "second_approach": true,
 "spawn": [24.0, 22.0],
 "spawn_clear_5x5": true
@@ -121,8 +121,8 @@ tactics_notes = {
 "player_path_cells": 56.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["north_yard", "mid_north"],
-"route_cells": 12.0,
+"route": ["north_yard", "mid_north", "west_lane"],
+"route_cells": 34.0,
 "second_approach": true,
 "spawn": [29.0, 5.0],
 "spawn_clear_5x5": false
@@ -132,8 +132,8 @@ tactics_notes = {
 "player_path_cells": 45.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["east_street", "east_north"],
-"route_cells": 16.0,
+"route": ["east_street", "east_lane"],
+"route_cells": 15.0,
 "second_approach": true,
 "spawn": [40.0, 21.0],
 "spawn_clear_5x5": false
@@ -143,8 +143,8 @@ tactics_notes = {
 "player_path_cells": 53.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["cargo_apron", "east_street"],
-"route_cells": 21.0,
+"route": ["cargo_apron", "east_street", "east_north"],
+"route_cells": 30.0,
 "second_approach": true,
 "spawn": [47.0, 28.0],
 "spawn_clear_5x5": false
@@ -154,8 +154,8 @@ tactics_notes = {
 "player_path_cells": 59.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["east_street", "east_north"],
-"route_cells": 16.0,
+"route": ["east_lane", "east_street", "east_north"],
+"route_cells": 26.0,
 "second_approach": true,
 "spawn": [44.0, 17.0],
 "spawn_clear_5x5": false
@@ -330,13 +330,13 @@ waves = Array[Dictionary]([{
 }
 }])
 checkpoint_routes = {
-"Blue0": ["west_street", "north_lane"],
-"Blue1": ["south_yard", "west_street"],
-"Blue2": ["mid_street", "mid_south"],
-"Blue3": ["north_yard", "mid_north"],
-"Blue4": ["east_street", "east_north"],
-"Blue5": ["cargo_apron", "east_street"],
-"Blue6": ["east_street", "east_north"]
+"Blue0": ["west_street", "west_south"],
+"Blue1": ["south_yard", "west_south", "west_street"],
+"Blue2": ["mid_south", "mid_street"],
+"Blue3": ["north_yard", "mid_north", "west_lane"],
+"Blue4": ["east_street", "east_lane"],
+"Blue5": ["cargo_apron", "east_street", "east_north"],
+"Blue6": ["east_lane", "east_street", "east_north"]
 }
 post_route_orders = {
 "group": "hold_key",

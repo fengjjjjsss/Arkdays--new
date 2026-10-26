@@ -99,8 +99,8 @@ tactics_notes = {
 "player_path_cells": 15.0,
 "post_route": "squad_doctrine",
 "role": "front",
-"route": ["west_main", "bend_south"],
-"route_cells": 26.0,
+"route": ["south_road", "west_main"],
+"route_cells": 15.0,
 "second_approach": true,
 "spawn": [14.0, 22.0],
 "spawn_clear_5x5": false
@@ -110,8 +110,8 @@ tactics_notes = {
 "player_path_cells": 24.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["bend_south", "mid_node"],
-"route_cells": 17.0,
+"route": ["bend_south", "south_road", "west_main"],
+"route_cells": 22.0,
 "second_approach": true,
 "spawn": [25.0, 26.0],
 "spawn_clear_5x5": false
@@ -121,8 +121,8 @@ tactics_notes = {
 "player_path_cells": 45.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["mid_north", "mid_east"],
-"route_cells": 16.0,
+"route": ["mid_north", "center_north", "west_back"],
+"route_cells": 46.0,
 "second_approach": true,
 "spawn": [32.0, 6.0],
 "spawn_clear_5x5": false
@@ -132,8 +132,8 @@ tactics_notes = {
 "player_path_cells": 36.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["mid_node", "bend_south"],
-"route_cells": 23.0,
+"route": ["mid_node", "bend_south", "south_road"],
+"route_cells": 31.0,
 "second_approach": true,
 "spawn": [39.0, 16.0],
 "spawn_clear_5x5": true
@@ -143,8 +143,8 @@ tactics_notes = {
 "player_path_cells": 70.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["east_bay", "evac"],
-"route_cells": 27.0,
+"route": ["east_bay", "bend_north", "mid_north"],
+"route_cells": 46.0,
 "second_approach": true,
 "spawn": [49.0, 26.0],
 "spawn_clear_5x5": false
@@ -154,8 +154,8 @@ tactics_notes = {
 "player_path_cells": 73.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["evac", "bend_north"],
-"route_cells": 28.0,
+"route": ["evac", "bend_north", "mid_east"],
+"route_cells": 44.0,
 "second_approach": true,
 "spawn": [57.0, 15.0],
 "spawn_clear_5x5": true
@@ -331,12 +331,12 @@ waves = Array[Dictionary]([{
 }])
 checkpoint_routes = {
 "Blue0": ["west_back", "west_main"],
-"Blue1": ["west_main", "bend_south"],
-"Blue2": ["bend_south", "mid_node"],
-"Blue3": ["mid_north", "mid_east"],
-"Blue4": ["mid_node", "bend_south"],
-"Blue5": ["east_bay", "evac"],
-"Blue6": ["evac", "bend_north"]
+"Blue1": ["south_road", "west_main"],
+"Blue2": ["bend_south", "south_road", "west_main"],
+"Blue3": ["mid_north", "center_north", "west_back"],
+"Blue4": ["mid_node", "bend_south", "south_road"],
+"Blue5": ["east_bay", "bend_north", "mid_north"],
+"Blue6": ["evac", "bend_north", "mid_east"]
 }
 post_route_orders = {
 "group": "hold_key",

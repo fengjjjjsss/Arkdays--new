@@ -1,7 +1,7 @@
 """Floor 5 map shrink and platform cover pass, applied to the authored designs in chapter5_map_designs.py.
 
-The authored DATA keeps the original full-size coordinates. SCALE shrinks each map to 65%, 75%
-or 85% depending on its layout (see SCALE).
+The authored DATA keeps the original full-size coordinates. SCALE shrinks each map to 65%, 75%,
+81.25% or 85% depending on its layout (see SCALE).
 Rects keep at least one cell of thickness, streets of an authored street map keep their 4-cell
 main width, and fixed-size bodies (props, platforms, fortresses) keep their footprint while
 their anchors move. Points that land on a blocked cell are nudged to the nearest open cell
@@ -17,7 +17,8 @@ import math
 
 # Per map, by layout: open fields shrink to 65%, mixed maps to 75%, street/corridor/line maps only to 85%
 # (their 4-cell main routes would close at a deeper cut). Extreme maps field ~220 actors, so they stay at 75% or more.
-SCALE = {'normal_1': 0.65, 'normal_2': 0.85, 'normal_3': 0.65, 'normal_4': 0.85,
+# normal_1 and normal_3 were later enlarged by a quarter per side (0.65 * 1.25) to give their open fields room.
+SCALE = {'normal_1': 0.8125, 'normal_2': 0.85, 'normal_3': 0.8125, 'normal_4': 0.85,
          'hard_1': 0.85, 'hard_2': 0.75, 'hard_3': 0.65, 'hard_4': 0.85,
          'extreme_1': 0.75, 'extreme_2': 0.75, 'extreme_3': 0.75}
 
@@ -25,7 +26,7 @@ SCALE = {'normal_1': 0.65, 'normal_2': 0.85, 'normal_3': 0.65, 'normal_4': 0.85,
 # rect), props to drop (by scaled (name, x, y)), point overrides. Each one reopens a 4-cell main
 # route, a fortress sortie door or a vehicle spawn that rounding closed.
 FIXES = {
-    'normal_1': dict(drop_walls=[(29, 5, 1, 5)], walls=[(29, 3, 1, 4, 'sandstone')]),
+    'normal_1': dict(drop_walls=[(36, 6, 1, 7)], walls=[(36, 5, 1, 5, 'sandstone')]),
     'normal_4': dict(drop_walls=[(5, 5, 15, 2), (1, 10, 16, 2)], walls=[(5, 5, 15, 1, 'sandstone'), (1, 10, 15, 2, 'sandstone')],
                      points={'fortress:0': (44, 20)}),
     'hard_1': dict(drop_props=[('crystal_low_1', 42, 4), ('crystal_tall_3', 38, 7)]),

@@ -166,8 +166,8 @@ tactics_notes = {
 "player_path_cells": 19.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["north_gap", "core"],
-"route_cells": 19.0,
+"route": ["north_field", "north_gap", "core"],
+"route_cells": 21.0,
 "second_approach": true,
 "spawn": [33.0, 11.0],
 "spawn_clear_5x5": true
@@ -177,8 +177,8 @@ tactics_notes = {
 "player_path_cells": 18.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["east_gap", "core"],
-"route_cells": 20.0,
+"route": ["ne_quarter", "east_gap", "core"],
+"route_cells": 22.0,
 "second_approach": true,
 "spawn": [43.0, 16.0],
 "spawn_clear_5x5": true
@@ -188,8 +188,8 @@ tactics_notes = {
 "player_path_cells": 44.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["south_road", "south_field"],
-"route_cells": 31.0,
+"route": ["south_road", "se_quarter", "south_gap"],
+"route_cells": 46.0,
 "second_approach": true,
 "spawn": [55.0, 42.0],
 "spawn_clear_5x5": false
@@ -199,8 +199,8 @@ tactics_notes = {
 "player_path_cells": 44.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["west_ruins", "west_gap"],
-"route_cells": 32.0,
+"route": ["west_south", "sw_quarter", "south_gap"],
+"route_cells": 38.0,
 "second_approach": true,
 "spawn": [8.0, 39.0],
 "spawn_clear_5x5": false
@@ -210,8 +210,8 @@ tactics_notes = {
 "player_path_cells": 17.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["south_gap", "core"],
-"route_cells": 13.0,
+"route": ["south_field", "south_gap", "core"],
+"route_cells": 19.0,
 "second_approach": true,
 "spawn": [31.0, 33.0],
 "spawn_clear_5x5": false
@@ -221,8 +221,8 @@ tactics_notes = {
 "player_path_cells": 18.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["west_gap", "core"],
-"route_cells": 16.0,
+"route": ["sw_quarter", "west_gap", "core"],
+"route_cells": 32.0,
 "second_approach": true,
 "spawn": [17.0, 22.0],
 "spawn_clear_5x5": true
@@ -232,8 +232,8 @@ tactics_notes = {
 "player_path_cells": 19.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["north_field", "north_gap"],
-"route_cells": 10.0,
+"route": ["north_road", "nw_quarter", "west_gap"],
+"route_cells": 39.0,
 "second_approach": true,
 "spawn": [30.0, 8.0],
 "spawn_clear_5x5": true
@@ -243,8 +243,8 @@ tactics_notes = {
 "player_path_cells": 36.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["east_ruins", "east_gap"],
-"route_cells": 25.0,
+"route": ["ne_quarter", "east_ruins", "east_gap"],
+"route_cells": 35.0,
 "second_approach": true,
 "spawn": [48.0, 9.0],
 "spawn_clear_5x5": false
@@ -254,8 +254,8 @@ tactics_notes = {
 "player_path_cells": 24.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["south_field", "south_gap"],
-"route_cells": 10.0,
+"route": ["south_field", "se_quarter", "east_gap"],
+"route_cells": 31.0,
 "second_approach": true,
 "spawn": [34.0, 37.0],
 "spawn_clear_5x5": true
@@ -265,8 +265,8 @@ tactics_notes = {
 "player_path_cells": 30.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["west_ruins", "west_gap"],
-"route_cells": 20.0,
+"route": ["west_south", "west_ruins", "west_gap"],
+"route_cells": 34.0,
 "second_approach": true,
 "spawn": [13.0, 30.0],
 "spawn_clear_5x5": false
@@ -276,8 +276,8 @@ tactics_notes = {
 "player_path_cells": 41.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["north_road", "north_field"],
-"route_cells": 30.0,
+"route": ["north_road", "north_field", "north_gap"],
+"route_cells": 38.0,
 "second_approach": true,
 "spawn": [8.0, 6.0],
 "spawn_clear_5x5": false
@@ -287,8 +287,8 @@ tactics_notes = {
 "player_path_cells": 43.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["north_field", "north_gap"],
-"route_cells": 38.0,
+"route": ["ne_quarter", "north_field", "north_gap"],
+"route_cells": 44.0,
 "second_approach": true,
 "spawn": [55.0, 9.0],
 "spawn_clear_5x5": true
@@ -590,18 +590,18 @@ waves = Array[Dictionary]([{
 }
 }])
 checkpoint_routes = {
-"Blue0": ["north_gap", "core"],
-"Blue1": ["east_gap", "core"],
-"Blue10": ["south_road", "south_field"],
-"Blue11": ["west_ruins", "west_gap"],
-"Blue2": ["south_gap", "core"],
-"Blue3": ["west_gap", "core"],
-"Blue4": ["north_field", "north_gap"],
-"Blue5": ["east_ruins", "east_gap"],
-"Blue6": ["south_field", "south_gap"],
-"Blue7": ["west_ruins", "west_gap"],
-"Blue8": ["north_road", "north_field"],
-"Blue9": ["north_field", "north_gap"]
+"Blue0": ["north_field", "north_gap", "core"],
+"Blue1": ["ne_quarter", "east_gap", "core"],
+"Blue2": ["south_field", "south_gap", "core"],
+"Blue3": ["sw_quarter", "west_gap", "core"],
+"Blue4": ["north_road", "nw_quarter", "west_gap"],
+"Blue5": ["ne_quarter", "east_ruins", "east_gap"],
+"Blue6": ["south_field", "se_quarter", "east_gap"],
+"Blue7": ["west_south", "west_ruins", "west_gap"],
+"Blue8": ["north_road", "north_field", "north_gap"],
+"Blue9": ["ne_quarter", "north_field", "north_gap"],
+"Blue10": ["south_road", "se_quarter", "south_gap"],
+"Blue11": ["west_south", "sw_quarter", "south_gap"]
 }
 post_route_orders = {
 "group": "hold_key",

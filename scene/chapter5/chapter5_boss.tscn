@@ -203,7 +203,7 @@ platform_size = Vector2(32, 32)
 texture = ExtResource("90_platpv")
 
 [node name="HighPlatform4" type="StaticBody2D" parent="." unique_id=467480806]
-position = Vector2(816, 352)
+position = Vector2(800, 320)
 script = ExtResource("13_fbge7")
 platform_size = Vector2(32, 32)
 
@@ -216,6 +216,62 @@ script = ExtResource("13_fbge7")
 platform_size = Vector2(32, 32)
 
 [node name="EditorPreview" type="Sprite2D" parent="HighPlatform5" unique_id=923412720]
+texture = ExtResource("90_platpv")
+
+[node name="HighPlatform6" type="StaticBody2D" parent="." unique_id=1723546680]
+position = Vector2(336, 320)
+script = ExtResource("13_fbge7")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform6" unique_id=907830988]
+texture = ExtResource("90_platpv")
+
+[node name="HighPlatform7" type="StaticBody2D" parent="." unique_id=313501254]
+position = Vector2(592, 384)
+script = ExtResource("13_fbge7")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform7" unique_id=1830523128]
+texture = ExtResource("90_platpv")
+
+[node name="HighPlatform8" type="StaticBody2D" parent="." unique_id=2034822879]
+position = Vector2(784, 432)
+script = ExtResource("13_fbge7")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform8" unique_id=1791325294]
+texture = ExtResource("90_platpv")
+
+[node name="HighPlatform9" type="StaticBody2D" parent="." unique_id=1945406966]
+position = Vector2(448, 448)
+script = ExtResource("13_fbge7")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform9" unique_id=990198977]
+texture = ExtResource("90_platpv")
+
+[node name="HighPlatform10" type="StaticBody2D" parent="." unique_id=554606959]
+position = Vector2(416, 256)
+script = ExtResource("13_fbge7")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform10" unique_id=2071195600]
+texture = ExtResource("90_platpv")
+
+[node name="HighPlatform11" type="StaticBody2D" parent="." unique_id=1861398537]
+position = Vector2(640, 272)
+script = ExtResource("13_fbge7")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform11" unique_id=1345573107]
+texture = ExtResource("90_platpv")
+
+[node name="HighPlatform12" type="StaticBody2D" parent="." unique_id=975882871]
+position = Vector2(864, 512)
+script = ExtResource("13_fbge7")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Sprite2D" parent="HighPlatform12" unique_id=791401521]
 texture = ExtResource("90_platpv")
 
 [node name="Blue0" type="Node2D" parent="." unique_id=1389796381]
@@ -348,6 +404,21 @@ position = Vector2(1000, 200)
 
 [node name="southeast_gap" type="Marker2D" parent="Checkpoints" unique_id=2053915767]
 position = Vector2(1000, 616)
+
+[node name="north_alley" type="Marker2D" parent="Checkpoints" unique_id=426925044]
+position = Vector2(392, 280)
+
+[node name="mid_alley" type="Marker2D" parent="Checkpoints" unique_id=1430358340]
+position = Vector2(680, 312)
+
+[node name="south_alley" type="Marker2D" parent="Checkpoints" unique_id=1492786902]
+position = Vector2(408, 488)
+
+[node name="southeast_alley" type="Marker2D" parent="Checkpoints" unique_id=1394341246]
+position = Vector2(808, 552)
+
+[node name="avenue_center" type="Marker2D" parent="Checkpoints" unique_id=1261746470]
+position = Vector2(472, 408)
 
 [node name="Player" parent="." unique_id=473241835 instance=ExtResource("18_snm61")]
 position = Vector2(168, 408)

@@ -7,7 +7,7 @@ script = ExtResource("1_j13yn")
 garrisons = Array[Dictionary]([{
 "code": "P",
 "gate": "Blue1",
-"hold": [184.0, 328.0],
+"hold": [232.0, 408.0],
 "id": "G0",
 "roster": Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"]),
 "seed": 70300,
@@ -15,7 +15,7 @@ garrisons = Array[Dictionary]([{
 }, {
 "code": "L",
 "gate": "Blue3",
-"hold": [344.0, 312.0],
+"hold": [440.0, 392.0],
 "id": "G1",
 "roster": Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]),
 "seed": 70301,
@@ -23,23 +23,23 @@ garrisons = Array[Dictionary]([{
 }, {
 "code": "B",
 "gate": "Blue5",
-"hold": [584.0, 216.0],
+"hold": [728.0, 264.0],
 "id": "G2",
 "roster": Array[String](["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]),
 "seed": 70302,
 "template": "weak_phalanx_ranged6"
 }])
 initial_supports = Array[Dictionary]([{
-"point": [88.0, 104.0],
+"point": [104.0, 136.0],
 "template": "c5_support_assault"
 }, {
-"point": [88.0, 152.0],
+"point": [104.0, 184.0],
 "template": "c5_support_shield"
 }, {
-"point": [88.0, 280.0],
+"point": [104.0, 344.0],
 "template": "c5_support_mortar"
 }, {
-"point": [88.0, 312.0],
+"point": [104.0, 392.0],
 "template": "c5_support_antiair"
 }])
 interlude_candidates = Array[Dictionary]([{
@@ -64,69 +64,69 @@ tactics_notes = {
 "garrison_actors": 15.0,
 "gates": {
 "Blue0": {
-"cell": [10.0, 3.0],
-"player_path_cells": 16.0,
+"cell": [13.0, 4.0],
+"player_path_cells": 20.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["north_lane", "center"],
-"route_cells": 23.0,
+"route": ["north_west", "west_facility"],
+"route_cells": 17.0,
 "second_approach": true,
-"spawn": [10.0, 6.0],
+"spawn": [13.0, 7.0],
 "spawn_clear_5x5": true
 },
 "Blue1": {
-"cell": [10.0, 22.0],
-"player_path_cells": 15.0,
+"cell": [13.0, 28.0],
+"player_path_cells": 20.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["south_lane", "center"],
-"route_cells": 18.0,
+"route": ["south_west", "west_south"],
+"route_cells": 17.0,
 "second_approach": true,
-"spawn": [10.0, 19.0],
+"spawn": [13.0, 25.0],
 "spawn_clear_5x5": true
 },
 "Blue2": {
-"cell": [21.0, 3.0],
-"player_path_cells": 27.0,
+"cell": [27.0, 4.0],
+"player_path_cells": 34.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["north_lane", "west_facility"],
-"route_cells": 16.0,
+"route": ["north_lane", "north_west", "west_facility"],
+"route_cells": 21.0,
 "second_approach": true,
-"spawn": [21.0, 6.0],
-"spawn_clear_5x5": false
+"spawn": [27.0, 7.0],
+"spawn_clear_5x5": true
 },
 "Blue3": {
-"cell": [21.0, 22.0],
-"player_path_cells": 26.0,
+"cell": [27.0, 28.0],
+"player_path_cells": 34.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["south_lane", "west_south"],
-"route_cells": 15.0,
+"route": ["south_lane", "south_west", "west_south"],
+"route_cells": 21.0,
 "second_approach": true,
-"spawn": [21.0, 19.0],
-"spawn_clear_5x5": false
+"spawn": [27.0, 25.0],
+"spawn_clear_5x5": true
 },
 "Blue4": {
-"cell": [32.0, 13.0],
-"player_path_cells": 36.0,
+"cell": [40.0, 16.0],
+"player_path_cells": 45.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["east_field", "center"],
-"route_cells": 13.0,
+"route": ["ne_ruins", "north_lane", "center"],
+"route_cells": 45.0,
 "second_approach": true,
-"spawn": [29.0, 13.0],
-"spawn_clear_5x5": false
+"spawn": [37.0, 16.0],
+"spawn_clear_5x5": true
 },
 "Blue5": {
-"cell": [38.0, 13.0],
-"player_path_cells": 42.0,
+"cell": [48.0, 16.0],
+"player_path_cells": 53.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["east_field", "center"],
-"route_cells": 19.0,
+"route": ["se_ruins", "south_lane", "center"],
+"route_cells": 41.0,
 "second_approach": true,
-"spawn": [35.0, 13.0],
+"spawn": [45.0, 16.0],
 "spawn_clear_5x5": true
 }
 },
@@ -145,31 +145,31 @@ tactics_notes = {
 "theme": "elite_air_escort",
 "wave": 4.0
 }],
-"open_ratio": 56.7,
+"open_ratio": 65.8,
 "open_target": 76.0,
 "peak_wave": 19.0,
 "platforms": [{
-"blind_share": 91.3,
-"cell": [15.0, 4.0],
-"checkpoints": [],
-"coverage_share": 8.7
+"blind_share": 92.9,
+"cell": [19.0, 5.0],
+"checkpoints": ["north_west"],
+"coverage_share": 7.1
 }, {
-"blind_share": 85.8,
-"cell": [28.0, 5.0],
-"checkpoints": ["east_field"],
-"coverage_share": 14.2
+"blind_share": 90.7,
+"cell": [35.0, 7.0],
+"checkpoints": ["east_field", "ne_ruins"],
+"coverage_share": 9.3
 }, {
-"blind_share": 87.6,
-"cell": [15.0, 20.0],
-"checkpoints": ["center"],
-"coverage_share": 12.4
+"blind_share": 90.4,
+"cell": [19.0, 25.0],
+"checkpoints": ["center", "south_west"],
+"coverage_share": 9.6
 }, {
-"blind_share": 83.3,
-"cell": [28.0, 19.0],
-"checkpoints": ["east_field"],
-"coverage_share": 16.7
+"blind_share": 91.4,
+"cell": [35.0, 23.0],
+"checkpoints": ["east_field", "se_ruins"],
+"coverage_share": 8.6
 }],
-"walkable": 854.0,
+"walkable": 1379.0,
 "warnings": [],
 "wave_actors": 61.0
 }
@@ -284,12 +284,12 @@ waves = Array[Dictionary]([{
 }
 }])
 checkpoint_routes = {
-"Blue0": ["north_lane", "center"],
-"Blue1": ["south_lane", "center"],
-"Blue2": ["north_lane", "west_facility"],
-"Blue3": ["south_lane", "west_south"],
-"Blue4": ["east_field", "center"],
-"Blue5": ["east_field", "center"]
+"Blue0": ["north_west", "west_facility"],
+"Blue1": ["south_west", "west_south"],
+"Blue2": ["north_lane", "north_west", "west_facility"],
+"Blue3": ["south_lane", "south_west", "west_south"],
+"Blue4": ["ne_ruins", "north_lane", "center"],
+"Blue5": ["se_ruins", "south_lane", "center"]
 }
 post_route_orders = {
 "group": "hold_key",

@@ -133,7 +133,7 @@ tactics_notes = {
 "player_path_cells": 32.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["l1_north", "west_field"],
+"route": ["l1_north", "field_north", "west_field"],
 "route_cells": 31.0,
 "second_approach": true,
 "spawn": [22.0, 2.0],
@@ -155,7 +155,7 @@ tactics_notes = {
 "player_path_cells": 32.0,
 "post_route": "hold_key",
 "role": "front",
-"route": ["l1_south", "west_field"],
+"route": ["l1_south", "field_south", "west_field"],
 "route_cells": 31.0,
 "second_approach": true,
 "spawn": [21.0, 37.0],
@@ -166,8 +166,8 @@ tactics_notes = {
 "player_path_cells": 47.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["l2_north", "trench1"],
-"route_cells": 26.0,
+"route": ["l2_north", "l1_north", "field_north"],
+"route_cells": 46.0,
 "second_approach": true,
 "spawn": [37.0, 2.0],
 "spawn_clear_5x5": false
@@ -177,8 +177,8 @@ tactics_notes = {
 "player_path_cells": 34.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["l2_gap", "trench1"],
-"route_cells": 12.0,
+"route": ["l2_gap", "trench1", "l1_gap"],
+"route_cells": 23.0,
 "second_approach": true,
 "spawn": [37.0, 16.0],
 "spawn_clear_5x5": true
@@ -188,8 +188,8 @@ tactics_notes = {
 "player_path_cells": 49.0,
 "post_route": "hold_key",
 "role": "flank",
-"route": ["l2_south", "trench1"],
-"route_cells": 30.0,
+"route": ["l2_south", "l1_south", "field_south"],
+"route_cells": 45.0,
 "second_approach": true,
 "spawn": [37.0, 32.0],
 "spawn_clear_5x5": false
@@ -199,8 +199,8 @@ tactics_notes = {
 "player_path_cells": 63.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["l3_gap", "trench2"],
-"route_cells": 22.0,
+"route": ["l3_north", "l2_north", "trench1"],
+"route_cells": 44.0,
 "second_approach": true,
 "spawn": [50.0, 5.0],
 "spawn_clear_5x5": false
@@ -210,8 +210,8 @@ tactics_notes = {
 "player_path_cells": 50.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["l3_gap", "trench2"],
-"route_cells": 9.0,
+"route": ["l3_gap", "trench2", "l2_gap"],
+"route_cells": 21.0,
 "second_approach": true,
 "spawn": [50.0, 20.0],
 "spawn_clear_5x5": true
@@ -221,8 +221,8 @@ tactics_notes = {
 "player_path_cells": 66.0,
 "post_route": "hold_key",
 "role": "deep",
-"route": ["l3_gap", "trench2"],
-"route_cells": 25.0,
+"route": ["l3_south", "l2_south", "trench1"],
+"route_cells": 53.0,
 "second_approach": true,
 "spawn": [54.0, 32.0],
 "spawn_clear_5x5": false
@@ -467,15 +467,15 @@ waves = Array[Dictionary]([{
 }
 }])
 checkpoint_routes = {
-"Blue0": ["l1_north", "west_field"],
+"Blue0": ["l1_north", "field_north", "west_field"],
 "Blue1": ["l1_gap", "west_field"],
-"Blue2": ["l1_south", "west_field"],
-"Blue3": ["l2_north", "trench1"],
-"Blue4": ["l2_gap", "trench1"],
-"Blue5": ["l2_south", "trench1"],
-"Blue6": ["l3_gap", "trench2"],
-"Blue7": ["l3_gap", "trench2"],
-"Blue8": ["l3_gap", "trench2"]
+"Blue2": ["l1_south", "field_south", "west_field"],
+"Blue3": ["l2_north", "l1_north", "field_north"],
+"Blue4": ["l2_gap", "trench1", "l1_gap"],
+"Blue5": ["l2_south", "l1_south", "field_south"],
+"Blue6": ["l3_north", "l2_north", "trench1"],
+"Blue7": ["l3_gap", "trench2", "l2_gap"],
+"Blue8": ["l3_south", "l2_south", "trench1"]
 }
 post_route_orders = {
 "group": "hold_key",

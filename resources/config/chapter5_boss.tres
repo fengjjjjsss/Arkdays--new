@@ -62,7 +62,7 @@ tactics_notes = {
 "player_path_cells": 35.0,
 "post_route": "squad_doctrine",
 "role": "front",
-"route": ["north_lane", "avenue_west"],
+"route": ["north_lane", "north_alley", "avenue_west"],
 "route_cells": 21.0,
 "second_approach": true,
 "spawn": [25.0, 9.0],
@@ -73,7 +73,7 @@ tactics_notes = {
 "player_path_cells": 55.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["crystal_pass", "north_lane"],
+"route": ["crystal_pass", "north_alley", "north_lane"],
 "route_cells": 38.0,
 "second_approach": true,
 "spawn": [49.0, 9.0],
@@ -84,7 +84,7 @@ tactics_notes = {
 "player_path_cells": 36.0,
 "post_route": "squad_doctrine",
 "role": "front",
-"route": ["avenue_mid", "avenue_west"],
+"route": ["avenue_mid", "avenue_center", "avenue_west"],
 "route_cells": 24.0,
 "second_approach": true,
 "spawn": [38.0, 29.0],
@@ -95,7 +95,7 @@ tactics_notes = {
 "player_path_cells": 40.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["trench_east", "trench_mid"],
+"route": ["trench_east", "trench_mid", "south_alley"],
 "route_cells": 39.0,
 "second_approach": true,
 "spawn": [27.0, 44.0],
@@ -106,7 +106,7 @@ tactics_notes = {
 "player_path_cells": 62.0,
 "post_route": "squad_doctrine",
 "role": "flank",
-"route": ["south_lane", "avenue_mid"],
+"route": ["south_lane", "southeast_alley", "avenue_mid"],
 "route_cells": 28.0,
 "second_approach": true,
 "spawn": [51.0, 42.0],
@@ -117,7 +117,7 @@ tactics_notes = {
 "player_path_cells": 75.0,
 "post_route": "squad_doctrine",
 "role": "deep",
-"route": ["northeast_gap", "crystal_pass"],
+"route": ["northeast_gap", "crystal_pass", "mid_alley"],
 "route_cells": 29.0,
 "second_approach": true,
 "spawn": [64.0, 8.0],
@@ -161,7 +161,7 @@ tactics_notes = {
 "coverage_share": 3.4
 }, {
 "blind_share": 94.2,
-"cell": [50.0, 21.0],
+"cell": [49.0, 19.0],
 "checkpoints": ["avenue_east"],
 "coverage_share": 5.8
 }, {
@@ -176,12 +176,12 @@ tactics_notes = {
 }
 room_id = "c5_boss"
 checkpoint_routes = {
-"Blue0": ["north_lane", "avenue_west"],
-"Blue1": ["crystal_pass", "north_lane"],
-"Blue2": ["avenue_mid", "avenue_west"],
-"Blue3": ["trench_east", "trench_mid"],
-"Blue4": ["south_lane", "avenue_mid"],
-"Blue5": ["northeast_gap", "crystal_pass"],
+"Blue0": ["north_lane", "north_alley", "avenue_west"],
+"Blue1": ["crystal_pass", "north_alley", "north_lane"],
+"Blue2": ["avenue_mid", "avenue_center", "avenue_west"],
+"Blue3": ["trench_east", "trench_mid", "south_alley"],
+"Blue4": ["south_lane", "southeast_alley", "avenue_mid"],
+"Blue5": ["northeast_gap", "crystal_pass", "mid_alley"],
 "Blue6": ["east_plaza", "avenue_east", "avenue_mid"]
 }
 post_route_orders = {

@@ -231,6 +231,82 @@ polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
 color = Color(0.78, 0.64, 0.35, 1)
 polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
 
+[node name="HighPlatform10" type="StaticBody2D" parent="." unique_id=658662035]
+position = Vector2(272, 576)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform10" unique_id=831579089]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform10/EditorPreview" unique_id=978739322]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform10/EditorPreview" unique_id=1915919808]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform10/EditorPreview" unique_id=932658271]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform11" type="StaticBody2D" parent="." unique_id=2092980063]
+position = Vector2(912, 352)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform11" unique_id=922989932]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform11/EditorPreview" unique_id=2067218281]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform11/EditorPreview" unique_id=1121212238]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform11/EditorPreview" unique_id=979713534]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform12" type="StaticBody2D" parent="." unique_id=1634328196]
+position = Vector2(832, 544)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform12" unique_id=178787666]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform12/EditorPreview" unique_id=1930673585]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform12/EditorPreview" unique_id=295688592]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform12/EditorPreview" unique_id=693077009]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
+[node name="HighPlatform13" type="StaticBody2D" parent="." unique_id=725642820]
+position = Vector2(112, 272)
+script = ExtResource("Platform")
+platform_size = Vector2(32, 32)
+
+[node name="EditorPreview" type="Node2D" parent="HighPlatform13" unique_id=2112930136]
+
+[node name="Face" type="Polygon2D" parent="HighPlatform13/EditorPreview" unique_id=2063581333]
+color = Color(0.23, 0.27, 0.31, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Top" type="Polygon2D" parent="HighPlatform13/EditorPreview" unique_id=176999087]
+color = Color(0.4, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-15, -17, 15, -17, 15, 9, -15, 9)
+
+[node name="Stripe" type="Polygon2D" parent="HighPlatform13/EditorPreview" unique_id=1473599058]
+color = Color(0.78, 0.64, 0.35, 1)
+polygon = PackedVector2Array(-15, 10, 15, 10, 15, 13, -15, 13)
+
 [node name="Blue0" type="Node2D" parent="." unique_id=1986355825]
 position = Vector2(72, 104)
 script = ExtResource("Door")

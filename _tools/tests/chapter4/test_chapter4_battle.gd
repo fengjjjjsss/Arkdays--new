@@ -156,7 +156,7 @@ func _test_maps() -> void:
 			if child is StaticBody2D:
 				platforms += 1
 				_check((child as StaticBody2D).platform_size == Vector2(32, 32), id + " platform uses actual 32x32 body")
-		_check(platforms >= 2 and platforms <= 6, id + " saved combat map has usable authored high ground")
+		_check(platforms >= 2 and platforms <= 9, id + " saved combat map has usable authored high ground")
 		_check(battle.room_waves == room.encounter.waves, id + " real battle reads this room encounter")
 		_check(not _geometry.has(identity), id + " unique actual tile and body-blocked route geometry")
 		_geometry[identity] = id

@@ -480,6 +480,67 @@ for _design in DATA:
     _design['interludes'] = [(wave - sum(1 for r in _removed if r < wave), gate, code) for wave, gate, code in _design['interludes']]
 
 
+# Checkpoint pass: every combat map gained 2-4 checkpoints (authored coordinates, settled with the rest after scaling)
+# on flank lanes, belts and the front line, and its gates were re-routed through them: front gates push to the front
+# line, flank and deep gates swing through a flank or belt checkpoint before they hold, so fewer gates share one lane.
+# Only normal_1 and normal_3 were re-baked; the other saved scenes and encounters received the same markers and routes.
+EXTRA_CHECKPOINTS = {
+    'normal_1': {'west_road': [18, 21], 'center_road': [36, 21], 'north_field': [38, 10], 'south_field': [38, 33]},
+    'normal_2': {'west_lane': [14, 21], 'east_lane': [42, 21], 'west_south': [8, 33]},
+    'normal_3': {'north_west': [22, 12], 'south_west': [22, 27], 'ne_ruins': [52, 12], 'se_ruins': [52, 27]},
+    'normal_4': {'south_road': [20, 27], 'center_north': [27, 7]},
+    'hard_1': {'west_north': [15, 15], 'west_south': [15, 32], 'north_field': [34, 16]},
+    'hard_2': {'front_north': [11, 15], 'front_south': [11, 29], 'north_belt': [48, 9]},
+    'hard_3': {'front_north': [12, 14], 'front_south': [12, 32], 'north_mid': [48, 9], 'south_mid': [48, 37]},
+    'hard_4': {'field_north': [11, 16], 'field_south': [11, 34], 'l3_north': [56, 5], 'l3_south': [56, 42]},
+    'extreme_1': {'front_center': [16, 28], 'core_west': [29, 27], 'north_belt': [35, 11], 'south_belt': [35, 44]},
+    'extreme_2': {'bay2_north': [37, 8], 'stage3_north': [59, 8], 'stage4_south': [81, 23]},
+    'extreme_3': {'nw_quarter': [23, 16], 'ne_quarter': [56, 20], 'se_quarter': [59, 40], 'sw_quarter': [23, 40]},
+}
+ROUTES = {
+    'normal_1': {0: ['southwest_front', 'west_road'], 1: ['northwest_front', 'west_road'], 2: ['center_south', 'wreck_outer', 'southwest_front'],
+                 3: ['center_north', 'crystal_gap', 'northwest_front'], 4: ['south_field', 'center_south', 'southwest_front'],
+                 5: ['north_field', 'center_north', 'northwest_front'], 6: ['east_front', 'center_road', 'west_road']},
+    'normal_2': {0: ['west_street', 'west_south'], 1: ['south_yard', 'west_south', 'west_street'], 2: ['mid_south', 'mid_street'],
+                 3: ['north_yard', 'mid_north', 'west_lane'], 4: ['east_street', 'east_lane'],
+                 5: ['cargo_apron', 'east_street', 'east_north'], 6: ['east_lane', 'east_street', 'east_north']},
+    'normal_3': {0: ['north_west', 'west_facility'], 1: ['south_west', 'west_south'], 2: ['north_lane', 'north_west', 'west_facility'],
+                 3: ['south_lane', 'south_west', 'west_south'], 4: ['ne_ruins', 'north_lane', 'center'], 5: ['se_ruins', 'south_lane', 'center']},
+    'normal_4': {0: ['west_back', 'west_main'], 1: ['south_road', 'west_main'], 2: ['bend_south', 'south_road', 'west_main'],
+                 3: ['mid_north', 'center_north', 'west_back'], 4: ['mid_node', 'bend_south', 'south_road'],
+                 5: ['east_bay', 'bend_north', 'mid_north'], 6: ['evac', 'bend_north', 'mid_east']},
+    'hard_1': {0: ['west_south', 'west_mid'], 1: ['west_north', 'west_mid'], 2: ['north_gap', 'west_north', 'west_mid'],
+               3: ['north_field', 'center_west', 'west_north'], 4: ['south_gap', 'west_south', 'west_mid'],
+               5: ['south_zone', 'south_gap', 'west_south'], 6: ['center_east', 'center_gap', 'center_west'], 7: ['ne_gap', 'north_zone', 'center_west']},
+    'hard_2': {0: ['west_north', 'front_north'], 1: ['west_south', 'front_south'], 2: ['band_west', 'front_north'], 3: ['band_west', 'front_south'],
+               4: ['band_center', 'south_ring', 'west_south'], 5: ['north_belt', 'north_ring', 'west_north'],
+               6: ['band_center', 'band_west', 'front_south'], 7: ['north_ring', 'west_north', 'front_north'], 8: ['east_rear', 'band_east', 'band_west']},
+    'hard_3': {0: ['front_north', 'west_mid'], 1: ['front_south', 'west_mid'], 2: ['nw_island', 'front_north'], 3: ['sw_island', 'front_south'],
+               4: ['center', 'nw_island', 'west_mid'], 5: ['center', 'sw_island', 'west_mid'],
+               6: ['north_mid', 'north_arc', 'front_north'], 7: ['south_mid', 'south_arc', 'front_south']},
+    'hard_4': {0: ['l1_north', 'field_north', 'west_field'], 1: ['l1_gap', 'west_field'], 2: ['l1_south', 'field_south', 'west_field'],
+               3: ['l2_north', 'l1_north', 'field_north'], 4: ['l2_gap', 'trench1', 'l1_gap'], 5: ['l2_south', 'l1_south', 'field_south'],
+               6: ['l3_north', 'l2_north', 'trench1'], 7: ['l3_gap', 'trench2', 'l2_gap'], 8: ['l3_south', 'l2_south', 'trench1']},
+    'extreme_1': {0: ['west_south', 'front_center'], 1: ['west_north', 'front_center'], 2: ['midwest_south', 'core_west', 'west_south'],
+                  3: ['midwest_north', 'core_west', 'west_north'], 4: ['south_belt', 'midwest_south', 'west_south'],
+                  5: ['north_belt', 'midwest_north', 'west_north'], 6: ['east_south', 'center_south', 'midwest_south'],
+                  7: ['east_north', 'center_north', 'midwest_north'], 8: ['south_road', 'south_belt', 'west_south'],
+                  9: ['north_road', 'north_belt', 'west_north']},
+    'extreme_2': {0: ['bay1_north', 'bay1', 'start_field'], 1: ['bay1_south', 'bay1', 'start_field'], 2: ['bay2_north', 's2_main', 'bay1'],
+                  3: ['bay2', 's2_main', 'bay1'], 4: ['s3_main', 'bay2', 's2_main'], 5: ['bay2', 's2_main', 'start_field'],
+                  6: ['stage3_north', 'bay3', 's3_main'], 7: ['s4_main', 'stage3_north', 'bay2_north'], 8: ['stage4_south', 'bay4', 'bay3'],
+                  9: ['east_end', 's4_main', 'bay3']},
+    'extreme_3': {0: ['north_field', 'north_gap', 'core'], 1: ['ne_quarter', 'east_gap', 'core'], 2: ['south_field', 'south_gap', 'core'],
+                  3: ['sw_quarter', 'west_gap', 'core'], 4: ['north_road', 'nw_quarter', 'west_gap'], 5: ['ne_quarter', 'east_ruins', 'east_gap'],
+                  6: ['south_field', 'se_quarter', 'east_gap'], 7: ['west_south', 'west_ruins', 'west_gap'],
+                  8: ['north_road', 'north_field', 'north_gap'], 9: ['ne_quarter', 'north_field', 'north_gap'],
+                  10: ['south_road', 'se_quarter', 'south_gap'], 11: ['west_south', 'sw_quarter', 'south_gap']},
+}
+for _design in DATA:
+    _design['checkpoints'] = dict(_design['checkpoints'], **EXTRA_CHECKPOINTS.get(_design['id'], {}))
+    _design['routes'] = ROUTES.get(_design['id'], _design['routes'])
+
+
 SUPPORTS = {'normal': 4, 'hard': 6, 'extreme': 8, 'boss': 8} ## Design 2.2: initial friendly squads per tier.
 for _design in DATA:
     _design['size'] = list(TABLE[_design['id']]['size'])
