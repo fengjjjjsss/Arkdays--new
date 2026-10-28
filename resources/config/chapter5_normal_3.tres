@@ -20,27 +20,6 @@ garrisons = Array[Dictionary]([{
 "roster": Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]),
 "seed": 70301,
 "template": "strong_squad_arts_master1_yaoguai4"
-}, {
-"code": "B",
-"gate": "Blue5",
-"hold": [728.0, 264.0],
-"id": "G2",
-"roster": Array[String](["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]),
-"seed": 70302,
-"template": "weak_phalanx_ranged6"
-}])
-initial_supports = Array[Dictionary]([{
-"point": [104.0, 136.0],
-"template": "c5_support_assault"
-}, {
-"point": [104.0, 184.0],
-"template": "c5_support_shield"
-}, {
-"point": [104.0, 344.0],
-"template": "c5_support_mortar"
-}, {
-"point": [104.0, 392.0],
-"template": "c5_support_antiair"
 }])
 interlude_candidates = Array[Dictionary]([{
 "code": "A",
@@ -61,7 +40,7 @@ interlude_candidates = Array[Dictionary]([{
 }])
 tactics_notes = {
 "fortresses": {},
-"garrison_actors": 15.0,
+"garrison_actors": 9.0,
 "gates": {
 "Blue0": {
 "cell": [13.0, 4.0],
@@ -171,7 +150,7 @@ tactics_notes = {
 }],
 "walkable": 1379.0,
 "warnings": [],
-"wave_actors": 61.0
+"wave_actors": 60.0
 }
 room_id = "c5_normal_3"
 waves = Array[Dictionary]([{
@@ -237,13 +216,13 @@ waves = Array[Dictionary]([{
 "Blue4": [],
 "Blue5": ["c5_strong_phalanx_shell_cover6"]
 },
-"hostile_count": 16.0,
+"hostile_count": 15.0,
 "name": "03 · 火力压制",
 "rosters": {
 "Blue0": [],
 "Blue1": [Array[String](["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"])],
 "Blue2": [],
-"Blue3": [Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue3": [Array[String](["c5_police_mortar", "c5_police_mortar", "c5_police_mortar", "c5_police_mortar"])],
 "Blue4": [],
 "Blue5": [Array[String](["c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "police_ranged", "police_ranged"])]
 },

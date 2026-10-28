@@ -38,6 +38,7 @@ const STORY_PATHS: Dictionary = {
 	"chapter4_boss_outro": "res://resources/dialogue/chapter4_boss_outro.tres",
 	"chapter4_ending": "res://resources/dialogue/chapter4_ending.tres",
 	"chapter4_ambush": "res://resources/dialogue/chapter4_ambush.tres",
+	"chapter5_doctor_intro": "res://resources/dialogue/chapter5_doctor_intro.tres",
 
 }
 ## 百夫长头像与 2-8 对峙同一来源：SquadDialogue 取 plant 帧上半身。

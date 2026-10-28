@@ -23,6 +23,7 @@ const ORIGINIUM_BURST: PixelFxPreset = preload("res://resources/fx/pixel/origini
 const SHOCKWAVE: PixelFxPreset = preload("res://resources/fx/pixel/shockwave_ring.tres")
 const LASER: PixelFxPreset = preload("res://resources/fx/pixel/laser_beam.tres")
 const SWORD_QI: PixelFxPreset = preload("res://resources/fx/pixel/sword_qi.tres")
+const MAX_ACTIVE_EXPLOSIONS: int = 8 ## 同屏爆炸画面上限；伤害与预警由玩法节点独立维护。
 const LARGE_EXPLOSION_RADIUS: float = 32.0 ## 半径达到此值改用大爆炸预设（带冲击波与烟柱）。
 
 ## 通用生成：size<=0 时使用预设设计尺寸；rotation 旋转整个特效（粒子方向随之旋转）；
@@ -59,7 +60,14 @@ static func attach(host: Node2D, preset: PixelFxPreset, size: float = -1.0, laye
 ## 爆炸：小半径用短促火球，大半径叠加冲击波环与上升烟团。
 static func explosion(context: Node, world_position: Vector2, radius: float) -> PixelFxEffect:
 	var preset: PixelFxPreset = EXPLOSION_LARGE if radius >= LARGE_EXPLOSION_RADIUS else EXPLOSION_SMALL
-	return spawn(context, preset, world_position, radius)
+	if context != null and is_instance_valid(context) and context.is_inside_tree():
+		if context.get_tree().get_nodes_in_group(&"pixel_fx_explosion").size() >= MAX_ACTIVE_EXPLOSIONS:
+			_play_sound(context, preset)
+			return null
+	var effect: PixelFxEffect = spawn(context, preset, world_position, radius)
+	if effect != null:
+		effect.add_to_group(&"pixel_fx_explosion")
+	return effect
 
 ## 源石法术命中：菱形星芒 + 暗色源石碎晶，朝来袭反方向迸散。
 static func originium_burst(context: Node, world_position: Vector2, incoming: Vector2 = Vector2.ZERO, size: float = -1.0) -> PixelFxEffect:

@@ -3,12 +3,12 @@ extends RefCounted
 class_name Chapter5BossCatalog
 
 const GROUPS: Dictionary = {
-"c5_boss_chen_group": {"name":"陈集团", "boss":"enemy_chen", "guards":[["police_melee",8],["police_ranged",6],["c5_police_mortar",4]]},
-"c5_boss_hoshiguma_group": {"name":"星熊集团", "boss":"enemy_hoshiguma", "guards":[["armored_car",2],["police_melee",8],["rhodes_defender_elite",4]]},
-"c5_boss_exusiai_group": {"name":"能天使集团", "boss":"enemy_exusiai", "guards":[["rhodes_sniper",6],["rhodes_sniper_elite",4],["rhodes_melee",4]]},
-"c5_boss_texas_group": {"name":"德克萨斯集团", "boss":"enemy_texas", "guards":[["rhodes_melee",4],["rhodes_melee_elite",4],["c5_hound_elite",12]]},
-"c5_boss_eyjafjalla_group": {"name":"艾雅法拉集团", "boss":"enemy_eyjafjalla", "guards":[["rhodes_caster",4],["rhodes_caster_elite",4],["arts_master",4]]},
-"c5_boss_angelina_group": {"name":"安洁莉娜集团", "boss":"enemy_angelina", "guards":[["weilong",8],["yaoguai",16]]}
+"c5_boss_chen_group": {"name":"陈集团", "boss":"enemy_chen", "guards":[["police_melee",4],["police_ranged",4],["c5_police_mortar",2]]},
+"c5_boss_hoshiguma_group": {"name":"星熊集团", "boss":"enemy_hoshiguma", "guards":[["armored_car",2],["rhodes_defender_elite",4]]},
+"c5_boss_exusiai_group": {"name":"能天使集团", "boss":"enemy_exusiai", "guards":[["rhodes_sniper_elite",4],["rhodes_melee",4]]},
+"c5_boss_texas_group": {"name":"德克萨斯集团", "boss":"enemy_texas", "guards":[["rhodes_melee",4],["rhodes_melee_elite",4],["c5_hound_elite",4]]},
+"c5_boss_eyjafjalla_group": {"name":"艾雅法拉集团", "boss":"enemy_eyjafjalla", "guards":[["rhodes_caster_elite",4],["arts_master",4]]},
+"c5_boss_angelina_group": {"name":"安洁莉娜集团", "boss":"enemy_angelina", "guards":[["weilong",8],["yaoguai",8]]}
 }
 
 ## 稳定顺序的六个Boss集团模板。

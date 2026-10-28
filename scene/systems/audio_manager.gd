@@ -194,7 +194,8 @@ func play_sfx(sfx: AudioStream, volume_db: float = -4.0) -> bool:
 	for p in _sfx_pool:
 		if not p.playing:
 			p.stream = sfx
-			p.volume_db = volume_db
+			## 爆炸声统一按线性振幅减半（约 -6.02 dB），包括像素预设入口。
+			p.volume_db = volume_db + (linear_to_db(0.5) if key == SFX_EXPLOSION.resource_path else 0.0)
 			p.play()
 			# 限流时间戳必须在真正拿到通道之后才写：否则 8 通道全忙时音效被丢弃，
 			# 却仍消耗掉限流窗口，把随后的同类有效音效一起吞掉。

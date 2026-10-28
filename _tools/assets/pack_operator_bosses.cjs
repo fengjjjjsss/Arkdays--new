@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const SOURCE = path.join(ROOT, 'art_source/sources/operator_bosses');
 const OUT = path.join(ROOT, 'resources/texture/operator_bosses');
 const ANIM = path.join(ROOT, 'resources/animation/operator_bosses');
-const PREVIEW = path.resolve(ROOT, '../_artifacts/operator_bosses');
+const PREVIEW = path.resolve(process.env.OPERATOR_BOSS_PREVIEW || path.join(ROOT, '../_artifacts/operator_bosses'));
 const DOWNLOADS = path.join(process.env.USERPROFILE, 'Downloads');
 const TOOLS = path.join(DOWNLOADS, 'arknights_export_tools');
 const CHARACTERS = {exusiai:['Exusiai','char_103_angel','能天使'],eyjafjalla:['Eyjafjalla','char_180_amgoat','艾雅法拉'],texas:['Texas','char_102_texas','德克萨斯'],angelina:['Angelina','char_291_aglina','安洁莉娜']};
@@ -18,6 +18,9 @@ const SIZE = 192, AX = 96, AY = 144;
 // Rows between hip and the lower ankle are resampled to LEG_SCALE; feet keep their pixels and
 // stay on the anchor row, everything above the hip moves down. Lying "down" poses are untouched.
 const LEG_SCALE = 0.8;
+// Enlarge the native head subtree, including hair/ears, around its neck attachment.
+const HEAD_SCALE = 1.25;
+const SHARPEN_SIGMA = 0.35;
 function shortenLegs(raw, hipRow, ankleRow) {
  const top=Math.round(hipRow), bottom=Math.round(ankleRow), length=bottom-top;
  if(length<4)return raw;
@@ -102,6 +105,12 @@ window.make=function(spec){
  for(let slot of skel.slots)if(/fire|effect|bullet|slash|swordlight/i.test(slot.data.name))slot.color.a=0;
  if(spec.recoil)add('F_Chest',spec.recoil);
  if(spec.action!=='move')skel.updateWorldTransform();
+ if(spec.headScale!==false){
+  const head=skel.findBone(who==='eyjafjalla'?'F_head':'F_Head');
+  if(!head)throw Error(who+' missing head bone');
+  head.scaleX*=${HEAD_SCALE};head.scaleY*=${HEAD_SCALE};
+  skel.updateWorldTransform();
+ }
  if(spec.action==='move'&&who==='angelina')flightStaff(spec.phase*2*Math.PI);
  const o=new spine.Vector2(),s=new spine.Vector2();skel.getBounds(o,s,[]);
  // Leg band for the raster leg shortening: thigh roots (hip) and the lower ankle, world y-up.
@@ -171,6 +180,7 @@ function writeMovementPreview(manifest){
 
 async function main(){
  const priorManifest=fs.existsSync(path.join(SOURCE,'manifest.json'))?JSON.parse(fs.readFileSync(path.join(SOURCE,'manifest.json'),'utf8')):null;
+ if(process.argv.includes('--only-move')&&(priorManifest?.head_scale!==HEAD_SCALE||priorManifest?.sharpen_sigma!==SHARPEN_SIGMA))throw Error('Appearance settings changed; rebuild all actions without --only-move');
  for(const p of [SOURCE,OUT,ANIM,PREVIEW])fs.mkdirSync(p,{recursive:true});
  if(process.argv.includes('--ingest')){
   for(const [name,[folder,id]]of Object.entries(CHARACTERS)){
@@ -190,24 +200,26 @@ async function main(){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
   browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const page=await browser.newPage();page.on('pageerror',e=>{throw e;});await page.goto('http://127.0.0.1:'+server.address().port);
-  const manifest={frame_size:SIZE,anchor_px:[AX,AY],body_height_px:64,leg_scale:LEG_SCALE,left:'horizontal mirror of right; no back views',tool:'native Spine 3.8 rig; original textures; eight selected keys; procedural new move and Exusiai skill',characters:{}};
+  const manifest={frame_size:SIZE,anchor_px:[AX,AY],body_height_px:64,leg_scale:LEG_SCALE,head_scale:HEAD_SCALE,sharpen_sigma:SHARPEN_SIGMA,left:'horizontal mirror of right; no back views',tool:'native Spine 3.8 rig; original textures; eight selected keys; procedural new move and Exusiai skill',characters:{}};
   for(const [name,[folder,id,label]]of Object.entries(CHARACTERS)){
    const info=await page.evaluate(({name,id})=>load('/'+name,id,name),{name,id});const actions=plan(name,info.animations);
-   const idle=await page.evaluate(()=>make({clip:'Idle',time:0}));const scale=64/idle.h;
+   // Keep the original body scale; normalising the enlarged bounds would shrink the body.
+   const idle=await page.evaluate(()=>make({clip:'Idle',time:0,headScale:false}));const scale=64/idle.h;
    const specs=Object.values(actions).flat();const bounds=await page.evaluate(ss=>ss.map(s=>make(s)),specs);
    const computedBox={x:Math.floor(Math.min(...bounds.map(b=>b.x)))-8,y:Math.floor(Math.min(...bounds.map(b=>b.y)))-8};computedBox.w=Math.ceil(Math.max(...bounds.map(b=>b.x+b.w)))-computedBox.x+8;computedBox.h=Math.ceil(Math.max(...bounds.map(b=>b.y+b.h)))-computedBox.y+8;
    const destination=path.join(OUT,name);fs.mkdirSync(destination,{recursive:true});
    const prior=priorManifest?.characters[name];
-   const rec={label,scale,source_box:prior?.source_box||computedBox,actions:{...prior?.actions},source_sha256:{}};
+   const rec={label,scale,source_box:computedBox,actions:{...prior?.actions},source_sha256:{}};
    for(const ext of ['skel','atlas','png'])rec.source_sha256[id+'.'+ext]=sha(fs.readFileSync(path.join(SOURCE,name,id+'.'+ext)));
    for(const action of ACTIONS){
     if(process.argv.includes('--only-move')&&action!=='move')continue;
-    const box=action==='move'?computedBox:prior?.actions[action]?.source_box||prior?.source_box||computedBox;
+    // Recompute every action's shared box so enlarged hair cannot hit an old crop.
+    const box=computedBox;
     const frames=[];for(const spec of actions[action]){
      const legs=bounds[specs.indexOf(spec)];
      const b64=await page.evaluate(({s,b})=>render(s,b),{s:spec,b:box});
      const width=Math.round(box.w*scale),height=Math.round(box.h*scale);
-     const rgba=await sharp(Buffer.from(b64,'base64')).resize(width,height,{kernel:'nearest'}).raw().toBuffer();
+     const rgba=await sharp(Buffer.from(b64,'base64')).resize(width,height,{kernel:'nearest'}).sharpen({sigma:SHARPEN_SIGMA,m1:0.35,m2:0.7}).raw().toBuffer();
      // Binary coverage gives the same crisp, transparent silhouette as current assets.
      for(let i=3;i<rgba.length;i+=4){rgba[i]=rgba[i]>=128?255:0;if(!rgba[i])rgba[i-3]=rgba[i-2]=rgba[i-1]=0;}
      const left=AX+Math.round(box.x*scale),top=AY-Math.round((box.y+box.h)*scale);
@@ -226,8 +238,10 @@ async function main(){
      rec.actions.move.kinematics=await page.evaluate(ss=>ss.map(s=>kinematics(s)),actions.move);
     }
    }
-   fs.writeFileSync(path.join(ANIM,name+'_frames.tres'),tres(name));
-   fs.writeFileSync(path.join(ANIM,name+'.tscn'),'[gd_scene load_steps=2 format=3]\n\n[ext_resource type="SpriteFrames" path="res://resources/animation/operator_bosses/'+name+'_frames.tres" id="1"]\n\n[node name="'+folder+'" type="AnimatedSprite2D"]\ntexture_filter = 1\ncentered = false\noffset = Vector2(-96, -144)\nsprite_frames = ExtResource("1")\nanimation = &"idle_right"\nautoplay = "idle_right"\n');
+   // Existing Godot resources retain their UIDs and editor-saved animation settings.
+   const framesPath=path.join(ANIM,name+'_frames.tres'),scenePath=path.join(ANIM,name+'.tscn');
+   if(!fs.existsSync(framesPath))fs.writeFileSync(framesPath,tres(name));
+   if(!fs.existsSync(scenePath))fs.writeFileSync(scenePath,'[gd_scene load_steps=2 format=3]\n\n[ext_resource type="SpriteFrames" path="res://resources/animation/operator_bosses/'+name+'_frames.tres" id="1"]\n\n[node name="'+folder+'" type="AnimatedSprite2D"]\ntexture_filter = 1\ncentered = false\noffset = Vector2(-96, -144)\nsprite_frames = ExtResource("1")\nanimation = &"idle_right"\nautoplay = "idle_right"\n');
    manifest.characters[name]=rec;console.log(name,JSON.stringify(Object.fromEntries(ACTIONS.map(a=>[a,rec.actions[a].unique]))));
   }
   fs.writeFileSync(path.join(SOURCE,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');

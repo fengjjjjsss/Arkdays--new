@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/sarkaz/support_sarkaz_centurion_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "support_sarkaz_centurion"
+display_name = "萨卡兹百夫长"
+max_hp = 100
+move_speed = 34.0
+defense = 1.0
+magic_resistance = 0.0
+touch_damage = 0.0
+collision_radius = 10.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "death"
+pickup_drop_chance = 0.0
+attack_damage = 3.0
+attack_interval = 1.6
+attack_range = 34.0
+acquisition_range = 220.0
+ranged = false
+can_mount = false
+visual_scale = 1.05
+visual_offset = Vector2(0, -14)
+formation_spacing = 32.0
+support_health_multiplier = 1.0

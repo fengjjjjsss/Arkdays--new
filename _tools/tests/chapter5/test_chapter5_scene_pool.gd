@@ -6,26 +6,25 @@ extends SceneTree
 const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
 ## 设计文档第2节与第5节数字；size 是按图缩到 65%/75%/81.25%/85% 后的实际画布（见 _tools/data/chapter5_map_scaling.py）。
 const TABLE: Dictionary = {
-"c5_normal_1": {"size": Vector2i(52, 34), "blue": 7, "red": 2, "platforms": 6, "steel": 1, "sandstone": 1, "waves": 4, "actors": 73, "garrison": 27, "peaks": [15, 20, 17, 21]},
-"c5_normal_2": {"size": Vector2i(51, 37), "blue": 7, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 69, "garrison": 19, "peaks": [14, 18, 20, 17]},
-"c5_normal_3": {"size": Vector2i(52, 32), "blue": 6, "red": 2, "platforms": 6, "steel": 0, "sandstone": 0, "waves": 4, "actors": 61, "garrison": 15, "peaks": [11, 15, 16, 19]},
-"c5_normal_4": {"size": Vector2i(65, 29), "blue": 7, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 69, "garrison": 19, "peaks": [15, 16, 20, 18]},
-"c5_hard_1": {"size": Vector2i(58, 41), "blue": 8, "red": 2, "platforms": 8, "steel": 1, "sandstone": 1, "waves": 5, "actors": 106, "garrison": 24, "peaks": [20, 18, 21, 21, 26]},
-"c5_hard_2": {"size": Vector2i(54, 33), "blue": 9, "red": 2, "platforms": 8, "steel": 2, "sandstone": 0, "waves": 5, "actors": 123, "garrison": 32, "peaks": [22, 20, 20, 24, 37]},
-"c5_hard_3": {"size": Vector2i(47, 31), "blue": 8, "red": 2, "platforms": 7, "steel": 1, "sandstone": 0, "waves": 5, "actors": 113, "garrison": 23, "peaks": [16, 21, 19, 22, 35]},
-"c5_hard_4": {"size": Vector2i(63, 41), "blue": 9, "red": 1, "platforms": 9, "steel": 1, "sandstone": 2, "waves": 5, "actors": 111, "garrison": 37, "peaks": [15, 21, 19, 21, 35]},
-"c5_extreme_1": {"size": Vector2i(63, 42), "blue": 10, "red": 2, "platforms": 9, "steel": 2, "sandstone": 1, "waves": 5, "actors": 164, "garrison": 40, "peaks": [24, 29, 26, 47, 38]},
-"c5_extreme_2": {"size": Vector2i(72, 28), "blue": 10, "red": 1, "platforms": 9, "steel": 1, "sandstone": 1, "waves": 6, "actors": 171, "garrison": 35, "peaks": [20, 23, 20, 19, 49, 40]},
-"c5_extreme_3": {"size": Vector2i(62, 45), "blue": 12, "red": 2, "platforms": 10, "steel": 2, "sandstone": 2, "waves": 5, "actors": 168, "garrison": 46, "peaks": [24, 26, 29, 32, 57]}}
-## 设计文档第2节按难度的池合计（预定波波数/演员、开场驻军、堡垒）与开局我方编队数。
-const TIER_TOTALS: Dictionary = {"normal": {"maps": 4, "waves": 16, "actors": 272, "garrison": 80, "fortresses": 4},
-"hard": {"maps": 4, "waves": 20, "actors": 453, "garrison": 116, "fortresses": 8},
-"extreme": {"maps": 3, "waves": 16, "actors": 503, "garrison": 121, "fortresses": 9}}
-## 设计文档第2节整池：11图、52波（每图删去1—2个中段波）、1228名预定波演员、317名开场驻军、21座堡垒、14名占位指挥官。
-const POOL_TOTALS: Dictionary = {"maps": 11, "waves": 52, "actors": 1228, "garrison": 317, "fortresses": 21, "commanders": 14}
+"c5_normal_1": {"size": Vector2i(52, 34), "blue": 7, "red": 2, "platforms": 6, "steel": 1, "sandstone": 1, "waves": 4, "actors": 61, "garrison": 14, "peaks": [8, 16, 16, 21]},
+"c5_normal_2": {"size": Vector2i(51, 37), "blue": 7, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 63, "garrison": 12, "peaks": [13, 17, 16, 17]},
+"c5_normal_3": {"size": Vector2i(52, 32), "blue": 6, "red": 2, "platforms": 6, "steel": 0, "sandstone": 0, "waves": 4, "actors": 60, "garrison": 9, "peaks": [11, 15, 15, 19]},
+"c5_normal_4": {"size": Vector2i(65, 29), "blue": 7, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 60, "garrison": 14, "peaks": [14, 16, 20, 10]},
+"c5_hard_1": {"size": Vector2i(58, 41), "blue": 8, "red": 2, "platforms": 8, "steel": 1, "sandstone": 1, "waves": 5, "actors": 82, "garrison": 16, "peaks": [19, 10, 10, 21, 22]},
+"c5_hard_2": {"size": Vector2i(54, 33), "blue": 9, "red": 2, "platforms": 8, "steel": 2, "sandstone": 0, "waves": 5, "actors": 101, "garrison": 10, "peaks": [21, 16, 19, 16, 29]},
+"c5_hard_3": {"size": Vector2i(47, 31), "blue": 8, "red": 2, "platforms": 7, "steel": 1, "sandstone": 0, "waves": 5, "actors": 96, "garrison": 15, "peaks": [16, 21, 11, 22, 26]},
+"c5_hard_4": {"size": Vector2i(63, 41), "blue": 9, "red": 1, "platforms": 9, "steel": 1, "sandstone": 2, "waves": 5, "actors": 81, "garrison": 20, "peaks": [14, 13, 19, 17, 18]},
+"c5_extreme_1": {"size": Vector2i(63, 42), "blue": 10, "red": 2, "platforms": 9, "steel": 2, "sandstone": 1, "waves": 5, "actors": 118, "garrison": 20, "peaks": [23, 18, 29, 12, 36]},
+"c5_extreme_2": {"size": Vector2i(72, 28), "blue": 10, "red": 1, "platforms": 9, "steel": 1, "sandstone": 1, "waves": 6, "actors": 117, "garrison": 26, "peaks": [19, 13, 12, 31, 14, 28]},
+"c5_extreme_3": {"size": Vector2i(62, 45), "blue": 12, "red": 2, "platforms": 10, "steel": 2, "sandstone": 2, "waves": 5, "actors": 116, "garrison": 26, "peaks": [23, 15, 21, 23, 34]}}
+## 缩编后按难度的池合计（预定波波数/演员、开场驻军、堡垒）。
+const TIER_TOTALS: Dictionary = {"normal": {"maps": 4, "waves": 16, "actors": 244, "garrison": 49, "fortresses": 4},
+"hard": {"maps": 4, "waves": 20, "actors": 360, "garrison": 61, "fortresses": 8},
+"extreme": {"maps": 3, "waves": 16, "actors": 351, "garrison": 72, "fortresses": 9}}
+## 缩编后整池：11图、52波、955名预定波演员、182名开场驻军、21座堡垒、14名占位指挥官。
+const POOL_TOTALS: Dictionary = {"maps": 11, "waves": 52, "actors": 955, "garrison": 182, "fortresses": 21, "commanders": 14}
 const COMMANDERS: Dictionary = {"normal": 1, "hard": 1, "extreme": 2} ## 每图占位指挥官（K，驻军或波次）。
 var _commanders: int = 0 ## 实际遭遇资源里的 K 编队累计。
-const INITIAL_SUPPORTS: Dictionary = {"normal": 4, "hard": 6, "extreme": 8}
 var _tier_seen: Dictionary = {} ## 难度 -> 实际场景/遭遇累计的 maps/waves/actors/garrison/fortresses。
 var _checks: int = 0
 var _failures: int = 0
@@ -290,7 +289,6 @@ func _test_static(room: Node2D, entry: Dictionary) -> void:
 			commanders += ((wave_k as Dictionary)["gates"][gate_k] as Array).count("c5_strong_group_commander6")
 	_check(commanders == int(COMMANDERS[tier]), id + " %d placeholder commanders (K) from garrison or waves, no stand-ins (%d)" % [int(COMMANDERS[tier]), commanders])
 	_commanders += commanders
-	_check((encounter.get("initial_supports") as Array).size() == int(INITIAL_SUPPORTS[tier]), id + " %d authored initial support points" % int(INITIAL_SUPPORTS[tier]))
 	var interlude: Script = load("res://scene/systems/battle_interlude.gd") as Script
 	var whitelist: Array = interlude.call("candidates_for", 5, id, tier) as Array
 	_check(whitelist.size() == (encounter.get("interlude_candidates") as Array).size(), id + " every authored interlude slot is whitelisted exactly once")
@@ -331,7 +329,7 @@ func _test_static(room: Node2D, entry: Dictionary) -> void:
 	_check(not (encounter.get("tactics_notes") as Dictionary).is_empty(), id + " tactical audit fields saved with the encounter")
 
 ## 出生保护：每座堡垒将来的残骸足迹（配置 wreck_footprint，中心下移 0.1×本体高）不得压到任何门出兵点（20px）、
-## 堡垒卫队出口（12px＋卫队最大地面体型）或固定初始部署点（18px）——与 DestructibleWreck.overlaps_spawn_protection 同口径，
+## 堡垒卫队出口（12px＋卫队最大地面体型）——与 DestructibleWreck.overlaps_spawn_protection 同口径，
 ## 用实际场景节点与配置计算；堡垒射击为360°，地图只靠墙段与掩体控火，这里不再查“背面安全区”。
 func _check_wreck_protection(room: Node2D, id: String) -> void:
 	var zones: Array = []
@@ -346,8 +344,6 @@ func _check_wreck_protection(room: Node2D, id: String) -> void:
 			if actor != null and actor.get("is_air") != true:
 				radius = maxf(radius, float(actor.get("collision_radius")))
 		zones.append([str(fortress.get("fortress_id")) + " sortie exit", fortress.call("door_point") as Vector2, 12.0 + radius])
-	for entry: Dictionary in (room.get("encounter") as Resource).get("initial_supports"):
-		zones.append(["initial support", Vector2(float(entry["point"][0]), float(entry["point"][1])), 18.0])
 	for fortress: Node2D in fortresses:
 		var config: Resource = fortress.get("fortress_config") as Resource
 		var size: Vector2 = config.get("wreck_footprint") as Vector2
@@ -398,6 +394,12 @@ func _play(room: Node2D, mode: String) -> void:
 	battle.set_process(true)
 	if int(battle.get("_current_wave_index")) < 0:
 		battle.call("_start_next_wave")
+	_check(int((battle.get("source_actors") as Dictionary).get("garrison", 0)) == 0 and int((battle.get("source_actors") as Dictionary).get("initial", 0)) == 0, id + " nothing spawns on the battle's first frame")
+	## 开场等待：敌方2秒、我方5秒后才入场；等到我方开局编队落地后再核对部署。
+	var opening_guard: int = 0
+	while float(battle.get("battle_time")) < float(battle.get("opening_support_delay")) + 0.1 and opening_guard < 4000:
+		await process_frame
+		opening_guard += 1
 	await _frames(20)
 	var garrisons: int = 0
 	var initial: Array = []
@@ -413,11 +415,7 @@ func _play(room: Node2D, mode: String) -> void:
 	for entry_g: Dictionary in room.get("encounter").get("garrisons"):
 		garrison_actors += (entry_g["roster"] as Array).size()
 	_check(int(source_counts.get("garrison", 0)) == garrison_actors, id + " every garrison actor spawned exactly once (%d/%d)" % [int(source_counts.get("garrison", 0)), garrison_actors])
-	var tier: String = str(room.get("encounter").get("tier"))
-	var support_actors: int = 0
-	for template: Variant in (room.get("encounter").get("initial_supports") as Array).map(func(e: Dictionary) -> String: return str(e["template"])):
-		support_actors += ((load("res://resources/config/chapter5_unit_catalog.gd") as Script).call("support_squad", str(template), 0)["roster"] as Array).size()
-	_check(int(source_counts.get("initial", 0)) == support_actors, id + " %s map deployed %d initial support squads (%d/%d actors)" % [tier, int(INITIAL_SUPPORTS[tier]), int(source_counts.get("initial", 0)), support_actors])
+	_check(int(source_counts.get("initial", 0)) == 0, id + " has no extra opening squads beyond red-gate reinforcements")
 	print("CHAPTER5_POOL_NOTE: %s live after 20 frames: garrison formations %d, initial squads %d" % [id, garrisons, initial.size()])
 	_check_embedding(room, id + " garrison/support spawn")
 	var waves: int = (battle.get("room_waves") as Array).size()

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "economy": {
+    "start_cost": 0.0,
+    "cost_per_second": 1.0,
+    "cost_cap": 99.0,
+    "quota_cap": 20,
+    "recapture_refund_small": 8.0,
+    "recapture_refund_central": 15.0,
+    "recapture_refund_cooldown": 30.0,
+    "price_cap": 99
+  },
+  "income": {
+    "flag_first_delay": 3.0,
+    "flag_duration": 10.0,
+    "flag_tick": 1.25,
+    "flag_ticks": 8,
+    "flag_amount": 1.0,
+    "flag_cooldown": 15.0,
+    "texas_skill_refund": 12.0
+  },
+  "gates": {
+    "central_gate": "Blue6",
+    "central_capture": 40,
+    "small_capture": 10,
+    "central_damage": 40,
+    "small_damage": 10
+  },
+  "deployment": {
+    "warn_seconds": 2.4,
+    "drop_seconds": 0.2,
+    "landing_grace": 0.15,
+    "commit_timeout": 6.0,
+    "decision_interval": 1.0,
+    "red_protect_small": 112.0,
+    "red_protect_wide": 176.0
+  },
+  "definitions": [
+    {"id": "flag", "code": "旗", "name": "旗手队", "template": "c5_doctor_flag3", "roles": ["income"], "quota": 1, "first": 12, "step": 4, "cooldown": 30.0, "slots": 2, "leader_slot": 0, "leader_actor": "c5_flag_bearer", "placement": "ground"},
+    {"id": "P", "code": "P", "name": "警员小队", "template": "weak_squad_police4", "roles": ["melee", "cheap"], "quota": 1, "first": 8, "step": 2, "cooldown": 15.0, "slots": 2, "leader_slot": 0, "leader_actor": "police_melee", "placement": "ground"},
+    {"id": "R", "code": "R", "name": "罗德岛小队", "template": "strong_squad_rhodes5", "roles": ["melee", "ranged"], "quota": 1, "first": 12, "step": 3, "cooldown": 20.0, "slots": 2, "leader_slot": 0, "leader_actor": "rhodes_melee", "placement": "ground"},
+    {"id": "G", "code": "G", "name": "罗德岛集群", "template": "weak_group_rhodes11", "roles": ["melee", "ranged", "line"], "quota": 3, "first": 22, "step": 5, "cooldown": 35.0, "slots": 2, "leader_slot": 8, "leader_actor": "rhodes_elite", "placement": "ground"},
+    {"id": "K", "code": "K", "name": "指挥官护卫", "template": "c5_strong_group_commander6", "roles": ["line", "ranged"], "quota": 3, "first": 20, "step": 5, "cooldown": 40.0, "slots": 1, "leader_slot": 1, "leader_actor": "c5_rhodes_defender_elite", "placement": "ground"},
+    {"id": "Q", "code": "Q", "name": "迫击炮压制", "template": "c5_strong_squad_mortar_suppress5", "roles": ["artillery"], "quota": 2, "first": 14, "step": 4, "cooldown": 30.0, "slots": 2, "leader_slot": 3, "leader_actor": "c5_police_mortar", "placement": "ground"},
+    {"id": "W", "code": "W", "name": "双威龙", "template": "strong_squad_weilong2", "roles": ["air", "fast", "assault"], "quota": 2, "first": 12, "step": 3, "cooldown": 25.0, "slots": 2, "leader_slot": 0, "leader_actor": "weilong", "placement": "air"},
+    {"id": "C", "code": "C", "name": "装甲车队", "template": "weak_group_car1_police6", "roles": ["line", "vehicle"], "quota": 3, "first": 20, "step": 5, "cooldown": 35.0, "slots": 1, "leader_slot": 0, "leader_actor": "armored_car", "placement": "ground"},
+    {"id": "D", "code": "D", "name": "精英猎犬", "template": "c5_strong_squad_hound_elite6", "roles": ["fast", "assault", "melee"], "quota": 2, "first": 10, "step": 3, "cooldown": 20.0, "slots": 2, "leader_slot": 0, "leader_actor": "c5_hound_elite", "placement": "ground"},
+    {"id": "A", "code": "A", "name": "航空集团", "template": "strong_group_heli1_weilong2_arts_master2", "roles": ["air", "artillery"], "quota": 3, "first": 24, "step": 6, "cooldown": 40.0, "slots": 1, "leader_slot": 0, "leader_actor": "helicopter", "placement": "air"},
+    {"id": "J", "code": "J", "name": "精英航空突击", "template": "c5_strong_group_elite_air8", "roles": ["air", "artillery", "assault"], "quota": 4, "first": 30, "step": 7, "cooldown": 50.0, "slots": 1, "leader_slot": 0, "leader_actor": "c5_helicopter_elite", "placement": "air"},
+    {"id": "chen", "code": "陈", "name": "陈", "template": "c5_boss_chen_group", "roles": ["boss", "assault"], "quota": 7, "prices": [30, 48, 99], "cooldown": 65.0, "slots": 1, "leader_slot": 0, "leader_actor": "enemy_chen", "placement": "boss"},
+    {"id": "hoshiguma", "code": "星熊", "name": "星熊", "template": "c5_boss_hoshiguma_group", "roles": ["boss", "line"], "quota": 7, "prices": [32, 52, 99], "cooldown": 75.0, "slots": 1, "leader_slot": 0, "leader_actor": "enemy_hoshiguma", "placement": "boss"},
+    {"id": "exusiai", "code": "能天使", "name": "能天使", "template": "c5_boss_exusiai_group", "roles": ["boss", "ranged"], "quota": 7, "prices": [30, 48, 99], "cooldown": 65.0, "slots": 1, "leader_slot": 0, "leader_actor": "enemy_exusiai", "placement": "boss"},
+    {"id": "texas", "code": "德克萨斯", "name": "德克萨斯", "template": "c5_boss_texas_group", "roles": ["boss", "fast", "income"], "quota": 7, "prices": [28, 52, 99], "cooldown": 70.0, "slots": 1, "leader_slot": 0, "leader_actor": "enemy_texas", "placement": "boss"},
+    {"id": "eyjafjalla", "code": "艾雅法拉", "name": "艾雅法拉", "template": "c5_boss_eyjafjalla_group", "roles": ["boss", "artillery"], "quota": 7, "prices": [33, 54, 99], "cooldown": 80.0, "slots": 1, "leader_slot": 0, "leader_actor": "enemy_eyjafjalla", "placement": "boss"},
+    {"id": "angelina", "code": "安洁莉娜", "name": "安洁莉娜", "template": "c5_boss_angelina_group", "roles": ["boss", "air"], "quota": 7, "prices": [31, 50, 99], "cooldown": 75.0, "slots": 1, "leader_slot": 0, "leader_actor": "enemy_angelina", "placement": "boss"}
+  ],
+  "dialogue": {
+    "name": {
+      "chen": "陈，交给你了！",
+      "hoshiguma": "星熊，正面拜托你了！",
+      "exusiai": "上吧，能天使！",
+      "texas": "德克萨斯，拜托了！",
+      "eyjafjalla": "拜托你了，小羊！",
+      "angelina": "安洁莉娜，支援就位！"
+    },
+    "tactic": {
+      "economy": "旗手就位，开始补给。",
+      "save_gate": "守住那扇门！",
+      "central": "中央大门不能丢，全员回防！",
+      "recapture": "把蓝门夺回来！",
+      "push": "稳步推进，压上去！",
+      "fire_support": "火力支援，覆盖前方！",
+      "decapitate": "落单了吗，斩首计划，执行！",
+      "encircle": "从两侧包围他们！",
+      "red_raid": "绕到他们后方去！",
+      "counter": "大家准备好，全面反击！",
+      "all_out": "大家准备好，全面反击！",
+      "guard_income": "保护旗手！",
+      "regroup": "撤下来重整，别硬拼。",
+      "redeploy": "调整部署，转向目标！",
+      "takeover": "这片战场暂由我来指挥。"
+    }
+  }
+}

@@ -9,7 +9,7 @@
   "generated_source": "art_source/generated/floor3/centurion_imagegen.png",
   "generated_sha256": "ce9693578c47ab696a451fb5a0bad19182bc45aca7a255553a76c2d502613bc3",
   "output": "resources/texture/floor3/centurion.png",
-  "sha256": "d798070beb2506e9c539bdc1d9da8311beb3f259e92f0ab605e3288cd6074541",
+  "sha256": "c65716b3febf6ce17e075b2c834acec0efa168171f3f4cc5a96a8159ecef57ff",
   "preview": "D:/myproject/_artifacts/character_tile_details/centurion_preview.png",
   "sheet_px": [
     1024,
@@ -160,9 +160,9 @@
       58
     ],
     [
-      17,
+      20,
       16,
-      54,
+      57,
       58
     ],
     [
@@ -172,9 +172,9 @@
       58
     ],
     [
-      7,
+      8,
       18,
-      51,
+      52,
       58
     ],
     [
@@ -184,9 +184,9 @@
       58
     ],
     [
-      14,
       19,
-      53,
+      19,
+      58,
       58
     ],
     [
@@ -248,6 +248,7 @@
   "palette_method": "32 colors median cut, no dithering",
   "tool": "image_gen.imagegen",
   "prompt": "INITIAL GENERATION:\nUse case: style-transfer. Asset type: game boss transparent pixel sprite sheet.\nReference image 1 is ORIGINAL Arknights Sarkaz Centurion enemy illustration, not an ordinary swordsman: preserve angular black iron helmet with two short swept outward horns, rectangular facemask with paired round silver rivets and concealed face, large dark shoulder armor, long charcoal open coat with pale vertical straps, armored boots, broad massive silver/black greatsword. Reference image 2 only indicates this project's tiny pixel-art visual language. Never copy the ordinary soldier as boss.\nCreate one exact 4-column by 4-row sprite action sheet on truly transparent canvas with evenly spaced equal cells and generous blank gutters, no text, no grid lines, no floor/shadows. Each sprite consistent body scale and design, head-to-feet about 40 conceptual game pixels tall and 28 wide, presented as enlarged hard-edged pixel clusters, limited dark grey, silver, pale cloth palette. Every cell contains one full-body sprite and entire sword without clipping or cell overlap. Camera overhead three-quarter game view.\nRow 1 columns 1-4: FRONT walking left foot forward; FRONT walking right foot forward; BACK walking left foot forward; BACK walking right foot forward.\nRow 2 columns 1-4: LEFT walking left foot forward; LEFT walking right foot forward; RIGHT walking left foot forward; RIGHT walking right foot forward.\nRow 3 columns 1-4: facing slightly right/front, raise greatsword vertically preparing insertion; thrust sword point down into ground with hands on hilt; draw sword back preparing slash; broad horizontal greatsword slash followthrough.\nRow 4 columns 1-4: low braced charge windup sword held outward; spin slash sword toward left; spin slash sword toward right; collapsed defeated body lying on ground with fallen sword.\nAll walking foot baselines equal. Need distinguish back from front, left from right. No glow or fire baked onto normal armor, effects rendered separately by game. No text/watermarks/labels/other objects, no soft rendering/gradient/antialiasing; authentic readable low resolution pixel art.\n\nFINAL EDIT:\nundefined\n",
+  "armour_contrast": "1.14 above channel value 26; shadows and pixel clusters preserved",
   "source_sheet_px": [
     1312,
     1199
@@ -284,7 +285,7 @@
       58
     ],
     [
-      31.73,
+      34.73,
       58
     ],
     [
@@ -292,7 +293,7 @@
       58
     ],
     [
-      32.27,
+      33.27,
       58
     ],
     [
@@ -300,7 +301,7 @@
       58
     ],
     [
-      31.82,
+      36.82,
       58
     ],
     [
@@ -337,6 +338,5 @@
     ]
   ],
   "anchor_method": "Reviewed body center, sword excluded; bounded to keep entire weapon inside cell",
-  "enemy_identity_url": "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/enemy_handbook_table.json",
-  "armour_contrast": "1.14 above channel value 26; shadows and pixel clusters preserved"
+  "enemy_identity_url": "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/enemy_handbook_table.json"
 }

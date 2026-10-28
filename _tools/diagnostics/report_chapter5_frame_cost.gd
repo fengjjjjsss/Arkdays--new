@@ -3,6 +3,7 @@
 ## godot --headless --path . --fixed-fps 60 --script res://_tools/diagnostics/report_chapter5_frame_cost.gd （只看脚本与物理）
 ## 环境变量：CHAPTER5_ONLY=<图id片段>（默认 extreme_3）、CHAPTER5_BENCH_FRAMES=<帧数>（默认 1200）、
 ## CHAPTER5_BENCH_WAVES=<开场连发波数>（默认 3，把同屏人数推到峰值附近）。
+## CHAPTER5_DOCTOR=off|rich：博士关底（CHAPTER5_ONLY=boss）关闭博士，或每120帧把博士费用补到上限以压测部署。
 ## 每 120 帧打印一行：同屏演员数、节点数、平均/最差帧耗（毫秒）；最后一行汇总平均、P95 与最差。
 extends SceneTree
 
@@ -36,6 +37,10 @@ func _run() -> void:
 	for index: int in range(waves):
 		battle.call("_start_next_wave")
 		await _frames(20)
+	var doctor_mode: String = OS.get_environment("CHAPTER5_DOCTOR")
+	var doctor: Node = battle.get("doctor") as Node if battle.get("doctor") != null else null
+	if doctor != null and doctor_mode == "off":
+		doctor.call("stop", "bench")
 	print("CHAPTER5_BENCH map=%s frames=%d waves=%d" % [scene_path.get_file(), frames, waves])
 	## 墙钟逐帧计时：配合 --fixed-fps 60 每个处理帧恰好一次物理步，帧耗 = 脚本 + 物理 + （带窗口时）渲染。
 	## 引擎的 TIME_PHYSICS_PROCESS 监视器在无头高速循环里会滞后衰减，不能用来二分定位。
@@ -48,14 +53,17 @@ func _run() -> void:
 		window.append(float(now - last) / 1000.0)
 		last = now
 		if window.size() == 120:
+			if doctor != null and doctor_mode == "rich":
+				(doctor.get("ledger") as RefCounted).set("cost", 99.0)
 			var actors: int = get_nodes_in_group(&"enemy").size() + get_nodes_in_group(&"chapter4_support").size()
 			print("CHAPTER5_BENCH t=%4d actors=%3d nodes=%5d frame_avg_ms=%.2f frame_max_ms=%.2f" % [
 				frame + 1, actors, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), _avg(window), window.max()])
 			all_frames.append_array(window)
 			window.clear()
 	all_frames.sort()
-	print("CHAPTER5_BENCH_RESULT frame_avg_ms=%.2f p95_ms=%.2f max_ms=%.2f" % [_avg(all_frames),
-		all_frames[int(all_frames.size() * 0.95)] if not all_frames.is_empty() else 0.0, all_frames.max() if not all_frames.is_empty() else 0.0])
+	print("CHAPTER5_BENCH_RESULT frame_avg_ms=%.2f p95_ms=%.2f p99_ms=%.2f max_ms=%.2f" % [_avg(all_frames),
+		all_frames[int(all_frames.size() * 0.95)] if not all_frames.is_empty() else 0.0, all_frames[int(all_frames.size() * 0.99)] if not all_frames.is_empty() else 0.0,
+		all_frames.max() if not all_frames.is_empty() else 0.0])
 	quit(0)
 
 ## 平均值。

@@ -690,33 +690,32 @@ func _support_duplicate() -> void:
 	_check(bool(_battle.call("request_emergency_reinforcements")), "紧急召唤被接受")
 	_check(_roll_calls == 0, "信标/紧急召唤不触发C051")
 	queue.clear()
-	## 多系列同轮：固定选队索引分别复制每一支
+	## 多系列同时持有：同轮只出一支系列队，C051 复制的就是它
 	_gs.set("role_effect_levels", {"w": {"w_compatriots": 3}, "kingslayer": {"ks_usurp": 3}, "skull": {"sk_reunion": 3}})
 	_own(["C051", "C045"])
 	var catalog: Script = load("res://scene/combat/reinforcement_catalog.gd") as Script
 	var probe: RandomNumberGenerator = RandomNumberGenerator.new()
-	var triple_seed: int = -1
+	var series_seed: int = -1
 	for seed_value: int in range(2000):
 		probe.seed = seed_value
-		if (catalog.call("roll_round", probe) as Array).size() == 3:
-			triple_seed = seed_value
+		if str((catalog.call("roll_round", probe) as Array)[0]["template"]) != "support_placeholder":
+			series_seed = seed_value
 			break
-	_check(triple_seed >= 0, "找到三支同轮的可复现种子")
+	_check(series_seed >= 0, "找到出系列队的可复现种子")
 	var rng: RandomNumberGenerator = _battle.get("_rng")
-	for pick: int in range(3):
-		queue.clear()
-		rng.seed = triple_seed
-		_pick_value = pick
-		_roll_value = 0.0
-		_battle.call("_queue_support_round", Vector2(20, 20), true)
-		_check(queue.size() == 4, "三支同轮 N=3 → 4（选第%d支）" % pick)
-		if queue.size() == 4:
-			_check(str(queue[3]["template"]) == str(queue[pick]["template"]) and queue[3]["roster"] == queue[pick]["roster"], "追加的是本轮第%d支，含等级与C045扩编" % pick)
-			_check((queue[3]["roster"] as Array).size() == 7, "III级+扩编共7人随快照保留")
+	queue.clear()
+	rng.seed = series_seed
+	_pick_value = 0
+	_roll_value = 0.0
+	_battle.call("_queue_support_round", Vector2(20, 20), true)
+	_check(queue.size() == 2, "系列队替换默认队，C051 追加后共2支")
+	if queue.size() == 2:
+		_check(str(queue[1]["template"]) == str(queue[0]["template"]) and queue[1]["roster"] == queue[0]["roster"], "追加的是本轮系列队，含等级与C045扩编")
+		_check((queue[1]["roster"] as Array).size() == 7, "III级+扩编共7人随快照保留")
 	## 入队后改变状态不重抽
 	_gs.set("role_effect_levels", {})
 	_own(["C051"])
-	_check((queue[3]["roster"] as Array).size() == 7, "排队期间降级/失去C045不改已排队伍")
+	_check((queue[1]["roster"] as Array).size() == 7, "排队期间降级/失去C045不改已排队伍")
 	## 限流：已满时追加队留队，flush 多次不再掷骰
 	var rules: Resource = (_battle.get("rules") as Resource).duplicate()
 	rules.set("max_support_units", int(_battle.call("_team_count", "support")))

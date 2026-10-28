@@ -290,13 +290,16 @@ func _extra_case() -> void:
 	_hazard(room, "blade", Vector2(60, 100), Vector2.RIGHT)
 	for frame: int in range(80):
 		await physics_frame
-	_check(actor.current_hp == hp - 1.0, "blade strikes actual elevated skull actor")
+	## 剑气按远程物理伤害结算：碎骨基础防御 1 将原始 1 点压到最低 0.5 点。
+	_check(actor.current_hp == hp - 0.5, "blade strikes actual elevated skull actor for 0.5 after defense")
 	actor.position = Vector2(300, 100)
 	actor.is_invincible = false
+	## 超距检查以第二发之前的生命为基线，独立于上一发伤害断言。
+	var hp_before_far_blade: float = actor.current_hp
 	_hazard(room, "blade", Vector2(60, 100), Vector2.RIGHT)
 	for frame: int in range(80):
 		await physics_frame
-	_check(actor.current_hp == hp - 1.0, "180px blade cannot hit ally 240px away")
+	_check(actor.current_hp == hp_before_far_blade, "180px blade cannot hit ally 240px away")
 	var moving_source: CharacterBody2D = CharacterBody2D.new()
 	moving_source.position = Vector2(200, 100)
 	room.add_child(moving_source)

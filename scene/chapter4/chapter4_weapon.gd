@@ -2,6 +2,8 @@
 extends Node
 
 const BOSS_AURAS: Script = preload("res://scene/chapter5/chapter5_boss_auras.gd")
+const SUPPORT_LASER_HIT_SCALE: float = 0.4 ## 我方萨卡兹术士激光单跳伤害占攻击力比例（0.3秒一跳，扫射约四跳）。
+const SUPPORT_SHOT_HIT_CHANCE: float = 0.75 ## 我方支援非激光直射（弩手、整合运动术士）每发对锁定目标的命中率。
 
 signal shot_released(origin: Vector2, direction: Vector2, damage: float)
 signal shell_released(point: Vector2, flight: float, damage: float)
@@ -25,6 +27,7 @@ var _point: Vector2 = Vector2.ZERO
 var _cycle: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _delay_left: float = 0.0 ## 截击III：本轮起手动画前额外等待的准备时间（只延长准备，不改飞行与冷却）。
+var support_hit_chance: float = SUPPORT_SHOT_HIT_CHANCE ## 我方直射命中率；测试可设为0或1得到确定结果。
 
 ## Bind weak ownership; attack resources remain editable per species.
 func setup(actor: Enemy, data: Chapter4ActorConfig) -> void:
@@ -61,7 +64,7 @@ func begin(target: Node2D) -> bool:
 	_point = _target_point(target)
 	_aim = actor.global_position.direction_to(_point)
 	_cycle += 1
-	kind = "laser" if _data.actor_id == "arts_master" else ("shot" if _data.ranged else "melee")
+	kind = "laser" if _data.actor_id == "arts_master" or _data.weapon_mode == "laser" else ("shot" if _data.ranged else "melee")
 	if _data.weapon_mode == "mortar":
 		kind = "mortar" ## 第五层：起手即锁定落点，预警动画结束才发射一枚。
 	elif _data.weapon_mode == "self_destruct":
@@ -259,6 +262,8 @@ func _dispatch() -> void:
 			if _data.actor_id == "weilong":
 				for angle: float in [-10.0, 0.0, 10.0]:
 					_emit_bullet(_aim.rotated(deg_to_rad(angle)))
+			elif _direct_fire():
+				_resolve_direct_shot()
 			else:
 				var spread: float = _rng.randf_range(-_data.spread_degrees, _data.spread_degrees) if _data.burst_size > 1 else 0.0
 				_emit_bullet(_aim.rotated(deg_to_rad(spread)))
@@ -309,6 +314,24 @@ func _emit_bullet(direction: Vector2) -> void:
 	bullet.global_position = origin
 	shot_released.emit(origin, direction, _data.attack_damage)
 
+## 我方支援的非激光直射（弩手、整合运动术士）改为直接判定；敌方直射、迫击炮与激光不经过这里。
+func _direct_fire() -> bool:
+	var actor: Enemy = _actor()
+	return actor != null and actor.get("team") != "enemy"
+
+## 直接判定一发：不生成子弹演员与命中特效，按 support_hit_chance 掷一次，命中由单位按原友方子弹口径结算。
+## 仍发出 shot_released，攻击计数照常；未命中不造成伤害，也不画任何提示。
+func _resolve_direct_shot() -> void:
+	var actor: Enemy = _actor()
+	var target: Node2D = _target.get_ref() as Node2D if _target != null else null
+	if actor == null or target == null:
+		return
+	shot_released.emit(projectile_origin(), _aim, _data.attack_damage)
+	if _rng.randf() >= support_hit_chance:
+		return
+	var kind: StringName = &"spell" if _data.actor_id == "rhodes_caster" else &"projectile"
+	actor.call("_release_direct_shot", target, kind, _data.attack_range + _data.projectile_speed * 0.5)
+
 ## Emit locked, warned shells with independent damage and flight time.
 func _emit_shell(point: Vector2) -> void:
 	var actor: Enemy = _actor()
@@ -339,6 +362,8 @@ func _finish() -> void:
 	_target = null
 	cycle_finished.emit()
 ## Purple aircraft weapon shares caster warning, wall clipping, spell damage and AI avoidance.
+## weapon_mode=laser（我方萨卡兹术士）沿用第三章红色激光原样，单跳伤害按 SUPPORT_LASER_HIT_SCALE 折算，
+## 一轮扫射对单个目标约等于原一发法术弹；同线多名敌人都会被扫到。
 func _emit_laser() -> void:
 	var actor: Enemy = _actor()
 	var target: Node2D = _target.get_ref() as Node2D if _target != null else null
@@ -351,8 +376,10 @@ func _emit_laser() -> void:
 	_beam.set("source_offset", projectile_origin() - actor.global_position)
 	_beam.set("attacker_team", actor.get("team"))
 	_beam.set("reach", _data.attack_range)
-	_beam.set("damage", _data.attack_damage)
+	var sarkaz: bool = _data.weapon_mode == "laser"
+	_beam.set("damage", _data.attack_damage * (SUPPORT_LASER_HIT_SCALE if sarkaz else 1.0))
 	_beam.set("warning_duration", _animation_duration())
 	_beam.set("direction", projectile_origin().direction_to(target.global_position).rotated(deg_to_rad(25.0)))
-	_beam.set("palette", PackedColorArray([Color("a55aff"), Color("c17aff"), Color("6829be"), Color("b653ff"), Color("f0d5ff"), Color("cf8bff")]))
+	if not sarkaz:
+		_beam.set("palette", PackedColorArray([Color("a55aff"), Color("c17aff"), Color("6829be"), Color("b653ff"), Color("f0d5ff"), Color("cf8bff")]))
 	_projectile_parent(actor).add_child(_beam)

@@ -82,6 +82,8 @@ func _run() -> void:
 	_clear_room()
 	_test_targeting()
 	_clear_room()
+	await _test_corpse_fade()
+	_clear_room()
 	await _test_arena_positioning()
 	print("OPERATOR_BOSS checks=%d failures=%d" % [checks, failures])
 	print("OPERATOR_BOSS_PASS" if failures == 0 else "OPERATOR_BOSS_FAILED")
@@ -372,6 +374,20 @@ func _test_cleanup() -> void:
 	_advance(exu, DT)
 	_check(exu.get("_shots").size() == 0, "stun drops pending burst")
 	_check(eyja.event_log.size() > 0 and boss.field == null, "dead boss released field")
+
+## 四名干员Boss死亡：倒地身体先出现，播完倒地动作短暂停留后淡出释放，本体同样离场，不留在原地。
+func _test_corpse_fade() -> void:
+	for key: String in ["enemy_exusiai", "enemy_texas", "enemy_eyjafjalla", "enemy_angelina"]:
+		var boss: Variant = _boss(key, Vector2(40, 40))
+		boss._take_damage(9999.0, null, &"direct", true)
+		_check(boss.is_dead and get_nodes_in_group(&"operator_boss_corpse").size() == 1, key + " leaves a down pose on death")
+		var corpse: Node2D = get_nodes_in_group(&"operator_boss_corpse")[0] as Node2D
+		var ref: WeakRef = weakref(boss)
+		await create_timer(1.0).timeout
+		_check(is_instance_valid(corpse) and corpse.modulate.a > 0.5, key + " down pose stays readable briefly")
+		await create_timer(3.5).timeout
+		_check(get_nodes_in_group(&"operator_boss_corpse").is_empty() and not is_instance_valid(corpse), key + " down pose fades and is freed")
+		_check(ref.get_ref() == null, key + " boss actor itself is released")
 
 ## 索敌：复用Boss威胁评分（实际伤害者优先于更近者）；打不到当前目标2秒且有人可打时强制换人。
 func _test_targeting() -> void:

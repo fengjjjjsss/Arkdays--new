@@ -22,14 +22,6 @@ garrisons = Array[Dictionary]([{
 "seed": 70701,
 "template": "strong_squad_arts_master1_yaoguai4"
 }, {
-"code": "F",
-"gate": "Blue4",
-"hold": [552.0, 216.0],
-"id": "G2",
-"roster": Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"]),
-"seed": 70702,
-"template": "c5_strong_phalanx_artillery8"
-}, {
 "code": "K",
 "gate": "Blue7",
 "hold": [664.0, 328.0],
@@ -37,25 +29,6 @@ garrisons = Array[Dictionary]([{
 "roster": Array[String](["rhodes_defender", "c5_rhodes_defender_elite", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_sniper"]),
 "seed": 70703,
 "template": "c5_strong_group_commander6"
-}])
-initial_supports = Array[Dictionary]([{
-"point": [40.0, 184.0],
-"template": "c5_support_assault"
-}, {
-"point": [88.0, 184.0],
-"template": "c5_support_shield"
-}, {
-"point": [40.0, 328.0],
-"template": "c5_support_mortar"
-}, {
-"point": [88.0, 328.0],
-"template": "c5_support_antiair"
-}, {
-"point": [104.0, 232.0],
-"template": "c5_support_assault"
-}, {
-"point": [104.0, 280.0],
-"template": "c5_support_shield"
 }])
 interlude_candidates = Array[Dictionary]([{
 "code": "J",
@@ -88,7 +61,7 @@ tactics_notes = {
 "wreck_spawn_margin_px": 62.7
 }
 },
-"garrison_actors": 23.0,
+"garrison_actors": 15.0,
 "gates": {
 "Blue0": {
 "cell": [10.0, 4.0],
@@ -196,7 +169,7 @@ tactics_notes = {
 }],
 "open_ratio": 65.4,
 "open_target": 78.0,
-"peak_wave": 35.0,
+"peak_wave": 26.0,
 "platforms": [{
 "blind_share": 92.2,
 "cell": [13.0, 2.0],
@@ -225,7 +198,7 @@ tactics_notes = {
 }],
 "walkable": 1173.0,
 "warnings": [],
-"wave_actors": 113.0
+"wave_actors": 96.0
 }
 room_id = "c5_hard_3"
 waves = Array[Dictionary]([{
@@ -302,10 +275,10 @@ waves = Array[Dictionary]([{
 "Blue3": ["c5_strong_squad_hound_elite6"],
 "Blue4": [],
 "Blue5": [],
-"Blue6": ["c5_strong_phalanx_artillery8"],
+"Blue6": [],
 "Blue7": []
 },
-"hostile_count": 19.0,
+"hostile_count": 11.0,
 "name": "03 · 火力压制",
 "rosters": {
 "Blue0": [],
@@ -314,7 +287,7 @@ waves = Array[Dictionary]([{
 "Blue3": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
 "Blue4": [],
 "Blue5": [],
-"Blue6": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue6": [],
 "Blue7": []
 },
 "seeds": {
@@ -324,7 +297,7 @@ waves = Array[Dictionary]([{
 "Blue3": [57033.0],
 "Blue4": [],
 "Blue5": [],
-"Blue6": [57036.0],
+"Blue6": [],
 "Blue7": []
 }
 }, {
@@ -371,16 +344,16 @@ waves = Array[Dictionary]([{
 "Blue6": ["c5_strong_squad_mortar_suppress5"],
 "Blue7": []
 },
-"hostile_count": 35.0,
+"hostile_count": 26.0,
 "name": "05 · 战线转折",
 "rosters": {
-"Blue0": [Array[String](["enemy_angelina", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue0": [Array[String](["enemy_angelina", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [],
 "Blue2": [],
 "Blue3": [],
 "Blue4": [Array[String](["helicopter", "weilong", "weilong", "arts_master", "arts_master"])],
 "Blue5": [],
-"Blue6": [Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue6": [Array[String](["c5_police_mortar", "c5_police_mortar", "c5_police_mortar", "c5_police_mortar"])],
 "Blue7": []
 },
 "seeds": {
@@ -408,5 +381,5 @@ post_route_orders = {
 "group": "hold_key",
 "phalanx": "protect_blue"
 }
-peak_budget = 35
+peak_budget = 26
 theme = "四片地面遮蔽岛与南北两条大空地走廊，中央不放全向安全高台；航线与地面推进线交叉但不同时覆盖所有退路。"

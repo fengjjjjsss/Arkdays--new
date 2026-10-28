@@ -34,6 +34,19 @@ var _line_from: Vector2 = Vector2(INF, INF) ## 缓存时自身位置；移动超
 var _line_to: Vector2 = Vector2(INF, INF) ## 缓存时目标位置；移动超过阈值即重测。
 const LINE_CACHE_SECONDS: float = 0.1 ## 起手视线最长复用时间。
 const LINE_CACHE_SLACK: float = 6.0 ## 双方位移不超过此距离（px）才复用视线结果。
+const ALLY_RING_COLOR: Color = Color(0.35, 1.0, 0.45, 0.85) ## 第五层我方脚下绿环（与主控蓝环同形同线宽）。
+const MELEE_LEASH: float = 128.0 ## 敌方地面近战离开阵位截击的最大距离（以自身槽位为圆心）。
+const ROAD_HALF_WIDTH: float = 24.0 ## 路线走廊中线到边缘的距离（三格走廊）。
+var _ally_ring: Vector2 = Vector2(INF, INF) ## 绿环中心（本地坐标）；INF=不画。
+var _ally_ring_half: Vector2 = Vector2.ZERO ## 绿环椭圆半轴。
+var network_steer: bool = false ## 关底路线网络成员：路内直接朝槽位/目标移动、由走廊约束，不逐个跑网格寻路。
+var route_engaged: bool = false ## 本帧目标已在射程且视线通畅；路线编队据此停步交战。
+var _steer_stuck: float = 0.0 ## 路内直走几乎没有位移的累计秒数。
+var _steer_grid_left: float = 0.0 ## 直走被墙角卡住后改用走廊网格寻路的剩余秒数。
+const STEER_STUCK_SECONDS: float = 0.5 ## 路内直走卡住多久后临时改走网格路线。
+const STEER_GRID_SECONDS: float = 1.5 ## 临时网格路线持续时间，之后恢复直走。
+const STEER_STUCK_DISTANCE: float = 16.0 ## 离目标超过此距离仍不动才算卡住；在槽位附近等队不算。
+static var _feet_cache: Dictionary = {} ## "帧资源ID:动画" -> 首帧不透明像素底边（纹理居中坐标，未缩放）。
 static var _candidate_frame: int = -1 ## 索敌候选名单所在的物理帧。
 static var _hostile_candidates: Array[Node] = [] ## 本帧 enemy 组（友方单位索敌用）。
 static var _friendly_candidates: Array[Node] = [] ## 本帧 player + chapter4_support 组（敌方单位索敌用）。
@@ -65,6 +78,12 @@ func _init() -> void:
 
 ## Configure before entering the tree; air collision and faction are correct from first frame.
 func configure(data: Chapter4ActorConfig, faction: String, unit: Node2D, slot: Vector2) -> void:
+	## 友军独立复制配置后削减基础生命与输出，避免污染敌军及共享资源。
+	if faction != "enemy":
+		data = data.duplicate() as Chapter4ActorConfig
+		data.support_health_multiplier *= 0.8
+		data.attack_damage *= 0.8
+		data.shell_damage *= 0.8
 	actor_data = data
 	config = data
 	team = faction
@@ -108,7 +127,39 @@ func _ready() -> void:
 	add_child(weapon)
 	_attack_left = 0.4
 	throttle_partial_routes = true ## 每帧经 _repath_if_needed 推进计时，到不了目标点的路线走完后按间隔重算。
-	queue_redraw() ## 空中阴影只需画一次；之后仅动态绘制时逐帧重画。
+	_setup_ally_ring()
+	queue_redraw() ## 空中阴影与绿环只需画一次；之后仅动态绘制时逐帧重画。
+
+## 第五层我方单位脚下绿环：地面单位取首帧素材脚底，空中单位套在阴影上；其他楼层与敌方不画。
+func _setup_ally_ring() -> void:
+	var scene: Node = get_tree().current_scene if is_inside_tree() else null
+	if team == "enemy" or scene == null or not scene.has_meta(&"chapter5_boss_aura_room"):
+		return
+	var size: float = actor_data.collision_radius + 1.5
+	_ally_ring_half = Vector2(size, size * 0.41)
+	if is_air:
+		_ally_ring = Vector2(0.0, 3.5)
+		return
+	_ally_ring = Vector2(0.0, roundf(_feet_y()))
+
+## 当前素材首帧最下方不透明像素在本地坐标中的高度（同一帧资源只量一次）。
+func _feet_y() -> float:
+	var frames: SpriteFrames = animated_sprite.sprite_frames
+	if frames == null:
+		return actor_data.collision_radius
+	var animation: StringName = &"move" if frames.has_animation(&"move") else animated_sprite.animation
+	var key: String = "%d:%s" % [frames.get_instance_id(), animation]
+	if not _feet_cache.has(key):
+		var bottom: float = 0.0
+		var texture: Texture2D = frames.get_frame_texture(animation, 0) if frames.get_frame_count(animation) > 0 else null
+		var image: Image = texture.get_image() if texture != null else null
+		if image != null and not image.is_empty():
+			if image.is_compressed():
+				image.decompress()
+			var used: Rect2i = image.get_used_rect()
+			bottom = float(used.end.y) - float(image.get_height()) * 0.5
+		_feet_cache[key] = bottom
+	return (float(_feet_cache[key]) + animated_sprite.offset.y) * animated_sprite.scale.y + animated_sprite.position.y
 
 ## 所属编队模板；脱离编队时为空。
 func _unit_template() -> String:
@@ -173,7 +224,14 @@ func _physics_process(delta: float) -> void:
 			platform.force_dismount(self)
 	var destination: Vector2 = formation_goal()
 	var combat: bool = target_is_alive(combat_target)
+	route_engaged = false
 	var strict_formation: bool = _entering_blue_gate() or _on_mission() or is_instance_valid(formation_unit) and (formation_unit.holds_march_order() or formation_unit.get("_formation") != "loose" or (formation_unit.get("cover_position") as Vector2).is_finite())
+	## 敌方近战：目标走进阵位附近就脱队迎击，不站在槽位上看着我方单位走过。
+	if strict_formation and combat and _melee_intercepts(destination):
+		strict_formation = false
+	## 路线成员：目标站在路线上就脱队迎击（仍受走廊约束），路外目标只在阵位上开火。
+	if network_steer and strict_formation and combat and bool(_ground_routes.call("contains", combat_target.global_position)):
+		strict_formation = false
 	if is_air and not _flight.can_hover(self, global_position) and weapon != null:
 		weapon.cancel()
 	var clearing: bool = combat and combat_target.has_method(&"receive_wreck_damage")
@@ -181,14 +239,15 @@ func _physics_process(delta: float) -> void:
 		var distance: float = _target_reach(combat_target)
 		if actor_data.min_attack_range > 0.0 and distance < actor_data.min_attack_range:
 			## 第五层迫击炮：迫近后转移到最小射程外，不起手也不凭空换步枪。
-			destination = global_position + combat_target.global_position.direction_to(global_position) * actor_data.min_attack_range
+			destination = combat_target.global_position + _away_from_target(combat_target) * (actor_data.min_attack_range + 4.0)
 		elif distance <= actor_data.attack_range and _attack_line_ok(combat_target):
+			route_engaged = true
 			var gate: int = _attack_gate()
 			if (gate < 0 and _attack_left <= 0.0) or gate > 0:
 				perform_attack(combat_target)
 			if not strict_formation or global_position.distance_to(destination) < 8.0:
 				destination = global_position
-		elif not clearing and not _on_mission() and _combat_approach.is_finite():
+		elif not clearing and not strict_formation and _combat_approach.is_finite():
 			destination = _combat_approach
 		elif clearing:
 			destination = _clear_approach if _clear_approach.is_finite() else combat_target.call(&"nearest_point", global_position) as Vector2 ## 清障走到当前侧可达的边缘。
@@ -196,7 +255,7 @@ func _physics_process(delta: float) -> void:
 			destination = combat_target.global_position + combat_target.global_position.direction_to(global_position) * actor_data.attack_range * 0.75
 		elif not strict_formation:
 			destination = combat_target.global_position
-	if combat and team == "enemy" and actor_data.can_mount and not on_platform:
+	if combat and team == "enemy" and actor_data.can_mount and not on_platform and not network_steer:
 		if _platform_seek_left <= 0.0:
 			_platform_destination = _platform_approach()
 			_platform_seek_left = 0.2
@@ -206,6 +265,8 @@ func _physics_process(delta: float) -> void:
 	## 诱饵：W的小丑盒子吸引期间改走向盒子；运输任务成员不离开路线。
 	if team == "enemy" and not _on_mission() and _lure_active():
 		destination = _lure_target.global_position
+	if combat and not is_air and not on_platform:
+		destination = _combat_spacing_goal(destination, combat_target)
 	if is_air:
 		destination = _flight.movement_goal(self, destination)
 	if on_platform or (weapon != null and weapon.kind in ["mortar", "fuse"]):
@@ -213,7 +274,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		var direction: Vector2 = Vector2.ZERO
 		if global_position.distance_to(destination) > 3.0:
-			if is_air:
+			if is_air or _steers_directly(delta, destination):
 				direction = global_position.direction_to(destination)
 			else:
 				_repath_if_needed(delta, destination)
@@ -223,8 +284,36 @@ func _physics_process(delta: float) -> void:
 		if is_air:
 			move_speed = minf(move_speed, global_position.distance_to(destination) / maxf(delta, 0.0001))
 		velocity = direction * move_speed + _knockback_velocity
+		if _ground_routes != null and _ground_routes.has_method(&"constrain_motion"):
+			velocity = _ground_routes.call("constrain_motion", global_position, velocity * delta) / maxf(delta, 0.0001)
 		move_and_slide()
 	_sync_animation()
+
+## 敌方地面近战的目标距自身阵位不超过牵引半径时脱队截击；远程、空中、台上与运输任务成员不受影响。
+func _melee_intercepts(slot: Vector2) -> bool:
+	if team != "enemy" or actor_data.ranged or is_air or on_platform or _on_mission():
+		return false
+	return slot.distance_to(combat_target.global_position) <= MELEE_LEASH
+
+## 重合时用稳定的相反方向退开，避免零向量让最小射程兵种永远原地停留。
+func _away_from_target(target: Node2D) -> Vector2:
+	var offset: Vector2 = global_position - target.global_position
+	if not offset.is_zero_approx():
+		return offset.normalized()
+	return Vector2.RIGHT if get_instance_id() > target.get_instance_id() else Vector2.LEFT
+
+## 对方可能没有编队阵营层；保留近身间距，由真实移动处理墙体，不能瞬移。
+func _combat_spacing_goal(destination: Vector2, target: Node2D) -> Vector2:
+	if target.get("is_air") == true or target.get("on_platform") == true or target.get("is_elevated") == true:
+		return destination
+	var collider: CollisionShape2D = target.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if collider == null or collider.disabled or not collider.shape is CircleShape2D:
+		return destination
+	var radius: float = (collider.shape as CircleShape2D).radius * maxf(absf(collider.global_scale.x), absf(collider.global_scale.y))
+	var clearance: float = actor_data.collision_radius + radius + 2.0
+	if global_position.distance_to(target.global_position) >= clearance:
+		return destination
+	return target.global_position + _away_from_target(target) * maxf(clearance, actor_data.min_attack_range + 4.0)
 
 ## Return the unit's moving slot; close combat may temporarily break rank.
 ## P4运输车优先走编队给出的独立任务目标（路线检查点→撤离点）。
@@ -236,8 +325,39 @@ func formation_goal() -> Vector2:
 		if mission.is_finite():
 			return mission
 	if is_instance_valid(formation_unit):
+		if network_steer:
+			var slot: Vector2 = formation_unit.get("anchor_position") + _road_slot(formation_offset)
+			return slot if bool(_ground_routes.call("contains", slot)) else _ground_routes.call("nearest_road", slot) as Vector2
 		return formation_unit.get("anchor_position") + formation_offset
 	return global_position
+
+## 路线成员在走廊内直接朝目标移动；连续卡住（墙角）时临时改走网格路线，脱困后恢复直走。
+func _steers_directly(delta: float, destination: Vector2) -> bool:
+	if not network_steer or not bool(_ground_routes.call("contains", global_position)):
+		return false
+	if _steer_grid_left > 0.0:
+		_steer_grid_left -= delta
+		return false
+	var expected: float = _get_speed() * delta
+	if global_position.distance_to(destination) > STEER_STUCK_DISTANCE and get_real_velocity().length() * delta < expected * 0.2:
+		_steer_stuck += delta
+	else:
+		_steer_stuck = 0.0
+	if _steer_stuck >= STEER_STUCK_SECONDS:
+		_steer_stuck = 0.0
+		_steer_grid_left = STEER_GRID_SECONDS
+		_reset_navigation_route()
+		return false
+	return true
+
+## 路线成员槽位：沿路方向保留原间距，横向压进走廊中线两侧，身体不贴墙、不挤出走廊。
+func _road_slot(offset: Vector2) -> Vector2:
+	var axis: Vector2 = formation_unit.get("road_axis") as Vector2
+	if axis == Vector2.ZERO:
+		return offset
+	var side: Vector2 = axis.orthogonal()
+	var limit: float = maxf(0.0, ROAD_HALF_WIDTH - actor_data.collision_radius - 2.0)
+	return axis * offset.dot(axis) + side * clampf(offset.dot(side), -limit, limit)
 
 ## 是否为所属编队的独立运输成员（不追击、不离开运输路线，仍按射程自卫）。
 func _on_mission() -> bool:
@@ -369,6 +489,21 @@ func _release_melee(target: Variant) -> void:
 	_trace_end = to_local(point)
 	_trace_left = 0.14
 
+## 我方支援直射命中后直接结算：复查目标存活、直射视线与原子弹最远飞行距离（射程+半秒弹速）；
+## 伤害沿用原友方子弹口径（攻击力原值、不叠光环），不生成子弹、命中特效或攻击轨迹。
+func _release_direct_shot(target: Variant, kind: StringName, reach: float) -> void:
+	if not target_is_alive(target) or _target_reach(target) > reach or not _attack_line_ok(target):
+		return
+	var amount: float = actor_data.attack_damage
+	if target.has_method(&"receive_wreck_damage"):
+		target.call(&"receive_wreck_damage", amount, kind, team)
+	elif target.has_method("receive_boss_damage"):
+		target.call("receive_boss_damage", amount, self, kind, false, 1.0)
+	elif target.has_method("take_unit_damage"):
+		target.call("take_unit_damage", amount, kind, team)
+	elif target is Enemy:
+		target._take_damage(amount, null, kind)
+
 ## Unit attacks preserve Enemy defense while preventing same-team damage.
 func take_unit_damage(amount: float, kind: StringName, attacker_team: String) -> void:
 	if attacker_team == team:
@@ -416,6 +551,7 @@ func _die() -> void:
 		is_dead = true
 		remove_from_group(&"chapter4_support")
 		velocity = Vector2.ZERO
+		queue_redraw() ## 倒下即收起绿环。
 		touch_damage_area.set_deferred("monitoring", false)
 		_play_death_animation()
 		get_tree().create_timer(DEATH_RELEASE_FALLBACK).timeout.connect(queue_free)
@@ -701,7 +837,13 @@ func stealth_alpha() -> float:
 	return 0.45 if team != "enemy" else super.stealth_alpha()
 
 ## Air shadows and short melee strike feedback; ranged attacks have their own sprites.
+## 第五层我方绿环先画，压在自身素材（子节点）之下。
 func _draw() -> void:
+	if _ally_ring.is_finite() and not is_dead:
+		var points: PackedVector2Array = PackedVector2Array()
+		for step: int in range(25):
+			points.append(_ally_ring + Vector2.from_angle(TAU * float(step) / 24.0) * _ally_ring_half)
+		draw_polyline(points, ALLY_RING_COLOR, 1.0, false)
 	if actor_data != null and is_air and (team != "enemy" or not status.is_stealthed()):
 		draw_rect(Rect2(-6, 2, 12, 3), Color(0, 0, 0, 0.3))
 	if _trace_left > 0.0:

@@ -46,12 +46,18 @@ func _run() -> void:
 
 	boss = room.get_node("Centurion")
 	spawner = room.get_node("WaveSpawner")
-	check(boss != null and boss.max_hp == 300, "resident absolute 300HP")
+	## 生命数值以真实资源为准；阶段比例独立验证，避免资源调参使行为断言过期。
+	var resident_config: Resource = load("res://resources/enemies/sarkaz/enemy_sarkaz_centurion.tres") as Resource
+	var summon_config: Resource = load("res://resources/enemies/sarkaz/enemy_sarkaz_caster.tres") as Resource
+	var resident_hp: int = int(resident_config.get("max_hp"))
+	var summon_hp: int = int(summon_config.get("max_hp"))
+	var phase_three_hp: float = float(resident_hp) * 0.35
+	check(boss != null and boss.max_hp == resident_hp, "resident HP matches actual centurion resource")
 	check(spawner.level_config.waves.size() == 6 and spawner.get_current_wave_index() == -1, "resident exists before first ordinary wave")
 	check(boss not in spawner._alive_enemies, "invincible resident does not block ordinary clear")
 	check(bool(boss.call("is_centurion_invulnerable")), "first phase invulnerable")
 	boss._take_damage(999.0)
-	check(boss.current_hp == 300.0, "phase one rejects real damage")
+	check(is_equal_approx(float(boss.current_hp), float(resident_hp)), "phase one rejects real damage")
 	var ui: Node = room.get_node("UI")
 	if bool(ui.get("level_intro_playing")):
 		await ui.level_intro_finished
@@ -116,7 +122,7 @@ func _run() -> void:
 	boss.call("_step_platform_waves", 3.2, false)
 	check(get_nodes_in_group(&"centurion_summon").size() <= 2 and get_nodes_in_group(&"centurion_summon").size() >= 1, "empty locked platforms summon ordinary casters up to the new cap of 2 without replacing occupants")
 	for summon: Node in get_nodes_in_group(&"centurion_summon"):
-		check((summon).max_hp == 9 and bool(summon.get("on_platform")), "ordinary 9HP caster mounts selected platform")
+		check((summon).max_hp == summon_hp and bool(summon.get("on_platform")), "ordinary caster matches resource HP and mounts selected platform")
 		check(is_equal_approx(float(summon.get("caster_laser_length")), 130.0) and is_equal_approx(float(summon.get("caster_attack_interval")), 5.0), "ordinary caster keeps the 130px / 5s laser")
 		check(summon in spawner._alive_enemies, "summon tracked for victory")
 		(summon as Node2D).set_physics_process(false)
@@ -135,9 +141,9 @@ func _run() -> void:
 	boss.call("_cancel_action")
 	await process_frame
 	boss._take_damage(999.0)
-	check(int(boss.get("phase")) == 3 and is_equal_approx(boss.current_hp, 105.0) and bool(boss.get("transitioning")), "fatal second-phase hit cannot skip 35percent transition")
+	check(int(boss.get("phase")) == 3 and is_equal_approx(boss.current_hp, phase_three_hp) and bool(boss.get("transitioning")), "fatal second-phase hit cannot skip 35percent transition")
 	boss._take_damage(999.0)
-	check(boss.current_hp == 105.0, "transition is invulnerable")
+	check(is_equal_approx(float(boss.current_hp), phase_three_hp), "transition is invulnerable")
 	boss.call("_step_platform_waves", 4.1, true)
 	check(_kind("wave").size() == platform_count * 9, "nine shockwaves emitted for every authored platform")
 	for hazard: Node in _kind("wave"):
@@ -261,7 +267,7 @@ func _run() -> void:
 		await process_frame
 	check(get_nodes_in_group(&"tactical_platform").size() == platform_count, "retry restores all authored platforms")
 	boss = room.get_node("Centurion")
-	check(boss.current_hp == 300.0 and int(boss.get("phase")) == 1, "retry restores invincible fullHP resident")
+	check(is_equal_approx(float(boss.current_hp), float(resident_hp)) and int(boss.get("phase")) == 1, "retry restores invincible fullHP resident")
 	check(not bool(room.get("_supply_started")) and int(room.get("_supply_batch")) == 0, "retry removes previous pending supply schedule")
 	room.set_process(false)
 	spawner = room.get_node("WaveSpawner")

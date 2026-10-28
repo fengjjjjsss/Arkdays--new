@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
 
 [ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
-[ext_resource type="SpriteFrames" path="res://resources/animation/sarkaz/enemy_sarkaz_mortar_frames.tres" id="2"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/reunion/support_reunion_mortar_frames.tres" id="2"]
 
 [resource]
 script = ExtResource("1")

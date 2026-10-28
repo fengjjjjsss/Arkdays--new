@@ -32,7 +32,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 |---|---|
 | 效果整套 | `python _tools/data/build_effects_json.py --check`；`python _tools/testing/validation_runner.py effects`。可附名字过滤，例如 `skull`；核对选中了预期项目 |
 | 救援、盒子与迷彩 | `test_rescue_collectibles.gd`、`test_w_box.gd`、`test_skull_camouflage.gd`：救援时长/保护、盒子命中阈值与遮挡、诱饵、台上闪避和III代价 |
-| 即时道具与撤收 | `test_p2_collectibles.gd`、`test_skull_withdrawal.gd`、`test_pickup_collectibles.gd`、`test_reinforcements.gd`：敌我弹体与减速、医疗余量去重、双援军冻结、撤收真实扣血/合法下台、C055–57 |
+| 即时道具与撤收 | `test_p2_collectibles.gd`、`test_skull_withdrawal.gd`、`test_pickup_collectibles.gd`、`test_reinforcements.gd`：敌我弹体与减速、我方非激光远程直接判定（75%命中、无弹体）、医疗余量去重、双援军冻结、撤收真实扣血/合法下台、C055–57 |
 | 截击、裂伤与转进 | `test_kingslayer_chains.gd`、`test_skull_redeployment.gd`、`test_box_relay.gd`：真实准备取消、流血结算、换台令牌、盒子近战与一次终结；截击与裂伤共用夹具但分别重建房间 |
 | 战斗插曲 | `test_battle_interludes.gd`：前三层/第四层冻结计划、审核槽替换、实际出生/攻击/取消、奖励去重和既有随机源隔离；第五层另见统一套件 |
 | 普通池与五选一 | `test_standard_effect_pool.gd`、`test_standard_pool_claims.gd`、`test_special5_effect_pool.gd`、`test_effect_pool_engine.gd`：普通3/4同档随机、基础角色防饿死、系列防重、商店真实购买；特殊五选一验证同种子确定性、请求不变、角色/稀有度资格和耗尽，不锁历史候选清单或旧结果SHA |
@@ -45,7 +45,10 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 | Boss | `validation_runner.py centurion`、`test_heisuo_boss.gd`、`test_chapter4_heisuo_room.gd`、`test_chapter4_boss_actors.gd`、`test_chapter4_boss_battle.gd`、`test_chapter4_finale.gd`、`test_operator_boss_combat.gd`；百夫长自然观察单独选 `centurion-observe-fresh` 或 `centurion-observe-grown` |
 | 第四层门战 | `test_chapter4_units.gd`、`test_chapter4_weapon_patterns.gd`、`test_chapter4_battle.gd`、`test_chapter4_scene_pool.gd`、`test_chapter4_drops.gd`、`test_chapter4_revision.gd`：真实攻击、出生/占领、坠毁等待、固定场景和小池 |
 | 第四层视觉与高台 | `python _tools/testing/validation_runner.py chapter4-focused`；`test_chapter4_visual_lifecycle.gd`统一门标记、刀线、斩光和雨的来源/取消/寿命；`test_chapter4_platforms.gd`统一驻留处决与真实自动上台/下台 |
-| 第五层 | `python _tools/testing/validation_runner.py chapter5`，可附过滤。包含层级平衡、Boss集团、兵种、堡垒残骸、调度、出生保护、清障、地图池、插曲与十二房路线；缺项不跳过，核对planned与failed。`test_chapter5_route.gd` 随机走1500条路线核对保底、2—3候选、不重复与重放，并真实走初始房出口、商店/奖励/事件房开门和Boss占位到未完待续；地图任务书用 `python _tools/data/chapter5_map_designs.py` 校验（含Boss场地） |
+| 第五层 | `python _tools/testing/validation_runner.py chapter5`，可附过滤。包含层级平衡、Boss集团、兵种、堡垒残骸、调度、出生保护、清障、地图池、插曲与十二房路线；缺项不跳过，核对planned与failed。`test_chapter5_route.gd` 随机走1500条路线核对保底、2—3候选、不重复与重放，并真实走初始房出口、商店/奖励/事件房开门和博士关底开战剧情、开场等待、攻陷七门到未完待续；`test_chapter5_battle.gd` 的开场用例核对首帧敌我不出现、敌方2秒与我方5秒后入场（其余调度用例在工具战场把开场等待置0）；地图任务书用 `python _tools/data/chapter5_map_designs.py` 校验（含Boss场地） |
+| 博士关底 | 同属 `chapter5` 套件：`test_chapter5_doctor_ledger.gd`（纯账本：名册、费用、预留、击溃、旗手/德克萨斯/夺回回费、门伤害与情报）、`test_chapter5_doctor_battle.gd`（真实Boss场景：17种编制完整空降与队长、落点拒绝、红门保护区边界逐人落位、回滚与超时、失败落点退避／在途占地互斥、撤回半价与歼灭冷却／损失／回费停止、门伤害胜负与失败优先、七波不判胜、百夫长一次、中央红门两轮）、`test_chapter5_doctor_tactics.gd`（构造初态核对选中计划与实际落点，含接管去掉Boss角色后中央救援仍稳定胜出）、`test_chapter5_doctor_takeover.gd`（接管保底/顺延/随机/互斥与真实普通房生命周期）。真实场景用例须以 `Node`/`call`/`get` 动态访问角色链 |
+| 关底地形与友军行军 | `test_chapter5_covered_collision.gd`：两处沙地装饰覆盖区的九格无实体墙、可导航，周边可见墙保留碰撞；`test_chapter5_support_march.gd`：中央红门实际走到西段再分兵，三段上下目标、主路保留、在途人数与门权重选、两侧边路和百夫长街道控线；`test_chapter5_route_network.gd`：路线网络覆盖全部出生门且两两只经走廊连通、援军与警员／炮兵／爆破／重装／装甲车编队接入而猎犬与含空中单位的编队不接入、走廊外检查点投影、门两两之间的路网图路线全程在走廊内，并让援军与装甲车集团以真实物理帧跨图行军、逐帧检查不出走廊，对比旧的逐人网格寻路次数（输出 `ROUTE_NETWORK_COST`，要求不超过四分之一），以及路上遇敌时停步交战、行军锚不前进；`test_centurion_avenue.gd` 以固定60Hz物理步长让完整9人实际往返西／中／东大道，逐帧检查全员未进入小巷；`test_unit_overlap.gd` 覆盖固定同点双方射击、墙边远程Boss命中、敌我身体排离、迫击炮零距退开与守点不被缓存追敌路径带走 |
+| 第五层支援回归 | `test_chapter5_support_balance.gd`：实际友军生命／输出、共享资源与敌军隔离、友方炮弹伤害且无爆炸画面、8个爆炸画面上限及音量减半；已纳入第五层组 |
 | 第五层光环/性能 | `test_chapter5_boss_auras.gd`、`test_chapter5_aura_schedule.gd`、`test_chapter5_aura_rates.gd`；`report_chapter5_frame_cost.gd`用于密集场景成本观察，记录平均/P95/最慢帧和单位数，旧机器样本不代替本次测量 |
 | 导航/队友AI | `test_squad_builds.gd`、`test_caster_laser_ai.gd`、`test_chapter3_ground_routes.gd`、`test_chapter3_platform.gd`、`test_skull_ai.gd`、`test_level_gate_physics.gd`、`test_elevated_target_priority.gd`、`test_pickup_priority.gd`（主控道具预留）。弑君者走位与生存用 `python _tools/diagnostics/run_ai_combat_lab.py --modes kingslayer,duet --label <名>` 前后对照同一组案例与seed，比较受伤、倒地与超时。保留真实物理与身体偏移，不以瞬移/移除碰撞修测试 |
 | 隐匿 | `test_stealth_visibility.gd`：敌方完全隐形、可受伤且受伤现身，我方半透明 |
@@ -71,6 +74,7 @@ godot --headless --path . --script res://_tools/tests/world/test_campaign_flow.g
 
 - Python资源一致性：`python _tools/assets/test_squad_asset_consistency.py`；`node _tools/assets/verify_operator_bosses.cjs`。后者需原生源及Node依赖，审计结果写项目外。
 - Godot资源/动画：`test_squad_presentation.gd`、`test_operator_boss_assets.gd`、`test_chapter4_animation_resources.gd`、`test_arts_master.gd`。
+- 晶簇与编队排序：`python _tools/testing/validation_runner.py chapter5-visual` 使用真实窗口渲染，覆盖敌人、支援和Boss按脚点前后遮挡、移动及第五层房间重入；不能用headless替代。
 - 真实窗口/合成：`test_chapter4_dragon_path.gd`、`test_pixel_fx.gd`、`test_enemy_projectile_feedback.gd`、`test_window_display.gd`。headless无法代替真实合成、窗口缩放和动态观感；仅在内存中测量，不保存取景图。
 - 商店采样验收：`godot --path . --script res://_tools/tests/ui/test_shop_furniture_pixels.gd`；保留碰撞、交互点及Atlas采样防漏色，去掉预览拼板。headless版明确跳GPU，不能写成像素验收通过。
 - 音乐：`test_campaign_music.gd`验证房型选曲、循环、清单哈希与同曲不重启；主观危险/安全氛围、鼓点残留与接缝仍需实际试听。
@@ -85,8 +89,9 @@ P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正�
 4. 12新系列的窗口操作和自然平衡：共用高台、交接失败/成功反馈、倒地/离台清理、近战/榴弹/子弹边界、援军范围与死亡结算；专项通过不代替手感确认。
 5. 正式四层连续自然游玩：不同路线压力、补给/经济/效果链、三人构筑、AI救援/卡墙/残局、Boss难度与最终通关。编译通过、跳波接通、自然通关分别报告。
 6. 第五层尚无自然AI托管观察或手动完整验收：双垒争夺/三线壁垒的拉锯攻坚，各战斗类型的完整试玩，追猎/空战/拥堵/强构筑首波占门速度；记录通关时间、损血、夺回次数、同屏数、队列、最慢帧及实际掉落/源石锭路线。难图/高难开阔率偏高的旧设计风险需试玩判断，不能仅因缩图通过校验就关闭。
-7. 第五层荒原会战B1无开场驻军，可能被开局援军过早占领并压制其后波V槽；运输完全堵死后“清障再撤离”未构造完整验证；精英自爆虫15移速使X/U编队行军偏慢；弑君者对空尚未设计。玩家队友AI不主动清障，主要由双方人形编队处理或玩家手动清障。
-8. 第五层动态装饰长期稳定性、晶簇上半淡化/遮挡在多站位的观感、Boss集团高密度自然战斗及光环同屏开销仍待观察。第五层十二房路线只做了流程与保底回归，安全房/事件房的手感、删波后各层节奏与Boss场地的实际走位尚未自然试玩；Boss与配兵未设计。
+7. 第五层荒原会战B1无开场驻军，可能被首批援军过早占领并压制其后波V槽；运输完全堵死后“清障再撤离”未构造完整验证；精英自爆虫15移速使X编队行军偏慢；弑君者对空尚未设计。玩家队友AI不主动清障，主要由双方人形编队处理或玩家手动清障。
+8. 第五层动态装饰长期稳定性、晶簇上半淡化/遮挡在多站位的观感、Boss集团高密度自然战斗及光环同屏开销仍待观察。第五层十二房路线只做了流程与保底回归，安全房/事件房的手感、删波后各层节奏与Boss场地的实际走位尚未自然试玩；博士关底只完成机制与流程回归。
+9. 博士关底尚无自然试玩：七波人数、价格／冷却／回费初值、落地预警时长、战术评分权重与情报解锁节奏都是工程初值；需记录通关时间、博士费用曲线、各计划触发次数、同屏人数与最慢帧，并核对百夫长与双Boss叠加时的平衡。HUD只做过静态窗口截图（情报0—4、冷却、作战、调试视图），未在多分辨率与长战斗中检查遮挡；接管插曲60秒时长与保底位置未试玩。友军百夫长的地火、回旋斩与三道旋风（含裹挟）只做过无头探针确认施放与带走敌人，伤害、冷却与旋风观感未试玩；我方萨卡兹术士激光伤害按单跳0.4倍攻击力的工程初值。博士部署Boss集团落地时仍有单帧尖峰，尚未做跨帧创建预算；关闭友方炮击爆炸并限制同屏爆炸不表示CPU瓶颈已关闭。可用 `CHAPTER5_ONLY=boss`、`CHAPTER5_DOCTOR=rich`、`CHAPTER5_BENCH_FRAMES=2400`、`CHAPTER5_BENCH_WAVES=3` 配合 `--headless --fixed-fps 60` 重跑帧耗工具；本轮样本峰值81名演员、P95约21毫秒、最慢约378毫秒（同时有其他回归进程，不能作独占机器的前后提升对比）。更高密度与窗口GPU开销仍需实测；同胞III／余烬行军III／夺冕III／感召II无藏品构筑的自然通关平衡仍待复验。
 
 ## 保留待核实的旧风险
 

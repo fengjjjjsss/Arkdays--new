@@ -27,6 +27,8 @@ const KITE_SECONDS_RANGED: float = 2.0 ## 远程连续这么久打不到当前�
 const KITE_SECONDS_MELEE: float = 3.0 ## 近战同理，按真实接敌距离判定。
 const STATION_REFRESH: float = 0.6 ## 远程站位重算间隔。
 const STATION_MAX_DEPTH: int = 12 ## 站位只在当前连通区12格步程内找，不跨图追人。
+const CORPSE_HOLD: float = 0.8 ## 倒地动作播完后停留秒数。
+const CORPSE_FADE: float = 0.6 ## 倒地身体淡出秒数，结束后释放。
 
 var data: OperatorBossConfig = null ## config 的强类型视图。
 var active: bool = true ## 试炼场暂停用：false 时不行动、时钟停走。
@@ -486,8 +488,13 @@ func _resolve_swing() -> void:
 
 ## 一轮：方向在起点锁定（轮内不修正瞄准），按逐发间隔排队；人物动作只播一次。
 func _queue_round(count: int, gap: float, fan_degrees: float, spread_degrees: float, damage: float, kind: StringName, target: Node2D) -> void:
+	## 先确定人物左右再取最终枪口，近身反向瞄准不能再次镜像枪口。
+	var offset: Vector2 = target.global_position - global_position
+	if absf(offset.x) > 0.01:
+		facing = offset.normalized()
 	var aim: Vector2 = _muzzle_center().direction_to(target.global_position)
-	facing = aim
+	if aim.is_zero_approx():
+		aim = facing if not facing.is_zero_approx() else Vector2.RIGHT
 	for index: int in range(count):
 		var angle: float = 0.0
 		if count > 1 and fan_degrees > 0.0:
@@ -708,7 +715,7 @@ func _die() -> void:
 	super._die()
 	defeated.emit(self)
 
-## 倒地：在房间留下一份只播一次、停末帧的倒地身体；演员本体照常释放。
+## 倒地：在房间留下一份只播一次的倒地身体，停末帧短暂停留后淡出释放；演员本体照常释放。
 func _play_death_animation() -> void:
 	var parent: Node = get_parent()
 	var anim_name: StringName = StringName("down_%s" % ("left" if facing.x < 0.0 else "right"))
@@ -727,6 +734,12 @@ func _play_death_animation() -> void:
 	body.global_position = global_position
 	body.play(anim_name)
 	animated_sprite.hide()
+	var frames: int = body.sprite_frames.get_frame_count(anim_name)
+	var seconds: float = float(frames) / maxf(body.sprite_frames.get_animation_speed(anim_name), 0.01) if not body.sprite_frames.get_animation_loop(anim_name) else 0.0
+	var fade: Tween = body.create_tween()
+	fade.tween_interval(seconds + CORPSE_HOLD)
+	fade.tween_property(body, "modulate:a", 0.0, CORPSE_FADE)
+	fade.tween_callback(body.queue_free)
 
 ## 换房/重置直接释放时也撤去领域与特效。
 func _exit_tree() -> void:

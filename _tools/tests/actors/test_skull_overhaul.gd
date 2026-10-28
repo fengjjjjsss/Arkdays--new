@@ -169,7 +169,7 @@ func _run() -> void:
 			member.global_position = skull.global_position + Vector2(10, 0)
 			var pierce: PickupConfig = load("res://resources/pickups/pickup_pierce.tres") as PickupConfig
 			skull.call("_share_wide_pickup", pierce)
-			check(is_equal_approx(float(member.get("attack_override_left")), 2.0), "广域弑君者开关强化持续2秒")
+			check(is_equal_approx(float(member.get("attack_override_left")), 3.0), "广域弑君者突刺共享原6秒的一半，持续3秒")
 			var previous: float = float(member.get("sprint_time_left"))
 			var form: PickupConfig = PickupConfig.new()
 			form.pickup_type = PickupConfig.PickupType.SPIRAL

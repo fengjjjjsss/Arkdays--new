@@ -40,6 +40,8 @@ var _routes: RefCounted = null ## Shared room route geometry.
 var _anchor_path: PackedVector2Array = PackedVector2Array() ## Cohesive center route.
 var _path_left: float = 0.0 ## Center route refresh delay.
 var _march_speed: float = 35.0 ## Slowest body defines formation march.
+var network_march: bool = false ## 关底路线网络编队：行军锚按路网图选路，任一成员接敌即停步交战。
+var road_axis: Vector2 = Vector2.ZERO ## 路线编队当前行进的道路方向（四向取整），成员槽位据此排成路上纵队。
 
 ## Configure before insertion; each batch retains independent composition and ownership.
 func setup(id: String, faction: String, rng_seed: int) -> void:
@@ -111,14 +113,26 @@ func _physics_process(delta: float) -> void:
 	var cohesion: float = 64.0 if _formation == "loose" else 42.0
 	if anchor_position.distance_to(body_center) > cohesion:
 		return
+	if network_march and _route_engaged(living):
+		return
 	_path_left -= delta
 	if _path_left <= 0.0:
-		_anchor_path = _routes.call("find_path", anchor_position, march_goal) if _routes != null else PackedVector2Array([march_goal])
+		_anchor_path = _routes.call("graph_path" if network_march else "find_path", anchor_position, march_goal) if _routes != null else PackedVector2Array([march_goal])
 		_path_left = 0.4
 	while not _anchor_path.is_empty() and anchor_position.distance_to(_anchor_path[0]) < 3.0:
 		_anchor_path.remove_at(0)
 	if not _anchor_path.is_empty():
+		if network_march:
+			var heading: Vector2 = _anchor_path[0] - anchor_position
+			road_axis = Vector2(signf(heading.x), 0.0) if absf(heading.x) >= absf(heading.y) else Vector2(0.0, signf(heading.y))
 		anchor_position = anchor_position.move_toward(_anchor_path[0], _effective_march_speed() * delta)
+
+## 路线编队：任一成员目标已在射程内（被阻挡）时行军锚停下，打完再走。
+func _route_engaged(living: Array[Enemy]) -> bool:
+	for member: Enemy in living:
+		if member.get("route_engaged") == true:
+			return true
+	return false
 
 ## C049：敌方编队中心与成员身体同一有效正常速度口径——原最慢速度与存活成员"配置速度×藏品减速"取最小；
 ## 未持有或友方编队时原样返回 _march_speed，不改配置、不缩放冲锋/跳跃等技能位移。
@@ -396,7 +410,7 @@ func checkpoints_pending() -> bool:
 
 ## Keep strategic movement active while firing instead of chasing incidental targets off the route.
 func holds_march_order() -> bool:
-	return escort_boss() != null or checkpoints_pending() or tactical_mode in ["recapture", "clear_gate", "protect_blue", "hold_key"]
+	return escort_boss() != null or checkpoints_pending() or tactical_mode in ["recapture", "clear_gate", "protect_blue", "hold_key", "enter_blue"]
 
 ## Ordinary formation defenders cannot accidentally recapture a gate while passing nearby.
 func can_recapture_gate(gate_id: String) -> bool:

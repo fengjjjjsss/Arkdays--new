@@ -3,11 +3,13 @@ extends Chapter4BattleRules
 class_name Chapter5BattleRules
 
 const RESPONSE_PATH: String = "res://resources/config/chapter5_responses.json"
-## 难度 -> 开场我方编队、我方自然间隔、我方/敌方编队与演员上限（设计文档第2.2节初值）。
+## 难度 -> 我方自然间隔、我方/敌方编队与演员上限（设计文档第2.2节初值）；第五层没有开场支援编队。
+## boss：博士关底显式取高难档初值（固定波、博士部署与残兵共用敌方上限），不回落普通预算。
 @export var tier_budgets: Dictionary = {
-"normal": {"initial_supports": 4, "support_interval": 16.0, "support_formations": 12, "support_actors": 36, "hostile_formations": 12, "hostile_actors": 80},
-"hard": {"initial_supports": 6, "support_interval": 14.0, "support_formations": 16, "support_actors": 48, "hostile_formations": 16, "hostile_actors": 112},
-"extreme": {"initial_supports": 8, "support_interval": 12.0, "support_formations": 20, "support_actors": 60, "hostile_formations": 20, "hostile_actors": 144}
+"normal": {"support_interval": 16.0, "support_formations": 12, "support_actors": 36, "hostile_formations": 12, "hostile_actors": 80},
+"hard": {"support_interval": 14.0, "support_formations": 16, "support_actors": 48, "hostile_formations": 16, "hostile_actors": 112},
+"extreme": {"support_interval": 12.0, "support_formations": 20, "support_actors": 60, "hostile_formations": 20, "hostile_actors": 144},
+"boss": {"support_interval": 12.0, "support_formations": 20, "support_actors": 60, "hostile_formations": 20, "hostile_actors": 144}
 }
 var _responses: Dictionary = {} ## 实例缓存（静态变量会在 --script 退出时挂住脚本链，报资源泄漏）。
 

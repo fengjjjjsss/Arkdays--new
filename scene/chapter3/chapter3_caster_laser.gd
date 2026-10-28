@@ -23,9 +23,11 @@ var palette: PackedColorArray = [
 ]
 
 ## Keep warning and beam visible over terrain and register room cleanup.
+## 只有敌方激光登记为危险体：我方萨卡兹术士的激光不让我方AI躲避。
 func _ready() -> void:
 	z_index = 8
-	add_to_group(&"chapter3_hazard")
+	if attacker_team == "enemy":
+		add_to_group(&"chapter3_hazard")
 	_proxy = PixelFx.proxy_for(self, palette, &"over")
 	if _proxy != null:
 		_proxy.draw.connect(_render)
@@ -71,7 +73,11 @@ func _update_beam() -> void:
 		_endpoint = Vector2(result["position"]) - global_position
 
 ## Each beat uses the same finite beam for players and opposing temporary support.
+## 我方激光（attacker_team 非 enemy）只扫敌方：Boss走Boss受伤入口，编队成员走阵营受伤入口。
 func _apply_hit() -> void:
+	if attacker_team != "enemy":
+		_apply_support_hit()
+		return
 	var candidates: Array[Node] = get_tree().get_nodes_in_group(&"player")
 	if source.has_method("outgoing_damage_bonus"):
 		candidates.append_array(get_tree().get_nodes_in_group(&"chapter4_support"))
@@ -89,6 +95,23 @@ func _apply_hit() -> void:
 				actor.take_damage(hit_damage, &"spell")
 			elif actor.has_method("take_unit_damage"):
 				actor.call("take_unit_damage", hit_damage, &"spell", attacker_team)
+
+## 我方激光一跳：同一条有限光束上的全部存活敌人各受一次法术伤害。
+func _apply_support_hit() -> void:
+	for candidate: Node in get_tree().get_nodes_in_group(&"enemy"):
+		var actor: Node2D = candidate as Node2D
+		if actor == null or actor.get("is_dead") == true or actor.is_queued_for_deletion():
+			continue
+		var offset: Vector2 = actor.global_position - global_position
+		var projection: float = offset.dot(direction)
+		if projection < 0.0 or projection > _endpoint.length() or offset.distance_to(direction * projection) > 6.0:
+			continue
+		if actor.has_method("receive_boss_damage"):
+			actor.call("receive_boss_damage", damage, source, &"spell", false, 1.0)
+		elif actor.has_method("take_unit_damage"):
+			actor.call("take_unit_damage", damage, &"spell", attacker_team)
+		elif actor is Enemy:
+			(actor as Enemy)._take_damage(damage, null, &"spell")
 
 ## 有特效层时同步代理后重绘，否则画在自身。
 func _draw() -> void:

@@ -3,8 +3,8 @@ extends "res://_tools/tests/support/test_harness.gd"
 
 var CATALOG: Script = null ## autoload初始化后加载，避免提前解析Player依赖。
 var UNIT: Script = null ## 延迟加载真实编队工厂。
-const TOTALS: Dictionary = {"chen":19, "hoshiguma":15, "exusiai":15, "texas":21, "eyjafjalla":13, "angelina":25}
-const ELITES: Dictionary = {"chen":0, "hoshiguma":4, "exusiai":4, "texas":16, "eyjafjalla":4, "angelina":0}
+const TOTALS: Dictionary = {"chen":11, "hoshiguma":7, "exusiai":9, "texas":13, "eyjafjalla":9, "angelina":17}
+const ELITES: Dictionary = {"chen":0, "hoshiguma":4, "exusiai":4, "texas":8, "eyjafjalla":4, "angelina":0}
 var room: Node2D = null
 
 ## 真实受击入口替身：接收原始伤害，不引入队员防御、无敌或死亡。
@@ -166,7 +166,7 @@ func _test_orbit() -> void:
 			hounds.append(actor)
 			before.append(actor.global_position)
 			actor.set_physics_process(true)
-	_check(hounds.size() == 12, "twelve orbiting elite hounds")
+	_check(hounds.size() == 4, "four orbiting elite hounds")
 	unit.set_physics_process(true)
 	for index: int in range(60):
 		await physics_frame
@@ -174,7 +174,7 @@ func _test_orbit() -> void:
 	for index: int in range(hounds.size()):
 		if hounds[index].global_position.distance_to(before[index]) > 4.0:
 			moved += 1
-	_check(moved >= 8, "hounds actually move around stationary Texas: %d" % moved)
+	_check(moved >= 3, "hounds actually move around stationary Texas: %d" % moved)
 	_check(is_instance_valid(boss) and not boss.is_dead, "orbit does not damage owner")
 	unit.set_physics_process(false)
 	for hound: Node2D in hounds:
@@ -204,7 +204,7 @@ func _test_factory() -> void:
 	battle.set("_room",room)
 	var unit: Variant = battle.call("_spawn_unit","c5_boss_exusiai_group","enemy",Vector2(400,250))
 	_check(unit.get_script() == UNIT, "floor5 battle selects boss factory")
-	_check(unit.alive_members().size() == 15 and battle.hostile_actors() == 15, "budget includes boss plus all escorts")
+	_check(unit.alive_members().size() == 9 and battle.hostile_actors() == 9, "budget includes boss plus all escorts")
 
 ## 真实七张地图、真实门口：全体地面成员的身体形状不得压墙或高台。
 func _test_map_spawns() -> void:

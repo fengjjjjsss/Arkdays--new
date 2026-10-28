@@ -194,7 +194,12 @@ func _test_saved_room() -> void:
 			_check(is_equal_approx(fortress.get_defense(), fortress.config.defense + 0.5), "saved fortress receives defense before its ready")
 	_check(fortress_count > 0, "saved room includes real fortresses")
 	var battle: Node = room.get_node("WaveSpawner")
+	battle.set("opening_hostile_delay", 0.0) ## 开场等待由 test_chapter5_battle 专项覆盖。
+	battle.set("opening_support_delay", 0.0)
 	battle.call("_begin_floor5")
+	## 第五层没有开场支援：直接请求一轮友门援军并落地，核对我方不吃敌方加成。
+	battle.call("_queue_support_round", battle.call("_support_fallback_point") as Vector2, true)
+	battle.call("_flush_support_queue")
 	var garrisons: int = 0
 	var supports: int = 0
 	for unit: Variant in battle.get("units"):

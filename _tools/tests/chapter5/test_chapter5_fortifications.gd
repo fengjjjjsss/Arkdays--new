@@ -68,6 +68,18 @@ func _spawn(template_id: String, team: String, point: Vector2, roster: Array, pa
 			member.set("config", data)
 	return unit
 
+## Fortress fire targets retain real damage handling while surviving the timed barrage.
+func _spawn_fortress_target(point: Vector2) -> Node2D:
+	var unit: Node2D = _spawn("c5_support_assault", "support", point, ["support_defender"], true)
+	var member: Node2D = _first(unit)
+	member.set("current_hp", 1000.0)
+	return unit
+
+## Remove the formation without dereferencing members that may have died.
+func _free_fortress_target(unit: Variant) -> void:
+	if is_instance_valid(unit) and unit is Node:
+		(unit as Node).queue_free()
+
 ## 首个成员。
 func _first(unit: Node) -> Node2D:
 	var members: Array = unit.get("members")
@@ -96,26 +108,26 @@ func _test_fortress_fire() -> void:
 	_check(is_equal_approx(float(fortress.get("current_hp")), 160.0) and is_equal_approx(float(fortress.call("get_defense")), 3.0), "steel fortress 160 HP / 3 armour")
 	var routes: RefCounted = load("res://scene/world/ground_route_grid.gd").call("for_room", _room) as RefCounted
 	_check(bool(routes.call("is_dynamic_blocked", Vector2i(28, 10))), "fortress footprint blocks the shared ground route grid")
-	var front: Node2D = _spawn("c5_support_assault", "support", Vector2(448, 260), ["support_defender"], true)
+	var front: Node2D = _spawn_fortress_target(Vector2(448, 260))
 	await _wait(240)
 	_check(int(fortress.get("shots_fired")) == 0, "inactive fortress never fires before the battle starts")
 	fortress.call("activate")
 	await _wait(150)
 	var shots: int = int(fortress.get("shots_fired"))
 	_check(shots >= 4 and shots % 4 == 0, "front target receives whole 4-shot bursts (%d)" % shots)
-	_first(front).queue_free()
+	_free_fortress_target(front)
 	await _wait(2)
-	var behind: Node2D = _spawn("c5_support_assault", "support", Vector2(448, 90), ["support_defender"], true)
+	var behind: Node2D = _spawn_fortress_target(Vector2(448, 90))
 	var before: int = int(fortress.get("shots_fired"))
 	await _wait(300)
 	_check(int(fortress.get("shots_fired")) > before, "target behind the fortress receives fire")
-	_first(behind).queue_free()
-	var covered: Node2D = _spawn("c5_support_assault", "support", Vector2(448, 312), ["support_defender"], true)
+	_free_fortress_target(behind)
+	var covered: Node2D = _spawn_fortress_target(Vector2(448, 312))
 	before = int(fortress.get("shots_fired"))
 	await _wait(300)
 	_check(int(fortress.get("shots_fired")) == before, "wall between muzzle and target blocks direct fire")
-	_first(covered).queue_free()
-	var stunned: Node2D = _spawn("c5_support_assault", "support", Vector2(448, 250), ["support_defender"], true)
+	_free_fortress_target(covered)
+	var stunned: Node2D = _spawn_fortress_target(Vector2(448, 250))
 	fortress.call("apply_stun", 6.0)
 	await _wait(2)
 	before = int(fortress.get("shots_fired"))

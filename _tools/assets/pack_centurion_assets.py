@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 from PIL import Image, ImageDraw
+from pack_chapter3_assets import register_offset
 ROOT = Path(__file__).resolve().parents[2]
 TEX = ROOT / "resources/texture/floor3"
 SOURCE = ROOT / "art_source/generated/floor3/centurion_imagegen.png"
@@ -78,13 +79,20 @@ def main():
     scale = min(42/max(f.height for f in frames[:8]), 60/max(f.width for f in frames), 55/max(f.height for f in frames))
     sheet = Image.new("RGBA", (1024, 64))
     bounds, anchors = [], []
-    for index, frame in enumerate(frames):
-        frame = frame.resize((max(1,round(frame.width*scale)), max(1,round(frame.height*scale))), Image.Resampling.NEAREST)
+    resized = [frame.resize((max(1,round(frame.width*scale)), max(1,round(frame.height*scale))), Image.Resampling.NEAREST) for frame in frames]
+    # Each two-frame walk (front/back/left/right) registers its second pose on the
+    # first pose's head and shoulders, so the loop steps in place instead of jumping.
+    walk_offsets = {index+1: register_offset(resized[index], resized[index+1], search=12) for index in range(0, 8, 2)}
+    placed = {}
+    for index, frame in enumerate(resized):
         # Common feet baseline; centered full silhouette leaves sword motion inside frame.
         # Reviewed body midpoints in the generated source, excluding the oversized weapon.
         source_body_x = [220,514,802,1090,204,523,805,1117,210,509,830,1090,221,536,806,1130]
         anchor = frame.width/2 if index == 15 else (source_body_x[index]-crops[index][0])*scale
         x, y = max(1,min(63-frame.width,round(32-anchor))), 58-frame.height
+        if index in walk_offsets:
+            x = max(1,min(63-frame.width,placed[index-1]+walk_offsets[index]))
+        placed[index] = x
         sheet.alpha_composite(frame, (index*64+x, y))
         bounds.append([x,y,x+frame.width,y+frame.height])
         anchors.append([round(x+anchor,2),58])
@@ -111,7 +119,7 @@ def main():
     manifest.update(armour_contrast="1.14 above channel value 26; shadows and pixel clusters preserved", source_sheet_px=list(original.size), source_body_x=[220,514,802,1090,204,523,805,1117,210,509,830,1090,221,536,806,1130], frame_body_anchors=anchors, anchor_method="Reviewed body center, sword excluded; bounded to keep entire weapon inside cell", enemy_identity_url="https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/enemy_handbook_table.json")
     assert manifest["alpha_values"] == [0,255]
     assert all(result.crop((i*64,0,(i+1)*64,64)).getbbox() for i in range(16))
-    MANIFEST.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    MANIFEST.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8",newline="\n")
     print(json.dumps({k:manifest[k] for k in ("output","sha256","sheet_px","scale","palette_colors","alpha_values","frame_bounds")}))
 if __name__ == "__main__":
     main()

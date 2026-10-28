@@ -40,13 +40,6 @@ func _run() -> void:
 	await process_frame
 	await _exercise(exit_point, 18.0, "destroyed fortress sortie remains protected")
 	await _new_field()
-	var encounter: Resource = _field.call("encounter", []) as Resource
-	var supports: Array[Dictionary] = [{"template": "c5_support_assault", "point": [480.0, 288.0]}]
-	encounter.set("initial_supports", supports)
-	_room.set("encounter", encounter)
-	await _exercise(Vector2(480, 288), 18.0, "initial support")
-	await _candidate(Vector2(700, 400), Vector2(48, 32), false, "ordinary battlefield stays available")
-	await _new_field()
 	await _candidate(Vector2(480, 288), Vector2(48, 32), false, "tool field without authored spawn data remains supported")
 	await _test_death_paths()
 	await _finish()

@@ -12,7 +12,7 @@ class_name Chapter5FortressConfig
 @export var projectile_speed: float = 170.0 ## 实体弹速度。
 @export var sortie_template: String = "weak_squad_police4" ## 有限卫队编制（每批）。
 @export var sortie_roster: Array[String] = [] ## 卫队固定成员。
-@export var sortie_times: Array[float] = [12.0, 32.0] ## 开战后申请时刻。
-@export var sortie_min_gap: float = 10.0 ## 两批最短释放间隔。
+@export var sortie_times: Array[float] = [12.0] ## 开战后申请时刻；每个时刻一批。
+@export var sortie_min_gap: float = 10.0 ## 多批时的最短释放间隔。
 @export var wreck_hp: float = 50.0 ## 摧毁后残骸耐久。
 @export var wreck_footprint: Vector2 = Vector2(48, 32) ## 残骸碰撞（3x2格），不沿烟尘外缘。

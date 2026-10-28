@@ -14,14 +14,6 @@ garrisons = Array[Dictionary]([{
 "seed": 70500,
 "template": "weak_squad_police4"
 }, {
-"code": "F",
-"gate": "Blue2",
-"hold": [440.0, 104.0],
-"id": "G1",
-"roster": Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"]),
-"seed": 70501,
-"template": "c5_strong_phalanx_artillery8"
-}, {
 "code": "E",
 "gate": "Blue4",
 "hold": [456.0, 552.0],
@@ -37,25 +29,6 @@ garrisons = Array[Dictionary]([{
 "roster": Array[String](["rhodes_defender", "c5_rhodes_defender_elite", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_sniper"]),
 "seed": 70503,
 "template": "c5_strong_group_commander6"
-}])
-initial_supports = Array[Dictionary]([{
-"point": [56.0, 248.0],
-"template": "c5_support_assault"
-}, {
-"point": [120.0, 248.0],
-"template": "c5_support_shield"
-}, {
-"point": [56.0, 408.0],
-"template": "c5_support_mortar"
-}, {
-"point": [120.0, 408.0],
-"template": "c5_support_antiair"
-}, {
-"point": [136.0, 312.0],
-"template": "c5_support_assault"
-}, {
-"point": [136.0, 360.0],
-"template": "c5_support_shield"
 }])
 interlude_candidates = Array[Dictionary]([{
 "code": "T",
@@ -99,7 +72,7 @@ tactics_notes = {
 "wreck_spawn_margin_px": 154.2
 }
 },
-"garrison_actors": 24.0,
+"garrison_actors": 16.0,
 "gates": {
 "Blue0": {
 "cell": [13.0, 32.0],
@@ -210,7 +183,7 @@ tactics_notes = {
 }],
 "open_ratio": 53.3,
 "open_target": 52.0,
-"peak_wave": 26.0,
+"peak_wave": 22.0,
 "platforms": [{
 "blind_share": 90.4,
 "cell": [8.0, 15.0],
@@ -239,7 +212,7 @@ tactics_notes = {
 }],
 "walkable": 1828.0,
 "warnings": [],
-"wave_actors": 106.0
+"wave_actors": 82.0
 }
 room_id = "c5_hard_1"
 waves = Array[Dictionary]([{
@@ -253,12 +226,12 @@ waves = Array[Dictionary]([{
 "Blue6": ["strong_squad_rhodes5"],
 "Blue7": []
 },
-"hostile_count": 20.0,
+"hostile_count": 19.0,
 "name": "01 · 接敌展开",
 "rosters": {
 "Blue0": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])],
 "Blue1": [],
-"Blue2": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue2": [Array[String](["police_melee", "police_melee", "c5_police_mortar", "c5_police_mortar"])],
 "Blue3": [],
 "Blue4": [Array[String](["c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "police_ranged", "police_ranged"])],
 "Blue5": [],
@@ -280,19 +253,19 @@ waves = Array[Dictionary]([{
 "Blue0": [],
 "Blue1": ["c5_strong_squad_hound_elite6"],
 "Blue2": [],
-"Blue3": ["c5_strong_phalanx_artillery8"],
+"Blue3": [],
 "Blue4": [],
 "Blue5": ["weak_squad_police4"],
 "Blue6": [],
 "Blue7": []
 },
-"hostile_count": 18.0,
+"hostile_count": 10.0,
 "name": "02 · 侧翼交错",
 "rosters": {
 "Blue0": [],
 "Blue1": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
 "Blue2": [],
-"Blue3": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue3": [],
 "Blue4": [],
 "Blue5": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])],
 "Blue6": [],
@@ -302,7 +275,7 @@ waves = Array[Dictionary]([{
 "Blue0": [],
 "Blue1": [55011.0],
 "Blue2": [],
-"Blue3": [55013.0],
+"Blue3": [],
 "Blue4": [],
 "Blue5": [55015.0],
 "Blue6": [],
@@ -310,7 +283,7 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": ["c5_weak_group_wasteland10"],
+"Blue0": [],
 "Blue1": [],
 "Blue2": [],
 "Blue3": [],
@@ -319,20 +292,20 @@ waves = Array[Dictionary]([{
 "Blue6": ["c5_strong_squad_mortar_suppress5"],
 "Blue7": []
 },
-"hostile_count": 21.0,
+"hostile_count": 10.0,
 "name": "03 · 火力压制",
 "rosters": {
-"Blue0": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_hound_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_hound_elite", "police_ranged", "police_ranged"])],
+"Blue0": [],
 "Blue1": [],
 "Blue2": [],
 "Blue3": [],
 "Blue4": [],
 "Blue5": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
-"Blue6": [Array[String](["police_melee", "police_melee", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
+"Blue6": [Array[String](["c5_police_mortar", "c5_police_mortar", "c5_police_mortar", "c5_police_mortar"])],
 "Blue7": []
 },
 "seeds": {
-"Blue0": [55030.0],
+"Blue0": [],
 "Blue1": [],
 "Blue2": [],
 "Blue3": [],
@@ -385,14 +358,14 @@ waves = Array[Dictionary]([{
 "Blue6": ["strong_group_heli1_police4"],
 "Blue7": []
 },
-"hostile_count": 26.0,
+"hostile_count": 22.0,
 "name": "05 · 战线转折",
 "rosters": {
 "Blue0": [],
 "Blue1": [],
 "Blue2": [Array[String](["police_melee", "police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar", "c5_police_mortar"])],
 "Blue3": [],
-"Blue4": [Array[String](["enemy_eyjafjalla", "rhodes_caster", "rhodes_caster", "rhodes_caster", "rhodes_caster", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "arts_master", "arts_master", "arts_master", "arts_master"])],
+"Blue4": [Array[String](["enemy_eyjafjalla", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "arts_master", "arts_master", "arts_master", "arts_master"])],
 "Blue5": [],
 "Blue6": [Array[String](["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"])],
 "Blue7": []
@@ -422,5 +395,5 @@ post_route_orders = {
 "group": "hold_key",
 "phalanx": "protect_blue"
 }
-peak_budget = 26
+peak_budget = 22
 theme = "两道纵向与一道横向巨大晶脊把战场切成西/北/南/东四区；北外环、中央口、南外环三条跨区路线，晶簇只在落地脚部碰撞。"

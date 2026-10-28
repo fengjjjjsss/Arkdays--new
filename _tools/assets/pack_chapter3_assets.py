@@ -79,6 +79,51 @@ def body_anchor(frame):
     return sum(x * weights[x] for x in range(start, min(width, start + window))) / total if total else width / 2
 
 
+def register_offset(reference, frame, search=40, upper=.42):
+    """Horizontal offset placing `frame` over `reference` by matching the head and shoulders.
+
+    Both frames share the feet baseline. Long weapons, shields and tripods skew a
+    lower-body anchor from pose to pose, while the head barely travels sideways in
+    a walk cycle, so aligning the upper silhouette keeps the loop from jumping.
+    Returns dx where frame_left = reference_left + dx.
+    """
+    import numpy as np
+    ref = np.asarray(reference).astype(np.int32)
+    cur = np.asarray(frame).astype(np.int32)
+    rows = max(4, int(min(ref.shape[0], cur.shape[0]) * upper))
+    best, best_score = 0, None
+    for bob in range(-6, 7):
+        # Feet stay on the baseline; heads may bob a few pixels between poses.
+        ref_top = ref.shape[0] - cur.shape[0] + bob
+        for dx in range(-search, search + 1):
+            score = 0
+            for y in range(rows):
+                ry = ref_top + y
+                if not 0 <= ry < ref.shape[0]:
+                    continue
+                x0, x1 = max(0, -dx), min(cur.shape[1], ref.shape[1] - dx)
+                if x0 >= x1:
+                    continue
+                a, b = cur[y, x0:x1], ref[ry, x0 + dx:x1 + dx]
+                live_a, live_b = a[:, 3] > 0, b[:, 3] > 0
+                close = np.abs(a[:, :3] - b[:, :3]).sum(axis=1) < 60
+                score += int((live_a & live_b & close).sum()) - int((live_a ^ live_b).sum()) // 2
+            if best_score is None or score > best_score or (score == best_score and abs(dx) < abs(best)):
+                best, best_score = dx, score
+    return best
+
+
+def walk_lefts(frames, anchors):
+    """Shared placement for the move loop: registered poses, cycle centred on the cell."""
+    offsets = [0] + [register_offset(frames[0], frame) for frame in frames[1:]]
+    centre = sum(offset + anchor for offset, anchor in zip(offsets, anchors)) / len(frames)
+    base = round(CELL / 2 - centre)
+    low = max(DENSITY - offset for offset in offsets)
+    high = min(CELL - frame.width - DENSITY - offset for offset, frame in zip(offsets, frames))
+    base = min(high, max(low, base))
+    return [base + offset for offset in offsets], base + centre
+
+
 def pack(name, source):
     original = opaque(Image.open(source))
     frames, boxes = split_frames(original)
@@ -115,9 +160,16 @@ def pack(name, source):
                 pixels[point] = (0, 0, 0, 0)
     sheet = Image.new("RGBA", (CELL * 8, CELL))
     bounds, anchors = [], []
+    frame_anchors = [frame.width / 2 if index == 7 or name in WIDTHS else body_anchor(frame) for index, frame in enumerate(resized)]
+    # Sarkaz walk poses are registered as one loop; hovering drones keep per-frame centring.
+    move_lefts, move_anchor = (None, None) if name in WIDTHS else walk_lefts(resized[:4], frame_anchors[:4])
     for index, frame in enumerate(resized):
-        anchor = frame.width / 2 if index == 7 or name in WIDTHS else body_anchor(frame)
+        anchor = frame_anchors[index]
         left = min(CELL - frame.width - DENSITY, max(DENSITY, round(CELL / 2 - anchor)))
+        if move_lefts is not None and index < 4:
+            # The whole loop shares one recorded foot anchor.
+            left = move_lefts[index]
+            anchor = move_anchor - left
         top = 29 * DENSITY - frame.height
         sheet.alpha_composite(frame, (index * CELL + left, top))
         bounds.append([left, top, left + frame.width, top + frame.height])
@@ -176,7 +228,7 @@ def update_frame_regions(name):
         previous_cell = width
         return "region = Rect2(%d, %d, %d, %d)" % (x // previous_cell * CELL, y // previous_cell * CELL, CELL, CELL)
     text = re.sub(r"region = Rect2\((\d+), (\d+), (\d+), (\d+)\)", region, text)
-    target.write_text(text, encoding="utf-8")
+    target.write_text(text, encoding="utf-8", newline="\n")
 
 
 def comparison(assets):
@@ -231,7 +283,7 @@ def main():
                 result[key] = prior[key]
         manifest["assets"][name] = result
         print("PACK_PASS", name, result["sheet_px"], "palette", result["palette_colors"], "scale", round(result["scale"], 4))
-    MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     comparison([name for name in ORDER if name in manifest["assets"]])
 
 

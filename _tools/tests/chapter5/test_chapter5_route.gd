@@ -1,4 +1,4 @@
-## ===== 第五层十二房正式路线：保底、候选规则、重放存档、真实初始房选路与安全房/事件房/Boss占位 =====
+## ===== 第五层十二房正式路线：保底、候选规则、重放存档、真实初始房选路与安全房/事件房/博士关底 =====
 ## Run with Godot --headless --path . --script res://_tools/tests/chapter5/test_chapter5_route.gd
 extends "res://_tools/tests/support/test_harness.gd"
 
@@ -150,7 +150,7 @@ func route_reaching(tier: String) -> Dictionary:
 				return route.call("capture")
 	return {}
 
-## 初始房选路→第一间房；安全房与事件房在正式路线上开门；Boss占位确认后未完待续。
+## 初始房选路→第一间房；安全房与事件房在正式路线上开门；博士关底真实开战，博士生命归零后未完待续。
 func live_cases() -> void:
 	gs.call("reset_run")
 	gs.set("kingslayer_unlocked", true)
@@ -217,45 +217,51 @@ func live_cases() -> void:
 	room = await enter("res://scene/chapter5/chapter5_boss.tscn")
 	check(not bool(room.get("standalone_preview")) and str(room.get("room_id")) == "c5_boss", "Boss arena runs as the route's last room")
 	check(Vector2i(room.get("map_size")) == Vector2i(72, 50), "Boss arena matches the floor four Boss hall size")
-	var wide: Array[String] = []
+	var tall: Array[String] = []
 	var blue: int = 0
 	var red: int = 0
 	for door: Node in room.get("door_list"):
-		if int(door.get("door_columns")) > 3:
-			wide.append(str(door.get("gate_id")))
+		if int(door.get("door_rows")) > 1:
+			tall.append(str(door.get("gate_id")))
+			check(int(door.get("door_columns")) == 2 and int(door.get("door_rows")) == 10, "Boss tall gates keep the authored two-column, ten-row footprint")
 		if bool(door.get("initial_blue")):
 			blue += 1
 		else:
 			red += 1
-	check(blue == 7 and red == 3 and wide.has("Blue6") and wide.has("Red2") and wide.size() == 2, "Boss arena has 6+1 blue and 2+1 red gates with the two wide doors (%s)" % str(wide))
-	var panel: Node = room.find_child("Chapter4Placeholder", true, false)
-	check(panel != null and bool((panel as CanvasItem).visible), "Boss arena shows the design placeholder")
-	var buttons: Array[Node] = panel.find_children("*", "Button", true, false) if panel != null else []
-	var finish: Button = null
-	var tour: Button = null
-	for button: Node in buttons:
-		if (button as Button).text == "结束本次行动":
-			finish = button as Button
-		if (button as Button).text == "巡览Boss场地":
-			tour = button as Button
-	check(finish != null and tour != null, "placeholder offers touring and ending the run")
-	if tour != null:
-		tour.pressed.emit()
-		check(not bool((panel as CanvasItem).visible) and room.find_child("BossTourHint", true, false) != null, "touring hides the notice and shows how to reopen it")
-		var enter_key: InputEventKey = InputEventKey.new()
-		enter_key.keycode = KEY_ENTER
-		enter_key.pressed = true
-		room.call("_input", enter_key)
-		check(bool((panel as CanvasItem).visible), "Enter reopens the Boss notice")
-	if finish != null:
-		finish.pressed.emit()
+	check(blue == 7 and red == 3 and tall.has("Blue6") and tall.has("Red2") and tall.size() == 2, "Boss arena has 6+1 blue and 2+1 red gates with the two tall doors (%s)" % str(tall))
+	check(room.find_child("Chapter4Placeholder", true, false) == null and not bool(room.get("reward_room")), "the Boss arena is a real battle, not a placeholder")
+	var briefing: Node = room.get_node_or_null("CampaignDialogue")
+	check(briefing != null and room.process_mode == Node.PROCESS_MODE_DISABLED, "the Boss arena opens with the doctor briefing dialogue and freezes the room")
+	if briefing != null:
+		briefing.call("_on_dialogue_finished")
+	for frame: int in range(4):
+		await process_frame
+	check(bool((gs.get("campaign_dialogue_seen") as Dictionary).get("chapter5_doctor_intro", false)) and room.process_mode != Node.PROCESS_MODE_DISABLED, "the briefing completes once and releases the room")
+	var battle: Node = room.get_node("WaveSpawner")
+	if int(battle.get("_current_wave_index")) < 0:
+		battle.call("_start_next_wave")
+	var doctor: Node = battle.get("doctor") as Node
+	check(doctor != null and not bool(doctor.get("active")), "the doctor waits out the opening delay instead of deploying on frame zero")
+	var guard: int = 0
+	while float(battle.get("battle_time")) < float(battle.get("opening_hostile_delay")) + 0.1 and guard < 2000:
+		await process_frame
+		guard += 1
+	check(doctor != null and bool(doctor.get("active")), "the doctor commands once the opening delay has passed")
+	for door: Node in room.get("door_list"):
+		var serial: int = 700000 + door.get_instance_id() % 1000 * 100
+		while bool(door.get("initial_blue")) and not bool(door.get("captured")):
+			serial += 1
+			door.call("accept_support", serial)
+	for frame: int in range(6):
+		await process_frame
+	check(bool(battle.get("completed")) and str(battle.get("completion_reason")) == "doctor", "seven first captures defeat the doctor and end the battle")
 	var ending: Node = null
-	for frame: int in range(120):
+	for frame: int in range(600):
 		ending = room.get_node_or_null("Chapter4Finale")
 		if ending != null and str(ending.get("phase")) == "continued":
 			break
 		await process_frame
-	check(ending != null and str(ending.get("phase")) == "continued" and room.find_child("ToBeContinued", true, false) != null, "ending the Boss placeholder shows TO BE CONTINUED")
+	check(ending != null and str(ending.get("phase")) == "continued" and room.find_child("ToBeContinued", true, false) != null, "defeating the doctor shows TO BE CONTINUED")
 
 ## 依次运行，退出前释放音频与暂停。
 func _run() -> void:

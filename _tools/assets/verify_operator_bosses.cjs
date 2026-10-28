@@ -47,7 +47,9 @@ const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==
   if(action!=='down')assert(steps[7]<=Math.max(20,median*2.5),name+' '+action+' loop seam');
   report.push({name,action,frames:8,changed_pixels_per_transition:steps,loop_seam_pass:action==='down'?'nonloop':true});
  }
- const out=path.resolve(ROOT,'../_artifacts/operator_bosses/pixel_audit.json');fs.writeFileSync(out,JSON.stringify(report,null,2));
+ const directory=path.resolve(process.env.OPERATOR_BOSS_PREVIEW||path.join(ROOT,'../_artifacts/operator_bosses'));
+ fs.mkdirSync(directory,{recursive:true});
+ const out=path.join(directory,'pixel_audit.json');fs.writeFileSync(out,JSON.stringify(report,null,2));
  console.log('20 right/left pairs: 320 visible frames, exact mirrors, binary alpha, no clipping, loop seams passed.');
  console.log('Movement: three narrow strides with two passing poses and alternating feet, stable stance height; rider remains seated above staff.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

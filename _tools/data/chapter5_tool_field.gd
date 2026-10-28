@@ -103,6 +103,9 @@ static func battle(room: Node2D, seed_value: int = 5005) -> Node:
 		if child is Chapter4Door:
 			doors.append(child as Chapter4Door)
 	node.call("configure", room, doors, "normal", seed_value, "c5_tool")
+	## 调度类测试按开战即入场的口径断言；开场等待本身由 test_chapter5_battle 的专项用例覆盖。
+	node.set("opening_hostile_delay", 0.0)
+	node.set("opening_support_delay", 0.0)
 	return node
 
 ## 正常战斗死亡：逐个成员受致死伤害（走原死亡/掉落/击杀通知）。

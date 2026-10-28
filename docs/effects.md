@@ -105,7 +105,7 @@
 | sk_heavy_blade | skull | 重刃 | {"sk_flashburst":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","控制"],"base_weight":1.0} |
 | sk_vantage | skull | 优势枪位 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","攻击"],"base_weight":1.0} |
 | sk_rally | skull | 感召 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
-| sk_long_blade | skull | 长刃 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
+| sk_long_blade | kingslayer | 长刃 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
 
 ## 效果表
 
@@ -296,7 +296,7 @@
 | sk_redeployment | 2 | 转进II | 2 | 换至另一高台后，下一枚主动天降榴弹范围+25%。 | {"redeploy_fire_bonus":0.2,"redeploy_fire_seconds":4.0,"redeploy_grenade_radius_scale":1.25} | true | {} |
 | sk_redeployment | 3 | 转进III | 3 | 这枚榴弹命中敌人后，返还1格榴弹。 | {"redeploy_fire_bonus":0.2,"redeploy_fire_seconds":4.0,"redeploy_grenade_radius_scale":1.25,"redeploy_grenade_refund":1.0} | true | {} |
 | sk_reunion | 1 | 余烬行军I | 2 | 第四层起，支援轮次有33%概率召来整合士兵3名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
-| sk_reunion | 2 | 余烬行军II | 3 | 支援额外召来弩手1名与重装1名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
+| sk_reunion | 2 | 余烬行军II | 3 | 支援额外召来炮兵1名与重装1名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
 | sk_reunion | 3 | 余烬行军III | 4 | 支援再额外召来术士1名 | {"support_proc_chance":0.33} | false | {"min_chapter":4} |
 | sk_flashburst | 1 | 瞬爆I | 1 | 榴弹和刺刀可以暴击，暴击率10%，暴击倍率1.10。 | {"grenade_bayonet_crit_chance":0.1,"grenade_bayonet_crit_damage":0.1} | true | {} |
 | sk_flashburst | 2 | 瞬爆II | 2 | 榴弹和刺刀暴击率提高至15%，暴击倍率1.20。 | {"grenade_bayonet_crit_chance":0.15,"grenade_bayonet_crit_damage":0.2} | true | {} |
@@ -304,7 +304,7 @@
 | sk_heavy_blade | 1 | 重刃 | 2 | 刺刀暴击时击退目标并使其晕眩1秒。 | {"crit_stab_stun_seconds":1.0,"crit_stab_knockback":1.0} | true | {} |
 | sk_vantage | 1 | 优势枪位 | 2 | 高台上碎骨的子弹不再被地图内障碍物阻挡，仍会被地图边界阻挡。 | {"elevated_bullet_ignores_obstacles":1.0} | true | {} |
 | sk_rally | 1 | 感召I | 2 | 整合运动支援小队（含余烬行军）人数+1。 | {"rally_extra_members":1.0} | true | {"min_chapter":4} |
-| sk_rally | 2 | 感召II | 3 | 每位成员生命上限+5、移速+10%。 | {"rally_extra_members":1.0,"rally_hp_bonus":5.0,"rally_speed_bonus":0.1} | true | {"min_chapter":4} |
-| sk_long_blade | 1 | 长刃I | 1 | 刺刀攻击距离+10%，但攻击速度略微降低 | {"blade_range_bonus":0.1,"blade_attack_penalty":0.05} | true | {} |
-| sk_long_blade | 2 | 长刃II | 2 | 刺刀攻击距离+20%，攻击速度略微降低 | {"blade_range_bonus":0.2,"blade_attack_penalty":0.08} | true | {} |
-| sk_long_blade | 3 | 长刃III | 3 | 刺刀攻击距离+40%，攻击速度略微降低 | {"blade_range_bonus":0.4,"blade_attack_penalty":0.12} | true | {} |
+| sk_rally | 2 | 感召II | 4 | 每位成员生命上限+5、移速+10%。 | {"rally_extra_members":1.0,"rally_hp_bonus":5.0,"rally_speed_bonus":0.1} | true | {"min_chapter":4} |
+| sk_long_blade | 1 | 长刃I | 1 | 近战攻击距离+10%，但攻击速度略微降低 | {"blade_range_bonus":0.1,"blade_attack_penalty":0.05} | true | {} |
+| sk_long_blade | 2 | 长刃II | 2 | 近战攻击距离+20%，攻击速度略微降低 | {"blade_range_bonus":0.2,"blade_attack_penalty":0.08} | true | {} |
+| sk_long_blade | 3 | 长刃III | 3 | 近战攻击距离+40%，攻击速度略微降低 | {"blade_range_bonus":0.4,"blade_attack_penalty":0.12} | true | {} |

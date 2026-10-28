@@ -19,8 +19,8 @@
 | 第一层既有瓦片、敌人与庞贝 | `resources/texture/tiles_basic.png`、`tiles_dynamic.png`、既有敌人和动画资源；敌人场景由 `EnemyPaths.scene_path()` 获取 | 既有仓库素材为基线；没有为整套旧素材补造统一授权或生成历史。庞贝特效由现行 PixelFx 与 Boss 脚本维护 |
 | W／弑君者／碎骨 | `art_source/sources/w_move_source.png`、`kingslayer_move_source.png`、用户新版 `kingslayer_attack_source.png`、旧翻滚 `kingslayer_source.png`、`reunion_source_v2.png`；修复行走/站姿在 `art_source/generated/squad/`。输出 `resources/texture/squad/`、`resources/animation/squad/`；碎骨沿用 floor2 纹理与 reunion 动画路径 | `_tools/assets/pack_squad_assets.py`，可 `--only kingslayer`；[队伍源清单](../art_source/sources/squad_assets.json)、[运行清单](squad_asset_manifest.json) |
 | 第二层整合敌人／切尔诺伯格地形 | `art_source/sources/reunion_source_v2.png`、`chernobog_source.png`；`art_source/references/floor2/`。输出 `resources/texture/floor2/`、`resources/animation/reunion/` | `_tools/assets/floor2_assets.py`（先读调用方式；会写资源/下载参考），[资产清单](floor2_asset_manifest.json)、[参考来源](../art_source/references/floor2/sources.json)。碎骨在现行 squad 清单存在时转用64px打包，不能退回旧32px |
-| 第三层九敌、荒原瓦片与装饰 | `art_source/generated/floor3/*_imagegen.png` 与 `art_source/references/floor3/`；输出 `resources/texture/floor3/`、sarkaz/drone 动画。敌人128px透明格、最多96色，显示倍率0.25维持世界体型 | `_tools/assets/pack_chapter3_assets.py`；`floor3_assets.py --qa-reference`、`--qa` 是审计，`--tiles`写瓦片（R1崖壁八槽每格自带深描边、亮顶沿和4px立面）；`pack_floor3_decor.py`重建16px四帧邻接装饰；[章三清单](chapter3_asset_manifest.json)、像素指标由工具生成至项目外 _artifacts/floor3_assets/sprite_metrics.json |
-| 百夫长 | `art_source/generated/floor3/centurion_imagegen.png`；输出 `resources/texture/floor3/centurion.png`、`centurion_phase3.png`及sarkaz动画 | `_tools/assets/pack_centurion_assets.py`、`build_centurion_phase3.py`；[来源清单](centurion_asset_manifest.json)、[原始提示词](../art_source/generated/floor3/centurion_prompt.txt)。参照真实 `enemy_1501_demonk` 重绘；三阶段红剑直接换图集，不能重新叠剑火 |
+| 第三层九敌、荒原瓦片与装饰 | `art_source/generated/floor3/*_imagegen.png` 与 `art_source/references/floor3/`；输出 `resources/texture/floor3/`、sarkaz/drone 动画。敌人128px透明格、最多96色，显示倍率0.25维持世界体型；萨卡兹四帧行走按头肩配准、共用一个脚锚，不再逐帧按下半身定位（盾、炮架、长兵器会拉偏） | `_tools/assets/pack_chapter3_assets.py`；`floor3_assets.py --qa-reference`、`--qa` 是审计，`--tiles`写瓦片（R1崖壁八槽每格自带深描边、亮顶沿和4px立面）；`pack_floor3_decor.py`重建16px四帧邻接装饰；[章三清单](chapter3_asset_manifest.json)、像素指标由工具生成至项目外 _artifacts/floor3_assets/sprite_metrics.json |
+| 百夫长 | `art_source/generated/floor3/centurion_imagegen.png`；输出 `resources/texture/floor3/centurion.png`、`centurion_phase3.png`及sarkaz动画 | `_tools/assets/pack_centurion_assets.py`、`build_centurion_phase3.py`；[来源清单](centurion_asset_manifest.json)、[原始提示词](../art_source/generated/floor3/centurion_prompt.txt)。参照真实 `enemy_1501_demonk` 重绘；三阶段红剑直接换图集，不能重新叠剑火；四向两帧行走的第二帧按头肩配准到第一帧，重打包后须重跑 `build_centurion_phase3.py` |
 | 第四层龙门瓦片 | `art_source/references/floor4/tiles/` 图9/10与 `palette.json`；输出 `resources/texture/floor4/` 与 `resources/floor4_tileset.tres` | `_tools/assets/pack_floor4_tiles.py`。16px网格、33色冷灰蓝绿，少量暖色灯。动态4格动画只选每行首格；战场红蓝门实际复用前三层16×32红门，蓝门换色 |
 | 第四层军警／载具／预备干员／黑蓑 | 用户照片 `art_source/references/floor4/enemies/reference_01.jpg`–`08.jpg`；透明派生在 `art_source/generated/floor4/enemies/`。输出 `resources/texture/floor4/enemies/`、`resources/animation/floor4/` | `_tools/assets/pack_floor4_enemies.py`，`--validate-generated`只预检，`--only <角色>`定向打包；[逐帧清单](../art_source/references/floor4/enemies/manifest.json)。默认缺透明源报错，`--legacy-jpeg`仅显式旧诊断 |
 | 法术大师A2 | `art_source/references/floor4/enemies/arts_master/reference.jpg`、同目录 `source.json`，生成源 `art_source/generated/floor4/enemies/arts_master.png`；运行64px帧、机体约34px | `_tools/assets/pack_arts_master.py`；据PRTS/敌人情报外观参考重绘的像素版本，非原作战斗帧提取 |
@@ -34,9 +34,9 @@
 
 罗德岛狙击／术师行走用 `reference_08_walk.png`：上身八帧保持一致、下肢补短腿黑靴后按腿周期重排；攻击/倒地仍取原图。两者256px画布、96色；五发色只改头发遮罩。黑蓑上下突刺只取照片5，侧刺第4/5帧明确复用保持姿态；不得用照片7横向示意替代上下动作。装甲车裁切须排除邻车车头；直升机384px画布、200px源机身，运行缩放0.25维持约50px。
 
-陈/星熊256px画布、脚锚(128,160)、统一96色；世界体型29.25px。陈只保留单马尾，星熊上攻保留用户确认的单角；陈右走是镜像，星熊左右走分别提取。没有独立斜向攻击，不得复制改名冒充。上下补攻为生成派生动作。四名干员Boss为192px画布、根锚(96,144)、左右五动作各8帧；原生无Move的三人用骨骼重编行走，安洁莉娜骑杖飞行。非倒地动作腿段最近邻压缩到0.8、脚锚不动；能天使技能为明确自编持枪动作，非原版过载模式还原。
+陈/星熊256px画布、脚锚(128,160)、统一96色；世界体型29.25px。陈只保留单马尾，星熊上攻保留用户确认的单角；陈右走是镜像，星熊左右走分别提取。没有独立斜向攻击，不得复制改名冒充。上下补攻为生成派生动作。四名干员Boss为192px画布、根锚(96,144)、左右五动作各8帧；原生无Move的三人用骨骼重编行走，安洁莉娜骑杖飞行。非倒地动作腿段最近邻压缩到0.8、脚锚不动；四人头部骨骼及其发饰子树统一放大1.25倍，保留原身体倍率，世界待机体型接近陈，输出作sigma 0.35轻度锐化并维持二值透明。打包和像素审计可用 `OPERATOR_BOSS_PREVIEW` 指向项目外预览目录；外观参数改变须全动作重建。能天使技能为明确自编持枪动作，非原版过载模式还原。
 
-第五层以第一层低噪像素地面为主要参考，低饱和大色块、规整矩形工事、少碎屑，不用满地颗粒与破边；晶簇允许不规则高耸。军警炮兵保持白灰头盔、黑甲蓝肩灯，精英载具沿用原型动作加暗红识别条。源图保留，运行二值透明、统一脚锚与尺度；动态稳定性和晶簇遮挡仍待长时间实机查看。
+第五层以第一层低噪像素地面为主要参考，低饱和大色块、规整矩形工事、少碎屑，不用满地颗粒与破边；晶簇允许不规则高耸。敌方军警炮兵保持白灰头盔、黑甲蓝肩灯；我方整合运动炮兵由 `_tools/assets/build_reunion_mortar.py` 复用32px小兵身体并替换持炮动作，输出 `resources/texture/floor2/reunion_mortar.png` 与整合运动动画，两个友方炮兵配置共用，精英载具沿用原型动作加暗红识别条。源图保留，运行二值透明、统一脚锚与尺度；动态稳定性和晶簇遮挡仍待长时间实机查看。
 
 ## 道具、藏品、家具与特效
 
@@ -48,7 +48,7 @@
 | 商人/家具 | `art_source/generated/shop/`；运行 `resources/texture/shop/` 的 `big_bob.png`、`shop_counter.tres`、`shop_shelf.tres`、`piggy_bank.tres`；`scene/ui/big_bob_merchant.gd`绑定 `scene/effects/shaders/shop_furniture.gdshader`，不生成替代位图。1世界像素采样、28色、硬边alpha，Atlas region半纹素夹边；保留绘制矩形、脚锚、碰撞和交互点，不建议把像素格调粗到2 |
 | 旋盾／剑气 | 用户六帧原图在 `art_source/references/floor4/fx/`，派生在 `art_source/generated/floor4/`；`pack_chapter4_boss_effects.py`生成floor4/fx图集及动画。旋盾64px/32色、剑气160×64/47色；未采用被拒绝龙形稿。剑气按单帧region映射、整组透明合成，避免网格重叠加深 |
 | 敌弹 | `_tools/assets/pack_chapter4_projectiles.py`从现行动作图提取；运行 `scene/chapter4/chapter4_weapon.gd`按真实枪口及演员变换发射，不能用整页Atlas UV代替帧region |
-| 程序像素特效 | `scene/effects/pixel_fx.gd`及低分辨率合成层、`resources/fx/pixel/*.tres`与 `resources/fx/pixel_fx_*.gd`；通用爆炸/震荡/源石/光束/剑气和百夫长预设沿用世界像素采样。色阶取现有爆炸、法术弹、剑气与红激光，使用真实GPU验证材质 |
+| 程序像素特效 | `scene/effects/pixel_fx.gd`及低分辨率合成层、`resources/fx/pixel/*.tres`与 `resources/fx/pixel_fx_*.gd`；通用爆炸/震荡/源石/光束/剑气和百夫长预设沿用世界像素采样。色阶取现有爆炸、法术弹、剑气与红激光，使用真实GPU验证材质；同屏一次性爆炸画面最多8个，超额仅保留声音，伤害与预警独立；友方炮兵不生成落地爆炸画面，爆炸声统一线性振幅减半 |
 
 ## 音乐与许可记录
 

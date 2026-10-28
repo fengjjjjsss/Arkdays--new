@@ -211,7 +211,7 @@ func logistics_cases() -> void:
 	var round_seed: int = 0
 	for candidate: int in range(1000):
 		rng.seed = candidate
-		if ReinforcementCatalog.roll_round(rng).size() == 3:
+		if str(ReinforcementCatalog.roll_round(rng)[0]["template"]) != "support_placeholder":
 			round_seed = candidate
 			break
 	var baseline: Array = []
@@ -229,7 +229,7 @@ func logistics_cases() -> void:
 		rng.seed = round_seed
 		check(bool(members[0].call("apply_pickup", pickup("reinforcement_beacon"))), "beacon actual actor accepted " + id)
 		var emergency: Array = battle.get("_support_queue")
-		check(emergency.size() == 3, "beacon same three squad round " + id)
+		check(emergency.size() == 1, "beacon same single squad round " + id)
 		check(roster_count(emergency) == roster_count(baseline) + (1 if id == "C057" else 0), "beacon exactly one extra across full round " + id)
 	state.set("role_effect_levels", {})
 	var fields: Array[String] = ["bomb_cells", "dodge_charges", "grenade_charges"]

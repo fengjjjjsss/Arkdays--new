@@ -74,7 +74,6 @@ def scale_design(d, f):
     s['checkpoints'] = {k: [_p(x, f), _p(y, f)] for k, (x, y) in d['checkpoints'].items()}
     s['player'] = [_p(d['player'][0], f), _p(d['player'][1], f)]
     s['exits'] = [[_p(x, f), _p(y, f)] for x, y in d['exits']]
-    s['supports'] = [[_p(x, f), _p(y, f)] for x, y in d['supports']]
     s['garrisons'] = [(gi, code, [_p(x, f), _p(y, f)]) for gi, code, (x, y) in d['garrisons']]
     s['decor'] = [(_p(x, f), _p(y, f), kind) for x, y, kind in d['decor']]
     fix = FIXES.get(d['id'], {})
@@ -103,8 +102,6 @@ def _set_point(s, key, value):
         row = list(s['fortresses'][int(rest)])
         row[2], row[3] = value
         s['fortresses'][int(rest)] = tuple(row)
-    elif kind == 'support':
-        s['supports'][int(rest)] = list(value)
     elif kind == 'exit':
         s['exits'][int(rest)] = list(value)
     elif kind == 'hold':
@@ -161,10 +158,6 @@ def settle_points(s, geometry):
         if 'exit:%d' % i not in locked:
             s['exits'][i] = _nearest(walkable, p, 0, taken)
         taken.add(tuple(s['exits'][i]))
-    for i, p in enumerate(s['supports']):
-        if 'support:%d' % i not in locked:
-            s['supports'][i] = _nearest(walkable, p, 0, taken)
-        taken.add(tuple(s['supports'][i]))
     for i, (gi, code, hold) in enumerate(s['garrisons']):
         if 'hold:%d' % i not in locked:
             s['garrisons'][i] = (gi, code, _nearest(walkable, hold, 0))
@@ -183,7 +176,7 @@ def add_platform_cover(s, geometry):
         critical |= {(sx + dx, sy + dy) for dx in range(-2, 3) for dy in range(-2, 3)}
     for x, y in s['red']:
         critical |= {(x + dx, y + dy) for dx in range(-2, 4) for dy in range(-2, 3)}
-    points = list(s['checkpoints'].values()) + s['exits'] + s['supports'] + [h for _, _, h in s['garrisons']]
+    points = list(s['checkpoints'].values()) + s['exits'] + [h for _, _, h in s['garrisons']]
     critical |= {tuple(p) for p in points} ## Route points only need their own cell; gates/spawns keep a 5x5.
     critical |= {(s['player'][0] + dx, s['player'][1] + dy) for dx in range(-1, 2) for dy in range(-1, 2)}
     for _, _, fx, fy, facing, _ in s['fortresses']:

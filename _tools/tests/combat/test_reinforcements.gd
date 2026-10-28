@@ -32,7 +32,7 @@ func own(level: int, extra: bool = false) -> void:
 	gs.set("role_effect_levels", {"w":{"w_compatriots":level}, "kingslayer":{"ks_usurp":level}, "skull":{"sk_reunion":level}})
 	gs.set("collectibles", {"C045":1} if extra else {})
 
-## Seeded draws verify all three independent procs and exact cumulative rosters.
+## Seeded draws verify independent procs, at most one series squad per round and exact cumulative rosters.
 func roll_cases() -> void:
 	var catalog: Script = load("res://scene/combat/reinforcement_catalog.gd") as Script
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -44,29 +44,29 @@ func roll_cases() -> void:
 	check(default[0]["roster"].size() == 4, "C045 adds default base soldier")
 	own(3)
 	var counts: Dictionary = {}
-	var together: int = 0
+	var stacked: int = 0
 	rng.seed = 4811
 	for index: int in range(4000):
 		var round: Array = catalog.call("roll_round", rng)
-		if round.size() == 3:
-			together += 1
+		if round.size() != 1:
+			stacked += 1
 		for squad: Dictionary in round:
 			var key: String = str(squad["template"])
 			counts[key] = int(counts.get(key, 0)) + 1
 	for key: String in ["support_compatriots", "support_usurp", "support_reunion"]:
-		check(int(counts.get(key, 0)) > 1120 and int(counts.get(key, 0)) < 1520, "independent 33 percent " + key)
-	check(together > 0, "three procs coexist in one round")
+		check(int(counts.get(key, 0)) > 800 and int(counts.get(key, 0)) < 1070, "series share of replacements " + key)
+	check(stacked == 0, "series squads replace the default instead of stacking")
 	for seed_value: int in range(1000):
 		rng.seed = seed_value
-		if (catalog.call("roll_round", rng) as Array).size() == 3:
+		if str((catalog.call("roll_round", rng) as Array)[0]["template"]) != "support_placeholder":
 			all_seed = seed_value
 			break
-	check(all_seed >= 0, "reproducible three squad seed")
+	check(all_seed >= 0, "reproducible series squad seed")
 	for level: int in range(1, 4):
 		own(level, true)
 		rng.seed = all_seed
 		var round: Array = catalog.call("roll_round", rng)
-		check(round.size() == 3, "all owned roles independently replace default level %d" % level)
+		check(round.size() == 1 and str(round[0]["template"]) != "support_placeholder", "one series squad replaces default level %d" % level)
 		for squad: Dictionary in round:
 			check(squad["roster"].size() == [4,6,7][level - 1], "cumulative tier + one base " + str(squad["template"]))
 	own(3, true)
@@ -103,7 +103,7 @@ func battle_cases() -> void:
 		timers.append(float(door.get("support_left")))
 	check(bool(battle.call("request_emergency_reinforcements")), "emergency accepted during combat")
 	check(int(battle.call("_team_count", "support")) == 1, "emergency respects formation cap")
-	check((battle.get("_support_queue") as Array).size() == 2, "multi-entrance emergency rolls exactly one three-squad round")
+	check((battle.get("_support_queue") as Array).is_empty(), "multi-entrance emergency rolls exactly one single-squad round")
 	for index: int in range(doors.size()):
 		check(is_equal_approx(float(doors[index].get("support_left")), timers[index]), "emergency leaves normal timer unchanged")
 	var units: Array = battle.get("units")
@@ -115,7 +115,10 @@ func battle_cases() -> void:
 	check(member.get_script().get_global_name() == "Chapter4Actor", "uses adapted actor rather than hostile script")
 	check(member.is_in_group("chapter4_support") and not member.is_in_group("enemy") and str(member.get("team")) == "support", "friendly group and ownership")
 	check(float(member.get("current_hp")) > 0.0, "real support initialized with finite health")
+	battle.call("_queue_support_round", selected_gate.global_position, false)
+	battle.call("_flush_support_queue")
 	var before: int = (battle.get("_support_queue") as Array).size()
+	check(before == 1, "a second round waits in the queue while the cap is full")
 	for actor: Node in (support.get("members") as Array).duplicate():
 		support.call("consume_member", actor)
 	battle.call("_prune_units")
@@ -145,24 +148,65 @@ func combat_cases() -> void:
 		target.set("current_hp", 100.0)
 		var before: float = float(target.get("current_hp"))
 		var weapon: Node = fighter.get("weapon")
+		var laser: bool = str(fighter.get("actor_data").get("weapon_mode")) == "laser"
+		var mortar: bool = str(fighter.get("actor_data").get("weapon_mode")) == "mortar"
+		var shells: Array[float] = []
+		if mortar:
+			weapon.connect(&"shell_released", func(_point: Vector2, _flight: float, damage: float) -> void: shells.append(damage))
+		weapon.set("support_hit_chance", 1.0)
 		check(bool(weapon.call("begin", target)), "friendly weapon begins " + key)
 		weapon.call("_animation_finished")
-		if fighter.get("actor_data").get("ranged") == true:
+		if mortar:
+			check(shells.size() == 1 and shells[0] > 0.0, "mortar reinforcement keeps its single friendly shell " + key)
+		elif fighter.get("actor_data").get("ranged") == true and not laser:
 			var bullet_found: bool = false
 			for child: Node in room.get_children():
 				if child.get("attacker_team") == "support" and child.has_method("_on_body_entered") and not child.is_queued_for_deletion():
 					bullet_found = true
-					if key.ends_with("caster"):
-						check(str(child.get("damage_kind")) == "spell", "caster projectile preserves magic damage " + key)
-					child.call("_on_body_entered", target)
 					child.queue_free()
-			check(bullet_found, "ranged reinforcement creates real friendly projectile " + key)
-		check(float(target.get("current_hp")) < before, "reinforcement actually damages opposing actor " + key)
+			check(not bullet_found, "ranged reinforcement resolves directly without projectile actor " + key)
+		if laser:
+			check(is_instance_valid(weapon.get("_beam")), "laser reinforcement keeps its beam " + key)
+		elif not mortar:
+			check(float(target.get("current_hp")) < before, "reinforcement actually damages opposing actor " + key)
 		var hp: float = float(fighter.get("current_hp"))
 		fighter.call("_take_damage", 5.0, actors[0])
 		check(is_equal_approx(float(fighter.get("current_hp")), hp), "party attacks do not hurt reinforcement " + key)
 		friendly.queue_free()
 		hostile.queue_free()
+
+## 我方非激光直射：命中率0时不掉血；真实随机下命中比例接近75%，全程不生成子弹演员。
+func direct_fire_cases() -> void:
+	var origin: Vector2 = (actors[0] as Node2D).global_position
+	var friendly: Node2D = battle.call("_spawn_unit", "support_compatriots", "support", origin, "", "", ["support_sarkaz_archer"]) as Node2D
+	var hostile: Node2D = battle.call("_spawn_unit", "weak_squad_rhodes3", "enemy", origin + Vector2(8, 0), "", "", ["rhodes_melee"]) as Node2D
+	var fighter: Node2D = friendly.get("members")[0] as Node2D
+	var target: Node2D = hostile.get("members")[0] as Node2D
+	fighter.global_position = origin
+	target.global_position = origin + Vector2(8, 0)
+	target.set("current_hp", 100000.0)
+	var weapon: Node = fighter.get("weapon")
+	weapon.set("support_hit_chance", 0.0)
+	var before: float = float(target.get("current_hp"))
+	weapon.call("begin", target)
+	weapon.call("_animation_finished")
+	check(is_equal_approx(float(target.get("current_hp")), before), "direct fire miss deals no damage")
+	weapon.set("support_hit_chance", 0.75)
+	var hits: int = 0
+	for index: int in range(400):
+		before = float(target.get("current_hp"))
+		weapon.call("begin", target)
+		weapon.call("_animation_finished")
+		if float(target.get("current_hp")) < before:
+			hits += 1
+	check(hits >= 260 and hits <= 340, "direct fire hit ratio near 75%%: %d/400" % hits)
+	var bullets: int = 0
+	for child: Node in room.get_children():
+		if child.get("attacker_team") == "support" and child.has_method("_on_body_entered"):
+			bullets += 1
+	check(bullets == 0, "direct fire leaves no projectile actors")
+	friendly.queue_free()
+	hostile.queue_free()
 
 ## Each role gains exactly its own cell; a full role leaves a real ground pickup alive.
 func pickup_cases() -> void:
@@ -223,6 +267,7 @@ func _run() -> void:
 	await enter("res://scene/chapter4/chapter4_normal_1.tscn")
 	battle_cases()
 	combat_cases()
+	direct_fire_cases()
 	pickup_cases()
 	drop_cases()
 	await enter("res://scene/chapter4/chapter4_boss.tscn")

@@ -43,7 +43,7 @@ class_name Chapter4ActorConfig
 @export var support_health_multiplier: float = 0.5 ## Friendly health scaling; fractional HP is retained.
 
 ## ===== 第五层能力字段：默认值保持第四层原判定，第四层配置不写这些键 =====
-@export var weapon_mode: String = "" ## ""=按actor_id原判定；"mortar"=有限曲射；"self_destruct"=预警自爆。
+@export var weapon_mode: String = "" ## ""=按actor_id原判定；"mortar"=有限曲射；"self_destruct"=预警自爆；"laser"=萨卡兹术士红色激光。
 @export var min_attack_range: float = 0.0 ## 迫击炮最小射程；目标更近时转移而不起手。
 @export var fuse_seconds: float = 0.0 ## 自爆预警时长（沉默/眩晕/目标消失取消）。
 @export var wreck_kind: String = "" ## 第五层持久残骸："car"/"helicopter"；空=沿用第四层短暂坠毁。

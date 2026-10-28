@@ -446,10 +446,9 @@ func get_effect_stat(role: String, stat_key: String) -> float:
 ## 机制效果要用这个而不是 get_effect_stat——后者会把不同系列里同名的键相加。
 func get_role_series_stat(role: String, short_id: String, stat_key: String) -> float:
 	var normalized: String = normalize_role(role)
-	var prefix: String = str(ROLE_EFFECT_PREFIX.get(normalized, ""))
-	if prefix.is_empty() or short_id.is_empty():
+	var series_id: String = _role_series_id(normalized, short_id)
+	if series_id.is_empty():
 		return 0.0
-	var series_id: String = "%s_%s" % [prefix, short_id]
 	var level: int = get_effect_level(normalized, series_id)
 	if level <= 0:
 		return 0.0
@@ -522,10 +521,16 @@ func effect_table() -> Dictionary:
 ## 系列 id 以角色前缀开头（w_ / ks_ / sk_），这里统一解析，避免调用点各写一套。
 func has_effect(role: String, short_id: String) -> bool:
 	var normalized: String = normalize_role(role)
+	var series_id: String = _role_series_id(normalized, short_id)
+	return not series_id.is_empty() and get_effect_level(normalized, series_id) >= 1
+
+## 系列归属可迁移，但旧效果ID需稳定；短名查询统一解析跨角色系列。
+func _role_series_id(role: String, short_id: String) -> String:
+	var normalized: String = normalize_role(role)
+	if normalized == "kingslayer" and short_id == "long_blade":
+		return "sk_long_blade"
 	var prefix: String = str(ROLE_EFFECT_PREFIX.get(normalized, ""))
-	if prefix.is_empty() or short_id.is_empty():
-		return false
-	return get_effect_level(normalized, "%s_%s" % [prefix, short_id]) >= 1
+	return "%s_%s" % [prefix, short_id] if not prefix.is_empty() and not short_id.is_empty() else ""
 
 
 ## 按"只增不减"合并效果集合：同一系列取更高等级（重试 / 跳关 / 旧快照）。
@@ -542,6 +547,21 @@ func merge_role_effects(saved: Dictionary) -> void:
 			if level > int(levels.get(series_id, 0)):
 				levels[series_id] = level
 		role_effect_levels[role] = levels
+	_migrate_long_blade()
+
+## 旧本局和入房快照中的碎骨长刃转入弑君者，两个桶有值时保留较高等级。
+func _migrate_long_blade() -> void:
+	var highest: int = int(get_role_effects("kingslayer").get("sk_long_blade", 0))
+	for old_role: String in ["skull", "skullshatterer"]:
+		var old_levels: Variant = role_effect_levels.get(old_role)
+		if not old_levels is Dictionary or not (old_levels as Dictionary).has("sk_long_blade"):
+			continue
+		highest = maxi(highest, int((old_levels as Dictionary)["sk_long_blade"]))
+		(old_levels as Dictionary).erase("sk_long_blade")
+	if highest > 0:
+		var king_levels: Dictionary = get_role_effects("kingslayer")
+		king_levels["sk_long_blade"] = highest
+		role_effect_levels["kingslayer"] = king_levels
 
 ## 伤害加成 = 旧共享值 + 该角色攻击系列（未授予效果时与旧口径逐位一致）。
 func get_damage_bonus(role: String = "") -> float:
@@ -694,4 +714,5 @@ func import_run_state(data: Dictionary) -> bool:
 			set(field, (value as Dictionary).duplicate(true))
 		else:
 			set(field, value)
+	_migrate_long_blade()
 	return true

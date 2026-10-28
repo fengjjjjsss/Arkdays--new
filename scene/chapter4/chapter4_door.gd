@@ -5,6 +5,7 @@ class_name Chapter4Door
 signal ownership_changed(door: Chapter4Door, captured: bool)
 
 @export_range(1, 16, 1) var door_columns: int = 3 ## Visual leaves share one ownership/capture counter.
+@export_range(1, 16, 1) var door_rows: int = 1 ## 门叶行数，与编辑器门阵一致。
 @export var gate_id: String = "" ## 本房唯一门组编号。
 @export var spawn_offset: Vector2 = Vector2(0, 20) ## Authored formation staging point relative to this door.
 @export var initial_blue: bool = true ## 初始红门永久作为我方起点。
@@ -37,7 +38,9 @@ func _ready() -> void:
 	_clear_preview_tiles()
 	add_to_group(&"chapter4_door")
 	z_index = 4
-	for column: int in range(door_columns):
+	for leaf_index: int in range(door_columns * door_rows):
+		var column: int = leaf_index % door_columns
+		var row: int = leaf_index / door_columns
 		var frames: SpriteFrames = SpriteFrames.new()
 		frames.add_animation(&"door")
 		frames.set_animation_speed(&"door", 4.0)
@@ -48,13 +51,13 @@ func _ready() -> void:
 			frames.add_frame(&"door", texture)
 		var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
 		sprite.sprite_frames = frames
-		sprite.position = Vector2((float(column) - float(door_columns - 1) * 0.5) * 16.0, -8)
+		sprite.position = Vector2((float(column) - float(door_columns - 1) * 0.5) * 16.0, (float(row) - float(door_rows - 1) * 0.5) * 16.0 - 8.0)
 		var material: ShaderMaterial = ShaderMaterial.new()
 		material.shader = DOOR_SHADER
 		sprite.material = material
 		add_child(sprite)
 		sprite.play(&"door")
-		if column == floori(float(door_columns) * 0.5):
+		if leaf_index == floori(float(door_columns * door_rows) * 0.5):
 			_sprite = sprite
 	_label = Label.new()
 	_label.position = Vector2(-40, -40)
@@ -74,9 +77,11 @@ func _clear_preview_tiles() -> void:
 	var details: TileMapLayer = parent.get_node_or_null("DynamicMapDetails") as TileMapLayer if parent != null else null
 	if details == null or details.tile_set == null or details.tile_set.get_custom_data_layers_count() == 0:
 		return
-	for column: int in range(door_columns):
+	for leaf_index: int in range(door_columns * door_rows):
+		var column: int = leaf_index % door_columns
+		var row: int = leaf_index / door_columns
 		## 门叶中心比门组原点高 8 px，取门叶上半格内一点，避开格线取整歧义。
-		var leaf: Vector2 = Vector2((float(column) - float(door_columns - 1) * 0.5) * 16.0, -7.0)
+		var leaf: Vector2 = Vector2((float(column) - float(door_columns - 1) * 0.5) * 16.0, (float(row) - float(door_rows - 1) * 0.5) * 16.0 - 7.0)
 		var cell: Vector2i = details.local_to_map(details.to_local(to_global(leaf)))
 		var data: TileData = details.get_cell_tile_data(cell)
 		if data != null and str(data.get_custom_data_by_layer_id(0)).begins_with("gate_"):
@@ -105,12 +110,14 @@ func support_due(delta: float) -> bool:
 ## All visible leaves are entrances; a wide door is not a point at its center.
 func contains_support_entrance(point: Vector2) -> bool:
 	var half_width: float = float(door_columns) * 8.0
-	return Rect2(-half_width, -23.0, half_width * 2.0, 46.0).has_point(to_local(point))
+	var extra_height: float = float(door_rows - 1) * 8.0
+	return Rect2(-half_width, -23.0 - extra_height, half_width * 2.0, 46.0 + extra_height * 2.0).has_point(to_local(point))
 
 ## Test the nearest actual leaf, retaining walls between the soldier and entrance.
 func support_entrance_point(point: Vector2) -> Vector2:
 	var half_width: float = maxf(0.0, float(door_columns - 1) * 8.0)
-	return to_global(Vector2(clampf(to_local(point).x, -half_width, half_width), 0.0))
+	var half_height: float = maxf(0.0, float(door_rows - 1) * 8.0)
+	return to_global(Vector2(clampf(to_local(point).x, -half_width, half_width), clampf(to_local(point).y, -half_height, half_height)))
 
 ## 士兵真正进入蓝门时计数并由调用方移除，返回是否接受此士兵。
 func accept_support(instance_id: int) -> bool:

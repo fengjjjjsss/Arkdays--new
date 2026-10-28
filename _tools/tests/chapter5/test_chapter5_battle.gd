@@ -26,7 +26,7 @@ func _run() -> void:
 	load("res://scene/systems/battle_interlude.gd").call("set_forced", {"none": true})
 	Engine.time_scale = 4.0
 	var only: String = OS.get_environment("CHAPTER5_ONLY")
-	for test: String in ["_test_garrison_and_waves", "_test_sorties", "_test_capture_events", "_test_fortress_event_and_wreck",
+	for test: String in ["_test_opening_delay", "_test_garrison_and_waves", "_test_sorties", "_test_capture_events", "_test_fortress_event_and_wreck",
 			"_test_same_frame_full_capture", "_test_budget_whole_batch", "_test_blocked_entrance", "_test_victories",
 			"_test_supports", "_test_support_seed_snapshots", "_test_debug_skip", "_test_pause"]:
 		if only.is_empty() or test.contains(only):
@@ -69,8 +69,6 @@ func _setup(waves: Array = [], garrisons: Array = [], with_fortresses: bool = tr
 	_room.set("encounter", _field.call("encounter", waves, garrisons))
 	await physics_frame
 	_battle = _field.call("battle", _room)
-	var budget: Dictionary = _battle.get("budget")
-	budget["initial_supports"] = 0
 	for door: Node in _room.get_children():
 		if door is Chapter4Door:
 			door.set("support_left", 100000.0)
@@ -100,6 +98,21 @@ func _kill_source(source: String) -> void:
 func _door(id: String) -> Node:
 	return _room.get_node(id)
 
+## 开场等待：开战首帧敌我都不出现；敌方驻军与首波2秒后入场；我方没有开局编队，只等友门援军计时。
+func _test_opening_delay() -> void:
+	await _setup()
+	_battle.set("opening_hostile_delay", 2.0)
+	_battle.set("opening_support_delay", 5.0)
+	_battle.call("_start_next_wave")
+	_battle.set("enabled", true)
+	_check(_units("garrison").is_empty() and _units("wave").is_empty() and _units("initial").is_empty(), "nothing spawns on the battle's first frame")
+	await _advance(1.5)
+	_check(_units("garrison").is_empty() and _units("wave").is_empty(), "hostiles still wait before the opening delay")
+	await _advance(1.0)
+	_check(_units("garrison").size() == 1 and _units("initial").is_empty(), "garrison arrives after the hostile delay while allies still wait")
+	await _advance(3.0)
+	_check(_units("initial").is_empty(), "floor 5 has no opening friendly squads")
+
 ## 驻军开场一次、不属于第1波；驻军存活时活动波照常结束推进；活堡垒不挡第1波。
 func _test_garrison_and_waves() -> void:
 	await _setup()
@@ -121,7 +134,7 @@ func _test_garrison_and_waves() -> void:
 	_check(not bool(_battle.get("completed")), "no clear victory while garrison and fortresses remain")
 	_check(int(_battle.call("hostile_target_count")) >= 3, "hostile targets count garrison plus two fortresses")
 
-## 卫队：12/32 秒各一批、最短10秒、最多两批；不进活动批次。
+## 卫队：12 秒一批、只放一批；不进活动批次。
 func _test_sorties() -> void:
 	await _setup([_field.call("wave", {"Blue0": ["weak_squad_police4"], "Blue1": [], "Blue2": []}, "w1")])
 	_battle.call("_start_next_wave")
@@ -136,12 +149,10 @@ func _test_sorties() -> void:
 	_kill_source("wave")
 	await _advance(3.0)
 	_check(_units("fortress_sortie").size() == 2, "guards do not block wave completion")
-	await _advance(20.0)
-	_check(_units("fortress_sortie").size() == 4, "second guard batch at 32s")
-	await _advance(30.0)
-	_check(_units("fortress_sortie").size() == 4, "at most two guard batches per fortress")
+	await _advance(50.0)
+	_check(_units("fortress_sortie").size() == 2, "one guard batch per fortress, nothing at 32s")
 	var steel: Node = _room.get_node("Fortress0")
-	_check(int(steel.get("sorties_released")) == 2, "steel fortress released exactly two")
+	_check(int(steel.get("sorties_released")) == 1, "steel fortress released exactly one")
 
 ## 每门首次占领一份敌援；夺回再占不重复；反扑优先于下一波。
 func _test_capture_events() -> void:
@@ -327,19 +338,20 @@ func _test_victories() -> void:
 	_check(bool(_battle.get("completed")) and str(_battle.get("completion_reason")) == "clear", "clear victory once every hostile target is gone")
 	_check(not get_nodes_in_group(&"chapter5_wreck").is_empty(), "persistent wrecks remain after victory and never block it")
 
-## 我方：开局按循环部署；自然间隔；编队/演员双上限整队排队；来源标签；C051 只复制自然请求。
+## 我方：无开局编队；自然援军与第四层同一套抽取（默认三名小兵）；编队/演员双上限整队排队；来源标签；C051 只复制自然请求。
 func _test_supports() -> void:
 	await _setup([_field.call("wave", {"Blue0": ["weak_squad_police4"], "Blue1": [], "Blue2": []}, "w1")], [], false)
 	var budget: Dictionary = _battle.get("budget")
-	budget["initial_supports"] = 4
+	_check(not budget.has("initial_supports"), "floor-5 budgets carry no opening squad count")
 	_battle.call("_start_next_wave")
 	_battle.set("enabled", true)
 	await _advance(0.2)
-	var initial: Array = _units("initial")
-	var templates: Array = []
-	for unit: Node in initial:
-		templates.append(str(unit.get("template_id")))
-	_check(templates == ["c5_support_assault", "c5_support_shield", "c5_support_mortar", "c5_support_antiair"], "initial supports cycle assault/shield/mortar/anti-air: %s" % str(templates))
+	_check(_units("initial").is_empty(), "no opening friendly squads")
+	root.get_node("GameState").call("reset_run")
+	_battle.call("_queue_support_round", Vector2(200, 300), true)
+	var rolled: Array = _battle.get("_support_queue") as Array
+	_check(rolled.size() == 1 and str(rolled[0]["template"]) == "support_placeholder" and rolled[0]["roster"] == ["support_placeholder", "support_placeholder", "support_placeholder"], "default floor-5 support is the floor-4 squad of three basic soldiers: %s" % str(rolled))
+	rolled.clear()
 	_check(is_equal_approx(float(_door("Red0").get("support_interval")), 16.0), "normal natural support interval 16s")
 	_door("Red0").set("support_left", 0.05)
 	_battle.set("support_duplicate_roll_source", func() -> float: return 0.0)
@@ -395,7 +407,7 @@ func _test_pause() -> void:
 	_check(int(_room.get_node("Fortress0").get("shots_fired")) == shots, "paused fortress does not fire")
 	paused = false
 
-## 我方请求冻结种子：初始／自然／信标／C051均不消耗敌方随机源，排队与释放不重抽。
+## 我方请求冻结种子：自然／信标／C051均不消耗敌方随机源，排队与释放不重抽。
 func _test_support_seed_snapshots() -> void:
 	await _setup([], [], false)
 	_battle.process_mode = Node.PROCESS_MODE_DISABLED
@@ -405,12 +417,7 @@ func _test_support_seed_snapshots() -> void:
 	var series_rng: RandomNumberGenerator = _battle.get("support_rng") as RandomNumberGenerator
 	var spawn_rng: RandomNumberGenerator = _battle.get("support_spawn_rng") as RandomNumberGenerator
 	var before: int = enemy_rng.state
-	var series_before: int = series_rng.state
 	var budget: Dictionary = _battle.get("budget")
-	budget["initial_supports"] = 2
-	_battle.call("_deploy_initial_supports", _room.get("encounter"))
-	_check(enemy_rng.state == before and series_rng.state == series_before, "initial supports use only independent spawn seeds")
-	_check(_units("initial").size() == 2, "two initial supports deployed")
 	budget["support_formations"] = 0
 	_battle.call("_queue_support_round", Vector2(200, 300), true)
 	_battle.call("_queue_support_round", Vector2(200, 320), false)

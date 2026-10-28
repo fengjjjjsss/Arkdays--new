@@ -97,12 +97,6 @@ func overlaps_spawn_protection() -> bool:
 	room.set_meta(&"wreck_sortie_protection", sorties)
 	for point: Vector2 in sorties:
 		zones.append({"point": point, "radius": float(sorties[point])})
-	var encounter: Resource = room.get("encounter") as Resource
-	if encounter != null:
-		for entry: Dictionary in encounter.get("initial_supports"):
-			var coordinates: Array = entry.get("point", []) as Array
-			if coordinates.size() >= 2:
-				zones.append({"point": Vector2(float(coordinates[0]), float(coordinates[1])), "radius": 18.0}) ## 固定人形支援6px身体。
 	for zone: Dictionary in zones:
 		if _intersects_spawn_circle(zone["point"] as Vector2, float(zone["radius"])):
 			return true

@@ -3,10 +3,14 @@
 ## 第五层新增（只在本脚本生效）：
 ##   - 开场驻军：固定模板/roster/种子，守各自阵地，不属于第1波，计入最终清敌；
 ##   - 活动批次：只按本批成员生命判断结束，驻军、卫队、持久残骸都不锁下一批；
-##   - 堡垒有限卫队：开战12/32秒各申请一批，需预算、门口净空、最短10秒间隔，最多两批；
+##   - 堡垒有限卫队：开战12秒申请一批（批次由堡垒配置决定），需预算与门口净空；
 ##   - 敌援：每门首次被占(capture:Blue<n>)、每堡首次被毁(fortress:F<n>)各一份，入队即消耗资格；
 ##   - 同帧顺序：收集去重 -> 结算门权/堡垒死亡 -> 判定全占门 -> 取消或入队 -> 按批次与预算派遣；
-##   - 我方：开局固定编队、难度自然间隔、第五层默认编制池兜底，编队/演员双上限整队暂缓。
+##   - 我方：没有开场编队，只有友门按难度间隔的自然援军（与第四层同一套抽取，默认三名小兵），编队/演员双上限整队暂缓。
+##   - 开场不零帧出兵：开战后敌方驻军、首波、堡垒开火与博士部署等 opening_hostile_delay 秒，
+##     友门首批自然援军等 opening_support_delay 秒（战斗钟，剧情冻结与暂停时不走）。
+##   - 博士接口（关底与教学接管共用）：可选挂一个 DoctorController，随战斗帧推进；博士编队按命令行动、
+##     计入敌方双预算与最终清敌，但不加入活动批次、不锁固定波；结束时博士停止部署。
 extends Chapter4Battle
 class_name Chapter5Battle
 
@@ -14,6 +18,7 @@ signal hostile_event(key: String, action: String) ## 敌援事件审计：queued
 
 const BOSS_AURAS: Script = preload("res://scene/chapter5/chapter5_boss_auras.gd") ## 同房存活Boss提供动态倍率。
 const HOLD_RADIUS: float = 128.0 ## 驻军与卫队只清理守点附近的我方，不全图追击。
+
 var budget: Dictionary = {} ## 本房难度的编队/演员上限与我方节奏。
 var battle_time: float = 0.0 ## 开战后的战斗秒数（暂停随场景树冻结）。
 var fortresses: Array[Chapter5Fortress] = [] ## 场景内固定堡垒 F0、F1…
@@ -31,7 +36,12 @@ var _sortie_last: Dictionary = {} ## 堡垒ID -> 上次释放的敌方调度时�
 var _hostile_spawn_time: float = 0.0 ## 只推进敌方出兵等待；不影响战斗钟、门权、我方与技能。
 var _texas_response_used: bool = false ## 每活动批最多提前一份已触发反扑，不跨预定波。
 var _texas_response_left: float = 1.0 ## 基准敌援等待，只有德克萨斯存活时按敌方节奏推进。
-var _floor5_started: bool = false ## 驻军/初始支援/堡垒激活只执行一次。
+var _floor5_started: bool = false ## 驻军/堡垒激活只执行一次。
+var _opening_hostiles_done: bool = false ## 开场敌方（驻军、堡垒、博士）已入场。
+var doctor: DoctorController = null ## 可选博士指挥（关底或接管插曲）；为空时本战场行为与原第五层一致。
+var doctor_duration: float = 0.0 ## 博士指挥时长；0 表示持续到战斗结束（关底）。
+var opening_hostile_delay: float = 2.0 ## 开战到敌方驻军/首波/堡垒/博士入场的等待（秒）；工具战场的调度测试置0。
+var opening_support_delay: float = 5.0 ## 开战到友门首批援军入场的等待（秒）。
 
 ## 第五层独立规则资源；第四层默认值不被改写。
 func _init() -> void:
@@ -56,18 +66,33 @@ func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_
 			fortresses.append(fortress)
 			fortress.fortress_destroyed.connect(_on_fortress_destroyed)
 
-## 开战：第1波装载，同时生成开场驻军、激活堡垒、部署初始我方编队。
+## 开战：第1波装载并开始开场计时；驻军、堡垒与博士按开场等待入场，我方只等友门援军计时。
 func _start_next_wave() -> void:
 	if completed or _current_wave_index >= 0:
 		return
 	super._start_next_wave()
 	_begin_floor5()
 
-## 驻军与初始支援只生成一次；堡垒开战后才计时开火与申请卫队。
+## 开场计时只建立一次：首波不早于敌方开场等待，友门首批援军不早于我方开场等待。
 func _begin_floor5() -> void:
 	if _floor5_started:
 		return
 	_floor5_started = true
+	_gap_left = maxf(_gap_left, opening_hostile_delay)
+	for door: Chapter4Door in doors:
+		door.support_left = maxf(door.support_left, opening_support_delay)
+	_advance_opening()
+
+## 开场到点入场：驻军、堡垒与博士只执行一次；我方首批援军由友门计时生成。
+func _advance_opening() -> void:
+	if not _floor5_started:
+		return
+	if not _opening_hostiles_done and battle_time >= opening_hostile_delay:
+		_opening_hostiles_done = true
+		_deploy_opening_hostiles()
+
+## 驻军生成、堡垒开始计时开火与申请卫队、博士开始指挥。
+func _deploy_opening_hostiles() -> void:
 	var encounter: Chapter5EncounterConfig = _room.get("encounter") as Chapter5EncounterConfig
 	if encounter != null:
 		for garrison: Dictionary in encounter.garrisons:
@@ -83,31 +108,17 @@ func _begin_floor5() -> void:
 	for fortress: Chapter5Fortress in fortresses:
 		if is_instance_valid(fortress) and not fortress.is_dead:
 			fortress.activate()
-	_deploy_initial_supports(encounter)
-
-## 开局我方编队：固定循环（突击/盾弩/迫击/对空），C045每队生效，不掷系列、不触发C051。
-func _deploy_initial_supports(encounter: Chapter5EncounterConfig) -> void:
-	var gs: Node = ReinforcementCatalog.state()
-	var extra: int = maxi(0, int(gs.call("collectible_stat", "support_squad_extra_members"))) if gs != null else 0
-	extra += ReinforcementCatalog.rally_extra_members() ## 感召：第五层默认编制同属整合运动支援队
-	var count: int = int(budget.get("initial_supports", 0))
-	var points: Array = encounter.initial_supports if encounter != null else []
-	for index: int in range(count):
-		var template_id: String = Chapter5UnitCatalog.INITIAL_SUPPORT_CYCLE[index % Chapter5UnitCatalog.INITIAL_SUPPORT_CYCLE.size()]
-		var point: Vector2 = _support_fallback_point()
-		if index < points.size():
-			var entry: Dictionary = points[index] as Dictionary
-			point = Vector2(float(entry["point"][0]), float(entry["point"][1]))
-			template_id = str(entry.get("template", template_id))
-		var squad: Dictionary = Chapter5UnitCatalog.support_squad(template_id, extra)
-		var unit: Chapter4Unit = _spawn_unit(str(squad["template"]), "support", point, "", "", squad["roster"] as Array, support_spawn_rng.randi())
-		_tag(unit, "initial")
+	if doctor != null:
+		doctor.begin(doctor_duration)
 
 ## 每帧：援军 -> 门权接触 -> 事件结算 -> 堡垒卫队 -> 互斥批次派遣。
 func step(delta: float) -> void:
 	if completed:
 		return
 	battle_time += delta
+	_advance_opening()
+	if completed:
+		return
 	var hostile_delta: float = delta / maxf(0.01, float(BOSS_AURAS.call("spawn_interval_scale", _room)))
 	_hostile_spawn_time += hostile_delta
 	_prune_units()
@@ -122,10 +133,14 @@ func step(delta: float) -> void:
 		return
 	_process_fortress_sorties()
 	_schedule_hostile_batch(hostile_delta)
+	if doctor != null and not completed:
+		doctor.step(delta)
 	objective_changed.emit()
 
 ## 驻军与堡垒卫队守本阵地：只清理守点附近我方；所守门失守时去夺回；其余沿第四层学说。
 func _goal_for(unit: Chapter4Unit) -> Vector2:
+	if unit.team == "enemy" and unit.has_meta(&"doctor_order"):
+		return _doctor_goal(unit)
 	if not unit.has_meta(&"chapter5_hold") or unit.team != "enemy":
 		return super._goal_for(unit)
 	var friendlies: Array[Node2D] = _hold_friendlies()
@@ -155,7 +170,7 @@ func _hold_friendlies() -> Array[Node2D]:
 				_friendlies_cache.append(actor as Node2D)
 	return _friendlies_cache
 
-## 门权变化只登记事件；派遣与取消在同帧统一结算。
+## 门权变化只登记事件；派遣与取消在同帧统一结算。博士（若有）同时结算伤害/情报/夺回回费。
 func _on_ownership_changed(door: Chapter4Door, captured: bool) -> void:
 	if completed:
 		return
@@ -165,6 +180,8 @@ func _on_ownership_changed(door: Chapter4Door, captured: bool) -> void:
 		occupation_events += 1
 		_frame_events.append({"key": "capture:" + door.gate_id, "kind": "capture", "gate": door.gate_id, "serial": _event_serial})
 		_event_serial += 1
+	if doctor != null and door.initial_blue:
+		doctor.on_gate_changed(door.gate_id, captured)
 	objective_changed.emit()
 
 ## 堡垒首次正常被毁：登记一次摧毁事件（死亡动画与残骸清理不会再触发）。
@@ -385,7 +402,7 @@ func _response_entrance(target: Vector2) -> Chapter4Door:
 			best = door
 	return best
 
-## 堡垒有限卫队：到点申请、预算/净空/最短间隔满足才放，最多两批；不加入活动批次。
+## 堡垒有限卫队：到点申请、预算/净空/最短间隔满足才放，批数由配置决定；不加入活动批次。
 func _process_fortress_sorties() -> void:
 	if full_capture_hold:
 		return
@@ -492,10 +509,10 @@ func _process_support_reinforcements(delta: float) -> void:
 				_queue_support_round(door.global_position + door.spawn_offset, true)
 	_flush_support_queue()
 
-## 一轮援军：系列判定沿用，兜底改第五层默认编制池（独立随机源）；结果在请求时冻结。
+## 一轮援军：与第四层同一套抽取（系列、扩编与感召照效果藏品，未触发时默认三名小兵，独立随机源）；结果在请求时冻结。
 ## natural=true 才掷 C051，且只复制本轮已冻结的单队。
 func _queue_support_round(point: Vector2, natural: bool = false) -> void:
-	var squads: Array[Dictionary] = ReinforcementCatalog.roll_round(support_rng, func(extra: int) -> Dictionary: return Chapter5UnitCatalog.roll_default_support(support_rng, extra))
+	var squads: Array[Dictionary] = ReinforcementCatalog.roll_round(support_rng)
 	if not natural:
 		ReinforcementCatalog.enhance_beacon_round(squads)
 	var source: String = "natural_gate" if natural else "beacon"
@@ -578,15 +595,81 @@ func debug_clear_room() -> void:
 	_frame_events.clear()
 	finish("debug")
 
-## 结束时停止所有未释放卫队。
+## 结束时停止所有未释放卫队；博士停止部署并撤销未提交事务。
 func finish(reason: String) -> void:
 	if completed:
 		return
+	if doctor != null:
+		doctor.stop(reason)
 	for fortress: Chapter5Fortress in fortresses:
 		if is_instance_valid(fortress):
 			fortress.cancel_sorties()
 	super.finish(reason)
 
+
+## ===== 博士接口 =====
+
+## 挂上博士指挥（开战前）；run_mode 为 boss 或 takeover，duration 为 0 表示持续到战斗结束。
+func attach_doctor(run_mode: String, duration: float = 0.0) -> DoctorController:
+	if doctor != null or _room == null:
+		return doctor
+	var controller: DoctorController = DoctorController.new()
+	controller.name = "DoctorController"
+	add_child(controller)
+	if not controller.setup(self, _room, doors, _rng.seed, run_mode):
+		controller.queue_free()
+		return null
+	doctor = controller
+	doctor_duration = duration
+	return doctor
+
+## 博士编队按命令行动：夺回指定门、守点或进攻目标附近；击溃后的残兵回归普通学说。
+func _doctor_goal(unit: Chapter4Unit) -> Vector2:
+	var order: Dictionary = unit.get_meta(&"doctor_order") as Dictionary
+	var point: Vector2 = order.get("point", unit.center()) as Vector2
+	var gate_id: String = str(order.get("gate", ""))
+	var friendlies: Array[Node2D] = _hold_friendlies()
+	if str(order.get("mode", "")) == "recapture" and not gate_id.is_empty():
+		for door: Chapter4Door in doors:
+			if door.gate_id == gate_id and door.initial_blue:
+				if door.captured:
+					unit.response_gate_id = gate_id
+					return Chapter4Tactics.lost_gate_goal(unit, door, Chapter4Tactics.nearest_friendly(door.global_position, friendlies, Chapter4Tactics.GUARD_RADIUS))
+				order["mode"] = "defend"
+				unit.response_gate_id = ""
+	var radius: float = 150.0 if str(order.get("mode", "")) in ["defend", "hold"] else 220.0
+	var target: Node2D = Chapter4Tactics.nearest_friendly(point, friendlies, radius)
+	if target == null and str(order.get("mode", "")) == "attack":
+		target = Chapter4Tactics.nearest_friendly(unit.center(), friendlies, 160.0)
+	unit.tactical_mode = "hold_key"
+	unit.objective_position = point
+	unit.priority_target = weakref(target) if target != null else null
+	return target.global_position if target != null else point
+
+## 博士编队是否能整队进入全场敌方预算（编队+演员双上限）。
+func doctor_budget_fits(actors: int) -> bool:
+	return not completed and _hostile_budget_fits(1, actors)
+
+## 生成一支博士编队（敌方阵营、来源 doctor，不加入活动批次，不锁固定波）。
+func doctor_spawn(template_id: String, roster: Array, point: Vector2, seed_value: int) -> Chapter4Unit:
+	if completed:
+		return null
+	var unit: Chapter4Unit = _spawn_unit(template_id, "enemy", point, "", "", roster, seed_value)
+	_tag(unit, "doctor")
+	return unit
+
+## 移除博士编队：不结算击杀、不掉落；仅未提交回滚扣除累计出兵，主动撤回保留历史计数。
+func doctor_discard(unit: Chapter4Unit, rollback: bool = true) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	units.erase(unit)
+	if rollback:
+		source_actors["doctor"] = maxi(0, int(source_actors.get("doctor", 0)) - unit._roster.size())
+	for member: Enemy in unit.members:
+		if is_instance_valid(member):
+			member.is_dead = true
+			member.remove_from_group(&"enemy")
+	unit.queue_free()
 
 ## 只有六个完整Boss集团使用真实Boss编队；其余编队沿用第四层工厂。
 func _create_unit(template_id: String) -> Chapter4Unit:

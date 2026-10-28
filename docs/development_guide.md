@@ -4,7 +4,7 @@
 
 ## 项目与入口
 
-开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式四层肉鸽；`chapter5-dev` 上第四层终局接第五层十二房路线（Boss待设计），第五层战斗图另可独立试玩。
+开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式四层肉鸽；`chapter5-dev` 上第四层终局接第五层十二房路线与博士关底，第五层战斗图另可独立试玩。
 
 修改前读根目录 `AGENTS.md`（本机工作约定，不入库；缺失时以本指南为准），按[文档索引](README.md)选择本次专题，再核对当前源码与配置。现行规则不从旧执行计划或历史测试数字推断。玩家首页只介绍游戏，不存工程流水。
 
@@ -76,6 +76,7 @@ python _tools/data/build_collectibles_json.py --check
 | 第一层局部随机、早层商店／事件／搜刮出口 | `scene/world/early_floor_flow.gd`、`scene/world/floor_start_room.gd` |
 | 第四层路线与门战 | `scene/chapter4/chapter4_route.gd`、`scene/chapter4/chapter4_room.gd`、`scene/chapter4/chapter4_battle.gd` |
 | 第五层正式路线、独立试玩与驻军／堡垒／残骸 | `scene/chapter5/chapter5_route.gd`、`scene/chapter5/chapter5_preview_route.gd`、`scene/chapter5/chapter5_room.gd`、`scene/chapter5/chapter5_battle.gd`；地图任务书与烘焙 `_tools/data/chapter5_map_designs.py`、`bake_chapter5_maps.gd` |
+| 博士关底与接管插曲 | `scene/chapter5/chapter5_doctor_battle.gd`（关底胜负、七波、中央红门两轮、百夫长、路线网络）挂在Boss场景的WaveSpawner，`boss_route_network.gd` 由Boss场景实例化的 `chapter5_boss_route_network.tscn`（RouteNetwork 下的 Line2D 折线）建立走廊导航；`doctor_controller.gd` 接线与时序，`doctor_ledger.gd` 纯账本，`doctor_placement.gd` 落点，`doctor_tactics.gd` 评分配兵，`doctor_hud.gd`／`doctor_dialogue.gd` 表现，`doctor_takeover.gd` 接管计划；名册与参数 `resources/config/chapter5_doctor_roster.json`（加载时校验17种24槽） |
 | 本局纯数据与检查点 | `scene/systems/game_state.gd` |
 | 档案、银行与永久资格 | `scene/systems/save_manager.gd`、`scene/economy/shop_progress.gd`、`scene/systems/permanent_unlocks.gd` |
 | 三人队伍、角色行为与AI | `scene/squad/mainline_squad.gd`、`scene/actors/player.gd`、`scene/actors/squad_actor.gd`、`scene/actors/skull_actor.gd`及独立AI |

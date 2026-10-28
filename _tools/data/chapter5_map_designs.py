@@ -18,29 +18,31 @@ import math
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT.parent / '_artifacts' / 'chapter5_maps'
-CODES = {'P': 'weak_squad_police4', 'R': 'strong_squad_rhodes5', 'S': 'weak_phalanx_melee6', 'B': 'weak_phalanx_ranged6',
+# S/B/F/U left floor 5 in the roster shrink; DATA still authors them and SHRINK below removes them.
+REMOVED_CODES = {'S': 'weak_phalanx_melee6', 'B': 'weak_phalanx_ranged6', 'F': 'c5_strong_phalanx_artillery8', 'U': 'c5_weak_group_wasteland10'}
+CODES = {'P': 'weak_squad_police4', 'R': 'strong_squad_rhodes5',
          'M': 'strong_phalanx_mixed8', 'G': 'weak_group_rhodes11', 'C': 'weak_group_car1_police6', 'H': 'strong_group_heli1_police4',
          'W': 'strong_squad_weilong2', 'L': 'strong_squad_arts_master1_yaoguai4', 'A': 'strong_group_heli1_weilong2_arts_master2',
-         'q': 'c5_weak_squad_mortar_cover5', 'Q': 'c5_strong_squad_mortar_suppress5', 'F': 'c5_strong_phalanx_artillery8',
+         'q': 'c5_weak_squad_mortar_cover5', 'Q': 'c5_strong_squad_mortar_suppress5',
          'D': 'c5_strong_squad_hound_elite6', 'E': 'c5_strong_phalanx_shell_cover6', 'X': 'c5_strong_squad_breach5',
-         'U': 'c5_weak_group_wasteland10', 'T': 'c5_strong_group_elite_car6', 'V': 'c5_strong_group_mech_artillery8',
+         'T': 'c5_strong_group_elite_car6', 'V': 'c5_strong_group_mech_artillery8',
          'J': 'c5_strong_group_elite_air8', 'Z': 'c5_strong_group_elite_air11', 'K': 'c5_strong_group_commander6'}
 BOSS_CODES = {name: 'c5_boss_%s_group' % name for name in ('chen', 'hoshiguma', 'exusiai', 'texas', 'eyjafjalla', 'angelina')}
 BOSS_ROSTERS = {
-    'chen': ['enemy_chen'] + ['police_melee'] * 8 + ['police_ranged'] * 6 + ['c5_police_mortar'] * 4,
-    'hoshiguma': ['enemy_hoshiguma'] + ['armored_car'] * 2 + ['police_melee'] * 8 + ['rhodes_defender_elite'] * 4,
-    'exusiai': ['enemy_exusiai'] + ['rhodes_sniper'] * 6 + ['rhodes_sniper_elite'] * 4 + ['rhodes_melee'] * 4,
-    'texas': ['enemy_texas'] + ['rhodes_melee'] * 4 + ['rhodes_melee_elite'] * 4 + ['c5_hound_elite'] * 12,
-    'eyjafjalla': ['enemy_eyjafjalla'] + ['rhodes_caster'] * 4 + ['rhodes_caster_elite'] * 4 + ['arts_master'] * 4,
-    'angelina': ['enemy_angelina'] + ['weilong'] * 8 + ['yaoguai'] * 16,
+    'chen': ['enemy_chen'] + ['police_melee'] * 4 + ['police_ranged'] * 4 + ['c5_police_mortar'] * 2,
+    'hoshiguma': ['enemy_hoshiguma'] + ['armored_car'] * 2 + ['rhodes_defender_elite'] * 4,
+    'exusiai': ['enemy_exusiai'] + ['rhodes_sniper_elite'] * 4 + ['rhodes_melee'] * 4,
+    'texas': ['enemy_texas'] + ['rhodes_melee'] * 4 + ['rhodes_melee_elite'] * 4 + ['c5_hound_elite'] * 4,
+    'eyjafjalla': ['enemy_eyjafjalla'] + ['rhodes_caster_elite'] * 4 + ['arts_master'] * 4,
+    'angelina': ['enemy_angelina'] + ['weilong'] * 8 + ['yaoguai'] * 8,
 }
-SIZES = {'P': 4, 'R': 5, 'S': 6, 'B': 6, 'M': 8, 'G': 11, 'C': 7, 'H': 5, 'W': 2, 'L': 5, 'A': 5, 'q': 5, 'Q': 5, 'F': 8,
-         'D': 6, 'E': 6, 'X': 5, 'U': 10, 'T': 6, 'V': 8, 'J': 8, 'Z': 11, 'K': 6}
+SIZES = {'P': 4, 'R': 5, 'M': 8, 'G': 9, 'C': 7, 'H': 5, 'W': 2, 'L': 5, 'A': 5, 'q': 4, 'Q': 4,
+         'D': 6, 'E': 6, 'X': 5, 'T': 6, 'V': 8, 'J': 8, 'Z': 11, 'K': 6}
 SIZES.update({code: len(roster) for code, roster in BOSS_ROSTERS.items()})
 CATEGORY = {code: ('squad' if 'squad' in tid else 'phalanx' if 'phalanx' in tid else 'group') for code, tid in CODES.items()}
 CATEGORY.update({code: 'group' for code in BOSS_CODES})
 VEHICLES = set('CHATVJZ') | {'hoshiguma'}
-INTERLUDE_REPLACEMENT = {'T': 'elite_supply_convoy', 'F': 'artillery_rush', 'A': 'elite_air_escort', 'J': 'elite_air_escort',
+INTERLUDE_REPLACEMENT = {'T': 'elite_supply_convoy', 'Q': 'artillery_rush', 'A': 'elite_air_escort', 'J': 'elite_air_escort',
                          'Z': 'elite_air_escort', 'X': 'breach_column', 'M': 'command_sweep'}
 # Prop sprites (px) and their solid foot footprint (cells, bottom-anchored).
 PROPS = {'crystal_tall_0': (3, 2), 'crystal_tall_1': (3, 2), 'crystal_tall_2': (2, 2), 'crystal_tall_3': (3, 2),
@@ -48,18 +50,19 @@ PROPS = {'crystal_tall_0': (3, 2), 'crystal_tall_1': (3, 2), 'crystal_tall_2': (
          'wreck_transport': (3, 2), 'wreck_helicopter': (3, 2), 'wreck_engine': (3, 2), 'wreck_barricade': (3, 1),
          'ruin_sandstone_corner': (3, 2), 'ruin_steel_corner': (3, 2), 'ruin_checkpoint': (3, 2), 'ruin_foundation': (3, 2)}
 # Design document section 2 / section 5 numbers for the four P3 maps.
-TABLE = {'normal_1': dict(size=(64, 42), open=70, blue=7, red=2, platforms=4, steel=1, sand=1, waves=4, actors=73, garrison=27),
-         'normal_2': dict(size=(60, 44), open=38, blue=7, red=1, platforms=4, steel=0, sand=1, waves=4, actors=69, garrison=19),
-         'normal_3': dict(size=(64, 40), open=76, blue=6, red=2, platforms=4, steel=0, sand=0, waves=4, actors=61, garrison=15),
-         'normal_4': dict(size=(76, 34), open=54, blue=7, red=1, platforms=4, steel=0, sand=1, waves=4, actors=69, garrison=19),
-         'hard_1': dict(size=(68, 48), open=52, blue=8, red=2, platforms=5, steel=1, sand=1, waves=5, actors=106, garrison=24),
-         'hard_2': dict(size=(72, 44), open=66, blue=9, red=2, platforms=5, steel=2, sand=0, waves=5, actors=123, garrison=32),
-         'hard_3': dict(size=(72, 48), open=78, blue=8, red=2, platforms=5, steel=1, sand=0, waves=5, actors=113, garrison=23),
-         'hard_4': dict(size=(74, 48), open=44, blue=9, red=1, platforms=6, steel=1, sand=2, waves=5, actors=111, garrison=37),
-         'extreme_1': dict(size=(84, 56), open=72, blue=10, red=2, platforms=6, steel=2, sand=1, waves=5, actors=164, garrison=40),
-         'extreme_2': dict(size=(96, 38), open=58, blue=10, red=1, platforms=6, steel=1, sand=1, waves=6, actors=171, garrison=35),
-         'extreme_3': dict(size=(82, 60), open=60, blue=12, red=2, platforms=7, steel=2, sand=2, waves=5, actors=168, garrison=46),
-         # Route Boss arena: same 72x50 canvas as the floor-4 Boss hall; Boss, garrisons and waves are still to be designed.
+# actors / garrison are the post-shrink totals (see SHRINK below).
+TABLE = {'normal_1': dict(size=(64, 42), open=70, blue=7, red=2, platforms=4, steel=1, sand=1, waves=4, actors=61, garrison=14),
+         'normal_2': dict(size=(60, 44), open=38, blue=7, red=1, platforms=4, steel=0, sand=1, waves=4, actors=63, garrison=12),
+         'normal_3': dict(size=(64, 40), open=76, blue=6, red=2, platforms=4, steel=0, sand=0, waves=4, actors=60, garrison=9),
+         'normal_4': dict(size=(76, 34), open=54, blue=7, red=1, platforms=4, steel=0, sand=1, waves=4, actors=60, garrison=14),
+         'hard_1': dict(size=(68, 48), open=52, blue=8, red=2, platforms=5, steel=1, sand=1, waves=5, actors=82, garrison=16),
+         'hard_2': dict(size=(72, 44), open=66, blue=9, red=2, platforms=5, steel=2, sand=0, waves=5, actors=101, garrison=10),
+         'hard_3': dict(size=(72, 48), open=78, blue=8, red=2, platforms=5, steel=1, sand=0, waves=5, actors=96, garrison=15),
+         'hard_4': dict(size=(74, 48), open=44, blue=9, red=1, platforms=6, steel=1, sand=2, waves=5, actors=81, garrison=20),
+         'extreme_1': dict(size=(84, 56), open=72, blue=10, red=2, platforms=6, steel=2, sand=1, waves=5, actors=118, garrison=20),
+         'extreme_2': dict(size=(96, 38), open=58, blue=10, red=1, platforms=6, steel=1, sand=1, waves=6, actors=117, garrison=26),
+         'extreme_3': dict(size=(82, 60), open=60, blue=12, red=2, platforms=7, steel=2, sand=2, waves=5, actors=116, garrison=26),
+         # Route Boss arena: same 72x50 canvas as the floor-4 Boss hall; its seven fixed waves live in chapter5_boss.tres (Doctor battle).
          'boss': dict(size=(72, 50), open=55, blue=7, red=3, platforms=6, steel=1, sand=1, waves=0, actors=0, garrison=0)}
 COMMANDERS = {'normal': 1, 'hard': 1, 'extreme': 2, 'boss': 0} ## Design section 5: placeholder commanders (K) per map, garrison or wave.
 INTERLUDES = ROOT / 'resources/config/battle_interludes.json'
@@ -113,7 +116,7 @@ DATA = [
       routes={0: ['southwest_front', 'center_south'], 1: ['northwest_front', 'center_north'], 2: ['center_south', 'southwest_front'],
               3: ['center_north', 'northwest_front'], 4: ['wreck_outer', 'southwest_front'], 5: ['crystal_gap', 'northwest_front'],
               6: ['east_front', 'center_south']},
-      player=[8, 20], exits=[[3, 14], [3, 27]], supports=[[8, 10], [8, 14], [8, 26], [8, 30]],
+      player=[8, 20], exits=[[3, 14], [3, 27]],
       garrisons=[(0, 'P', [17, 27]), (2, 'q', [33, 30]), (3, 'S', [27, 13]), (5, 'B', [48, 10]), (6, 'K', [57, 21])],
       waves=[[(0, 'P'), (2, 'q'), (5, 'S')], [(1, 'M'), (3, 'P'), (4, 'D')], [(2, 'F'), (5, 'C'), (6, 'R')],
              [(0, 'E'), (4, 'T'), (6, 'q')], [(3, 'V'), (5, 'H'), (6, 'M')]],
@@ -139,7 +142,7 @@ DATA = [
                    'cargo_apron': [51, 29]},
       routes={0: ['west_street', 'north_lane'], 1: ['south_yard', 'west_street'], 2: ['mid_street', 'mid_south'], 3: ['north_yard', 'mid_north'],
               4: ['east_street', 'east_north'], 5: ['cargo_apron', 'east_street'], 6: ['east_street', 'east_north']},
-      player=[4, 36], exits=[[2, 40], [5, 40]], supports=[[2, 35], [5, 38], [8, 34], [9, 38]],
+      player=[4, 36], exits=[[2, 40], [5, 40]],
       garrisons=[(0, 'P', [8, 8]), (2, 'P', [28, 18]), (4, 'q', [47, 24]), (6, 'S', [54, 21])],
       waves=[[(0, 'P'), (2, 'q'), (4, 'R')], [(1, 'D'), (3, 'P'), (5, 'E')], [(2, 'M'), (4, 'Q'), (6, 'R')],
              [(1, 'X'), (5, 'C'), (6, 'F')], [(3, 'R'), (4, 'T'), (6, 'K')]],
@@ -164,7 +167,7 @@ DATA = [
                    'east_field': [45, 20], 'center': [26, 20]},
       routes={0: ['north_lane', 'center'], 1: ['south_lane', 'center'], 2: ['north_lane', 'west_facility'],
               3: ['south_lane', 'west_south'], 4: ['east_field', 'center'], 5: ['east_field', 'center']},
-      player=[8, 20], exits=[[3, 15], [3, 25]], supports=[[8, 10], [8, 14], [8, 26], [8, 30]],
+      player=[8, 20], exits=[[3, 15], [3, 25]],
       garrisons=[(1, 'P', [17, 31]), (3, 'L', [33, 30]), (5, 'B', [56, 20])],
       waves=[[(0, 'W'), (2, 'P'), (4, 'L')], [(1, 'L'), (3, 'R'), (5, 'P')], [(0, 'A'), (2, 'M'), (4, 'W')],
              [(1, 'H'), (3, 'Q'), (5, 'E')], [(2, 'J'), (4, 'R'), (5, 'K')]],
@@ -189,7 +192,7 @@ DATA = [
                    'mid_east': [46, 18], 'bend_north': [52, 5], 'east_bay': [60, 25], 'evac': [69, 18]},
       routes={0: ['west_back', 'west_main'], 1: ['west_main', 'bend_south'], 2: ['bend_south', 'mid_node'], 3: ['mid_north', 'mid_east'],
               4: ['mid_node', 'bend_south'], 5: ['east_bay', 'evac'], 6: ['evac', 'bend_north']},
-      player=[7, 22], exits=[[3, 15], [3, 24]], supports=[[6, 17], [9, 17], [6, 23], [9, 23]],
+      player=[7, 22], exits=[[3, 15], [3, 24]],
       garrisons=[(0, 'P', [8, 3]), (2, 'q', [31, 24]), (4, 'P', [47, 20]), (6, 'K', [69, 21])],
       waves=[[(0, 'D'), (2, 'P'), (4, 'q')], [(1, 'X'), (3, 'E'), (5, 'R')], [(0, 'U'), (4, 'Q'), (6, 'P')],
              [(2, 'D'), (5, 'T'), (6, 'M')], [(1, 'R'), (3, 'H'), (6, 'F')]],
@@ -223,7 +226,7 @@ DATA = [
                    'se_gap': [46, 43]},
       routes={0: ['west_mid'], 1: ['west_mid'], 2: ['north_gap', 'west_mid'], 3: ['center_gap', 'center_west'],
               4: ['south_gap', 'west_mid'], 5: ['south_zone', 'center_west'], 6: ['center_east', 'center_gap'], 7: ['ne_gap', 'north_zone']},
-      player=[6, 24], exits=[[3, 20], [3, 28]], supports=[[4, 18], [8, 18], [4, 30], [8, 30], [9, 22], [9, 26]],
+      player=[6, 24], exits=[[3, 20], [3, 28]],
       garrisons=[(0, 'P', [16, 33]), (2, 'F', [32, 7]), (4, 'E', [33, 40]), (6, 'K', [57, 21])],
       waves=[[(0, 'P'), (2, 'q'), (4, 'E'), (6, 'R')], [(1, 'D'), (3, 'F'), (5, 'P')], [(2, 'C'), (4, 'X'), (7, 'L')],
              [(0, 'U'), (5, 'T'), (6, 'Q')], [(1, 'R'), (3, 'J'), (7, 'M')], [(2, 'V'), (4, 'eyjafjalla'), (6, 'H')]],
@@ -250,7 +253,7 @@ DATA = [
                    'north_ring': [36, 4], 'south_ring': [36, 40], 'east_rear': [58, 22]},
       routes={0: ['west_north', 'band_west'], 1: ['west_south', 'band_west'], 2: ['band_west'], 3: ['band_west'], 4: ['band_center', 'band_west'],
               5: ['band_center', 'band_west'], 6: ['band_center', 'band_west'], 7: ['north_ring', 'west_north'], 8: ['east_rear', 'band_east']},
-      player=[5, 22], exits=[[3, 17], [3, 27]], supports=[[4, 13], [8, 15], [4, 31], [8, 29], [9, 20], [9, 24]],
+      player=[5, 22], exits=[[3, 17], [3, 27]],
       garrisons=[(0, 'S', [14, 14]), (2, 'B', [28, 20]), (4, 'F', [38, 25]), (6, 'S', [45, 24]), (8, 'K', [60, 30])],
       waves=[[(0, 'M'), (3, 'q'), (5, 'P'), (8, 'R')], [(1, 'D'), (4, 'F'), (6, 'E')], [(2, 'C'), (5, 'Q'), (7, 'M')],
              [(0, 'X'), (3, 'U'), (8, 'H')], [(1, 'T'), (4, 'F'), (6, 'R'), (7, 'L')], [(2, 'V'), (5, 'texas'), (8, 'J')]],
@@ -275,7 +278,7 @@ DATA = [
                    'airfield': [60, 24], 'nw_island': [21, 18], 'sw_island': [21, 30]},
       routes={0: ['nw_island', 'west_mid'], 1: ['sw_island', 'west_mid'], 2: ['nw_island', 'west_mid'], 3: ['sw_island', 'west_mid'],
               4: ['center', 'west_mid'], 5: ['center', 'west_mid'], 6: ['airfield', 'east_front', 'center'], 7: ['airfield', 'east_front', 'center']},
-      player=[6, 24], exits=[[3, 20], [3, 28]], supports=[[4, 17], [8, 17], [4, 31], [8, 31], [10, 22], [10, 26]],
+      player=[6, 24], exits=[[3, 20], [3, 28]],
       garrisons=[(0, 'P', [17, 13]), (2, 'L', [34, 13]), (4, 'F', [52, 20]), (7, 'K', [63, 31])],
       waves=[[(0, 'W'), (2, 'L'), (4, 'P'), (6, 'R')], [(1, 'A'), (3, 'Q'), (5, 'W')], [(0, 'J'), (4, 'M'), (7, 'L')],
              [(2, 'H'), (3, 'D'), (6, 'F')], [(1, 'Z'), (5, 'T'), (7, 'R')], [(0, 'angelina'), (4, 'A'), (6, 'Q')]],
@@ -311,7 +314,7 @@ DATA = [
                    'l2_gap': [38, 23], 'l2_north': [38, 5], 'l2_south': [38, 42], 'trench2': [51, 21], 'l3_gap': [56, 23], 'trench3': [61, 19]},
       routes={0: ['l1_north', 'west_field'], 1: ['l1_gap', 'west_field'], 2: ['l1_south', 'west_field'], 3: ['l2_north', 'trench1'],
               4: ['l2_gap', 'trench1'], 5: ['l2_south', 'trench1'], 6: ['l3_gap', 'trench2'], 7: ['l3_gap', 'trench2'], 8: ['l3_gap', 'trench2']},
-      player=[6, 23], exits=[[3, 30], [3, 34]], supports=[[8, 13], [12, 13], [8, 33], [12, 33], [13, 20], [13, 26]],
+      player=[6, 23], exits=[[3, 30], [3, 34]],
       garrisons=[(0, 'S', [27, 9]), (2, 'q', [27, 37]), (3, 'F', [45, 15]), (5, 'E', [45, 38]), (7, 'B', [60, 21]), (8, 'K', [63, 37])],
       waves=[[(0, 'P'), (2, 'q'), (4, 'E')], [(1, 'M'), (3, 'F'), (6, 'R')], [(2, 'C'), (5, 'Q'), (7, 'D')],
              [(0, 'X'), (4, 'T'), (8, 'M')], [(3, 'V'), (6, 'F'), (8, 'L')], [(1, 'U'), (5, 'exusiai'), (7, 'H'), (8, 'Q')]],
@@ -341,7 +344,7 @@ DATA = [
       routes={0: ['west_south'], 1: ['west_north'], 2: ['midwest_south', 'west_south'], 3: ['midwest_north', 'west_north'],
               4: ['center_south', 'midwest_south'], 5: ['center_north', 'midwest_north'], 6: ['east_south', 'center_south'],
               7: ['east_north', 'center_north'], 8: ['south_road', 'west_south'], 9: ['north_road', 'west_north']},
-      player=[7, 28], exits=[[3, 24], [3, 32]], supports=[[9, 12], [9, 18], [9, 38], [9, 44], [11, 24], [11, 32], [6, 20], [6, 36]],
+      player=[7, 28], exits=[[3, 24], [3, 32]],
       garrisons=[(0, 'M', [18, 36]), (2, 'S', [31, 34]), (4, 'F', [44, 36]), (6, 'B', [57, 35]), (7, 'K', [56, 19]), (9, 'K', [72, 25])],
       waves=[[(0, 'M'), (2, 'q'), (4, 'E'), (7, 'R')], [(1, 'D'), (3, 'F'), (6, 'C'), (9, 'L')], [(2, 'U'), (4, 'Q'), (8, 'T'), (9, 'M')],
              [(0, 'X'), (5, 'J'), (7, 'F'), (8, 'R')], [(1, 'V'), (3, 'G'), (6, 'A'), (9, 'Q')], [(2, 'hoshiguma'), (4, 'F'), (7, 'chen'), (8, 'H')],
@@ -375,7 +378,7 @@ DATA = [
       routes={0: ['bay1_north', 'bay1', 'start_field'], 1: ['bay1_south', 'bay1', 'start_field'], 2: ['bay2', 's2_main'], 3: ['bay2', 's2_main'],
               4: ['s3_main', 'bay2'], 5: ['s3_main', 'bay2'], 6: ['bay3', 's3_main'], 7: ['s4_main', 'bay3'], 8: ['bay4', 's4_main'],
               9: ['east_end', 'bay4']},
-      player=[7, 19], exits=[[3, 22], [3, 25]], supports=[[5, 23], [9, 23], [5, 26], [9, 26], [11, 12], [11, 16], [14, 21], [13, 25]],
+      player=[7, 19], exits=[[3, 22], [3, 25]],
       garrisons=[(0, 'P', [9, 3]), (2, 'E', [32, 2]), (4, 'Q', [52, 34]), (5, 'K', [52, 20]), (7, 'F', [70, 19]), (9, 'K', [88, 15])],
       waves=[[(0, 'D'), (2, 'P'), (6, 'q'), (9, 'R')], [(1, 'U'), (3, 'X'), (7, 'M')], [(0, 'T'), (4, 'F'), (8, 'E')],
              [(2, 'D'), (5, 'J'), (9, 'Q')], [(1, 'exusiai'), (3, 'texas'), (6, 'R'), (8, 'F')], [(0, 'J'), (4, 'T'), (7, 'M'), (9, 'L')],
@@ -413,7 +416,7 @@ DATA = [
       routes={0: ['north_gap', 'core'], 1: ['east_gap', 'core'], 2: ['south_gap', 'core'], 3: ['west_gap', 'core'],
               4: ['north_field', 'north_gap'], 5: ['east_ruins', 'east_gap'], 6: ['south_field', 'south_gap'], 7: ['west_ruins', 'west_gap'],
               8: ['north_road', 'north_field'], 9: ['north_field', 'north_gap'], 10: ['south_road', 'south_field'], 11: ['west_ruins', 'west_gap']},
-      player=[39, 30], exits=[[36, 25], [36, 36]], supports=[[30, 22], [30, 38], [38, 23], [44, 23], [38, 38], [48, 37], [50, 25], [33, 30]],
+      player=[39, 30], exits=[[36, 25], [36, 36]],
       garrisons=[(0, 'S', [45, 18]), (2, 'M', [40, 47]), (4, 'F', [42, 10]), (6, 'E', [48, 51]), (8, 'B', [10, 10]), (9, 'K', [72, 10]),
                  (11, 'K', [10, 50])],
       waves=[[(0, 'M'), (3, 'q'), (6, 'E'), (9, 'R')], [(1, 'D'), (4, 'F'), (8, 'C'), (11, 'L')], [(2, 'X'), (5, 'U'), (7, 'T'), (10, 'Q')],
@@ -425,7 +428,8 @@ DATA = [
  # Route Boss arena (map only): two open plazas (west 6-leaf red gate, east 6-leaf blue gate) joined by a zig-zag avenue;
  # three dense alley districts interlock along it (north-west, centre, south-east), with the crystal belt to the north-east
  # and the three-trench fortress line to the south-west. red_columns / a blue gate's columns widen that door group.
- dict(id='boss', title='断垒决战', number=12, kind='Boss场地（Boss与波次待设计）', base='sand',
+ # Sand/debris lanes at (40..41,22..24) and (21,34..35) are open ground, with no buried steel/deck wall.
+ dict(id='boss', title='断垒决战', number=12, kind='Boss场地（博士关底，七波见chapter5_boss.tres）', base='sand',
       theme='西侧大红门广场与东侧大蓝门广场两片开阔地由折线中央大道相连；北巷、中巷、南巷三片密集巷战区沿大道错位咬合，'
             '东北源石晶簇带与西南三道战壕的堡垒区分列两翼。',
       zones=[(1, 12, 13, 26, 'stone'), (58, 13, 13, 24, 'steel_floor'), (13, 22, 18, 4, 'road'), (31, 22, 4, 8, 'road'),
@@ -439,13 +443,13 @@ DATA = [
              (15, 15, 3, 4, 'sandstone'), (20, 14, 3, 3, 'sandstone'), (20, 18, 4, 3, 'sandstone'), (25, 15, 3, 4, 'sandstone'),
              (29, 14, 4, 3, 'sandstone'), (29, 18, 4, 3, 'sandstone'),
              (35, 16, 3, 3, 'steel'), (39, 16, 3, 2, 'sandstone'), (43, 16, 3, 3, 'steel'), (47, 16, 3, 4, 'sandstone'),
-             (35, 22, 3, 3, 'steel'), (40, 22, 2, 3, 'steel'), (37, 19, 2, 1, 'deck'), (23, 27, 3, 3, 'sandstone'),
+             (35, 22, 3, 3, 'steel'), (37, 19, 2, 1, 'deck'), (23, 27, 3, 3, 'sandstone'),
              (27, 27, 3, 3, 'steel'), (23, 32, 3, 2, 'sandstone'), (27, 31, 3, 3, 'sandstone'), (20, 28, 2, 3, 'sandstone'),
              (20, 32, 2, 2, 'steel'), (48, 26, 3, 3, 'steel'), (53, 27, 3, 3, 'sandstone'),
              (42, 32, 2, 3, 'steel'), (41, 36, 3, 2, 'steel'), (47, 31, 3, 3, 'steel'), (51, 30, 4, 3, 'steel'), (47, 35, 4, 3, 'steel'),
              (53, 34, 3, 4, 'steel'), (41, 43, 2, 4, 'steel'), (55, 43, 2, 4, 'steel'), (47, 47, 3, 1, 'steel'),
              (16, 37, 6, 1, 'deck'), (25, 37, 9, 1, 'deck'), (15, 41, 6, 1, 'deck'), (24, 41, 7, 1, 'deck'), (18, 45, 6, 1, 'deck'),
-             (31, 45, 6, 1, 'deck'), (21, 34, 1, 2, 'deck'), (37, 37, 1, 3, 'deck'),
+             (31, 45, 6, 1, 'deck'), (37, 37, 1, 3, 'deck'),
              (59, 15, 1, 4, 'steel'), (59, 32, 1, 4, 'steel'), (68, 14, 2, 1, 'steel'), (68, 36, 2, 1, 'steel'),
              (60, 40, 3, 2, 'sandstone'), (65, 43, 3, 3, 'sandstone'), (61, 46, 2, 2, 'sandstone')],
       props=(ridge_v(35, 1, 9, 0) + ridge_h(38, 44, 3, 1) + ridge_v(40, 6, 11, 2) + ridge_h(48, 56, 3, 3) + ridge_v(52, 7, 11, 1)
@@ -464,7 +468,6 @@ DATA = [
               3: ['trench_east', 'trench_mid'], 4: ['south_lane', 'avenue_mid'], 5: ['northeast_gap', 'crystal_pass'],
               6: ['east_plaza', 'avenue_east', 'avenue_mid']},
       player=[10, 25], exits=[[3, 14], [3, 36]],
-      supports=[[8, 18], [8, 21], [8, 29], [8, 32], [12, 23], [12, 27], [4, 15], [4, 35]],
       garrisons=[], waves=[], interludes=[],
       decor=[(12, 5, 0), (13, 6, 0), (12, 44, 1), (66, 46, 1), (64, 40, 0), (3, 20, 4), (3, 30, 4), (69, 20, 5), (69, 30, 5),
              (33, 24, 3), (50, 23, 3), (38, 12, 7), (55, 13, 7), (30, 44, 2), (20, 43, 2), (45, 33, 6)]),
@@ -478,6 +481,37 @@ for _design in DATA:
     _removed = WAVE_TRIM.get(_design['id'], [])
     _design['waves'] = [wave for index, wave in enumerate(_design['waves']) if index not in _removed]
     _design['interludes'] = [(wave - sum(1 for r in _removed if r < wave), gate, code) for wave, gate, code in _design['interludes']]
+
+
+# Roster shrink (post-trim indices): S/B/F/U leave every garrison and wave, except that an F slot carrying an
+# artillery-rush interlude becomes Q in place; two front gates keep a P garrison where the removed phalanx stood,
+# normal_4 drops its second P, and each double-Boss wave sends one Boss a wave earlier through the same gate.
+# The saved encounter resources were shrunk the same way.
+SHRINK_GARRISON_TO_P = {'hard_2': 0, 'hard_4': 0}
+SHRINK_GARRISON_DROP = {'normal_4': [4]}
+SHRINK_BOSS_MOVES = {'extreme_1': ('chen', 3, 2), 'extreme_2': ('texas', 4, 3), 'extreme_3': ('eyjafjalla', 4, 3)}
+for _design in DATA:
+    _id = _design['id']
+    _rush = {(wave, gate) for wave, gate, code in _design['interludes'] if code == 'F'}
+    _design['interludes'] = [(wave, gate, 'Q' if code == 'F' else code) for wave, gate, code in _design['interludes']]
+    _garrisons = []
+    for _gi, _code, _hold in _design['garrisons']:
+        if _code in REMOVED_CODES and SHRINK_GARRISON_TO_P.get(_id) == _gi:
+            _code = 'P'
+        if _code in REMOVED_CODES or _gi in SHRINK_GARRISON_DROP.get(_id, []):
+            continue
+        _garrisons.append((_gi, _code, _hold))
+    _design['garrisons'] = _garrisons
+    _waves = []
+    for _wi, _wave in enumerate(_design['waves']):
+        _waves.append([(gi, 'Q' if code == 'F' and (_wi, gi) in _rush else code) for gi, code in _wave
+                       if code not in REMOVED_CODES or (code == 'F' and (_wi, gi) in _rush)])
+    if _id in SHRINK_BOSS_MOVES:
+        _boss, _src, _dst = SHRINK_BOSS_MOVES[_id]
+        _slot = next(slot for slot in _waves[_src] if slot[1] == _boss)
+        _waves[_src].remove(_slot)
+        _waves[_dst].append(_slot)
+    _design['waves'] = _waves
 
 
 # Checkpoint pass: every combat map gained 2-4 checkpoints (authored coordinates, settled with the rest after scaling)
@@ -541,7 +575,6 @@ for _design in DATA:
     _design['routes'] = ROUTES.get(_design['id'], _design['routes'])
 
 
-SUPPORTS = {'normal': 4, 'hard': 6, 'extreme': 8, 'boss': 8} ## Design 2.2: initial friendly squads per tier.
 for _design in DATA:
     _design['size'] = list(TABLE[_design['id']]['size'])
     _design['tier'] = _design['id'].split('_')[0]
@@ -700,8 +733,6 @@ def spawn_protection_zones(d):
     for fid, _, x, y, facing, _ in d['fortresses']:
         vec = {'W': (-1, 0), 'E': (1, 0), 'N': (0, -1), 'S': (0, 1)}[facing]
         zones.append(('%s sortie exit' % fid, ((x + 2) * 16 + vec[0] * 56, (y + 1.5) * 16 + vec[1] * 56), SORTIE_RADIUS_PX, fid))
-    for index, p in enumerate(d['supports']):
-        zones.append(('initial support %d' % index, (p[0] * 16 + 8, p[1] * 16 + 8), 18.0, None))
     return zones
 
 
@@ -782,8 +813,6 @@ def validate(d, report):
     commanders = sum(1 for wave in d['waves'] for _, c in wave if c == 'K') + sum(1 for _, c, _ in d['garrisons'] if c == 'K')
     if commanders != COMMANDERS[d['tier']]:
         failures.append('commanders %d != %d' % (commanders, COMMANDERS[d['tier']]))
-    if len(d['supports']) != SUPPORTS[d['tier']]:
-        failures.append('initial support points %d != %d' % (len(d['supports']), SUPPORTS[d['tier']]))
     player = tuple(d['player'])
     if player not in walkable:
         failures.append('player blocked')
@@ -814,7 +843,7 @@ def validate(d, report):
             failures.append('R%d wide door row blocked' % index)
     for key, point in d['checkpoints'].items():
         critical['cp_' + key] = tuple(point)
-    for index, point in enumerate(d['exits'] + d['supports']):
+    for index, point in enumerate(d['exits']):
         critical['aux%d' % index] = tuple(point)
     for gi, code, hold in d['garrisons']:
         critical['hold_B%d' % gi] = tuple(hold)

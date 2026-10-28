@@ -6,6 +6,7 @@ var boss: Enemy = null ## 真实Boss实体，独立生命不与护卫共享。
 var orbit_angle: float = 0.0 ## 十二猎犬持续环绕德克萨斯的相位。
 var _hound_slots: Dictionary = {} ## 稳定猎犬槽位，不因伤亡重排。
 var _owned_effects: Array[Node2D] = [] ## 放在房间世界空间的来源技能。
+const NEAR_SEARCH: float = 192.0 ## 成员落位先在此半径内的连通格中找最近净空点。
 
 ## 父类目录已透明委托第五层；保留所有固定名册与种子行为。
 func setup(id: String, faction: String, rng_seed: int) -> void:
@@ -144,7 +145,11 @@ func _place_members_clear() -> void:
 		var radius: float = body.shape.get_rect().size.length() * 0.5
 		var choices: Array[Vector2] = [wanted]
 		for point: Variant in connected.values():
-			choices.append(point as Vector2)
+			if (point as Vector2).distance_squared_to(wanted) <= NEAR_SEARCH * NEAR_SEARCH:
+				choices.append(point as Vector2)
+		if choices.size() < 24:
+			for point: Variant in connected.values():
+				choices.append(point as Vector2) ## 附近空位不足才退回整片连通区，避免每名成员都对全图排序造成落地尖峰。
 		if connected.is_empty():
 			for ring: int in range(1, 33):
 				for direction: int in range(16):

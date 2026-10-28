@@ -64,7 +64,7 @@ func _build_art() -> void:
 		body.modulate = Color(0.88,0.86,0.85)
 		has_npc_art = true
 	elif kind == "merchant":
-		var cloak: Texture2D = _crop(preload("res://resources/texture/floor3/sarkaz_caster.png"),Rect2(48,38,47,76))
+		var cloak: Texture2D = _crop(preload("res://resources/texture/floor3/sarkaz_caster.png"),Rect2(51,38,47,76))
 		var trader: Node2D = _part("Trader",cloak,Rect2(-14,-49,28,45))
 		var fabric: ShaderMaterial = trader.material as ShaderMaterial
 		fabric.set_shader_parameter("concealed_cloak",true)

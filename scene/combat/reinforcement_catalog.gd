@@ -31,7 +31,7 @@ static func available_in(room: Node) -> bool:
 static func extra_drop_paths(room: Node) -> Array:
 	return config().get("drop_paths", []).duplicate() if available_in(room) else []
 
-## 同轮对每支已解锁队伍独立掷骰；至少一支触发即不再添加默认小队。
+## 同轮对每支已解锁队伍独立掷骰；触发的系列只取一支替换默认小队（多支同时触发时随机取一支），不叠加出队。
 ## default_picker：第五层传入自己的默认编制抽签（参数为扩编人数），只替换兜底分支；第四层不传，行为不变。
 static func roll_round(rng: RandomNumberGenerator, default_picker: Callable = Callable()) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -40,6 +40,7 @@ static func roll_round(rng: RandomNumberGenerator, default_picker: Callable = Ca
 		return result
 	var extra: int = maxi(0, int(gs.call("collectible_stat", "support_squad_extra_members")))
 	var rally: int = rally_extra_members()
+	var hits: Array[Dictionary] = []
 	for series: Dictionary in config().get("series", []):
 		var level: int = clampi(int(gs.call("get_effect_level", str(series["role"]), str(series["effect"]))), 0, 3)
 		if level <= 0:
@@ -53,7 +54,9 @@ static func roll_round(rng: RandomNumberGenerator, default_picker: Callable = Ca
 		var squad_extra: int = extra + (rally if is_reunion_template(str(series["template"])) else 0)
 		for index: int in range(squad_extra):
 			roster.append(str(series["base_actor"]))
-		result.append({"template":str(series["template"]), "roster":roster})
+		hits.append({"template":str(series["template"]), "roster":roster})
+	if not hits.is_empty():
+		result.append(hits[rng.randi_range(0, hits.size() - 1)])
 	if result.is_empty() and default_picker.is_valid():
 		result.append(default_picker.call(extra + rally) as Dictionary)
 	elif result.is_empty():

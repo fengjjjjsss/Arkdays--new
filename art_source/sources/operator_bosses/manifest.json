@@ -6,6 +6,8 @@
   ],
   "body_height_px": 64,
   "leg_scale": 0.8,
+  "head_scale": 1.25,
+  "sharpen_sigma": 0.35,
   "left": "horizontal mirror of right; no back views",
   "tool": "native Spine 3.8 rig; original textures; eight selected keys; procedural new move and Exusiai skill",
   "characters": {
@@ -15,8 +17,8 @@
       "source_box": {
         "x": -199,
         "y": -58,
-        "w": 363,
-        "h": 455
+        "w": 400,
+        "h": 506
       },
       "actions": {
         "idle": {
@@ -65,13 +67,13 @@
           "source_box": {
             "x": -199,
             "y": -58,
-            "w": 363,
-            "h": 455
+            "w": 400,
+            "h": 506
           },
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "5c9a29e1a6add2ab814e0efe2a9f0b5c83257d855b112121bf84c206d37bf2d8"
+          "sha256": "21cd9c44b6771ee15e0f7b7389d8f7b083e1e5b4c17a5514e188631b6235cc32"
         },
         "move": {
           "samples": [
@@ -127,13 +129,13 @@
           "source_box": {
             "x": -199,
             "y": -58,
-            "w": 363,
-            "h": 462
+            "w": 400,
+            "h": 506
           },
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "a4dbf28e255d1135c31557d1a33c973a6dac2f9b1a055c097400ac0565ce8bdd",
+          "sha256": "2696f8c9e2e2e1529e0d9cc9f9cb55c01520108b74c51272e9ed2f522db83719",
           "movement": "narrow alternating step with crossing feet and planted stance",
           "kinematics": [
             {
@@ -331,13 +333,13 @@
           "source_box": {
             "x": -199,
             "y": -58,
-            "w": 363,
-            "h": 455
+            "w": 400,
+            "h": 506
           },
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "c198940cb478a176c2927d86a60ba0f559d1adde84691a10de856dbd328e0b3c"
+          "sha256": "d4a9d2a67c7044d10514c4f71e2acf185a88b2080466f1143d6b8724784b5cb7"
         },
         "skill": {
           "samples": [
@@ -401,13 +403,13 @@
           "source_box": {
             "x": -199,
             "y": -58,
-            "w": 363,
-            "h": 455
+            "w": 400,
+            "h": 506
           },
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "0b93ed36de6d5798282475cffa6c9f4d653ac1c7226721baf799b413b0be3a69"
+          "sha256": "47eb7d2c67684bd16487587b9f70d4b669541a957bf14ddbb917c4d1d6df009f"
         },
         "down": {
           "samples": [
@@ -455,13 +457,13 @@
           "source_box": {
             "x": -199,
             "y": -58,
-            "w": 363,
-            "h": 455
+            "w": 400,
+            "h": 506
           },
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "1db350db2c9e48432592a9f2f9a9778120ea9b697b4df32c4e6a32773e9c223c"
+          "sha256": "7dab9ff22ff85e5510d9fe904336dcdb71c40e0b721dd131b08316357c8abdd2"
         }
       },
       "source_sha256": {
@@ -474,10 +476,10 @@
       "label": "艾雅法拉",
       "scale": 0.15241532269580765,
       "source_box": {
-        "x": -243,
+        "x": -283,
         "y": -106,
-        "w": 574,
-        "h": 602
+        "w": 614,
+        "h": 621
       },
       "actions": {
         "idle": {
@@ -524,15 +526,15 @@
             }
           ],
           "source_box": {
-            "x": -243,
+            "x": -283,
             "y": -106,
-            "w": 574,
-            "h": 602
+            "w": 614,
+            "h": 621
           },
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "d3c6c1abc9802c4d3faec8100c83077bd2cbde31315710faebf92c37a23b2efb"
+          "sha256": "5512cfa9946306a440f2d628163258df3efaa67aded0d56bf5fa8d329537decd"
         },
         "move": {
           "samples": [
@@ -586,15 +588,15 @@
             }
           ],
           "source_box": {
-            "x": -243,
+            "x": -283,
             "y": -106,
-            "w": 574,
-            "h": 602
+            "w": 614,
+            "h": 621
           },
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "1370a80a95df6d84cfd355ee15e71a5acf9c07dd503d40d62ba75f6b0de1f87a",
+          "sha256": "5d39dbe04113cf3e7596ad8d4d4bb502ac58868fa700b25c51609e4e0fc98cbd",
           "movement": "narrow alternating step with crossing feet and planted stance",
           "kinematics": [
             {
@@ -787,15 +789,15 @@
             }
           ],
           "source_box": {
-            "x": -243,
+            "x": -283,
             "y": -106,
-            "w": 574,
-            "h": 602
+            "w": 614,
+            "h": 621
           },
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "596991bb5a79d0e80042b3a3d349171edd38065c60c39b97c739052ae2839a30"
+          "sha256": "6c3f8281bc13f4e9fec4c32094a548be275831f56d89799465930730a8a22a06"
         },
         "skill": {
           "samples": [
@@ -841,15 +843,15 @@
             }
           ],
           "source_box": {
-            "x": -243,
+            "x": -283,
             "y": -106,
-            "w": 574,
-            "h": 602
+            "w": 614,
+            "h": 621
           },
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "07a85f2b501176dffa775e4645514b39424dfc874091357b1397d7ddf6df5fc2"
+          "sha256": "19c5ba9577fffa789d39f9a164e4488a708e8866dbac3151900e97b1c8910d2d"
         },
         "down": {
           "samples": [
@@ -895,15 +897,15 @@
             }
           ],
           "source_box": {
-            "x": -243,
+            "x": -283,
             "y": -106,
-            "w": 574,
-            "h": 602
+            "w": 614,
+            "h": 621
           },
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "19cf13efb6cccf0688a473b098224713442eb110e99a4892844a7160a5ed9086"
+          "sha256": "aadc750a46106bfaef8541897ce6607200666a7f1948fcff5e732f5635ef0f08"
         }
       },
       "source_sha256": {
@@ -918,7 +920,7 @@
       "source_box": {
         "x": -229,
         "y": -240,
-        "w": 436,
+        "w": 437,
         "h": 755
       },
       "actions": {
@@ -968,13 +970,13 @@
           "source_box": {
             "x": -229,
             "y": -240,
-            "w": 436,
+            "w": 437,
             "h": 755
           },
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "4ed8bbb3e8782449811b012c59dd64f254b76b4a62802b0d400e511ab6a5e46f"
+          "sha256": "d6019a8a7efe45c9abe5832bc03117991dabf01925840013c27f2b10f844abe7"
         },
         "move": {
           "samples": [
@@ -1030,13 +1032,13 @@
           "source_box": {
             "x": -229,
             "y": -240,
-            "w": 433,
+            "w": 437,
             "h": 755
           },
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "a9e3b98498d7a9832010f1bbb8cc61d72d2c52f36de02e2eda87b29b670646ec",
+          "sha256": "d8a916f13c0df0b2aea745613edb23fcdcebf2aea7d93e34282fdf9467a20391",
           "movement": "narrow alternating step with crossing feet and planted stance",
           "kinematics": [
             {
@@ -1231,13 +1233,13 @@
           "source_box": {
             "x": -229,
             "y": -240,
-            "w": 436,
+            "w": 437,
             "h": 755
           },
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "02a43a6da380957d7c0d797f5f866123b28a2825c73e66a8cc6525da6c11cd0d"
+          "sha256": "1a8680a1ed6b0d06e203a7e2671602f8f9e8c054b470dd6f3e91b9e07a22df50"
         },
         "skill": {
           "samples": [
@@ -1285,13 +1287,13 @@
           "source_box": {
             "x": -229,
             "y": -240,
-            "w": 436,
+            "w": 437,
             "h": 755
           },
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "3028a24d70efde01a72f308b7bb4bcd6b85524789d79e9204f5944636f0527e8"
+          "sha256": "5a0a5e0ec39ad86e8ef431deb3880959c974fb860f5d55cd2b219155fbca7350"
         },
         "down": {
           "samples": [
@@ -1339,13 +1341,13 @@
           "source_box": {
             "x": -229,
             "y": -240,
-            "w": 436,
+            "w": 437,
             "h": 755
           },
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "8dd6b5ea59a70d395d710771937462ccd22ae8136bfde1d85e13885dc17d8a31"
+          "sha256": "7d7d23cffdbed6974920b15d1fd42d356cedce365366ca85122e57b5a7d35b38"
         }
       },
       "source_sha256": {
@@ -1416,7 +1418,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "f9fd69c57bf1349247a835c946a7b9ed2f940787dcd8692dbf85f828207bff0f"
+          "sha256": "b3fe24440afa7a7b872ffe4d1e72fe9c9a5389059c9432a5068a7ef670d35ad2"
         },
         "move": {
           "samples": [
@@ -1478,7 +1480,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "829d982605a28619a0b5c9a69af3981f7b2387cfac366bc4e94e402fa5f01610",
+          "sha256": "c7f6dbf48cddea5a40ee2a1ebdd616645af12bf40711e1eb971fd7efb35e7898",
           "movement": "sidesaddle staff flight",
           "kinematics": [
             {
@@ -1743,7 +1745,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "72485fa5c91f1be1e8d52e64ed2a29e6878143b607b92ab5a48807b6c56e3292"
+          "sha256": "3c8e23783a4a345926f421d6082aea4009ca07c7c0f6c3295925959fbadcac98"
         },
         "skill": {
           "samples": [
@@ -1797,7 +1799,7 @@
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "f30fc6f69ff6363ec4bb5ec7e06b5a763b3e41ad44dbbbac50d1685f25a0adf9"
+          "sha256": "ffdabeefa3106520024280816b91b49916403e052b3532e309c05dd6586d9519"
         },
         "down": {
           "samples": [
@@ -1851,7 +1853,7 @@
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "ece6c7ff2ef65c8a5eac971d2db650a928f165f94c1e519243164448050f08e4"
+          "sha256": "0bfaaba083c0765c6a4802b15f3450119fdd5e741c7637fa8263be7108ccafdb"
         }
       },
       "source_sha256": {

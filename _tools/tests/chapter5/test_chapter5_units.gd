@@ -4,19 +4,18 @@
 extends SceneTree
 
 ## 第四层兵种目录、演员配置与门战规则的基线摘要（第五层扩展前采集，排除第五层新增字段）。
-const CHAPTER4_DIGEST: String = "4fa55474afe8f6b43870793fed6ecd4562d984107007b488bc254714de6fa8a3" ## 2026-10-21 重设：第四层专属小怪HP+6、精英攻击/炮伤取0.5倍数。
+const CHAPTER4_DIGEST: String = "fae687948f1e2baa0b0e24df9a894628e8af7b3d0c119374a6e8db2448d58471" ## 友方整合炮兵换用小兵持炮动画；其余第四层目录和参数保持。
 const CHAPTER5_FIELDS: Array[String] = ["weapon_mode", "min_attack_range", "fuse_seconds", "wreck_kind", "wreck_hp"]
 ## 设计文档第3.3节：代号 -> 精确组成。
 const EXPECTED: Dictionary = {
 "P": {"police_melee":2, "police_ranged":2}, "R": {"rhodes_melee":2, "rhodes_defender":1, "rhodes_sniper":1, "rhodes_caster":1},
-"S": {"police_melee":6}, "B": {"police_ranged":6}, "M": {"police_melee":4, "police_ranged":4},
-"G": {"rhodes_defender":4, "rhodes_melee":2, "rhodes_sniper":2, "rhodes_caster":2, "rhodes_elite":1},
+"M": {"police_melee":4, "police_ranged":4},
+"G": {"rhodes_defender":2, "rhodes_melee":2, "rhodes_sniper":2, "rhodes_caster":2, "rhodes_elite":1},
 "C": {"armored_car":1, "police_melee":3, "police_ranged":3}, "H": {"helicopter":1, "police_melee":2, "police_ranged":2},
 "W": {"weilong":2}, "L": {"arts_master":1, "yaoguai":4}, "A": {"helicopter":1, "weilong":2, "arts_master":2},
-"q": {"police_melee":2, "police_ranged":2, "c5_police_mortar":1}, "Q": {"police_melee":2, "police_ranged":1, "c5_police_mortar":2},
-"F": {"police_melee":4, "police_ranged":2, "c5_police_mortar":2}, "D": {"c5_hound_elite":6},
+"q": {"police_melee":2, "c5_police_mortar":2}, "Q": {"c5_police_mortar":4},
+"D": {"c5_hound_elite":6},
 "E": {"c5_shelled_elite":4, "police_ranged":2}, "X": {"c5_bomber_elite":3, "c5_shelled_elite":2},
-"U": {"c5_hound_elite":4, "c5_shelled_elite":2, "c5_bomber_elite":2, "police_ranged":2},
 "T": {"c5_armored_car_elite":1, "police_melee":2, "police_ranged":2, "c5_police_mortar":1},
 "V": {"c5_armored_car_elite":1, "c5_police_mortar":2, "police_melee":3, "police_ranged":2},
 "J": {"c5_helicopter_elite":1, "weilong":2, "arts_master":1, "yaoguai":4},
@@ -55,13 +54,15 @@ func _run() -> void:
 	print("CHAPTER5_UNITS_RESULT: checks=%d failures=%d" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
 
-## 23 个编队的精确组成、分类与第四层模板复用边界。
+## 19 个编队的精确组成、分类与第四层模板复用边界（S/B/F/U 已删除）。
 func _test_catalog() -> void:
 	var catalog: Script = load("res://resources/config/chapter5_unit_catalog.gd") as Script
 	var codes: Dictionary = catalog.get("CODES") as Dictionary
-	_check(codes.size() == 23, "23 formation codes")
+	_check(codes.size() == 19, "19 formation codes")
+	for removed: String in ["S", "B", "F", "U"]:
+		_check(not codes.has(removed), removed + " left the floor-5 code table")
 	var ids: Array = catalog.call("hostile_template_ids")
-	_check(ids.size() == 23 and _unique(ids), "23 distinct runtime template ids")
+	_check(ids.size() == 19 and _unique(ids), "19 distinct runtime template ids")
 	var unit_catalog: Script = load("res://resources/config/chapter4_unit_catalog.gd") as Script
 	for code: String in EXPECTED:
 		var id: String = str(codes[code])
@@ -77,8 +78,6 @@ func _test_catalog() -> void:
 		if id.begins_with("c5_") and roster.has("c5_police_mortar"):
 			_check(str(roster.back()) == "c5_police_mortar", code + " mortar sits in the rear slot")
 	_check(str(codes["K"]) == "c5_strong_group_commander6", "commander placeholder formation")
-	var support: Dictionary = catalog.call("support_squad", "c5_support_mortar", 1)
-	_check((support["roster"] as Array).size() == 4 and str((support["roster"] as Array)[0]) == "c5_support_mortar", "C045 extends default support squad by one base member")
 
 ## 运行时素材：动画行与帧数按真实源图行。
 func _test_frames() -> void:
@@ -321,7 +320,7 @@ func _test_bomber() -> void:
 	_check(not is_instance_valid(bomber) or bool(bomber.get("is_dead")), "bomber dies by its own blast")
 	var hurt: int = 0
 	for member: Node in victims.get("members"):
-		if is_instance_valid(member) and is_equal_approx(float(member.get("current_hp")), 4.0):
+		if is_instance_valid(member) and is_equal_approx(float(member.get("current_hp")), 3.0):
 			hurt += 1
 	_check(hurt == 2, "blast deals exactly one 1-point hit to each nearby support")
 	var police: Node = _first_member(ally)
@@ -334,7 +333,7 @@ func _test_bomber() -> void:
 	second_bomber.call("_take_damage", 50.0, null, &"direct")
 	second_bomber.call("_die")
 	await _wait(3)
-	_check(is_equal_approx(float((_first_member(second_victims) as Node).get("current_hp")), 4.0), "death blast and self-destruct are mutually exclusive (one hit)")
+	_check(is_equal_approx(float((_first_member(second_victims) as Node).get("current_hp")), 3.0), "death blast and self-destruct are mutually exclusive (one hit)")
 
 ## 精英犬/虫沿既有阵营适配近战：真实攻击对方支援。
 func _test_melee_adaptation() -> void:

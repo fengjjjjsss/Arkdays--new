@@ -80,12 +80,18 @@ func _data() -> void:
 	_check(EffectCatalog.levels_of("w_rooftop") == [1, 2, 3] and EffectCatalog.levels_of("w_handoff") == [1] and EffectCatalog.levels_of("w_mercenary") == [1], "W 三条系列 5 级")
 	_check(EffectCatalog.levels_of("ks_insight") == [1, 2, 3] and EffectCatalog.levels_of("ks_overcrit") == [1, 2, 3] and EffectCatalog.levels_of("ks_raiders") == [1, 2] and EffectCatalog.levels_of("ks_challenger") == [1], "弑君者四条系列 9 级")
 	_check(EffectCatalog.levels_of("sk_flashburst") == [1, 2] and EffectCatalog.levels_of("sk_heavy_shell") == [1] and EffectCatalog.levels_of("sk_heavy_blade") == [1] and EffectCatalog.levels_of("sk_vantage") == [1] and EffectCatalog.levels_of("sk_rally") == [1, 2], "碎骨五条系列 7 级")
-	_check(int(EffectCatalog.rarity("w_rooftop", 3)) == 3 and int(EffectCatalog.rarity("ks_raiders", 1)) == 2 and int(EffectCatalog.rarity("sk_rally", 2)) == 3, "建议稀有度")
+	_check(int(EffectCatalog.rarity("w_rooftop", 3)) == 3 and int(EffectCatalog.rarity("ks_raiders", 1)) == 2 and int(EffectCatalog.rarity("sk_rally", 2)) == 4, "建议稀有度")
 	var none: Dictionary = {"stage": "final", "chapter": 4, "pool_type": "build", "unlocked": {"w": true, "kingslayer": true, "skull": true}, "role_effects": {}}
 	var ids: Array[String] = _ids(none)
 	_check(not ids.has("w_rooftop_1") and not ids.has("w_handoff_1") and not ids.has("w_mercenary_1") and not ids.has("ks_raiders_1") and not ids.has("sk_heavy_shell_1") and not ids.has("sk_heavy_blade_1"), "跨系列前置未满足时不进候选")
 	_check(ids.has("ks_insight_1") and ids.has("sk_flashburst_1") and ids.has("sk_vantage_1") and ids.has("sk_rally_1") and not ids.has("ks_insight_2"), "无前置系列 I 级可抽、II 需 I")
 	var owned: Dictionary = {"w": {"w_surprise": 1, "w_compatriots": 1, "w_rooftop": 1}, "kingslayer": {"ks_usurp": 1}, "skull": {"sk_flashburst": 1}}
+	var king_only: Dictionary = none.duplicate(true)
+	king_only["unlocked"] = {"w": false, "kingslayer": true, "skull": false}
+	_check(_ids(king_only).has("sk_long_blade_1"), "只有弑君者解锁时长刃可抽")
+	var skull_only: Dictionary = none.duplicate(true)
+	skull_only["unlocked"] = {"w": false, "kingslayer": false, "skull": true}
+	_check(not _ids(skull_only).has("sk_long_blade_1"), "只有碎骨解锁时不能抽取长刃")
 	var ready: Dictionary = none.duplicate(true)
 	ready["role_effects"] = owned
 	ids = _ids(ready)
@@ -236,15 +242,46 @@ func _demo_tuning() -> void:
 	var reunion_bonus: Dictionary = ReinforcementCatalog.member_bonus("support_reunion", "support_soldier")
 	_check(is_equal_approx(float(reunion_bonus["hp"]), 5.0) and is_equal_approx(float(reunion_bonus["speed"]), 0.1), "感召II 余烬行军成员+5生命、+10%移速")
 	_check(is_equal_approx(EffectCatalog.stat("sk_reunion", 1, "support_proc_chance"), 0.33) and is_equal_approx(EffectCatalog.stat("w_compatriots", 1, "support_proc_chance"), 0.33) and is_equal_approx(EffectCatalog.stat("ks_usurp", 1, "support_proc_chance"), 0.33), "三支特殊小队统一33%")
-	## 长刃：刺刀范围+10%/+20%/+40%，攻速代价叠加到刺刀间隔。
-	var base_radius: float = float(_skull.call("get_attack_radius"))
-	var base_cooldown: float = float(_skull.call("_melee_cooldown"))
+	## 长刃维持原效果ID与参数，由弑君者的真实刀距、起手间隔和AI共同读取。
+	var base_radius: float = float(_ks.call("get_attack_radius"))
+	var base_cooldown: float = float(_ks.call("get_attack_interval"))
+	var skull_radius: float = float(_skull.call("get_attack_radius"))
+	var skull_cooldown: float = float(_skull.call("_melee_cooldown"))
 	var expected_radius: Array = [1.1, 1.2, 1.4]
 	var expected_penalty: Array = [0.05, 0.08, 0.12]
+	_check(str(EffectCatalog.series_row("sk_long_blade").get("character")) == "kingslayer", "稳定长刃ID归属于弑君者")
 	for level: int in range(1, 4):
 		_check(bool(_gs.call("grant_effect", "sk_long_blade_%d" % level)), "授予长刃%d" % level)
-		_check(is_equal_approx(float(_skull.call("get_attack_radius")), base_radius * float(expected_radius[level - 1])), "长刃%d 刺刀距离×%.1f" % [level, float(expected_radius[level - 1])])
-		_check(is_equal_approx(float(_skull.call("_melee_cooldown")), base_cooldown / (1.0 - float(expected_penalty[level - 1]))), "长刃%d 攻速略降" % level)
+		_check(int(_gs.call("get_effect_level", "kingslayer", "sk_long_blade")) == level and int(_gs.call("get_effect_level", "skull", "sk_long_blade")) == 0, "长刃%d写入弑君者桶" % level)
+		_check(is_equal_approx(float(_ks.call("get_attack_radius")), base_radius * float(expected_radius[level - 1])), "长刃%d 匕首距离×%.1f" % [level, float(expected_radius[level - 1])])
+		_check(is_equal_approx(float(_ks.call("get_attack_interval")), base_cooldown / (1.0 - float(expected_penalty[level - 1]))), "长刃%d 攻速略降" % level)
+		_check(is_equal_approx(float(_skull.call("get_attack_radius")), skull_radius) and is_equal_approx(float(_skull.call("_melee_cooldown")), skull_cooldown), "长刃%d不影响碎骨" % level)
+	_check(bool(_gs.call("has_effect", "kingslayer", "long_blade")) and not bool(_gs.call("has_effect", "skull", "long_blade")), "稳定ID的角色短名查询归属正确")
+	_check(is_equal_approx(float(_gs.call("get_role_series_stat", "kingslayer", "long_blade", "blade_range_bonus")), 0.4), "角色短名数值查询命中旧ID")
+	_ks.set("attack_override", 1)
+	_check(is_equal_approx(float(_ks.call("get_attack_interval")), base_cooldown / 1.35 / 0.88), "刀圈攻速同样承担长刃代价")
+	_ks.set("attack_override", 0)
+	var king_ai: Node = null
+	for ai: Node in _room.get("_ais"):
+		if ai.get("_target") == _ks and ai.has_method("_attack_radius"):
+			king_ai = ai
+	_check(king_ai != null and is_equal_approx(float(king_ai.call("_attack_radius")), float(_ks.call("get_attack_radius"))), "弑君者AI使用强化后的实际攻击距离")
+	var extended: Vector2 = Vector2(base_radius + 11.0, 0.0)
+	_ks.set("_attack_dir", Vector2.RIGHT)
+	_check(bool(_ks.call("_attack_contains", extended, 0.0)), "长刃III的真实刀扇包含新增距离")
+	var target: Node2D = _spawn(_ks.global_position + extended)
+	_ks.set("is_controlled", true)
+	var hp_before: float = float(target.get("current_hp"))
+	_ks.call("_resolve_slash")
+	_check(float(target.get("current_hp")) < hp_before, "长刃新增范围内真实命中敌人")
+	_ks.set("is_controlled", false)
+	target.free()
+	_ks.set("sprint_time_left", 1.0)
+	_check(is_equal_approx(float(_ks.call("get_attack_radius")), float(_ks.get("sprint_range")) * 1.4), "长刃随疾跑形态的刀距扩展")
+	_ks.set("attack_override", 2)
+	_check(is_equal_approx(float(_ks.call("get_attack_radius")), float(_ks.get("sprint_range")) * 2.8), "长刃与突刺范围一致叠加")
+	_ks.set("attack_override", 0)
+	_ks.set("sprint_time_left", 0.0)
 	## 白色引线：真实投放入口下盒子开启时间3→2秒。
 	_gs.set("w_bomb_unlocked", true)
 	_gs.call("grant_effect", "w_surprise_1")
@@ -428,7 +465,26 @@ func _run() -> void:
 	_skull.global_position = Vector2(-2100, -2000)
 	_rooftop()
 	_handoff()
+	_legacy_long_blade()
 	await _finish()
+
+## 旧中断局与旧检查点只迁移本局长刃，并保留同系列较高等级与其他角色效果。
+func _legacy_long_blade() -> void:
+	var snapshot: Dictionary = _gs.call("export_run_state") as Dictionary
+	snapshot["role_effect_levels"] = {"skull": {"sk_long_blade": 2, "sk_bayonet": 1}, "kingslayer": {"sk_long_blade": 1}}
+	_check(bool(_gs.call("import_run_state", snapshot)), "旧中断局可载入")
+	_check(int(_gs.call("get_effect_level", "kingslayer", "sk_long_blade")) == 2 and int(_gs.call("get_effect_level", "skull", "sk_long_blade")) == 0, "旧本局长刃迁至弑君者并取最高等级")
+	_check(int(_gs.call("get_effect_level", "skull", "sk_bayonet")) == 1, "旧存档碎骨其他效果保留")
+	_gs.call("capture_room_checkpoint", 4.0, 0.0)
+	var checkpoint: Dictionary = _gs.get("room_checkpoint") as Dictionary
+	checkpoint["role_effects"] = {"skullshatterer": {"sk_long_blade": 3}}
+	_gs.call("restore_room_checkpoint")
+	_check(int(_gs.call("get_effect_level", "kingslayer", "sk_long_blade")) == 3 and int(_gs.call("get_effect_level", "skull", "sk_long_blade")) == 0, "真实入房检查点恢复时迁移旧长刃并取更高等级")
+	_gs.call("merge_role_effects", {"skull": {"sk_long_blade": 1}})
+	_check(int(_gs.call("get_effect_level", "kingslayer", "sk_long_blade")) == 3 and int(_gs.call("get_effect_level", "skull", "sk_long_blade")) == 0, "低级旧快照不会降级或重新产生碎骨长刃")
+	var ids: Array[String] = _ids({"stage": "final", "chapter": 4, "pool_type": "build", "unlocked": {"w": true, "kingslayer": true, "skull": true}, "role_effects": _gs.call("effect_table")})
+	_check(not ids.has("sk_long_blade_1") and not ids.has("sk_long_blade_2") and not ids.has("sk_long_blade_3"), "已迁移最高级长刃不会重新出现在效果池")
+	_check((_gs.call("owned_effect_ids") as Array).has("sk_long_blade_3"), "旧效果ID仍出现在本局效果列表")
 
 ## 清理并退出。
 func _finish() -> void:
@@ -440,6 +496,6 @@ func _finish() -> void:
 	for channel: Node in root.find_children("*", "AudioStreamPlayer", true, false):
 		channel.call("stop")
 		channel.set("stream", null)
-	await create_timer(0.2).timeout
+	await create_timer(0.8).timeout
 	print("EFFECT_EXPANSION checks=%d failures=%d" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)

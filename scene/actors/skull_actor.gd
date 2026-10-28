@@ -1176,11 +1176,11 @@ func _exit_tree() -> void:
 
 ## 刺阵使用真实范围与刀光，普通形态刺刀期间暂停枪弹。
 func get_attack_radius() -> float:
-	return super.get_attack_radius() * (1.0 + _ks_stat("bayonet", "stab_radius_bonus") + _ks_stat("long_blade", "blade_range_bonus"))
+	return super.get_attack_radius() * (1.0 + _ks_stat("bayonet", "stab_radius_bonus"))
 
-## 刺刀攻击间隔：灼刃与长刃的攻速代价相加后统一换算。
+## 刺刀攻击间隔：灼刃攻速代价统一换算。
 func _melee_cooldown() -> float:
-	return melee_interval / maxf(0.01, 1.0 - _ks_stat("burning_blade", "melee_attack_penalty") - _ks_stat("long_blade", "blade_attack_penalty"))
+	return melee_interval / maxf(0.01, 1.0 - _ks_stat("burning_blade", "melee_attack_penalty"))
 
 ## 架枪充能按速度修正，不改库存容量。
 func grenade_recharge_speed() -> float:

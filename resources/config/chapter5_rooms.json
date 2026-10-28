@@ -150,7 +150,7 @@
       "design_id": "boss",
       "title": "5-NO.12 · 断垒决战",
       "tier": "boss",
-      "kind": "Boss场地（Boss与波次待设计）",
+      "kind": "Boss场地（博士关底，七波见chapter5_boss.tres）",
       "blue_gates": 7,
       "red_gates": 3,
       "scene_path": "res://scene/chapter5/chapter5_boss.tscn",

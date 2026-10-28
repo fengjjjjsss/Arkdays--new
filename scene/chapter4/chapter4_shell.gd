@@ -27,8 +27,12 @@ func _detonate() -> void:
 	var blast_damage: float = damage + (float(battle.call("boss_damage_bonus", null)) if attacker_team == "enemy" and is_instance_valid(battle) else 0.0)
 	if attacker_team == "enemy" and damage > 0.0:
 		blast_damage += preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(source if is_instance_valid(source) else self, &"explosion")
-	## 第四章改用程序化像素爆炸（火球热度场 + 碎屑/烟团粒子），半径与伤害圈一致。
-	PixelFx.explosion(get_parent(), global_position, blast_radius)
+	## 友方炮弹保留曲射与落点判定，只播放爆炸声音，省去火球、烟与碎屑。
+	if attacker_team == "enemy":
+		PixelFx.explosion(get_parent(), global_position, blast_radius)
+	else:
+		var preset: PixelFxPreset = PixelFx.EXPLOSION_LARGE if blast_radius >= PixelFx.LARGE_EXPLOSION_RADIUS else PixelFx.EXPLOSION_SMALL
+		AudioManager.play_sfx(preset.sound, preset.sound_db)
 	var candidates: Array[Node] = get_tree().get_nodes_in_group(&"player")
 	candidates.append_array(get_tree().get_nodes_in_group(&"chapter4_support" if attacker_team == "enemy" else &"enemy"))
 	for candidate: Node in candidates:

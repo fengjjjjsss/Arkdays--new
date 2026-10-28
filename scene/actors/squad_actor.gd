@@ -710,13 +710,15 @@ func get_max_health() -> int:
 ## 特化攻击的真实纵向范围同时供AI、视觉与伤害判定使用。
 func get_attack_radius() -> float:
 	var radius: float = sprint_range if sprint_time_left > 0.0 else melee_range
+	if role_id == "kingslayer":
+		radius *= 1.0 + _ks_stat("long_blade", "blade_range_bonus")
 	return radius * 2.0 if attack_override == AttackOverride.THRUST else radius
 
 ## 刀圈持续伤害节奏与普通起刀节奏统一供威胁估算使用。
 func get_attack_interval() -> float:
 	var base: float = melee_interval / 1.35 if attack_override == AttackOverride.SPIN else melee_interval
 	if role_id == "kingslayer":
-		return base / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()))
+		return base / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()) - _ks_stat("long_blade", "blade_attack_penalty"))
 	return base
 
 ## 当前每次近战伤害，突刺期间额外+1，供结算与AI共用。

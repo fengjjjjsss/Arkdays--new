@@ -112,12 +112,6 @@ func _encounter(d: Dictionary) -> Resource:
 		garrisons.append({"id": "G%d" % index, "code": str(entry[1]), "template": slot["template"], "roster": slot["roster"],
 			"seed": 70000 + number * 100 + index, "gate": "Blue%d" % int(entry[0]), "hold": [float(hold[0]) * 16.0 + 8.0, float(hold[1]) * 16.0 + 8.0]})
 	encounter.set("garrisons", garrisons)
-	var supports: Array[Dictionary] = []
-	var cycle: Array = ["c5_support_assault", "c5_support_shield", "c5_support_mortar", "c5_support_antiair"]
-	for index: int in range((d["supports"] as Array).size()):
-		var point: Array = d["supports"][index] as Array
-		supports.append({"template": cycle[index % cycle.size()], "point": [float(point[0]) * 16.0 + 8.0, float(point[1]) * 16.0 + 8.0]})
-	encounter.set("initial_supports", supports)
 	var interludes: Array[Dictionary] = []
 	for entry: Variant in d["interludes"]:
 		var code: String = str(entry[2])

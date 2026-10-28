@@ -2,6 +2,9 @@
 from validation_runner import Case
 
 SUITES = {
+    'chapter5-visual': [
+        Case(name='crystal_sort', script='tests/chapter5/test_chapter5_crystal_sort.gd', render=True, timeout=120),
+    ],
     'chapter4-focused': [
         Case(name='visual_lifecycle', script='tests/chapter4/test_chapter4_visual_lifecycle.gd', marker='TEST_CHAPTER4_VISUAL_LIFECYCLE_RESULT', timeout=120),
         Case(name='platforms', script='tests/chapter4/test_chapter4_platforms.gd', marker='TEST_CHAPTER4_PLATFORMS_RESULT', timeout=180),
@@ -44,6 +47,7 @@ SUITES = {
         Case(name='test_skull_overhaul', script='tests/actors/test_skull_overhaul.gd', timeout=120),
     ],
     'chapter5': [
+        Case(name='test_chapter5_support_balance', script='tests/chapter5/test_chapter5_support_balance.gd', timeout=120),
         Case(name='test_floor_enemy_balance', script='tests/combat/test_floor_enemy_balance.gd', timeout=180),
         Case(name='test_chapter5_boss_groups', script='tests/chapter5/test_chapter5_boss_groups.gd', timeout=420),
         Case(name='test_chapter5_units', script='tests/chapter5/test_chapter5_units.gd', timeout=420),
@@ -54,6 +58,15 @@ SUITES = {
         Case(name='test_chapter5_scene_pool', script='tests/chapter5/test_chapter5_scene_pool.gd', timeout=5400),
         Case(name='test_chapter5_interludes', script='tests/chapter5/test_chapter5_interludes.gd', timeout=1500),
         Case(name='test_chapter5_route', script='tests/chapter5/test_chapter5_route.gd', timeout=600),
+        Case(name='test_chapter5_doctor_ledger', script='tests/chapter5/test_chapter5_doctor_ledger.gd', timeout=180),
+        Case(name='test_chapter5_doctor_battle', script='tests/chapter5/test_chapter5_doctor_battle.gd', timeout=900),
+        Case(name='test_unit_overlap', script='tests/combat/test_unit_overlap.gd', timeout=180),
+        Case(name='test_centurion_avenue', script='tests/chapter5/test_centurion_avenue.gd', timeout=180, engine_args=('--fixed-fps', '60')),
+        Case(name='test_chapter5_support_march', script='tests/chapter5/test_chapter5_support_march.gd', timeout=180),
+        Case(name='test_chapter5_route_network', script='tests/chapter5/test_chapter5_route_network.gd', timeout=300),
+        Case(name='test_chapter5_covered_collision', script='tests/chapter5/test_chapter5_covered_collision.gd', timeout=180, marker='CHAPTER5_COVERED_COLLISION_RESULT: repaired=9 failures=0'),
+        Case(name='test_chapter5_doctor_tactics', script='tests/chapter5/test_chapter5_doctor_tactics.gd', timeout=600),
+        Case(name='test_chapter5_doctor_takeover', script='tests/chapter5/test_chapter5_doctor_takeover.gd', timeout=600),
     ],
     'chapter3': [
         Case(name='chapter3_enemies', script='tests/chapter3/test_chapter3_enemies.gd'),

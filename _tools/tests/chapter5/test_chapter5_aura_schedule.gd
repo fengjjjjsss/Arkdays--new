@@ -38,7 +38,6 @@ func _setup(texas_wave: bool = false, fortress: bool = false) -> void:
 	_room.process_mode = Node.PROCESS_MODE_DISABLED
 	_battle = _field.call("battle", _room)
 	var limits: Dictionary = _battle.get("budget")
-	limits["initial_supports"] = 0
 	for door: Node in _room.get_children():
 		if door is Chapter4Door:
 			door.set("support_left", 1000.0)

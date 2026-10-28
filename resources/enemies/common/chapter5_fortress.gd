@@ -13,7 +13,7 @@ signal fortress_destroyed(fortress: Chapter5Fortress)
 @export var sortie_offset: Vector2 = Vector2(0, 40) ## 出兵门前接兵点（相对中心）。
 @export var guard_point: String = "" ## 卫队防守的检查点名；空=接兵点附近。
 var active: bool = false ## 开战后才开火；暂停由场景树统一冻结。
-var sorties_released: int = 0 ## 已释放卫队批数（最多两批）。
+var sorties_released: int = 0 ## 已释放卫队批数（上限为 sortie_times 个数）。
 var sorties_cancelled: bool = false ## 被毁/全占门/完成后不再出兵。
 var shots_fired: int = 0 ## 实际发射的子弹数（测试与审计）。
 var fortress_config: Chapter5FortressConfig = null
@@ -100,7 +100,7 @@ func activate() -> void:
 func cancel_sorties() -> void:
 	sorties_cancelled = true
 
-## 是否还能释放卫队（活着、未取消、未满两批）。
+## 是否还能释放卫队（活着、未取消、未放完配置批数）。
 func can_sortie() -> bool:
 	return not is_dead and not sorties_cancelled and sorties_released < fortress_config.sortie_times.size()
 

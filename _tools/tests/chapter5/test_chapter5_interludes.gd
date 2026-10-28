@@ -81,7 +81,7 @@ func _test_config() -> void:
 	_check(table.size() == 5 and THEMES.all(func(t: String) -> bool: return table.has(t)), "five floor5 themes in the independent table")
 	_check(table["command_sweep"]["tiers"] == ["extreme"] and table["command_sweep"]["replaces"] == ["strong_phalanx_mixed8"], "command sweep only replaces extreme M slots")
 	var increase: Dictionary = {"c5_strong_group_elite_car6": 2, "strong_group_heli1_weilong2_arts_master2": 3, "c5_strong_group_elite_air8": 0,
-		"c5_strong_group_elite_air11": -3, "c5_strong_phalanx_artillery8": 0, "c5_strong_squad_breach5": 0, "strong_phalanx_mixed8": -2}
+		"c5_strong_group_elite_air11": -3, "c5_strong_squad_mortar_suppress5": 2, "c5_strong_squad_breach5": 0, "strong_phalanx_mixed8": -2}
 	for theme: String in table:
 		var after: Array = _catalog.call("roster", str(table[theme]["template"]), 0) as Array
 		for replaces: Variant in table[theme]["replaces"]:
@@ -102,7 +102,7 @@ func _test_config() -> void:
 	_check(int(reward4["ingots"]) == 10 and int(reward5["ingots"]) == 12, "floor4 10 ingots kept, floor5 12 ingots")
 	_check(reward5["supply"] == reward4["supply"] and (reward5["supply"] as Array).size() == 4, "floor5 supply = regen/field/speed/battery equal pool")
 	var bad: Array[Dictionary] = [
-		{"id": "bad_wave", "floor": 5, "theme": "artillery_rush", "tiers": ["hard"], "wave": 0, "replaces": "c5_strong_phalanx_artillery8", "template": "c5_interlude_artillery_rush8"},
+		{"id": "bad_wave", "floor": 5, "theme": "artillery_rush", "tiers": ["hard"], "wave": 0, "replaces": "c5_strong_squad_mortar_suppress5", "template": "c5_interlude_artillery_rush8"},
 		{"id": "bad_tier", "floor": 5, "theme": "command_sweep", "tiers": ["hard"], "wave": 3, "replaces": "strong_phalanx_mixed8", "template": "c5_interlude_command_sweep6"},
 		{"id": "bad_route", "floor": 5, "theme": "elite_supply_convoy", "tiers": ["hard"], "wave": 3, "replaces": "c5_strong_group_elite_car6", "template": "c5_interlude_supply_convoy8"},
 		{"id": "bad_slot", "floor": 5, "theme": "elite_air_escort", "tiers": ["hard"], "wave": 3, "replaces": "strong_squad_arts_master1_yaoguai4", "template": "c5_interlude_air_escort8"},
@@ -578,10 +578,10 @@ func _test_artillery_rush() -> void:
 	for index: int in range(members.size() - 1):
 		_kill(members[index])
 	await _frames(3)
-	_check(str(task.call("state")) == "active" and int(task.get("killed_count")) == 7, "seven of eight down: rush not yet complete")
+	_check(str(task.call("state")) == "active" and int(task.get("killed_count")) == 5, "five of six down: rush not yet complete")
 	_kill(members[members.size() - 1])
 	await _frames(3)
-	_check(str(task.call("state")) == "success" and int(task.get("killed_count")) == 8, "annihilating all eight completes the rush")
+	_check(str(task.call("state")) == "success" and int(task.get("killed_count")) == 6, "annihilating all six completes the rush")
 	await _release(room)
 
 ## 精英空中护送：精英机/威龙/威龙首轮最早0/0.5/1秒；只有精英机是目标；坠毁残骸不重复达成。

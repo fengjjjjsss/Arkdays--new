@@ -93,6 +93,8 @@ static func actor_config(id: String) -> Chapter4ActorConfig:
 		return Chapter5UnitCatalog.actor_config(id)
 	if id == "arts_master":
 		return load(EnemyPaths.config_path("enemy_drone_arts_master")) as Chapter4ActorConfig
+	if id == "support_reunion_archer":
+		id = "support_reunion_mortar" ## 整合运动弩手已全部换成炮兵；旧存档冻结的名册按新兵种生成。
 	if id.begins_with("support_") and id != "support_placeholder":
 		return load("res://resources/config/%s.tres" % id) as Chapter4ActorConfig
 	if id == "rhodes_elite" or id == "rhodes_elite_placeholder" or id.ends_with("_elite"):
