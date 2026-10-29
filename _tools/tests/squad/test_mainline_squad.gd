@@ -190,6 +190,8 @@ func _test_carry_and_checkpoint() -> void:
 	_check(int(_manager.get("controlled_index")) == 0 and bool(members[0].get("is_controlled")) and not bool(members[1].get("is_controlled")), "已解锁正式Q只切换一个主控")
 	_manager.call("cycle_formation")
 	_check(str(_gs.get("squad_formation")) == "compact", "F切换阵型并持久化")
+	_test_command_key()
+	_test_downed_effects(members)
 	members[0].set("current_hp", 1)
 	members[1].set("shield_cells", 0)
 	_gs.set("squad_controlled_role", "w")
@@ -201,6 +203,57 @@ func _test_carry_and_checkpoint() -> void:
 	_check(int(members[0].get("current_hp")) == 2 and int(members[1].get("current_hp")) == 3, "重试恢复实际入房两人生命")
 	_check(int(members[1].get("shield_cells")) == 2 and int(_manager.get("controlled_index")) == 1, "重试恢复护盾与入房主控")
 	_check(str(_gs.get("squad_formation")) == "spread", "重试恢复入房阵型")
+
+## F短按松开切阵型，长按到时切小兵号令且松开不再切阵型；号令随全队状态持久化。
+func _test_command_key() -> void:
+	var press: InputEventKey = InputEventKey.new()
+	press.keycode = KEY_F
+	press.physical_keycode = KEY_F
+	press.pressed = true
+	var release: InputEventKey = press.duplicate() as InputEventKey
+	release.pressed = false
+	_manager.call("_unhandled_input", press)
+	_manager.call("_unhandled_input", release)
+	_check(str(_gs.get("squad_formation")) == "spread" and str(_gs.get("squad_support_order")) == "attack", "F短按松开只切阵型")
+	_manager.call("_unhandled_input", press)
+	_manager.call("_process", 0.5)
+	_manager.call("_unhandled_input", release)
+	_check(str(_gs.get("squad_formation")) == "spread" and str(_gs.get("squad_support_order")) == "defend" and str(_manager.get("support_order")) == "defend", "F长按切换小兵防守号令，松开不再切阵型")
+	_manager.call("cycle_support_order")
+	_manager.call("cycle_formation")
+	_check(str(_gs.get("squad_formation")) == "compact" and str(_gs.get("squad_support_order")) == "attack", "号令与阵型都能切回")
+
+## 倒地队员的效果暂停（含强化支援轮次），救起即恢复；已拥有等级与授予判断不受影响。
+func _test_downed_effects(members: Array) -> void:
+	var w: Node2D = members[0] as Node2D
+	_gs.call("grant_effect", "w_mercenary")
+	_gs.call("grant_effect", "w_compatriots")
+	_check(float(_gs.call("get_role_series_stat", "w", "mercenary", "mercenary_hp_cap")) > 0.0, "站立时佣兵效果生效")
+	w.set("is_downed", true)
+	_manager.call("_sync_effect_suspension")
+	_check(is_zero_approx(float(_gs.call("get_role_series_stat", "w", "mercenary", "mercenary_hp_cap"))) and not bool(_gs.call("has_effect", "w", "compatriots")), "W倒地时其效果暂时失效")
+	_check(int(_gs.call("owned_effect_level", "w", "w_mercenary")) == 1 and int(((_gs.get("role_effect_levels") as Dictionary)["w"] as Dictionary)["w_mercenary"]) == 1, "倒地不改已拥有等级")
+	var template: String = ""
+	for series: Dictionary in ReinforcementCatalog.config().get("series", []):
+		if str(series["effect"]) == "w_compatriots":
+			template = str(series["template"])
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 11
+	var downed_hits: int = 0
+	for attempt: int in range(80):
+		for entry: Dictionary in ReinforcementCatalog.roll_round(rng):
+			downed_hits += 1 if str(entry["template"]) == template else 0
+	_check(downed_hits == 0, "W倒地时不出同胞强化部队")
+	w.set("is_downed", false)
+	_manager.call("_sync_effect_suspension")
+	var revived_hits: int = 0
+	for attempt: int in range(80):
+		for entry: Dictionary in ReinforcementCatalog.roll_round(rng):
+			revived_hits += 1 if str(entry["template"]) == template else 0
+	_check(revived_hits > 0 and float(_gs.call("get_role_series_stat", "w", "mercenary", "mercenary_hp_cap")) > 0.0, "救起后效果恢复，之后的支援轮次再出强化部队")
+	var levels: Dictionary = (_gs.get("role_effect_levels") as Dictionary)["w"] as Dictionary
+	levels.erase("w_mercenary")
+	levels.erase("w_compatriots")
 
 ## 全队遗物件数（GameState.collectibles 是 id -> 数量）。
 func _relic_count() -> int:

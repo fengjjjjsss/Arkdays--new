@@ -13,6 +13,21 @@ static func pressed(event: InputEvent, action: StringName) -> bool:
 	var key: InputEventKey = event as InputEventKey
 	if not key.pressed or key.echo:
 		return false
+	return _bound_key(key, action)
+
+## 事件是否为该动作的松开（长按类操作在松开时结算短按）。
+static func released(event: InputEvent, action: StringName) -> bool:
+	if event.is_action_released(action):
+		return true
+	if not event is InputEventKey or not InputMap.has_action(action):
+		return false
+	var key: InputEventKey = event as InputEventKey
+	if key.pressed:
+		return false
+	return _bound_key(key, action)
+
+## 按键是否命中动作绑定的物理键或逻辑键。
+static func _bound_key(key: InputEventKey, action: StringName) -> bool:
 	for bound: InputEvent in InputMap.action_get_events(action):
 		if not bound is InputEventKey:
 			continue

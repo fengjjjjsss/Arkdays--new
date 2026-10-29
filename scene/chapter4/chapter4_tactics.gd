@@ -4,6 +4,35 @@ class_name Chapter4Tactics
 
 const GUARD_RADIUS: float = 112.0 ## Fight near a defended gate or checkpoint without chasing decoys.
 const GUARD_DISTANCE: float = 64.0 ## Stand outside the door while protecting its approach.
+const LEADER_REACH: float = 150.0 ## 收紧阵型：领袖周围这么远的敌人小兵才迎击（防守号令取六成）。
+const LEADER_HOLD: float = 40.0 ## 收紧阵型：无敌可打时小兵停在领袖身边的距离。
+
+## F键号令（我方小兵）：紧密阵型跟随最近的站立队员，进攻迎击其周围敌人、防守只清身边；
+## 散开+防守镇守最近的已占蓝门；散开+进攻返回 INF，交给房间原学说（夺门、分路、检查点）。
+static func command_goal(unit: Chapter4Unit, doors: Array[Chapter4Door], leaders: Array[Node2D], enemies: Array[Node2D], formation: String, order: String) -> Vector2:
+	var defend: bool = order == "defend"
+	if formation == "compact" or defend:
+		var held: Chapter4Door = null if formation == "compact" else nearest_door(unit.center(), doors, true)
+		if held != null:
+			var intruder: Node2D = nearest_friendly(held.global_position, enemies, GUARD_RADIUS)
+			unit.tactical_mode = "guard_held"
+			unit.objective_position = held.global_position
+			unit.priority_target = weakref(intruder) if intruder != null else null
+			if intruder != null:
+				return intruder.global_position
+			var outward: Vector2 = held.global_position.direction_to(unit.center())
+			return held.global_position + (outward if outward.length_squared() > 0.01 else Vector2.DOWN) * GUARD_DISTANCE
+		var leader: Node2D = nearest_friendly(unit.center(), leaders)
+		if leader != null:
+			var threat: Node2D = nearest_friendly(leader.global_position, enemies, LEADER_REACH * (0.6 if defend else 1.0))
+			unit.tactical_mode = "follow_leader"
+			unit.objective_position = leader.global_position
+			unit.priority_target = weakref(threat) if threat != null else null
+			if threat != null:
+				return threat.global_position
+			var side: Vector2 = leader.global_position.direction_to(unit.center())
+			return leader.global_position + (side if side.length_squared() > 0.01 else Vector2.DOWN) * LEADER_HOLD
+	return Vector2(INF, INF)
 
 ## Route first for ordinary formations; lost-gate reinforcement overrides ordinary doctrine.
 static func goal(unit: Chapter4Unit, doors: Array[Chapter4Door], friendlies: Array[Node2D]) -> Vector2:

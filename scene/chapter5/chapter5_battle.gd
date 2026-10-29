@@ -629,6 +629,19 @@ func _doctor_goal(unit: Chapter4Unit) -> Vector2:
 	var point: Vector2 = order.get("point", unit.center()) as Vector2
 	var gate_id: String = str(order.get("gate", ""))
 	var friendlies: Array[Node2D] = _hold_friendlies()
+	if str(order.get("mode", "")) == "hunt":
+		## 猎杀：越过小兵，直扑最近的站立队员（不限半径）；队员全倒时按进攻处理。
+		var squad: Array[Node2D] = []
+		for actor: Node2D in friendlies:
+			if actor.is_in_group(&"player"):
+				squad.append(actor)
+		var prey: Node2D = Chapter4Tactics.nearest_friendly(unit.center(), squad)
+		if prey != null:
+			unit.tactical_mode = "hunt"
+			unit.objective_position = prey.global_position
+			unit.priority_target = weakref(prey)
+			return prey.global_position
+		order["mode"] = "attack"
 	if str(order.get("mode", "")) == "recapture" and not gate_id.is_empty():
 		for door: Chapter4Door in doors:
 			if door.gate_id == gate_id and door.initial_blue:

@@ -61,6 +61,9 @@ func march(unit: Node, goal: Vector2, frames: int) -> Dictionary:
 func _run() -> void:
 	gs = root.get_node("GameState")
 	await enter()
+	## 本测只验房间原学说的路线行军：小兵号令取“散开+进攻”（紧密跟随由博士战术情境测试覆盖）。
+	gs.set("squad_formation", "spread")
+	gs.set("squad_support_order", "attack")
 	quiet()
 	await process_frame
 	room.process_mode = Node.PROCESS_MODE_DISABLED

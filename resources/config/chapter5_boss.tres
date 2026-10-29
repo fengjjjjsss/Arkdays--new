@@ -113,7 +113,7 @@ tactics_notes = {
 "interludes": [],
 "open_ratio": 55.7,
 "open_target": 55.0,
-"peak_wave": 32.0,
+"peak_wave": 22.0,
 "platforms": [{
 "blind_share": 92.7,
 "cell": [11.0, 15.0],
@@ -147,7 +147,7 @@ tactics_notes = {
 }],
 "walkable": 2722.0,
 "warnings": [],
-"wave_actors": 154.0
+"wave_actors": 100.0
 }
 room_id = "c5_boss"
 waves = Array[Dictionary]([{
@@ -155,25 +155,25 @@ waves = Array[Dictionary]([{
 "Blue0": ["weak_squad_police4"],
 "Blue1": [],
 "Blue2": [],
-"Blue3": ["weak_squad_police4"],
+"Blue3": [],
 "Blue4": [],
 "Blue5": [],
 "Blue6": ["strong_phalanx_mixed8"]
 },
-"hostile_count": 16.0,
+"hostile_count": 12.0,
 "name": "01 · 封锁展开",
 "seeds": {
 "Blue0": [81000.0],
 "Blue1": [],
 "Blue2": [],
-"Blue3": [81030.0],
+"Blue3": [],
 "Blue4": [],
 "Blue5": [],
 "Blue6": [81060.0]
 }
 }, {
 "gates": {
-"Blue0": ["weak_squad_police4"],
+"Blue0": [],
 "Blue1": ["weak_group_car1_police6"],
 "Blue2": [],
 "Blue3": [],
@@ -181,10 +181,10 @@ waves = Array[Dictionary]([{
 "Blue5": [],
 "Blue6": ["weak_squad_yaoguai5"]
 },
-"hostile_count": 16.0,
+"hostile_count": 12.0,
 "name": "02 · 车队压上",
 "seeds": {
-"Blue0": [81100.0],
+"Blue0": [],
 "Blue1": [81110.0],
 "Blue2": [],
 "Blue3": [],
@@ -200,9 +200,9 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue4": [],
 "Blue5": ["strong_group_heli1_police4"],
-"Blue6": ["strong_squad_weilong2", "strong_phalanx_mixed8"]
+"Blue6": ["strong_squad_weilong2"]
 },
-"hostile_count": 19.0,
+"hostile_count": 11.0,
 "name": "03 · 空中支援",
 "seeds": {
 "Blue0": [],
@@ -211,7 +211,7 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue4": [],
 "Blue5": [81250.0],
-"Blue6": [81260.0, 81261.0]
+"Blue6": [81260.0]
 }
 }, {
 "gates": {
@@ -221,9 +221,9 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue4": [],
 "Blue5": [],
-"Blue6": ["weak_group_car1_police6"]
+"Blue6": []
 },
-"hostile_count": 18.0,
+"hostile_count": 11.0,
 "name": "04 · 炮火覆盖",
 "seeds": {
 "Blue0": [81300.0],
@@ -232,25 +232,25 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue4": [],
 "Blue5": [],
-"Blue6": [81360.0]
+"Blue6": []
 }
 }, {
 "gates": {
 "Blue0": [],
 "Blue1": [],
 "Blue2": ["c5_strong_group_elite_car6"],
-"Blue3": ["strong_phalanx_mixed8"],
+"Blue3": [],
 "Blue4": [],
 "Blue5": ["strong_group_car2"],
 "Blue6": ["c5_strong_group_mech_artillery8"]
 },
-"hostile_count": 24.0,
+"hostile_count": 16.0,
 "name": "05 · 机械推进",
 "seeds": {
 "Blue0": [],
 "Blue1": [],
 "Blue2": [81420.0],
-"Blue3": [81430.0],
+"Blue3": [],
 "Blue4": [],
 "Blue5": [81450.0],
 "Blue6": [81460.0]
@@ -263,9 +263,9 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue4": ["c5_weak_squad_mortar_cover5"],
 "Blue5": [],
-"Blue6": ["strong_phalanx_drone16"]
+"Blue6": []
 },
-"hostile_count": 32.0,
+"hostile_count": 16.0,
 "name": "06 · 航空压制",
 "seeds": {
 "Blue0": [81500.0],
@@ -274,7 +274,7 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue4": [81540.0],
 "Blue5": [],
-"Blue6": [81560.0]
+"Blue6": []
 }
 }, {
 "gates": {
@@ -284,9 +284,9 @@ waves = Array[Dictionary]([{
 "Blue3": ["c5_strong_group_elite_car6"],
 "Blue4": [],
 "Blue5": ["strong_group_heli1_police4"],
-"Blue6": ["c5_strong_group_elite_air11", "weak_group_car1_police6"]
+"Blue6": ["c5_strong_group_elite_air11"]
 },
-"hostile_count": 29.0,
+"hostile_count": 22.0,
 "name": "07 · 全线总攻",
 "seeds": {
 "Blue0": [],
@@ -295,7 +295,7 @@ waves = Array[Dictionary]([{
 "Blue3": [81630.0],
 "Blue4": [],
 "Blue5": [81650.0],
-"Blue6": [81660.0, 81661.0]
+"Blue6": [81660.0]
 }
 }])
 checkpoint_routes = {
@@ -311,5 +311,5 @@ post_route_orders = {
 "group": "hold_key",
 "phalanx": "protect_blue"
 }
-peak_budget = 32
+peak_budget = 22
 theme = "西侧大红门广场与东侧大蓝门广场两片开阔地由折线中央大道相连；北巷、中巷、南巷三片密集巷战区沿大道错位咬合，东北源石晶簇带与西南三道战壕的堡垒区分列两翼。"

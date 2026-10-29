@@ -1,5 +1,6 @@
 ## ===== 博士指挥：战斗生命周期、门伤害与情报、经济回费、部署事务、编队击溃与约1Hz决策 =====
-## 账本（DoctorLedger）、落点（DoctorPlacement）、战术（DoctorTactics）、HUD与对白各自独立；本节点只负责接线与时序。
+## 每轮决策：战略态势（DoctorStrategy）-> 战术选择（DoctorTactics）-> 据点与路线分配（_allocate）-> 编队执行（部署事务）-> 战果评估（门权、击溃、倒地回写态势士气）。
+## 账本（DoctorLedger）、落点（DoctorPlacement）、态势、战术、HUD与对白各自独立；本节点只负责接线与时序。
 ## 每帧只推进费用/冷却/预警/落地与编队状态；门权、击溃等事件标 dirty 合并到下一次提前决策。
 ## mode="boss"：关底完整名册；mode="takeover"：教学接管，只用小编制与旗手、限时、不碰原房胜负。
 extends Node
@@ -22,6 +23,7 @@ var autonomous: bool = true ## 关闭后只推进经济、事务与编队状态�
 var ledger: DoctorLedger = DoctorLedger.new() ## 纯逻辑账本。
 var placement: DoctorPlacement = DoctorPlacement.new() ## 落点缓存与校验。
 var tactics: DoctorTactics = DoctorTactics.new() ## 战术评分。
+var strategy: DoctorStrategy = DoctorStrategy.new() ## 战略态势与战果评估。
 var rng: RandomNumberGenerator = RandomNumberGenerator.new() ## 独立种子：编队种子、近分随机，不扰动波次或援军。
 var plan: Dictionary = {} ## 当前主计划。
 var jobs: Array[Dictionary] = [] ## 进行中的部署事务。
@@ -42,6 +44,7 @@ var _texas_casts: Dictionary = {} ## 德克萨斯实例ID -> 施放计数。
 var _flag_marks: Dictionary = {} ## 旗手实例ID -> 旗帜节点。
 var _last_decapitate: float = -INF ## 上次斩首出兵的战斗钟。
 var _rejected_landings: Array[Dictionary] = [] ## 近期失败的编制/落点；避免下一轮重复相同的无效空降。
+var _downed_seen: int = 0 ## 上一轮快照中倒地的队员数（倒地增加记为猎杀/压制得手）。
 var landing_probe: Callable = Callable() ## 测试注入：生成后、成员校验前调用一次（模拟局部创建失败）。
 
 ## 开战前接入；data 为空时读取默认名册。失败（名册校验不通过）时保持停用并报错。
@@ -133,6 +136,7 @@ func on_gate_changed(gate_id: String, captured: bool) -> void:
 		if mode != "boss":
 			return ## 接管教学不扣博士生命、不解锁情报（教学直接展示费用与价格）。
 		var result: Dictionary = ledger.gate_captured(gate_id)
+		strategy.record("gate_lost", -0.1, ledger.time)
 		if bool(result["first"]):
 			if hud != null:
 				hud.call("flash_damage", gate_id, int(result["damage"]))
@@ -143,6 +147,7 @@ func on_gate_changed(gate_id: String, captured: bool) -> void:
 				doctor_defeated.emit()
 		return
 	if active:
+		strategy.record("gate_retaken", 0.1, ledger.time)
 		var refund: float = ledger.gate_recaptured(gate_id)
 		if refund > 0.0 and hud != null:
 			hud.call("note_income", "夺回 " + gate_id, refund)
@@ -173,6 +178,9 @@ func _update_formations() -> void:
 			guards = alive.size() - (1 if leader_alive else 0)
 		if ledger.update_formation(formation_id, leader_alive, alive.size(), guards):
 			_dirty = true
+			## 战果评估：开打不久就被击溃算受挫，撑过一阵算换得值。
+			var survived: float = ledger.time - float(record.get("spawn_time", ledger.time))
+			strategy.record("formation_lost", -0.06 if survived < 25.0 else 0.02, ledger.time)
 			if unit != null:
 				unit.set_meta(&"doctor_routed", true)
 				unit.remove_meta(&"doctor_order")
@@ -231,7 +239,7 @@ func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vect
 	if dialogue != null and not line.is_empty():
 		dialogue.call("say", line, 2 if boss else 1, key, str(current.get("type", "")) in ["economy", "push"] and not boss)
 	jobs.append({"reservation": reservation, "slot_id": slot_id, "definition_id": definition_id, "point": point, "goal": goal,
-		"plan_id": int(current.get("id", 0)), "plan_type": str(current.get("type", "")), "order": str(current.get("order", "attack")),
+		"plan_id": int(current.get("id", 0)), "plan_type": str(current.get("type", "")), "order": str(current.get("order", "attack")), "posture": str(current.get("posture", "")),
 		"gate": str(current.get("gate", "")), "phase": "warn", "left": warn, "waited": 0.0, "marker": weakref(marker), "key": key,
 		"air": air, "boss": boss, "members": members})
 	return true
@@ -404,12 +412,19 @@ func _on_texas_skill(boss: Node) -> void:
 
 ## ===== 决策 =====
 
-## 一轮决策：建一次快照 -> 评分 -> 选计划 -> 配兵与落点 -> 启动事务或调动现有编队。
+## 一轮决策：建一次快照 -> 战果评估 -> 战略态势 -> 战术评分与选择 -> 配兵 -> 据点与路线分配 -> 启动事务或调动现有编队。
 func _decide() -> void:
 	if jobs.size() >= 2:
 		return
 	var snapshot: Dictionary = _snapshot()
-	var plans: Array[Dictionary] = tactics.evaluate(snapshot, ledger, Callable(placement, "region_of"))
+	var downed: int = int(snapshot.get("downed_players", 0))
+	if downed > _downed_seen:
+		strategy.record("player_downed", 0.1 * float(downed - _downed_seen), ledger.time)
+	_downed_seen = downed
+	var previous: String = strategy.posture
+	if strategy.update(snapshot, ledger):
+		_on_posture_changed(previous)
+	var plans: Array[Dictionary] = tactics.evaluate(snapshot, ledger, Callable(placement, "region_of"), strategy)
 	if mode != "boss":
 		plans = tactics.restrict_roles(plans, ["boss"]) ## 接管只去掉Boss角色；中央救援等仍可用普通编制。
 	var chosen: Dictionary = tactics.choose(plans, plan, ledger.time, rng)
@@ -434,16 +449,11 @@ func _decide() -> void:
 			_redirect_existing(plan)
 		_explain(str(plan["type"]), "无可用编制（费用/额度/冷却）")
 		return
-	var target: Vector2 = plan["target"] as Vector2
-	var chosen_points: Array[Vector2] = []
-	if int(plan.get("directions", 1)) >= 2:
-		chosen_points = _encircle_points(picks, plan)
-		if chosen_points.size() < 2:
-			_explain("encircle", "两个方向不能同时落地，不冒称包围")
-			return
-	else:
-		for index: int in range(picks.size()):
-			chosen_points.append(_landing_for(picks[index], plan, Vector2.ZERO, chosen_points))
+	var target: Vector2 = plan.get("goal", plan["target"]) as Vector2
+	var chosen_points: Array[Vector2] = _allocate(plan, picks)
+	if chosen_points.is_empty():
+		_explain(str(plan["type"]), "两个方向不能同时落地，不冒称包围")
+		return
 	var started: int = 0
 	for index: int in range(picks.size()):
 		if not chosen_points[index].is_finite():
@@ -455,6 +465,34 @@ func _decide() -> void:
 		if str(plan["type"]) == "decapitate":
 			_last_decapitate = ledger.time
 		_explain(str(plan["type"]), "部署%d队" % started)
+
+## 态势切换：博士宣告新态势；转入决战即放弃长期经营，撤回全部旗手回收费用与额度。
+func _on_posture_changed(previous: String) -> void:
+	decision_log.append({"time": ledger.time, "event": "posture", "plan": strategy.posture, "note": "%s -> %s" % [previous, strategy.posture]})
+	_trim_log()
+	if dialogue != null:
+		dialogue.call("say", str((ledger.roster.dialogue.get("posture", {}) as Dictionary).get(strategy.posture, "")), 1, "posture", false)
+	if strategy.posture != "decisive":
+		return
+	for key: Variant in _units.keys():
+		if str((ledger.formations.get(int(key), {}) as Dictionary).get("definition_id", "")) == "flag":
+			withdraw_formation(int(key))
+
+## 据点与路线分配：两路战术取夹角足够大的两处落点，包围做不到就整体放弃（不冒称包围），猎杀小队退化为就近落点；其余逐队就近分配并互不重叠。
+func _allocate(current: Dictionary, picks: Array[String]) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	if int(current.get("directions", 1)) >= 2:
+		points = _encircle_points(picks, current)
+		if points.size() >= 2:
+			for index: int in range(2, picks.size()):
+				points.append(_landing_for(picks[index], current, Vector2.ZERO, points))
+			return points
+		if str(current["type"]) == "encircle":
+			return []
+		points.clear()
+	for index: int in range(picks.size()):
+		points.append(_landing_for(picks[index], current, Vector2.ZERO, points))
+	return points
 
 ## 包围：六个方向各找合法落点，取夹角最大且不小于90°的一对；只有同时成立才返回两个点。
 func _encircle_points(picks: Array[String], current: Dictionary) -> Array[Vector2]:
@@ -553,8 +591,18 @@ func _withdraw_for_emergency(current: Dictionary) -> bool:
 ## 计划类型对应的落点距离带：救门贴近门，斩首保持反应距离，火力在后方。
 func _distance_band(type: String, boss: bool) -> Vector2:
 	match type:
-		"central", "save_gate", "guard_income":
+		"central", "save_gate", "guard_income", "fortify", "fallback", "last_stand":
 			return Vector2(24.0, 120.0)
+		"screen", "ambush":
+			return Vector2(0.0, 110.0)
+		"flank":
+			return Vector2(60.0, 160.0)
+		"hunt_squad":
+			return Vector2(120.0, 200.0)
+		"snipe":
+			return Vector2(140.0, 230.0)
+		"intercept":
+			return Vector2(100.0, 190.0)
 		"recapture":
 			return Vector2(48.0, 150.0)
 		"economy", "regroup":
@@ -590,17 +638,41 @@ func _redirect_existing(current: Dictionary) -> void:
 			best.response_gate_id = str(current.get("gate", ""))
 		_explain(str(current["type"]), "调动现有编队")
 
-## 本轮唯一快照：门、我方分布、孤立目标、前线、后方、博士编队与回费单位。
+## 本轮唯一快照：门、我方分布、孤立目标、前线、后方、博士编队与回费单位，以及态势需要的小队位置、护卫、倒地与援军集群。
 func _snapshot() -> Dictionary:
 	var friendlies: Array[Node2D] = []
 	var players: Array[Node2D] = []
+	var supports: Array[Node2D] = []
+	var downed: int = 0
 	for node: Node in get_tree().get_nodes_in_group(&"player"):
-		if node is Node2D and node.get("is_downed") != true and node.get("is_dead") != true:
+		if node is Node2D and node.get("is_downed") == true:
+			downed += 1
+		elif node is Node2D and node.get("is_dead") != true:
 			players.append(node as Node2D)
 			friendlies.append(node as Node2D)
 	for node: Node in get_tree().get_nodes_in_group(&"chapter4_support"):
 		if node is Node2D and node.get("is_dead") != true:
 			friendlies.append(node as Node2D)
+			supports.append(node as Node2D)
+	var squad_center: Vector2 = Vector2(INF, INF)
+	var escort: float = 0.0
+	if not players.is_empty():
+		var squad_sum: Vector2 = Vector2.ZERO
+		for player: Node2D in players:
+			squad_sum += player.global_position
+			escort += float(_count_near(supports, player.global_position, 128.0))
+		squad_center = squad_sum / float(players.size())
+		escort /= float(players.size())
+	## 截击目标：离队员200像素以外、140像素内成团最多的我方小兵（至少4人）。
+	var cluster: Vector2 = Vector2(INF, INF)
+	var cluster_size: int = 3
+	for support: Node2D in supports:
+		if _count_near(players, support.global_position, 200.0) > 0:
+			continue
+		var crowd: int = _count_near(supports, support.global_position, 140.0)
+		if crowd > cluster_size:
+			cluster_size = crowd
+			cluster = support.global_position
 	var center: Vector2 = Vector2(INF, INF)
 	if not friendlies.is_empty():
 		var sum: Vector2 = Vector2.ZERO
@@ -690,6 +762,8 @@ func _snapshot() -> Dictionary:
 		"flags_live": flags, "flags_threatened": threatened, "engaged_front": engaged, "artillery_live": artillery,
 		"isolated_players": isolated, "open_reds": open_reds, "boss_ready": boss_ready, "boss_price": boss_price,
 		"saving_boss": saving_boss, "recent_losses": recent,
+		"squad_center": squad_center, "escort": escort, "downed_players": downed, "hp_ratio": float(ledger.hp) / 100.0,
+		"support_cluster": cluster, "support_cluster_size": cluster_size if cluster.is_finite() else 0,
 		"deep_x": 520.0}
 
 ## 半径内的活体数。

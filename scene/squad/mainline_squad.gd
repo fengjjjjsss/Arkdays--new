@@ -34,7 +34,11 @@ var _half_heart: Texture2D = null
 var active: bool = false
 var members: Array[Node2D] = []
 var controlled_index: int = 0
-var formation: String = "compact"
+var formation: String = "spread"
+var support_order: String = "attack" ## 我方小兵号令：attack 进攻 / defend 防守（长按F切换）。
+const ORDER_HOLD_SECONDS: float = 0.45 ## 长按F达到此时长切换号令；未达到时松开才切换阵型。
+var _order_hold: float = -1.0 ## F已按住秒数；-1 表示未按住。
+var _order_hold_fired: bool = false ## 本次按住已切换过号令，松开不再切阵型。
 var player_autoplay: bool = false ## F1沿用各角色策略托管，避免另挂重复控制器。
 var failed: bool = false
 var cinematic: bool = true
@@ -119,6 +123,7 @@ func prepare_room(room: Node2D) -> void:
 		_spawner.set("enabled", false)
 		_spawner.set_process(false)
 	formation = GameState.squad_formation
+	support_order = GameState.squad_support_order
 
 ## 等房间子节点全部就绪后安装队友与共享UI。
 func _ready() -> void:
@@ -720,15 +725,39 @@ func switch_control() -> void:
 			_select_member(next)
 			return
 
-## F在双人正式教学后切换紧密/散开。
+## F在双人正式教学后切换紧密/散开；门战中同时指挥我方小兵：紧密跟随最近的队员行动，散开各自行动。
 func cycle_formation() -> void:
-	if has_meta(&"event_duel"):
-		return
-	if cinematic or failed or (_map_name == "floor1_4" and not _combat_cleared) or not GameState.kingslayer_unlocked:
+	if not _can_command():
 		return
 	formation = "spread" if formation == "compact" else "compact"
 	GameState.squad_formation = formation
-	_show_notice("散开阵型：保持更大间距" if formation == "spread" else "紧密阵型：靠近互相支援")
+	_show_notice("散开阵型：保持更大间距，小兵自行行动" if formation == "spread" else "紧密阵型：靠近互相支援，小兵跟随最近的队员")
+
+## 长按F切换小兵进攻/防守号令（第四层起门战援军执行，见 Chapter4Tactics.command_goal）。
+func cycle_support_order() -> void:
+	if not _can_command():
+		return
+	support_order = "defend" if support_order == "attack" else "attack"
+	GameState.squad_support_order = support_order
+	_show_notice("防守号令：小兵守住已占据点与队员身边" if support_order == "defend" else "进攻号令：小兵主动出击夺门")
+
+## 阵型与号令共用的可操作条件：剧情、失败、决斗与双人教学前都不响应。
+func _can_command() -> bool:
+	if has_meta(&"event_duel"):
+		return false
+	return not (cinematic or failed or (_map_name == "floor1_4" and not _combat_cleared) or not GameState.kingslayer_unlocked)
+
+## F按住计时：达到长按时长立即切换号令，不必等松开。
+func _process(delta: float) -> void:
+	if _order_hold < 0.0:
+		return
+	if cinematic or failed:
+		_order_hold = -1.0
+		return
+	_order_hold += delta
+	if not _order_hold_fired and _order_hold >= ORDER_HOLD_SECONDS:
+		_order_hold_fired = true
+		cycle_support_order()
 
 var _last_selected_member: Node = null ## C021/C023 只认真实换人；初次就位与重选同一人不算。
 
@@ -760,6 +789,7 @@ func _update_ai_control() -> void:
 
 ## 主控倒地自动转交下一名站立队员，所有队员倒地才失败。
 func _on_member_downed(member: Node) -> void:
+	_sync_effect_suspension()
 	if has_meta(&"event_duel"):
 		var arena: Node = get_meta(&"event_duel") as Node
 		if is_instance_valid(arena):
@@ -798,13 +828,25 @@ func _try_team_revive() -> bool:
 
 ## 复活角色恢复队友AI，当前主控保持不变。
 func _on_member_revived(member: Node) -> void:
+	_sync_effect_suspension()
 	_rescue_states.erase(member.get_instance_id())
 	_update_ai_control()
 	var hp: float = float(member.get("current_hp"))
 	_show_notice("%s 已以一滴血站起" % member.get("display_name") if hp <= 1.0 else "%s 已以%s生命站起" % [member.get("display_name"), String.num(hp)])
 
+## 倒地队员的效果暂时失效、救起恢复（强化支援轮次随之暂停，救起后从下一轮恢复）；逐帧同步覆盖恢复、重置等不发信号的路径。
+func _sync_effect_suspension() -> void:
+	for member: Node2D in members:
+		if is_instance_valid(member):
+			GameState.set_role_effects_suspended(GameState.role_of(member), bool(member.get("is_downed")))
+
+## 离房释放暂停表，下一房由新队伍按实际倒地状态重建。
+func _exit_tree() -> void:
+	GameState.suspended_effect_roles.clear()
+
 ## 救援、镜头与紧凑HUD只在真实游戏物理帧更新。
 func _physics_process(delta: float) -> void:
+	_sync_effect_suspension()
 	if not cinematic and not failed:
 		_update_pocket_watch(delta)
 		CollectibleCombat.advance_party(delta)
@@ -875,14 +917,21 @@ static func rescue_segment_floor(progress: float, duration: float) -> float:
 	var segment: float = duration / float(RESCUE_SEGMENTS)
 	return minf(progress, floorf(progress / segment + 0.0001) * segment)
 
-## 正式键位只开放Q切主控与F切阵型，训练作弊操作不进入主线。
+## 正式键位只开放Q切主控与F（短按切阵型、长按切小兵号令），训练作弊操作不进入主线。
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.is_pressed() or event.is_echo():
+	if not event is InputEventKey or event.is_echo():
+		return
+	if not event.is_pressed():
+		if _order_hold >= 0.0 and InputActions.released(event, &"cycle_formation"):
+			if not _order_hold_fired:
+				cycle_formation()
+			_order_hold = -1.0
 		return
 	if InputActions.pressed(event, &"switch_member"):
 		switch_control()
 	elif InputActions.pressed(event, &"cycle_formation"):
-		cycle_formation()
+		_order_hold = 0.0
+		_order_hold_fired = false
 
 ## 队伍提示复用原拾取反馈，不新增遮挡画面的常驻说明框。
 func _show_notice(text: String) -> void:
@@ -1083,7 +1132,7 @@ func _update_hud() -> void:
 		overlay.visible = downed
 		overlay.color = Color(0.85, 0.1, 0.08, blink)
 		_update_skill_cells(index, capacity)
-	_state_label.text = "紧密" if formation == "compact" else "散开"
+	_state_label.text = ("紧密" if formation == "compact" else "散开") + ("·防守" if support_order == "defend" else "·进攻")
 
 ## 获得容量藏品后补足HUD格子，插在同类格子之后，不挤入技能图标。
 func _expand_health_row(icons: Array, required: int, texture: Texture2D) -> void:

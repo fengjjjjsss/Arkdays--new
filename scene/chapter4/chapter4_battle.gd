@@ -497,11 +497,41 @@ func _create_unit(_template_id: String) -> Chapter4Unit:
 
 ## ===== 路线网络 =====
 
-## 路线单位的检查点与镇守点先投到走廊内，再按房间学说取目标。
+## 路线单位的检查点与镇守点先投到走廊内；我方小兵先听F键号令，散开进攻时才按房间学说取目标。
 func _route_goal(unit: Chapter4Unit) -> Vector2:
 	if unit.has_meta(&"route_network"):
 		_snap_route_to_network(unit)
+	if unit.team == "support" and not unit.has_meta(&"centurion_ally"):
+		var commanded: Vector2 = _command_goal(unit)
+		if commanded.is_finite():
+			return commanded
 	return _goal_for(unit)
+
+var _command_frame: int = -1 ## 号令名单所在处理帧。
+var _command_leaders: Array[Node2D] = [] ## 本帧站立的三名队员。
+var _command_enemies: Array[Node2D] = [] ## 本帧存活敌人。
+
+## 我方小兵的F键号令目标；读取全队阵型与号令，名单每帧只取一次。
+func _command_goal(unit: Chapter4Unit) -> Vector2:
+	var gs: Node = ReinforcementCatalog.state()
+	if gs == null:
+		return Vector2(INF, INF)
+	var formation: String = str(gs.get("squad_formation"))
+	var order: String = str(gs.get("squad_support_order"))
+	if formation != "compact" and order != "defend":
+		return Vector2(INF, INF)
+	var frame: int = Engine.get_process_frames()
+	if frame != _command_frame:
+		_command_frame = frame
+		_command_leaders.clear()
+		_command_enemies.clear()
+		for actor: Node in get_tree().get_nodes_in_group(&"player"):
+			if actor is Node2D:
+				_command_leaders.append(actor as Node2D)
+		for actor: Node in get_tree().get_nodes_in_group(&"enemy"):
+			if actor is Node2D:
+				_command_enemies.append(actor as Node2D)
+	return Chapter4Tactics.command_goal(unit, doors, _command_leaders, _command_enemies, formation, order)
 
 ## 我方援军与敌方编队走路线；含猎犬或空中单位的编队与Boss集团（演员无普通配置）保持自由机动。
 func _uses_route_network(unit: Chapter4Unit) -> bool:

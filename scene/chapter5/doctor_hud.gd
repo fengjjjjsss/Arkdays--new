@@ -111,6 +111,12 @@ func debug_text() -> String:
 	var plan: Dictionary = _controller.get("plan") as Dictionary
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("费用 %.1f(预留%.0f)/%d  额度 %d+%d/%d  生命 %d%%  事务 %d" % [ledger.cost, ledger.reserved_cost, int(ledger.cost_cap()), ledger.quota_used, ledger.reserved_quota, ledger.quota_cap(), ledger.hp, (_controller.get("jobs") as Array).size()])
+	var strategy: DoctorStrategy = _controller.get("strategy") as DoctorStrategy
+	if strategy != null:
+		var posture_scores: PackedStringArray = PackedStringArray()
+		for key: String in DoctorStrategy.POSTURES:
+			posture_scores.append("%s%.2f" % [str(DoctorStrategy.NAMES[key]), float(strategy.scores.get(key, 0.0))])
+		lines.append("态势 %s  [%s]" % [strategy.display_name(), " ".join(posture_scores)])
 	lines.append("计划 %s %.2f -> %s" % [str(plan.get("type", "-")), float(plan.get("score", 0.0)), str(plan.get("target", "-"))])
 	var scores: Array = (_controller.get("tactics") as DoctorTactics).last_scores
 	for index: int in range(mini(4, scores.size())):
@@ -192,6 +198,9 @@ func _refresh_cards(ledger: DoctorLedger) -> void:
 		var text: String = "额度 %d/%d" % [ledger.available_quota(), ledger.quota_cap()]
 		if level >= 4:
 			text = "费用 %d/%d  ·  回复 %.1f/s  ·  " % [floori(ledger.available_cost()), int(ledger.cost_cap()), ledger.income_rate()] + text
+		var strategy: DoctorStrategy = _controller.get("strategy") as DoctorStrategy
+		if strategy != null:
+			text = "态势 %s  ·  " % strategy.display_name() + text
 		_set_text(_economy, text)
 	for slot_id: Variant in _cards:
 		var card: Dictionary = _cards[slot_id]

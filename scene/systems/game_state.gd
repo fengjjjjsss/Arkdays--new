@@ -52,12 +52,15 @@ var skullshatterer_unlocked: bool = false ## 碎骨战后招募，跨房与重�
 var kingslayer_unlocked: bool = false ## Only the completed 0-4 story explicitly recruits Kingslayer.
 var squad_member_states: Dictionary = {} ## Role-keyed room carry: HP, shield and downed state.
 var squad_controlled_role: String = "w" ## Human-controlled role carried to the next room.
-var squad_formation: String = "compact" ## Shared formation choice carried across rooms.
+var squad_formation: String = "spread" ## Shared formation choice carried across rooms.
+var squad_support_order: String = "attack" ## 我方小兵号令（长按F切换）：attack 进攻 / defend 防守；与阵型一起跨房携带。
 var run_play_seconds: float = 0.0 ## 本局实际游玩时间（暂停不计），随存档保存、结算显示。
 var run_timer_active: bool = false ## 由 SaveManager 在开局/读档时打开；标题与结算界面不计时。
 var unlock_run_progress: Dictionary = {} ## 永久解锁的单局统计（源石锭最高持有、难图精英等）；随槽位存档，新局清零。
 var run_unlocks: Array[String] = [] ## 本局新达成的永久解锁条目 id，结算页"本局解锁"读取。
 var _challenger_bosses: Dictionary = {} ## 挑战者：已真实结束第一阶段的领袖 instance_id -> WeakRef；房内临时，不存档。
+var suspended_effect_roles: Dictionary = {} ## 倒地角色 -> true：其效果暂时失效，救起恢复；由队伍逐帧同步，房内临时，不存档。
+const OWNED_WHILE_DOWNED: Array[String] = ["rescue_duration_scale"] ## 倒地暂停的例外：作用于倒地状态本身的代价。
 
 ## 只在树未暂停时累计本局时间（本节点随树暂停）。
 func _process(delta: float) -> void:
@@ -109,8 +112,10 @@ func reset_run() -> void:
 	kingslayer_unlocked = false
 	squad_member_states.clear()
 	squad_controlled_role = "w"
-	squad_formation = "compact"
+	squad_formation = "spread"
+	squad_support_order = "attack"
 	_challenger_bosses.clear()
+	suspended_effect_roles.clear()
 
 ## Save health when walking through the existing level gate.
 func save_player_state(hp: float, shield: float, role_state: Dictionary = {}) -> void:
@@ -131,7 +136,7 @@ func capture_room_checkpoint(hp: float, shield: float) -> void:
 		"effect_pool_progress": effect_pool_progress.duplicate(true),
 		"kingslayer_unlocked": kingslayer_unlocked, "skullshatterer_unlocked": skullshatterer_unlocked,
 		"squad_members": squad_member_states.duplicate(true),
-		"squad_controlled_role": squad_controlled_role, "squad_formation": squad_formation}
+		"squad_controlled_role": squad_controlled_role, "squad_formation": squad_formation, "squad_support_order": squad_support_order}
 
 ## Restore room-entry state on death, preventing repeatable pickup farming.
 ## 本局积累的成长**只增不减**（用户要求：按 Enter 重开后积累的增益不该消失）：
@@ -181,7 +186,8 @@ func restore_room_checkpoint() -> void:
 	var saved_members: Dictionary = room_checkpoint.get("squad_members", {})
 	squad_member_states = saved_members.duplicate(true)
 	squad_controlled_role = str(room_checkpoint.get("squad_controlled_role", "w"))
-	squad_formation = str(room_checkpoint.get("squad_formation", "compact"))
+	squad_formation = str(room_checkpoint.get("squad_formation", "spread"))
+	squad_support_order = str(room_checkpoint.get("squad_support_order", "attack"))
 
 ## 控制台跳关（用户要求：跳关不该清空本局成长）：只把目标关当成"满血重新进场"，
 ## 成长的六项、已领奖励与 W 的装备库存都跟着走；招募标记由跳关入口按目标章节设置。
@@ -358,9 +364,29 @@ func get_role_effects(role: String) -> Dictionary:
 		return stored as Dictionary
 	return {}
 
-## 该角色在某系列上的当前等级（0 = 未获得）。
+## 该角色在某系列上的生效等级（0 = 未获得或倒地暂停）；战斗读取一律走这里。
 func get_effect_level(role: String, series_id: String) -> int:
+	if role_effects_suspended(role):
+		return 0
+	return owned_effect_level(role, series_id)
+
+## 已拥有等级，不受倒地暂停影响：授予、升级与直出判断用它。
+func owned_effect_level(role: String, series_id: String) -> int:
 	return int(get_role_effects(role).get(series_id, 0))
+
+## 倒地暂停效果：倒地期间该角色全部效果（含强化支援轮次）视为未获得，救起即恢复；不改已拥有等级，效果池、商店与面板仍读原表。
+func set_role_effects_suspended(role: String, suspended: bool) -> void:
+	var key: String = normalize_role(role)
+	if key.is_empty():
+		return
+	if suspended:
+		suspended_effect_roles[key] = true
+	else:
+		suspended_effect_roles.erase(key)
+
+## 该角色的效果是否因倒地暂停。
+func role_effects_suspended(role: String) -> bool:
+	return not suspended_effect_roles.is_empty() and suspended_effect_roles.has(normalize_role(role))
 
 ## 授予效果：target_effect_id 可以是 effect_id（如 `w_attack_3`），也可以是系列 id
 ## （如 `w_attack`，自动取"当前合法等级"：追赶区取最高直出，投资区取下一级）。
@@ -386,7 +412,7 @@ func grant_effect(target_effect_id: String) -> bool:
 	var level: int = int(row.get("level", 0))
 	if role.is_empty() or series_key.is_empty() or level <= 0:
 		return false
-	var current: int = get_effect_level(role, series_key)
+	var current: int = owned_effect_level(role, series_key)
 	if level <= current:
 		return false
 	# 追赶区：不超过最高直出等级可以直接获得；投资区/核心系列必须严格 +1 逐级
@@ -401,7 +427,7 @@ func grant_effect(target_effect_id: String) -> bool:
 
 ## 该角色在该系列上"下一个合法等级"：追赶区可直接到最高直出等级，投资区只能 +1；已满返回 0。
 func _next_legal_level(role: String, series_id: String) -> int:
-	var current: int = get_effect_level(role, series_id)
+	var current: int = owned_effect_level(role, series_id)
 	var direct: int = int(EffectCatalog.series_row(series_id).get("max_direct_drop_level", 1))
 	var candidate: int = maxi(direct, current + 1)
 	if candidate <= current:
@@ -427,7 +453,7 @@ func owned_effect_ids() -> Array[String]:
 
 ## 该角色在某数值项上的效果加成合计；注册表不可用或角色为空时恒为 0.0。
 func get_effect_stat(role: String, stat_key: String) -> float:
-	if role.is_empty():
+	if role.is_empty() or role_effects_suspended(role):
 		return 0.0
 	if not EffectCatalog.ensure_loaded():
 		return 0.0
@@ -444,12 +470,13 @@ func get_effect_stat(role: String, stat_key: String) -> float:
 
 ## 该角色某"独立/机制"效果的数值项：用短名（如 smoke / shock / lightfoot）取当前等级的值。
 ## 机制效果要用这个而不是 get_effect_stat——后者会把不同系列里同名的键相加。
+## 倒地本身的代价（OWNED_WHILE_DOWNED，如孤注耗尽后的救援惩罚）按已拥有等级读取，不随倒地暂停而消失。
 func get_role_series_stat(role: String, short_id: String, stat_key: String) -> float:
 	var normalized: String = normalize_role(role)
 	var series_id: String = _role_series_id(normalized, short_id)
 	if series_id.is_empty():
 		return 0.0
-	var level: int = get_effect_level(normalized, series_id)
+	var level: int = owned_effect_level(normalized, series_id) if OWNED_WHILE_DOWNED.has(stat_key) else get_effect_level(normalized, series_id)
 	if level <= 0:
 		return 0.0
 	return EffectCatalog.stat(series_id, level, stat_key)
@@ -667,7 +694,7 @@ const RUN_SAVE_FIELDS: Array[String] = [
 	"role_effect_levels", "_w_bomb_override", "w_equipment_state", "claimed_rewards",
 	"effect_pool_state", "effect_pool_progress", "effect_pool_current", "lv4_pools_enabled",
 	"room_checkpoint", "skullshatterer_unlocked", "kingslayer_unlocked", "squad_member_states",
-	"squad_controlled_role", "squad_formation", "run_play_seconds", "unlock_run_progress",
+	"squad_controlled_role", "squad_formation", "squad_support_order", "run_play_seconds", "unlock_run_progress",
 	"run_unlocks",
 ]
 

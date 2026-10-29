@@ -240,6 +240,82 @@ func tactics_cases() -> void:
 	var central: Array[Dictionary] = tactics.evaluate({"gates": [{"id": "Blue6", "captured": false, "central": true, "point": Vector2(1000, 408), "progress": 0.5, "friendly_near": 8, "doctor_near": 0}]}, ledger)
 	check(str(central[0]["type"]) == "central" and bool(central[0]["emergency"]), "central gate defence is the emergency priority")
 
+## 战略态势：五种态势各由对应局势选出；维持期与紧急切换；态势菜单生成扩展战术并加权；战果士气影响评分并回归。
+func strategy_cases() -> void:
+	var ledger: DoctorLedger = fresh()
+	var tactics: DoctorTactics = DoctorTactics.new()
+	var quiet_gate: Dictionary = {"id": "Blue2", "captured": false, "central": false, "point": Vector2(600, 480), "progress": 0.0, "friendly_near": 0, "doctor_near": 0, "hostile_near": 0}
+	var central_gate: Dictionary = {"id": "Blue6", "captured": false, "central": true, "point": Vector2(1000, 408), "progress": 0.0, "friendly_near": 0, "doctor_near": 0, "hostile_near": 0}
+	var base: Dictionary = {"time": 5.0, "gates": [quiet_gate, central_gate], "friendly_center": Vector2(200, 400), "friendly_count": 3, "front": Vector2(300, 420),
+		"rear": Vector2(1000, 400), "flags_live": 0, "squad_center": Vector2(200, 400), "escort": 4.0, "downed_players": 0, "hp_ratio": 1.0}
+	ledger.cost = 10.0
+	var opening: DoctorStrategy = DoctorStrategy.new()
+	opening.update(base, ledger)
+	check(opening.posture == "economy", "a quiet opening with little cost is economy (%s)" % opening.posture)
+	var plain: Array[Dictionary] = tactics.evaluate(base, ledger)
+	check(not plain.any(func(plan: Dictionary) -> bool: return str(plan["type"]) in ["fortify", "screen", "hunt_squad", "last_stand"]), "without a posture no extended tactic is generated")
+	var pressed: Dictionary = base.duplicate(true)
+	(pressed["gates"] as Array)[0] = {"id": "Blue2", "captured": false, "central": false, "point": Vector2(600, 480), "progress": 0.6, "friendly_near": 4, "doctor_near": 0, "hostile_near": 0}
+	var defense: DoctorStrategy = DoctorStrategy.new()
+	defense.update(pressed, ledger)
+	check(defense.posture == "defense", "a side gate under pressure selects defense (%s)" % defense.posture)
+	var defended: Array[Dictionary] = tactics.evaluate(pressed, ledger, Callable(), defense)
+	check(str(defended[0]["type"]) == "save_gate" and defended.any(func(plan: Dictionary) -> bool: return str(plan["type"]) == "screen"), "defense rescues the gate first and offers a screen (%s)" % str(defended[0]["type"]))
+	var lost: Dictionary = base.duplicate(true)
+	lost["time"] = 80.0
+	(lost["gates"] as Array)[0] = {"id": "Blue2", "captured": true, "central": false, "point": Vector2(600, 480), "progress": 1.0, "friendly_near": 0, "doctor_near": 0, "hostile_near": 0}
+	lost["flags_live"] = 2
+	ledger.cost = 99.0
+	var counter: DoctorStrategy = DoctorStrategy.new()
+	counter.update(lost, ledger)
+	check(counter.posture == "counter", "a full chest and an empty lost gate select counter-attack (%s)" % counter.posture)
+	var countered: Array[Dictionary] = tactics.evaluate(lost, ledger, Callable(), counter)
+	check(str(countered[0]["type"]) in ["recapture", "push", "counter", "all_out", "flank"] and countered.any(func(plan: Dictionary) -> bool: return str(plan["type"]) == "flank"), "counter-attack prefers offensive tactics including a flank (%s)" % str(countered[0]["type"]))
+	var exposed: Dictionary = base.duplicate(true)
+	exposed["time"] = 90.0
+	exposed["flags_live"] = 2
+	exposed["escort"] = 0.0
+	exposed["isolated_players"] = [Vector2(400, 300)]
+	exposed["downed_players"] = 1
+	ledger.cost = 40.0
+	var hunt: DoctorStrategy = DoctorStrategy.new()
+	hunt.update(exposed, ledger)
+	check(hunt.posture == "hunt", "an exposed squad with a member down selects hunting (%s)" % hunt.posture)
+	var hunted: Array[Dictionary] = tactics.evaluate(exposed, ledger, Callable(), hunt)
+	var squad_hunt: Array = hunted.filter(func(plan: Dictionary) -> bool: return str(plan["type"]) == "hunt_squad")
+	check(str(hunted[0]["type"]) in ["decapitate", "hunt_squad", "ambush", "snipe"] and squad_hunt.size() == 1 and int(squad_hunt[0]["directions"]) == 2 and str(squad_hunt[0]["order"]) == "hunt", "hunting goes past minions at the squad from two directions (%s)" % str(hunted[0]["type"]))
+	var dying: Dictionary = base.duplicate(true)
+	dying["time"] = 200.0
+	dying["flags_live"] = 2
+	dying["hp_ratio"] = 0.3
+	ledger.cost = 50.0
+	var decisive: DoctorStrategy = DoctorStrategy.new()
+	decisive.update(dying, ledger)
+	check(decisive.posture == "decisive", "low doctor health selects the decisive stand (%s)" % decisive.posture)
+	var final_plans: Array[Dictionary] = tactics.evaluate(dying, ledger, Callable(), decisive)
+	check(final_plans.any(func(plan: Dictionary) -> bool: return str(plan["type"]) == "last_stand" and str(plan["gate"]) == "Blue6") and decisive.weight("economy") < 0.2, "the decisive stand guards the core and gives up economy")
+	var steady: DoctorStrategy = DoctorStrategy.new()
+	steady.update(base, ledger)
+	var drift: Dictionary = base.duplicate(true)
+	drift["time"] = 7.0
+	(drift["gates"] as Array)[0] = {"id": "Blue2", "captured": false, "central": false, "point": Vector2(600, 480), "progress": 0.25, "friendly_near": 2, "doctor_near": 0, "hostile_near": 0}
+	var before: String = steady.posture
+	steady.update(drift, ledger)
+	check(steady.posture == before, "inside the dwell window a mild shift keeps the posture (%s)" % steady.posture)
+	var raid: Dictionary = drift.duplicate(true)
+	(raid["gates"] as Array)[1] = {"id": "Blue6", "captured": false, "central": true, "point": Vector2(1000, 408), "progress": 0.5, "friendly_near": 6, "doctor_near": 0, "hostile_near": 0}
+	steady.update(raid, ledger)
+	check(steady.posture in ["defense", "decisive"], "a central emergency switches at once (%s)" % steady.posture)
+	var morale: DoctorStrategy = DoctorStrategy.new()
+	morale.update(base, ledger)
+	var calm: float = float(morale.assess(base, ledger)[morale.posture])
+	morale.record("formation_lost", -0.2, 5.0)
+	check(float(morale.assess(base, ledger)[morale.posture]) < calm - 0.15 and morale.outcomes.back()["event"] == "formation_lost", "setbacks lower the current posture's score")
+	var later: Dictionary = base.duplicate(true)
+	later["time"] = 25.0
+	morale.update(later, ledger)
+	check(absf(float(morale.morale[morale.posture])) < 0.2, "outcome morale fades back over time")
+
 ## 撤回按实际支付价返一半，走歼灭冷却与损失；上限、重复调用与技能尾回调不能重复入账。
 func withdrawal_cases() -> void:
 	var ledger: DoctorLedger = fresh()
@@ -276,5 +352,6 @@ func _run() -> void:
 	flag_cases()
 	gate_cases()
 	tactics_cases()
+	strategy_cases()
 	print("CHAPTER5_DOCTOR_LEDGER_RESULT checks=%d failures=%d" % [checks, failures])
 	quit(0 if failures == 0 else 1)

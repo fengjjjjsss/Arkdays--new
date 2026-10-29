@@ -243,6 +243,65 @@ func misc_cases() -> void:
 	var hud: Node = doctor.get("hud") as Node
 	check(str(hud.call("debug_text")).contains("计划"), "the debug view explains the current plan")
 
+## 态势落地：决战撤回旗手；猎杀命令越过小兵直扑队员；我方小兵按F键号令跟随队员或镇守已占蓝门。
+func posture_cases() -> void:
+	await enter()
+	place_squad([Vector2(168, 408), Vector2(180, 420), Vector2(160, 396)])
+	ledger().cost = 20.0
+	var jobs: Array = decide()
+	var until: float = float(battle.get("battle_time")) + 6.0
+	while float(battle.get("battle_time")) < until and not (doctor.get("jobs") as Array).is_empty():
+		await process_frame
+	check(not jobs.is_empty() and ledger().live_formations().size() == 1, "an economy flag lands before the decisive case")
+	ledger().hp = 30
+	ledger().cost = 10.0
+	doctor.set("plan", {})
+	(doctor.get("strategy") as DoctorStrategy).since = -100.0
+	decide()
+	var strategy: DoctorStrategy = doctor.get("strategy") as DoctorStrategy
+	check(strategy.posture == "decisive", "low health turns the doctor decisive (%s)" % strategy.posture)
+	var flags: int = 0
+	for record: Dictionary in ledger().live_formations():
+		if str(record["definition_id"]) == "flag":
+			flags += 1
+	check(flags == 0, "the decisive stand withdraws every flag squad")
+	check(str(hud_text()).contains("态势"), "the debug view shows the posture")
+	reset_jobs()
+	var hunter: Node = battle.call("doctor_spawn", "weak_squad_police4", Array(["police_melee", "police_melee", "police_melee", "police_melee"]), Vector2(700, 400), 21) as Node
+	hunter.set_meta(&"doctor_order", {"mode": "hunt", "point": Vector2(1000, 400), "gate": ""})
+	await process_frame
+	var goal: Vector2 = battle.call("_goal_for", hunter) as Vector2
+	var nearest: float = INF
+	for member: Node in squad:
+		nearest = minf(nearest, goal.distance_to((member as Node2D).global_position))
+	check(nearest < 1.0 and str(hunter.get("tactical_mode")) == "hunt", "a hunt order targets a squad member directly (%.0f)" % nearest)
+	(battle.get("units") as Array).erase(hunter)
+	hunter.queue_free()
+	battle.call("_debug_clear_current_hostiles")
+	var ally: Node = battle.call("_spawn_unit", "c5_support_assault", "support", Vector2(420, 300), "", "", Array(["support_soldier", "support_soldier", "support_reunion_mortar"]), 31) as Node
+	await process_frame
+	gs.set("squad_formation", "compact")
+	gs.set("squad_support_order", "attack")
+	var follow: Vector2 = battle.call("_route_goal", ally) as Vector2
+	check(follow.distance_to((squad[0] as Node2D).global_position) <= 64.0 and str(ally.get("tactical_mode")) == "follow_leader", "compact formation keeps minions beside the nearest member")
+	gs.set("squad_formation", "spread")
+	var free_goal: Vector2 = battle.call("_route_goal", ally) as Vector2
+	check(str(ally.get("tactical_mode")) != "follow_leader" and free_goal.is_finite(), "spread attack lets minions act on their own (%s)" % str(ally.get("tactical_mode")))
+	var held: Node2D = door("Blue0")
+	held.set("captured", true)
+	gs.set("squad_support_order", "defend")
+	var guard: Vector2 = battle.call("_route_goal", ally) as Vector2
+	check(str(ally.get("tactical_mode")) == "guard_held" and guard.distance_to(held.global_position) <= 65.0, "spread defend holds the nearest captured gate")
+	held.set("captured", false)
+	gs.set("squad_formation", "compact")
+	gs.set("squad_support_order", "attack")
+	(battle.get("units") as Array).erase(ally)
+	ally.queue_free()
+
+## HUD调试文本。
+func hud_text() -> String:
+	return str((doctor.get("hud") as Node).call("debug_text"))
+
 ## 某计划类型的分数。
 func _score(plans: Array, type: String) -> float:
 	for plan: Dictionary in plans:
@@ -258,6 +317,7 @@ func _run() -> void:
 	await gate_cases()
 	await strike_cases()
 	await misc_cases()
+	await posture_cases()
 	paused = false
 	if current_scene != null:
 		current_scene.queue_free()
