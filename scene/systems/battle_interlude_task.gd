@@ -7,6 +7,7 @@ class_name BattleInterludeTask
 
 const MARKER: Script = preload("res://scene/systems/battle_interlude_marker.gd")
 const PICKUP_SCENE: PackedScene = preload("res://scene/pickup.tscn")
+const EVAC_REFRESH_FRAMES: int = 30 ## 第五层改指撤离门的可达性复查间隔（物理帧）；门归属或动态障碍变化时立即复查。
 var room: Node2D = null ## 所属关卡根。
 var floor_index: int = 1 ## 所属层，决定回报与候选。
 var room_id: String = "" ## 候选表里的地图ID。
@@ -37,6 +38,9 @@ var _carrier_stall: float = 0.0 ## 没有再拉近的累计秒数。
 var _unit: WeakRef = null ## 第四层特殊编队。
 var _escort_route: PackedVector2Array = PackedVector2Array() ## 车队护卫原门路线（运输结束后恢复其收尾学说）。
 var _escort_order: String = "protect_blue" ## 护卫原收尾学说。
+var _evac_cache: Vector2 = Vector2(INF, INF) ## 第五层改指撤离门的上次结果。
+var _evac_key: String = "" ## 上次结果对应的敌方蓝门集合与网格版本。
+var _evac_frame: int = -EVAC_REFRESH_FRAMES ## 上次复查可达性时的物理帧号。
 var _last_death: Vector2 = Vector2(INF, INF) ## 最后一个目标的死亡位置，补给在此掉落。
 var _markers: Array[Node2D] = [] ## 目标头顶标记。
 
@@ -359,28 +363,45 @@ func _bind_convoy(unit: Chapter4Unit) -> void:
 	_register(car, "transport", -46.0)
 
 ## 撤离门：配置的敌方蓝门；被我方占领后改指离运输车最近的敌方蓝门，全部失守则暂无撤离点。
+## 每个物理帧都会被标记与运输任务调用：配置门仍属敌方时直接返回，不做寻路；
+## 第五层改指要逐门做全图可达检查，结果按门归属与动态障碍版本缓存，最多每 EVAC_REFRESH_FRAMES 帧复查一次（以前每帧对每扇门跑 A*）。
 func _convoy_evac() -> Vector2:
 	if battle == null or not is_instance_valid(battle):
 		return Vector2(INF, INF)
-	var origin: Vector2 = Vector2.ZERO
-	var unit: Chapter4Unit = _unit.get_ref() as Chapter4Unit if _unit != null else null
-	if unit != null and unit.mission_actor != null and is_instance_valid(unit.mission_actor.get_ref()):
-		origin = (unit.mission_actor.get_ref() as Node2D).global_position
-	var best: Chapter4Door = null
-	var best_distance: float = INF
+	var candidates: Array[Chapter4Door] = []
+	var key: String = ""
 	for value: Variant in battle.get("doors") as Array:
 		var door: Chapter4Door = value as Chapter4Door
 		if door == null or not door.initial_blue or door.captured:
 			continue
 		if door.gate_id == str(row.get("evac_gate", "")):
 			return door.global_position + door.spawn_offset
-		if floor_index >= 5 and not _ground_reachable(origin, door.global_position + door.spawn_offset):
+		candidates.append(door)
+		key += door.gate_id + ","
+	var routes: RefCounted = Enemy.GROUND_ROUTES.for_room(room) if floor_index >= 5 and is_instance_valid(room) else null
+	if routes != null:
+		key += str(routes.get("revision"))
+		if key == _evac_key and Engine.get_physics_frames() - _evac_frame < EVAC_REFRESH_FRAMES:
+			return _evac_cache
+	var origin: Vector2 = Vector2.ZERO
+	var unit: Chapter4Unit = _unit.get_ref() as Chapter4Unit if _unit != null else null
+	if unit != null and unit.mission_actor != null and is_instance_valid(unit.mission_actor.get_ref()):
+		origin = (unit.mission_actor.get_ref() as Node2D).global_position
+	var best: Chapter4Door = null
+	var best_distance: float = INF
+	for door: Chapter4Door in candidates:
+		if routes != null and not _ground_reachable(origin, door.global_position + door.spawn_offset):
 			continue ## 第五层：撤离门易主后只改指仍属敌方且地面可达的蓝门。
 		var distance: float = origin.distance_squared_to(door.global_position)
 		if distance < best_distance:
 			best_distance = distance
 			best = door
-	return best.global_position + best.spawn_offset if best != null else Vector2(INF, INF)
+	var result: Vector2 = best.global_position + best.spawn_offset if best != null else Vector2(INF, INF)
+	if routes != null:
+		_evac_cache = result
+		_evac_key = key
+		_evac_frame = Engine.get_physics_frames()
+	return result
 
 ## 共享地面路线网格上两点是否连通（残骸动态占格计入；无网格时按可达处理）。
 func _ground_reachable(from: Vector2, to: Vector2) -> bool:

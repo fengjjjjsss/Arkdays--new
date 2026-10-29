@@ -475,9 +475,19 @@ func _test_convoy_owner_change() -> void:
 	var evac_door: Node2D = _door(room, "Blue6")
 	var before: Vector2 = task.call("_convoy_evac") as Vector2
 	_check(before.distance_to(evac_door.global_position + (evac_door.get("spawn_offset") as Vector2)) < 1.0, "configured evac gate used while enemy-held")
+	## 标记与运输任务每帧都取撤离点：配置门仍属敌方时不寻路，改指后结果缓存，不再每帧逐门跑全图 A*。
+	var routes: RefCounted = load("res://scene/world/ground_route_grid.gd").call("for_room", room) as RefCounted
+	var queries: int = int(routes.get("grid_queries"))
+	for index: int in range(60):
+		task.call("_convoy_evac")
+	_check(int(routes.get("grid_queries")) == queries, "enemy-held evac gate costs no path search")
 	_capture(evac_door, 700000)
 	await _frames(2)
 	var after: Vector2 = task.call("_convoy_evac") as Vector2
+	queries = int(routes.get("grid_queries"))
+	for index: int in range(60):
+		task.call("_convoy_evac")
+	_check(int(routes.get("grid_queries")) == queries and (task.call("_convoy_evac") as Vector2) == after, "re-pointed evac gate is cached, not re-searched on every call")
 	var target_door: Node2D = null
 	for door: Node2D in room.get("door_list"):
 		if bool(door.get("initial_blue")) and not bool(door.get("captured")) and after.distance_to(door.global_position + (door.get("spawn_offset") as Vector2)) < 1.0:
