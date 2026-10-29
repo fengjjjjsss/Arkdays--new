@@ -98,8 +98,12 @@ func boss_damage_bonus(source: Node) -> float:
 
 ## 禁止旋盾重复或与荆棘重叠。
 func boss_effect_active(source: Node, kind: String) -> bool:
-	for effect: Node2D in _owned_effects:
-		if is_instance_valid(effect) and not effect.is_queued_for_deletion() and effect.get("active") == true and effect.get("kind") == kind and effect.call("belongs_to", source):
+	for raw_effect: Variant in _owned_effects:
+		## 已释放的特效不能赋给带类型变量，先校验再转换。
+		if not is_instance_valid(raw_effect):
+			continue
+		var effect: Node2D = raw_effect as Node2D
+		if not effect.is_queued_for_deletion() and effect.get("active") == true and effect.get("kind") == kind and effect.call("belongs_to", source):
 			return true
 	return false
 
@@ -117,18 +121,21 @@ func boss_spawn_effect(source: Node, kind: String) -> void:
 ## 转阶段、死亡与编队释放取消来源技能，不触发任何门或额外护卫。
 func boss_cancel_skills(source: Node) -> void:
 	for index: int in range(_owned_effects.size() - 1, -1, -1):
-		var effect: Node2D = _owned_effects[index]
-		if not is_instance_valid(effect):
+		var raw_effect: Variant = _owned_effects[index]
+		if not is_instance_valid(raw_effect):
 			_owned_effects.remove_at(index)
-		elif effect.call("belongs_to", source):
+			continue
+		var effect: Node2D = raw_effect as Node2D
+		if effect.call("belongs_to", source):
 			effect.set("active", false)
 			effect.queue_free()
 			_owned_effects.remove_at(index)
 
 ## 开发跳波/离房同样立即清理放在房间下的技能。
 func _exit_tree() -> void:
-	for effect: Node2D in _owned_effects:
-		if is_instance_valid(effect):
+	for raw_effect: Variant in _owned_effects:
+		if is_instance_valid(raw_effect):
+			var effect: Node2D = raw_effect as Node2D
 			effect.set("active", false)
 			effect.queue_free()
 	_owned_effects.clear()

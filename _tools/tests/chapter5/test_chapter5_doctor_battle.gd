@@ -145,7 +145,9 @@ func structure_cases() -> void:
 	check(battle.get_script().resource_path.ends_with("chapter5_doctor_battle.gd") and doctor != null and bool(doctor.get("active")), "the Boss arena runs the doctor battle and starts commanding at once")
 	check(bool(room.get("boss_encounter")) and not bool(room.get("reward_room")) and room.find_child("Chapter4Placeholder", true, false) == null, "the placeholder entrance is gone")
 	var budget: Dictionary = battle.get("budget") as Dictionary
-	check(int(budget.get("hostile_actors", 0)) == 144 and int(budget.get("hostile_formations", 0)) == 20 and not budget.has("initial_supports"), "boss tier budget is explicit")
+	check(int(budget.get("hostile_actors", 0)) == 86 and int(budget.get("hostile_formations", 0)) == 12 and not budget.has("initial_supports"), "boss tier budget is explicit")
+	check(int(budget.get("support_actors", 0)) == 36 and int(budget.get("support_formations", 0)) == 12, "boss tier support caps are cut by 40%")
+	check(int(budget.get("doctor_actors", 0)) == 144 and int(budget.get("doctor_formations", 0)) == 20, "doctor deployments keep the original boss caps")
 	check(int((battle.get("source_actors") as Dictionary).get("initial", 0)) == 0, "boss opening support comes only from the three red gates")
 	check((battle.get("room_waves") as Array).size() == 7, "seven fixed waves are configured")
 	for door: Node in battle.get("doors") as Array:

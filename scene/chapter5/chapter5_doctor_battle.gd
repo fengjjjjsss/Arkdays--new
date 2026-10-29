@@ -415,6 +415,36 @@ func _process_contacts(delta: float) -> void:
 		if is_instance_valid(unit) and not units.has(unit):
 			units.append(unit)
 
+## ===== 在场上限 =====
+
+## 普通敌方（固定波、敌援、卫队）只与非博士编队比较关底削减后的双上限；博士编队含击溃残兵都不占这份额度。
+func _hostile_budget_fits(formations: int, actors: int) -> bool:
+	var limits: Dictionary = rules.call("scaled_hostile_budget", budget, float(BOSS_AURAS.call("population_scale", _room))) as Dictionary
+	var counts: Vector2i = _hostile_counts(false)
+	return counts.x + formations <= int(limits["hostile_formations"]) and counts.y + actors <= int(limits["hostile_actors"])
+
+## 博士部署沿用原关底上限并数全场敌方，不受普通敌方削减影响。
+func doctor_budget_fits(actors: int) -> bool:
+	if completed:
+		return false
+	var baseline: Dictionary = {"hostile_formations": budget.get("doctor_formations", budget.get("hostile_formations", 12)), "hostile_actors": budget.get("doctor_actors", budget.get("hostile_actors", 80))}
+	var limits: Dictionary = rules.call("scaled_hostile_budget", baseline, float(BOSS_AURAS.call("population_scale", _room))) as Dictionary
+	var counts: Vector2i = _hostile_counts(true)
+	return counts.x + 1 <= int(limits["hostile_formations"]) and counts.y + actors <= int(limits["hostile_actors"])
+
+## 存活敌方编队数(x)与演员数(y)；include_doctor 为假时跳过来源为博士的编队。
+func _hostile_counts(include_doctor: bool) -> Vector2i:
+	var counts: Vector2i = Vector2i.ZERO
+	for unit: Chapter4Unit in units:
+		if not is_instance_valid(unit) or unit.team != "enemy":
+			continue
+		if not include_doctor and str(unit.get_meta(&"chapter5_source", "")) == "doctor":
+			continue
+		var alive: int = unit.alive_members().size()
+		if alive > 0:
+			counts += Vector2i(1, alive)
+	return counts
+
 ## ===== 路线网络 =====
 
 ## 百夫长另走大道导航，其余沿路线网络通用规则。

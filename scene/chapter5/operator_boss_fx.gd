@@ -254,10 +254,12 @@ func _draw_wind_field() -> void:
 		for step: int in range(7):
 			var angle: float = head - float(step) * 0.09
 			_px(Vector2(cos(angle), sin(angle)) * ring, WIND_CORE if step == 0 else WIND_MID if step < 4 else WIND_DEEP)
-	for unit: Node in field.get("affected_units") as Array:
-		if not is_instance_valid(unit) or not unit is Node2D:
+	## 列表由判定节点逐帧重建，其间单位可能已被释放；先用 Variant 接住再校验，不能直接赋给带类型的循环变量。
+	for raw_unit: Variant in field.get("affected_units") as Array:
+		if not is_instance_valid(raw_unit) or not raw_unit is Node2D:
 			continue
-		var head_point: Vector2 = ((unit as Node2D).global_position - global_position).round() + Vector2(0, -27)
+		var unit: Node2D = raw_unit as Node2D
+		var head_point: Vector2 = (unit.global_position - global_position).round() + Vector2(0, -27)
 		## 旋转小风纹 + 下指箭头：减速与受伤增加的同一提示。
 		for swirl: int in range(3):
 			var angle: float = elapsed * 6.0 + float(swirl) * TAU / 3.0
@@ -265,7 +267,7 @@ func _draw_wind_field() -> void:
 		_px(head_point + Vector2(0, 3), WIND_MID)
 		_px(head_point + Vector2(-1, 2), WIND_MID)
 		_px(head_point + Vector2(1, 2), WIND_MID)
-		var foot: Vector2 = ((unit as Node2D).global_position - global_position).round()
+		var foot: Vector2 = (unit.global_position - global_position).round()
 		for step: int in range(10):
 			var angle: float = float(step) * TAU / 10.0 + elapsed * 2.0
 			if step % 2 == 0:
