@@ -15,6 +15,20 @@ static func state() -> Node:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	return tree.root.get_node_or_null("GameState") if tree != null else null
 
+## 援军可能出场的全部演员ID：默认队、各系列各级成员与扩编基础兵（换房黑屏预载用）。
+static func actor_ids() -> Array[String]:
+	var result: Array[String] = []
+	var default: Dictionary = config().get("default", {}) as Dictionary
+	for id: Variant in default.get("members", []) as Array:
+		result.append(str(id))
+	result.append(str(default.get("base_actor", "")))
+	for series: Dictionary in config().get("series", []):
+		for tier: Variant in series.get("tiers", []) as Array:
+			for id: Variant in tier as Array:
+				result.append(str(id))
+		result.append(str(series.get("base_actor", "")))
+	return result
+
 ## 仅第四章起的真实战斗房投放；旧章节商店复用第四章路径时仍排除。
 static func available_in(room: Node) -> bool:
 	if room == null or room.get("reward_room") == true:

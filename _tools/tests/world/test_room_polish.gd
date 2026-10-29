@@ -1,4 +1,4 @@
-## ===== 房间衔接与事件打磨：渐黑换房/BGM、开始界面碎骨、局外记录、减波、内讧扭打、交换商与少女 =====
+## ===== 房间衔接与事件打磨：渐黑换房/BGM、第四五层黑屏预载与 Loading、开始界面碎骨、局外记录、减波、内讧扭打、交换商与少女 =====
 ## 运行：godot --headless --path . --script res://_tools/tests/world/test_room_polish.gd
 extends "res://_tools/tests/support/test_harness.gd"
 
@@ -64,6 +64,24 @@ func _run() -> void:
 	while Time.get_ticks_msec() < deadline and bool(fade.get("busy")):
 		await process_frame
 	check(float(fade.call("cover_alpha")) <= 0.01 and not bool(fade.get("busy")), "cover fades back in")
+
+	## 第四、五层换房：全黑期间按层预载演员资源，右下角显示 Loading；同层再换房不再等待。
+	var warmup: Script = load("res://scene/world/room_warmup.gd") as Script
+	var floor5: Array = warmup.call("floor_actor_ids", "res://scene/chapter5/chapter5_boss.tscn") as Array
+	check(floor5.has("enemy_chen") and floor5.has("c5_police_mortar") and floor5.has("support_sarkaz_centurion") and floor5.has("support_placeholder"), "floor 5 warmup covers boss groups, floor 5 units, the centurion and supports")
+	check((warmup.call("floor_actor_ids", "res://scene/floor2/floor2_street.tscn") as Array).is_empty(), "earlier floors warm nothing")
+	var label: Label = fade.get_node("LoadingLabel") as Label
+	check(not label.visible, "loading hint hidden outside warmup")
+	check(int(fade.call("go", "res://scene/chapter4/chapter4_normal_1.tscn")) == OK, "fade into a floor 4 room")
+	var saw_loading: bool = false
+	deadline = Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < deadline and bool(fade.get("busy")):
+		if label.visible and float(fade.call("cover_alpha")) >= 0.99:
+			saw_loading = true
+		await process_frame
+	check(saw_loading, "floor 4 entry shows Loading on the black screen")
+	check(current_scene != null and current_scene.scene_file_path == "res://scene/chapter4/chapter4_normal_1.tscn" and not label.visible, "floor 4 room entered and the hint hidden")
+	check(bool(warmup.call("is_warm", "police_melee")) and int(warmup.call("prepare", "res://scene/chapter4/chapter4_normal_2.tscn")) == 0, "floor 4 actors stay resident for the next room")
 	fade.set("force_fade", false)
 
 	## 内讧：6 名敌人分三对扭打，位置在演出中变化；开战后演出停止并启用敌人。
