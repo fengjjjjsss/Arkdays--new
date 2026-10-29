@@ -64,6 +64,7 @@ SUITES = {
         Case(name='test_centurion_avenue', script='tests/chapter5/test_centurion_avenue.gd', timeout=180, engine_args=('--fixed-fps', '60')),
         Case(name='test_chapter5_support_march', script='tests/chapter5/test_chapter5_support_march.gd', timeout=180),
         Case(name='test_chapter5_route_network', script='tests/chapter5/test_chapter5_route_network.gd', timeout=300),
+        Case(name='test_floor_route_networks', script='tests/chapter5/test_floor_route_networks.gd', timeout=1500),
         Case(name='test_chapter5_covered_collision', script='tests/chapter5/test_chapter5_covered_collision.gd', timeout=180, marker='CHAPTER5_COVERED_COLLISION_RESULT: repaired=9 failures=0'),
         Case(name='test_chapter5_doctor_tactics', script='tests/chapter5/test_chapter5_doctor_tactics.gd', timeout=600),
         Case(name='test_chapter5_doctor_takeover', script='tests/chapter5/test_chapter5_doctor_takeover.gd', timeout=600),

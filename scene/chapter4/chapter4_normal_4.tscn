@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://vcuoxpjt8s30" path="res://scene/chapter4/chapter4_battle.gd" id="10_j53pe"]
 [ext_resource type="Script" uid="uid://be63e5t7jwqaa" path="res://scene/chapter4/chapter4_ui.gd" id="11_oe1o4"]
 [ext_resource type="Script" uid="uid://bmggj2y04bjqt" path="res://scene/chapter4/chapter4_route_gate.gd" id="12_usp8s"]
+[ext_resource type="PackedScene" path="res://scene/chapter4/chapter4_normal_4_route_network.tscn" id="route_network"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4y3y3"]
 shader = ExtResource("6_saesn")
@@ -312,3 +313,5 @@ gate_radius = 26.0
 position = Vector2(616, 424)
 script = ExtResource("12_usp8s")
 gate_radius = 26.0
+
+[node name="RouteNetwork" parent="." unique_id=1562729625 instance=ExtResource("route_network")]

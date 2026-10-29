@@ -1,0 +1,59 @@
+[gd_scene format=4]
+
+[node name="RouteNetwork" type="Node2D" unique_id=911389263]
+z_index = 20
+
+[node name="road_00" type="Line2D" parent="." unique_id=409725982]
+points = PackedVector2Array(88, 264, 88, 104, 232, 104, 232, 264, 200, 264)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_01" type="Line2D" parent="." unique_id=1904866507]
+points = PackedVector2Array(88, 264, 200, 264)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_02" type="Line2D" parent="." unique_id=47681690]
+points = PackedVector2Array(88, 264, 56, 264, 56, 408, 152, 408)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_03" type="Line2D" parent="." unique_id=573811992]
+points = PackedVector2Array(200, 264, 248, 264, 248, 376, 392, 376, 392, 392)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_04" type="Line2D" parent="." unique_id=819717294]
+points = PackedVector2Array(376, 152, 456, 152)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_05" type="Line2D" parent="." unique_id=1057395361]
+points = PackedVector2Array(392, 392, 392, 376, 440, 376, 440, 248, 472, 248, 472, 232)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_06" type="Line2D" parent="." unique_id=390353224]
+points = PackedVector2Array(392, 392, 392, 424, 616, 424, 616, 264)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_07" type="Line2D" parent="." unique_id=1770013041]
+points = PackedVector2Array(456, 152, 456, 104, 616, 104, 616, 264)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_08" type="Line2D" parent="." unique_id=900960350]
+points = PackedVector2Array(456, 152, 472, 152, 472, 232)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_09" type="Line2D" parent="." unique_id=1774118424]
+points = PackedVector2Array(472, 232, 616, 232, 616, 264)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_10" type="Line2D" parent="." unique_id=1806145325]
+points = PackedVector2Array(376, 152, 232, 152)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)

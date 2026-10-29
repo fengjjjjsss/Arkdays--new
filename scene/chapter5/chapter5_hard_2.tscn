@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scene/chapter4/chapter4_ui.gd" id="22_f44ia"]
 [ext_resource type="Script" path="res://scene/chapter4/chapter4_route_gate.gd" id="23_giqec"]
 [ext_resource type="Texture2D" uid="uid://docx7gxbclbc8" path="res://resources/texture/floor5/platform_preview.png" id="90_platpv"]
+[ext_resource type="PackedScene" path="res://scene/chapter5/chapter5_hard_2_route_network.tscn" id="route_network"]
 
 [node name="Chapter5_hard_2" type="Node2D" unique_id=1547331002]
 texture_filter = 1
@@ -321,3 +322,5 @@ gate_radius = 26.0
 position = Vector2(104, 216)
 script = ExtResource("23_giqec")
 gate_radius = 26.0
+
+[node name="RouteNetwork" parent="." unique_id=2024802634 instance=ExtResource("route_network")]

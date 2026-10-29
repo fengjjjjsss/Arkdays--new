@@ -27,6 +27,10 @@ var support_duplicate_roll_source: Callable = Callable() ## C051 可注入的 [0
 var support_duplicate_pick_source: Callable = Callable() ## C051 可注入的选队索引（测试）。
 var support_duplicates: int = 0 ## C051 本房实际追加的小队数（测试/统计）。
 var interlude_override: Dictionary = {} ## P4已写入本房 room_waves 副本的覆盖槽：{wave, gate, slot, template}；插曲任务沿用父类 interlude。
+const ROUTE_NETWORK: Script = preload("res://scene/world/route_network.gd") ## 房间路线网络导航。
+const FREE_ACTOR_TAG: String = "hound" ## 演员ID含此标记（猎犬）的编队保持自由机动，不走路线。
+var _network_routes: RefCounted = null ## 路线单位共用的走廊导航；房间没有 RouteNetwork（黑蓑房等）时为空。
+var network_units: int = 0 ## 已接入路线网络的编队数（测试/审计）。
 
 ## 主线管理器会在角色就绪后启动，不能提前出兵。
 func _ready() -> void:
@@ -57,6 +61,7 @@ func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_
 		door.support_interval = rules.support_interval
 		door.pending_units.clear()
 		door.ownership_changed.connect(_on_ownership_changed)
+	_network_routes = ROUTE_NETWORK.network_for_room(room)
 
 ## Shared WaveSpawner start entry point remains idempotent.
 func _start_next_wave() -> void:
@@ -134,7 +139,7 @@ func step(delta: float) -> void:
 		return
 	_prune_units()
 	for unit: Chapter4Unit in units:
-		unit.goal_position = _goal_for(unit)
+		unit.goal_position = _route_goal(unit)
 	_process_support_reinforcements(delta)
 	_refresh_capture_requirements()
 	_process_contacts(delta)
@@ -306,6 +311,8 @@ func _spawn_unit(template_id: String, team_name: String, point: Vector2, source_
 	unit.set_tactical_route(points, str(_tactics_plan.get("post_route", {}).get(kind, "protect_blue")), response_gate_id)
 	units.append(unit)
 	_room.add_child(unit)
+	if _uses_route_network(unit):
+		_install_network_routes(unit)
 	return unit
 
 ## 查询当前敌方拥有的蓝门，不含初始支援点。
@@ -487,3 +494,65 @@ func request_emergency_reinforcements() -> bool:
 ## 虚拟工厂：第四层始终创建原编队，第五层可为完整Boss集团返回专用子类。
 func _create_unit(_template_id: String) -> Chapter4Unit:
 	return Chapter4Unit.new()
+
+## ===== 路线网络 =====
+
+## 路线单位的检查点与镇守点先投到走廊内，再按房间学说取目标。
+func _route_goal(unit: Chapter4Unit) -> Vector2:
+	if unit.has_meta(&"route_network"):
+		_snap_route_to_network(unit)
+	return _goal_for(unit)
+
+## 我方援军与敌方编队走路线；含猎犬或空中单位的编队与Boss集团（演员无普通配置）保持自由机动。
+func _uses_route_network(unit: Chapter4Unit) -> bool:
+	if _network_routes == null:
+		return false
+	if unit.team == "support":
+		return true
+	if unit.team != "enemy" or _boss_template(unit.template_id):
+		return false
+	for id: String in unit._roster:
+		var data: Chapter4ActorConfig = Chapter4UnitCatalog.actor_config(id)
+		if id.contains(FREE_ACTOR_TAG) or data == null or data.flying:
+			return false
+	return true
+
+## Boss集团模板保持自由机动；第四层没有此类编队，第五层按Boss目录判断。
+func _boss_template(_template_id: String) -> bool:
+	return false
+
+## 编队中心按路网图选路、三分之一成员接敌即停步；地面成员路内直接走向槽位，不再逐个网格寻路。
+func _install_network_routes(unit: Chapter4Unit) -> void:
+	unit.set_meta(&"route_network", true)
+	unit.network_march = true
+	unit.set("_routes", _network_routes)
+	unit.set("_anchor_path", PackedVector2Array())
+	unit.set("_path_left", 0.0)
+	for member: Enemy in unit.alive_members():
+		if member.get("is_air") == true:
+			continue
+		member.global_position = _network_routes.call("free_spot", member.global_position) as Vector2
+		member.set("_ground_routes", _network_routes)
+		member.set("network_steer", true)
+		member.call("_reset_navigation_route")
+	network_units += 1
+
+## 检查点与镇守点落在走廊外时投到最近路格，保证路线单位能真正抵达并推进。
+func _snap_route_to_network(unit: Chapter4Unit) -> void:
+	var route: PackedVector2Array = unit.checkpoint_route
+	var changed: bool = false
+	for index: int in range(unit.checkpoint_index, route.size()):
+		var snapped: Vector2 = _on_network(route[index])
+		if snapped != route[index]:
+			route[index] = snapped
+			changed = true
+	if changed:
+		unit.checkpoint_route = route
+	if unit.key_position.is_finite():
+		unit.key_position = _on_network(unit.key_position)
+
+## 走廊内的点原样保留，走廊外的点取最近可走路格中心。
+func _on_network(point: Vector2) -> Vector2:
+	if _network_routes == null or bool(_network_routes.call("contains", point)):
+		return point
+	return _network_routes.call("nearest_road", point) as Vector2

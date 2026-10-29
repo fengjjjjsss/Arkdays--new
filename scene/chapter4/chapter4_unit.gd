@@ -127,11 +127,16 @@ func _physics_process(delta: float) -> void:
 			road_axis = Vector2(signf(heading.x), 0.0) if absf(heading.x) >= absf(heading.y) else Vector2(0.0, signf(heading.y))
 		anchor_position = anchor_position.move_toward(_anchor_path[0], _effective_march_speed() * delta)
 
-## 路线编队：任一成员目标已在射程内（被阻挡）时行军锚停下，打完再走。
+## 路线编队：至少三分之一的存活成员已在射程内交战（或下路追击）时行军锚停下，打完再走。
+## 只有个别成员够得着时整队继续前进：以前一名弩手斜角看到敌人就把整个方阵钉在墙角后，其余人没有射界。
 func _route_engaged(living: Array[Enemy]) -> bool:
+	var needed: int = maxi(1, ceili(float(living.size()) / 3.0))
+	var engaged: int = 0
 	for member: Enemy in living:
 		if member.get("route_engaged") == true:
-			return true
+			engaged += 1
+			if engaged >= needed:
+				return true
 	return false
 
 ## C049：敌方编队中心与成员身体同一有效正常速度口径——原最慢速度与存活成员"配置速度×藏品减速"取最小；

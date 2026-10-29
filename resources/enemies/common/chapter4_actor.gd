@@ -41,6 +41,7 @@ var _ally_ring: Vector2 = Vector2(INF, INF) ## 绿环中心（本地坐标）；
 var _ally_ring_half: Vector2 = Vector2.ZERO ## 绿环椭圆半轴。
 var network_steer: bool = false ## 关底路线网络成员：路内直接朝槽位/目标移动、由走廊约束，不逐个跑网格寻路。
 var route_engaged: bool = false ## 本帧目标已在射程且视线通畅；路线编队据此停步交战。
+var _road_routes: RefCounted = null ## 路线成员的走廊导航；下路追击期间 _ground_routes 暂换成全图导航。
 var _steer_stuck: float = 0.0 ## 路内直走几乎没有位移的累计秒数。
 var _steer_grid_left: float = 0.0 ## 直走被墙角卡住后改用走廊网格寻路的剩余秒数。
 const STEER_STUCK_SECONDS: float = 0.5 ## 路内直走卡住多久后临时改走网格路线。
@@ -229,9 +230,16 @@ func _physics_process(delta: float) -> void:
 	## 敌方近战：目标走进阵位附近就脱队迎击，不站在槽位上看着我方单位走过。
 	if strict_formation and combat and _melee_intercepts(destination):
 		strict_formation = false
-	## 路线成员：目标站在路线上就脱队迎击（仍受走廊约束），路外目标只在阵位上开火。
-	if network_steer and strict_formation and combat and bool(_ground_routes.call("contains", combat_target.global_position)):
-		strict_formation = false
+	## 路线成员：近战目标站在路线上就脱队迎击（仍受走廊约束）；路外目标离阵位不超过牵引半径才下路追击（改走全图导航），否则只在阵位上开火。
+	## 远程成员不因路上目标脱队：脱队后的站位按直线射程取点，隔墙时会停在墙后永远没有射界，随编队推进才能绕过墙角。
+	if network_steer:
+		var road_target: bool = combat and bool(_road_router().call("contains", combat_target.global_position))
+		if strict_formation and road_target and not actor_data.ranged:
+			strict_formation = false
+		elif combat and not strict_formation and not road_target and destination.distance_to(combat_target.global_position) > MELEE_LEASH:
+			strict_formation = true
+		_leave_road(combat and not strict_formation and not road_target)
+		route_engaged = _ground_routes != _road_router() ## 下路追击同样算被阻挡：全队等追击成员打完再走。
 	if is_air and not _flight.can_hover(self, global_position) and weapon != null:
 		weapon.cancel()
 	var clearing: bool = combat and combat_target.has_method(&"receive_wreck_damage")
@@ -327,13 +335,13 @@ func formation_goal() -> Vector2:
 	if is_instance_valid(formation_unit):
 		if network_steer:
 			var slot: Vector2 = formation_unit.get("anchor_position") + _road_slot(formation_offset)
-			return slot if bool(_ground_routes.call("contains", slot)) else _ground_routes.call("nearest_road", slot) as Vector2
+			return slot if bool(_road_router().call("contains", slot)) else _road_router().call("nearest_road", slot) as Vector2
 		return formation_unit.get("anchor_position") + formation_offset
 	return global_position
 
 ## 路线成员在走廊内直接朝目标移动；连续卡住（墙角）时临时改走网格路线，脱困后恢复直走。
 func _steers_directly(delta: float, destination: Vector2) -> bool:
-	if not network_steer or not bool(_ground_routes.call("contains", global_position)):
+	if not network_steer or _ground_routes != _road_router() or not bool(_road_router().call("contains", global_position)):
 		return false
 	if _steer_grid_left > 0.0:
 		_steer_grid_left -= delta
@@ -349,6 +357,19 @@ func _steers_directly(delta: float, destination: Vector2) -> bool:
 		_reset_navigation_route()
 		return false
 	return true
+
+## 路线成员的走廊导航（接入时写入 _ground_routes 的那一份）。
+func _road_router() -> RefCounted:
+	if _road_routes == null:
+		_road_routes = _ground_routes
+	return _road_routes
+
+## 下路追击改用全图导航、不受走廊约束；追击结束换回走廊，路外起点由走廊寻路先接回最近路格。
+func _leave_road(off_road: bool) -> void:
+	var wanted: RefCounted = _road_router().call("shared_routes") as RefCounted if off_road else _road_router()
+	if wanted != null and wanted != _ground_routes:
+		_ground_routes = wanted
+		_reset_navigation_route()
 
 ## 路线成员槽位：沿路方向保留原间距，横向压进走廊中线两侧，身体不贴墙、不挤出走廊。
 func _road_slot(offset: Vector2) -> Vector2:

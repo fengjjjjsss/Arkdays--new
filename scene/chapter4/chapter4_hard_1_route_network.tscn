@@ -1,0 +1,109 @@
+[gd_scene format=4]
+
+[node name="RouteNetwork" type="Node2D" unique_id=255638894]
+z_index = 20
+
+[node name="road_00" type="Line2D" parent="." unique_id=2128157922]
+points = PackedVector2Array(72, 200, 72, 56, 616, 56)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_01" type="Line2D" parent="." unique_id=1543133101]
+points = PackedVector2Array(72, 200, 136, 200)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_02" type="Line2D" parent="." unique_id=70927031]
+points = PackedVector2Array(72, 200, 88, 200, 88, 376)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_03" type="Line2D" parent="." unique_id=1117999463]
+points = PackedVector2Array(72, 456, 88, 456, 88, 376)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_04" type="Line2D" parent="." unique_id=867378675]
+points = PackedVector2Array(88, 376, 152, 376)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_05" type="Line2D" parent="." unique_id=727249152]
+points = PackedVector2Array(136, 200, 136, 152, 248, 152)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_06" type="Line2D" parent="." unique_id=1431360871]
+points = PackedVector2Array(136, 200, 168, 200, 168, 376, 152, 376)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_07" type="Line2D" parent="." unique_id=925785508]
+points = PackedVector2Array(152, 376, 280, 376, 280, 328, 312, 328, 312, 312)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_08" type="Line2D" parent="." unique_id=1407628733]
+points = PackedVector2Array(152, 376, 168, 376, 168, 472, 584, 472, 584, 488, 712, 488, 712, 360)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_09" type="Line2D" parent="." unique_id=1520275021]
+points = PackedVector2Array(312, 312, 328, 312, 328, 168, 456, 168, 456, 152)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_10" type="Line2D" parent="." unique_id=1903087897]
+points = PackedVector2Array(312, 312, 360, 312, 360, 360, 408, 360, 408, 376)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_11" type="Line2D" parent="." unique_id=1513224127]
+points = PackedVector2Array(456, 152, 536, 152, 536, 168)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_12" type="Line2D" parent="." unique_id=920498697]
+points = PackedVector2Array(456, 152, 456, 264, 504, 264)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_13" type="Line2D" parent="." unique_id=3754900]
+points = PackedVector2Array(504, 264, 536, 264, 536, 168)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_14" type="Line2D" parent="." unique_id=856171617]
+points = PackedVector2Array(504, 264, 520, 264, 520, 376, 712, 376, 712, 360)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_15" type="Line2D" parent="." unique_id=729962619]
+points = PackedVector2Array(536, 168, 632, 168, 632, 152)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_16" type="Line2D" parent="." unique_id=472651115]
+points = PackedVector2Array(616, 56, 744, 56, 744, 184, 712, 184, 712, 200)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_17" type="Line2D" parent="." unique_id=2147428978]
+points = PackedVector2Array(616, 56, 632, 56, 632, 152)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_18" type="Line2D" parent="." unique_id=1933431144]
+points = PackedVector2Array(632, 152, 712, 152, 712, 200)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_19" type="Line2D" parent="." unique_id=1554380341]
+points = PackedVector2Array(712, 200, 712, 360)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_20" type="Line2D" parent="." unique_id=430303539]
+points = PackedVector2Array(248, 152, 328, 152, 328, 168)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)

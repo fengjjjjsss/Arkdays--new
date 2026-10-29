@@ -22,6 +22,7 @@
 [ext_resource type="Script" uid="uid://d2rts1owx0r2o" path="res://scene/chapter5/chapter5_battle.gd" id="23_8iliu"]
 [ext_resource type="Script" uid="uid://be63e5t7jwqaa" path="res://scene/chapter4/chapter4_ui.gd" id="24_ipbic"]
 [ext_resource type="Script" uid="uid://bmggj2y04bjqt" path="res://scene/chapter4/chapter4_route_gate.gd" id="25_42jpg"]
+[ext_resource type="PackedScene" path="res://scene/chapter5/chapter5_normal_1_route_network.tscn" id="route_network"]
 
 [node name="Chapter5_normal_1" type="Node2D" unique_id=1306652603]
 texture_filter = 1
@@ -281,3 +282,5 @@ gate_radius = 26.0
 position = Vector2(40, 264)
 script = ExtResource("25_42jpg")
 gate_radius = 26.0
+
+[node name="RouteNetwork" parent="." unique_id=103700756 instance=ExtResource("route_network")]

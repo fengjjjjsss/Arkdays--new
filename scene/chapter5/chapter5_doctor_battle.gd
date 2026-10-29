@@ -20,8 +20,6 @@ const LANE_OFFSET: float = 28.0 ## 上下两路沿街道检查点的纵向错开
 const HOLD_REACH: float = 112.0 ## 百夫长镇守点迎敌半径；目标须站在大道上或紧贴大道。
 const ROAD_REACH: float = 24.0 ## 敌人离最近大道格不超过此距离才算百夫长可接敌。
 const STALL_SECONDS: float = 3.0 ## 百夫长行军中整队中心这么久几乎不动即重置锚点与路径。
-const ROUTE_NETWORK: String = "res://scene/chapter5/boss_route_network.gd" ## 关底路线网络导航。
-const FREE_ACTOR_TAG: String = "hound" ## 演员ID含此标记（猎犬）的编队保持自由机动，不走路线。
 
 var _centurion_routes: RefCounted = null ## 百夫长与八名卫队共用的专用大道导航。
 var _avenue_arrivals: Array[int] = [0, 0, 0] ## 每处两队侧攻、一队继续推进，门权与在途人数会跳过已足额目标。
@@ -35,15 +33,12 @@ var _doctor_defeat_pending: bool = false ## 博士生命归零，下一帧复核
 var _central_gate: String = "Blue6" ## 中央蓝门。
 var _central_capture: int = 40 ## 中央蓝门占领需求。
 var _small_capture: int = 10 ## 小蓝门占领需求。
-var _network_routes: RefCounted = null ## 路线单位共用的走廊导航；场景无网络时为空。
-var network_units: int = 0 ## 已接入路线网络的编队数（测试/审计）。
 
 ## 接入第五层门战后建立博士指挥并固定占领需求。
 func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_value: int, room_id: String = "") -> void:
 	for door: Chapter4Door in door_list:
 		_authored_support_intervals[door.gate_id] = door.support_interval
 	super.configure(room, door_list, tier, seed_value, room_id)
-	_setup_route_network()
 	if attach_doctor("boss") != null:
 		_central_gate = str(doctor.ledger.roster.gates.get("central_gate", _central_gate))
 		_central_capture = int(doctor.ledger.roster.gates.get("central_capture", _central_capture))
@@ -111,8 +106,6 @@ func _schedule_hostile_batch(delta: float) -> void:
 
 ## 我方援军按出生门分路；博士部署与普通敌方仍由原战术处理。
 func _goal_for(unit: Chapter4Unit) -> Vector2:
-	if unit.has_meta(&"route_network"):
-		_snap_route_to_network(unit)
 	if unit.has_meta(&"centurion_ally"):
 		return _centurion_avenue_goal(unit)
 	if unit.team == "support":
@@ -140,8 +133,6 @@ func _spawn_unit(template_id: String, team_name: String, point: Vector2, source_
 			_central_lanes += 1
 			point += Vector2(0.0, LANE_SPAWN * (-1.0 if lane == 0 else 1.0))
 	var unit: Chapter4Unit = super._spawn_unit(template_id, team_name, point, source_gate_id, response_gate_id, fixed_roster, fixed_seed)
-	if unit != null and _uses_route_network(unit):
-		_install_network_routes(unit)
 	if nearest != null and unit != null:
 		unit.set_meta(&"doctor_support_gate", nearest.gate_id)
 		if lane >= 0:
@@ -426,64 +417,9 @@ func _process_contacts(delta: float) -> void:
 
 ## ===== 路线网络 =====
 
-## 建立走廊导航，并隐藏编辑器里的路线示意；缺网络的场景保持原导航。
-func _setup_route_network() -> void:
-	var network: CanvasItem = _room.get_node_or_null("RouteNetwork") as CanvasItem
-	if network == null:
-		return
-	network.visible = false
-	var router: RefCounted = load(ROUTE_NETWORK).new() as RefCounted
-	if bool(router.call("setup_network", _room)):
-		_network_routes = router
-
-## 我方普通援军（百夫长另走大道导航）与敌方编队走路线；含猎犬或空中单位的编队与Boss集团保持自由机动。
+## 百夫长另走大道导航，其余沿路线网络通用规则。
 func _uses_route_network(unit: Chapter4Unit) -> bool:
-	if _network_routes == null or unit.template_id == CENTURION_TEMPLATE:
-		return false
-	if unit.team == "support":
-		return true
-	if unit.team != "enemy" or Chapter5BossCatalog.has_template(unit.template_id):
-		return false
-	for id: String in unit._roster:
-		var data: Chapter4ActorConfig = Chapter5UnitCatalog.actor_config(id)
-		if id.contains(FREE_ACTOR_TAG) or data == null or data.flying:
-			return false
-	return true
-
-## 编队中心按路网图选路、任一成员接敌即停步；地面成员路内直接走向槽位，不再逐个网格寻路。
-func _install_network_routes(unit: Chapter4Unit) -> void:
-	unit.set_meta(&"route_network", true)
-	unit.network_march = true
-	unit.set("_routes", _network_routes)
-	unit.set("_anchor_path", PackedVector2Array())
-	unit.set("_path_left", 0.0)
-	for member: Enemy in unit.alive_members():
-		if member.get("is_air") == true:
-			continue
-		member.set("_ground_routes", _network_routes)
-		member.set("network_steer", true)
-		member.call("_reset_navigation_route")
-	network_units += 1
-
-## 检查点与镇守点落在走廊外时投到最近路格，保证路线单位能真正抵达并推进。
-func _snap_route_to_network(unit: Chapter4Unit) -> void:
-	var route: PackedVector2Array = unit.checkpoint_route
-	var changed: bool = false
-	for index: int in range(unit.checkpoint_index, route.size()):
-		var snapped: Vector2 = _on_network(route[index])
-		if snapped != route[index]:
-			route[index] = snapped
-			changed = true
-	if changed:
-		unit.checkpoint_route = route
-	if unit.key_position.is_finite():
-		unit.key_position = _on_network(unit.key_position)
-
-## 走廊内的点原样保留，走廊外的点取最近可走路格中心。
-func _on_network(point: Vector2) -> Vector2:
-	if _network_routes == null or bool(_network_routes.call("contains", point)):
-		return point
-	return _network_routes.call("nearest_road", point) as Vector2
+	return unit.template_id != CENTURION_TEMPLATE and super._uses_route_network(unit)
 
 ## ===== 百夫长 =====
 

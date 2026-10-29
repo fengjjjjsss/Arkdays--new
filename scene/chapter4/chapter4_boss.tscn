@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://tr86rhltkhfn" path="res://scene/chapter4/chapter4_room.gd" id="Room"]
 [ext_resource type="TileSet" uid="uid://4n4i226vy6m6" path="res://resources/floor4_tileset.tres" id="Tiles"]
 [ext_resource type="Script" uid="uid://be63e5t7jwqaa" path="res://scene/chapter4/chapter4_ui.gd" id="UI"]
+[ext_resource type="PackedScene" path="res://scene/chapter4/chapter4_boss_route_network.tscn" id="route_network"]
 
 [sub_resource type="ShaderMaterial" id="BlueMaterial"]
 shader = ExtResource("DoorShader")
@@ -584,3 +585,5 @@ script = ExtResource("Exit")
 gate_radius = 26.0
 
 [editable path="GroundTileMapLayer"]
+
+[node name="RouteNetwork" parent="." unique_id=2122685865 instance=ExtResource("route_network")]

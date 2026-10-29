@@ -38,8 +38,8 @@ func march(unit: Node, goal: Vector2, frames: int) -> Dictionary:
 			all_inside = all_inside and inside
 			if inside:
 				entered[member] = true
-			elif entered.has(member):
-				escapes += 1
+			elif entered.has(member) and member.get("_ground_routes") == router:
+				escapes += 1 ## 下路追击近处路外目标时换用全图导航，不算出走廊。
 		if (unit.call("center") as Vector2).distance_to(goal) <= 32.0 or (unit.call("alive_members") as Array).is_empty():
 			break
 		var halted: bool = bool(unit.call("_route_engaged", unit.call("alive_members")))
@@ -49,7 +49,8 @@ func march(unit: Node, goal: Vector2, frames: int) -> Dictionary:
 		queries += int(router.get("grid_queries")) - before
 		if halted:
 			engaged += 1
-			if not is_instance_valid(unit) or (unit.get("anchor_position") as Vector2).distance_to(anchor) > 0.01:
+			## 成员与编队的物理先后不定：帧前帧后都在交战才要求行军锚不动。
+			if not is_instance_valid(unit) or bool(unit.call("_route_engaged", unit.call("alive_members"))) and (unit.get("anchor_position") as Vector2).distance_to(anchor) > 0.01:
 				pushed += 1
 	if not is_instance_valid(unit):
 		return {"escapes": escapes, "left": INF, "entered": entered.size(), "engaged": engaged, "pushed": pushed, "queries": queries}
@@ -68,6 +69,10 @@ func _run() -> void:
 	if manager != null:
 		for member: Node2D in manager.get("members") as Array:
 			member.global_position = Vector2(40, 760) ## 主控小队停到西南角，不与测试编队交战。
+	for ally: Node in get_nodes_in_group(&"player"):
+		if ally is Node2D:
+			(ally as Node2D).global_position = Vector2(40, 760) ## 队员AI会自行跟队回来：冻结后停在西南角。
+			ally.process_mode = Node.PROCESS_MODE_DISABLED
 	check(router != null, "boss battle builds the route network from the scene")
 	check(not (room.get_node("RouteNetwork") as CanvasItem).visible, "editor route sketch is hidden in play")
 	for gate: String in GATES:
@@ -118,7 +123,7 @@ func _run() -> void:
 	var off_route: Vector2 = (room.get_node("Checkpoints/crystal_pass") as Node2D).global_position
 	check(not bool(router.call("contains", off_route)), "crystal_pass fixture lies off the network")
 	probe.call("set_tactical_route", PackedVector2Array([off_route]), "hold_key")
-	battle.call("_goal_for", probe)
+	battle.call("_route_goal", probe)
 	var snapped: PackedVector2Array = probe.get("checkpoint_route") as PackedVector2Array
 	check(bool(router.call("contains", snapped[0])) and bool(router.call("contains", probe.get("key_position"))), "off-network checkpoints are projected onto the corridor")
 	Engine.time_scale = 4.0

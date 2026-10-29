@@ -130,7 +130,7 @@ func step(delta: float) -> void:
 		door.advance_capture_locks(delta)
 	_process_support_reinforcements(delta)
 	for unit: Chapter4Unit in units:
-		unit.goal_position = _goal_for(unit)
+		unit.goal_position = _route_goal(unit)
 	_refresh_capture_requirements()
 	_process_contacts(delta)
 	_tick_casts(delta)

@@ -7,6 +7,8 @@ var _open_cells: Array[Vector2i] = [] ## Walkable destination candidates for ele
 var _static_solid: Dictionary = {} ## 烘焙时的瓦片/高台实体格；动态障碍撤销后不得打开它们。
 var _dynamic_blocks: Dictionary = {} ## 第五层残骸/堡垒占格计数：cell -> 叠加个数，多残骸重叠分别清理。
 var revision: int = 0 ## 动态障碍变化计数，缓存路线的调用方据此失效。
+var grid_queries: int = 0 ## 本网格 find_path 次数（测试/审计：路线网络与全图导航分别计数）。
+var path_usec: int = 0 ## 本网格 find_path 累计耗时（微秒，压力测试对比用）。
 
 ## Reuse the same real tile geometry, including physical platform footprints.
 static func for_room(room: Node) -> RefCounted:
@@ -152,6 +154,8 @@ func find_path(start: Vector2, finish: Vector2) -> PackedVector2Array:
 	var ground: TileMapLayer = _ground.get_ref() as TileMapLayer if _ground != null else null
 	if ground == null or _open_cells.is_empty():
 		return result
+	var began: int = Time.get_ticks_usec()
+	grid_queries += 1
 	var from_cell: Vector2i = nearest_open(start)
 	var to_cell: Vector2i = nearest_open(finish)
 	var cells: Array[Vector2i] = grid.get_id_path(from_cell, to_cell)
@@ -159,4 +163,5 @@ func find_path(start: Vector2, finish: Vector2) -> PackedVector2Array:
 		result.append(ground.to_global(ground.map_to_local(cell)))
 	if not result.is_empty() and finish.distance_to(result[result.size() - 1]) <= 7.0:
 		result.append(finish)
+	path_usec += Time.get_ticks_usec() - began
 	return result
