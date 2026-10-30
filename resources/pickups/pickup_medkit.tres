@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 pickup_type = 4
-display_name = "应急再生 · 2秒后回1生命"
+display_name = "应急再生"
 drop_weight = 8.0
 icon_texture = ExtResource("2")
 duration = 2.0

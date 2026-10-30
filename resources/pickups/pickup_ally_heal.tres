@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 pickup_type = 10
-display_name = "急救支援 · 优先救治最低生命比例队友"
+display_name = "急救支援"
 drop_weight = 8.0
 duration = 0.0
 fire_rate_multiplier = 0.5

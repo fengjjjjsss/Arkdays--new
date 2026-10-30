@@ -697,7 +697,7 @@ func apply_pickup(config: PickupConfig) -> bool:
 		var battle: Node = get_tree().current_scene.get_node_or_null("WaveSpawner")
 		if not bool(battle.call("request_emergency_reinforcements")):
 			return false
-		_publish_pickup_notice(config, "额外一轮援军已请求")
+		_publish_pickup_notice(config, "召唤一轮援军")
 		return true
 	if config.pickup_type == PickupConfig.PickupType.TACTICAL_BATTERY:
 		if not can_apply_support_pickup(config) or not restore_one_skill_charge():
@@ -773,7 +773,7 @@ func apply_pickup(config: PickupConfig) -> bool:
 		var shield_before: float = shield_cells
 		shield_cells = minf(shield_cells + float(config.shield_cells), float(GameState.get_max_shield_cells(effect_role())))
 		shield_changed.emit(shield_cells)
-		effects.append("护盾+%.1f（现有%.1f点）" % [shield_cells - shield_before, shield_cells])
+		effects.append("护盾+%.1f" % (shield_cells - shield_before))
 		applied = true
 
 	# --- 效果5：限时伤害（掉落全部临时化，不再写 GameState.damage_bonus）---
@@ -792,13 +792,13 @@ func apply_pickup(config: PickupConfig) -> bool:
 
 	# --- 效果7：即时冲击波（拾取瞬间结算，不进倒计时）---
 	if _apply_shockwave(config):
-		effects.append("周围%.1fpx敌人受到%.1f伤害" % [config.shockwave_radius, config.shockwave_damage])
+		effects.append("对周围敌人造成%.1f伤害" % config.shockwave_damage)
 		applied = true
 
 	# --- 效果8：滞缓力场（生成独立节点，随节点自身倒计时销毁）---
 	if config.slow_field_radius > 0.0 and config.slow_field_duration > 0.0:
 		_spawn_slow_field(config)
-		effects.append("%.1fpx内敌人移速×%.1f（%.1f秒）" % [config.slow_field_radius, config.slow_field_multiplier, config.slow_field_duration])
+		effects.append("周围敌人移速降低%.0f%%（%.1f秒）" % [(1.0 - config.slow_field_multiplier) * 100.0, config.slow_field_duration])
 		applied = true
 
 	# 如果射速相关参数变化了，刷新射击计时器
@@ -818,7 +818,7 @@ func get_pickup_actor_name() -> String:
 
 ## 保留角色信号给剧情监听；共享UI统一显示所有成员的成功结算。
 func _publish_pickup_notice(config: PickupConfig, effect: String) -> void:
-	var message: String = "%s · %s：%s" % [get_pickup_actor_name(), config.display_name, effect]
+	var message: String = "%s：%s，%s" % [get_pickup_actor_name(), config.display_name, effect]
 	pickup_received.emit(message)
 	var scene: Node = get_tree().current_scene
 	var ui: Node = scene.get_node_or_null("UI") if scene != null else null
@@ -1239,7 +1239,7 @@ func _apply_support_pickup(config: PickupConfig) -> bool:
 		field.set("duration", config.duration)
 		field.position = global_position
 		scene.add_child(field)
-		_publish_pickup_notice(config, "%.1fpx内敌人禁止攻击（%.1f秒）" % [config.support_radius, config.duration])
+		_publish_pickup_notice(config, "周围敌人无法攻击（%.1f秒）" % config.duration)
 		return true
 	var allies: Array[Player] = _support_targets(config)
 	if allies.is_empty():
@@ -1251,7 +1251,7 @@ func _apply_support_pickup(config: PickupConfig) -> bool:
 			var maximum: float = float(GameState.get_max_shield_cells(GameState.role_of(ally)))
 			ally.shield_cells = minf(maximum, before + float(config.get_meta(&"collectible_support_amount", 1.0)))
 			ally.shield_changed.emit(ally.shield_cells)
-			effects.append("%s护盾+%.1f（现有%.1f点）" % [ally.get_pickup_actor_name(), ally.shield_cells - before, ally.shield_cells])
+			effects.append("%s护盾+%.1f" % [ally.get_pickup_actor_name(), ally.shield_cells - before])
 	else:
 		var closest: Player = allies[0]
 		for ally: Player in allies:
@@ -1261,7 +1261,7 @@ func _apply_support_pickup(config: PickupConfig) -> bool:
 				closest = ally
 		var hp_before: float = closest.current_hp
 		closest.receive_healing(float(config.get_meta(&"collectible_support_amount", 1.0)))
-		effects.append("%s立即恢复%.1f生命（现有%.1f）" % [closest.get_pickup_actor_name(), closest.current_hp - hp_before, closest.current_hp])
+		effects.append("%s恢复%.1f生命" % [closest.get_pickup_actor_name(), closest.current_hp - hp_before])
 	_publish_pickup_notice(config, "；".join(effects))
 	return true
 

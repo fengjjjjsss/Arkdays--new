@@ -6,1012 +6,6 @@
     "稀有": 0.5,
     "特殊": 0.2
   },
-  "collectibles": [
-    {
-      "collectible_id": "C001",
-      "display_name": "旧车票",
-      "description": "清空战斗房间后，全队各恢复0.5生命值。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c001.tres",
-      "effect_type": "clear_heal",
-      "effect_parameters": {
-        "clear_heal": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C002",
-      "display_name": "交通罚单",
-      "description": "当前主控角色攻击力+0.5，随主控切换生效。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c002.tres",
-      "effect_type": "controlled_attack",
-      "effect_parameters": {
-        "attack_bonus": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C003",
-      "display_name": "红色臂章",
-      "description": "敌人掉落即时道具的概率增加4个百分点。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c003.tres",
-      "effect_type": "drop_chance",
-      "effect_parameters": {
-        "drop_chance_bonus": 0.04
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C004",
-      "display_name": "旧军饷",
-      "description": "困难地图基础源石锭+20%，高难地图+40%。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c004.tres",
-      "effect_type": "base_ingots",
-      "effect_parameters": {
-        "hard_multiplier_bonus": 0.2,
-        "extreme_multiplier_bonus": 0.4
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C005",
-      "display_name": "近卫局徽章",
-      "description": "全队护盾被单次攻击击破时，该次溢出伤害不扣生命；无护盾时不触发。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c005.tres",
-      "effect_type": "shield_guard",
-      "effect_parameters": {},
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C006",
-      "display_name": "叉烧饭",
-      "description": "每次治疗事件的恢复量+0.5。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c006.tres",
-      "effect_type": "healing",
-      "effect_parameters": {
-        "heal_bonus": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C007",
-      "display_name": "医疗记录",
-      "description": "清空困难或高难战斗地图后，全队各恢复0.5生命值。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c007.tres",
-      "effect_type": "hard_clear_heal",
-      "effect_parameters": {
-        "hard_clear_heal": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C008",
-      "display_name": "旧式护甲",
-      "description": "全队最大护盾+1。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c008.tres",
-      "effect_type": "shield_capacity",
-      "effect_parameters": {
-        "shield_capacity_bonus": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C009",
-      "display_name": "佣兵磨刀石",
-      "description": "全队攻击力+0.5。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c009.tres",
-      "effect_type": "attack",
-      "effect_parameters": {
-        "attack_bonus": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C010",
-      "display_name": "破旧军靴",
-      "description": "全队移动速度+10%。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c010.tres",
-      "effect_type": "movement",
-      "effect_parameters": {
-        "move_speed_bonus": 0.1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C011",
-      "display_name": "医疗补给",
-      "description": "全队最大生命值+1。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c011.tres",
-      "effect_type": "health_capacity",
-      "effect_parameters": {
-        "max_health_bonus": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C012",
-      "display_name": "战地电池",
-      "description": "全队主动技能冷却时间缩短10%。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c012.tres",
-      "effect_type": "skill_cooldown",
-      "effect_parameters": {
-        "skill_cooldown_reduction": 0.1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C013",
-      "display_name": "夜市零钱",
-      "description": "每次进入商店时额外获得5源石锭。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c013.tres",
-      "effect_type": "store_entry",
-      "effect_parameters": {
-        "ingots": 5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C014",
-      "display_name": "乌萨斯旧报",
-      "description": "击杀精英敌人时额外获得3源石锭。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c014.tres",
-      "effect_type": "elite_kill",
-      "effect_parameters": {
-        "elite_kill_ingots": 3
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C015",
-      "display_name": "地下账本",
-      "description": "每清空一个战斗房间，额外获得5源石锭。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c015.tres",
-      "effect_type": "clear_ingots",
-      "effect_parameters": {
-        "clear_ingots": 5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C016",
-      "display_name": "购物券",
-      "description": "商店角色效果价格降低10%。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c016.tres",
-      "effect_type": "effect_discount",
-      "effect_parameters": {
-        "discount": 0.1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C017",
-      "display_name": "罗德岛通行证",
-      "description": "商店藏品价格降低10%。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c017.tres",
-      "effect_type": "collectible_discount",
-      "effect_parameters": {
-        "discount": 0.1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C018",
-      "display_name": "旧地图",
-      "description": "每占领一个据点，结算时额外获得2源石锭。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c018.tres",
-      "effect_type": "point_ingots",
-      "effect_parameters": {
-        "point_ingots": 2
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C019",
-      "display_name": "战利品清单",
-      "description": "全据点占领奖励出现藏品的概率提高。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c019.tres",
-      "effect_type": "collectible_weight",
-      "effect_parameters": {
-        "weight_multiplier": 1.5
-      },
-      "unique": true,
-      "enabled": false,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C020",
-      "display_name": "萨卡兹钱币",
-      "description": "清空战斗房间后，有20%概率额外获得10源石锭。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c020.tres",
-      "effect_type": "clear_lottery",
-      "effect_parameters": {
-        "chance": 0.2,
-        "ingots": 10
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 1
-    },
-    {
-      "collectible_id": "C021",
-      "display_name": "博士终端",
-      "description": "切换主控后，新主控当前技能冷却减少1秒。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c021.tres",
-      "effect_type": "switch_cooldown",
-      "effect_parameters": {
-        "seconds": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 2
-    },
-    {
-      "collectible_id": "C022",
-      "display_name": "无名骨笛",
-      "description": "击杀精英敌人后，附近敌人进入3秒虚弱。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c022.tres",
-      "effect_type": "elite_weakness",
-      "effect_parameters": {
-        "seconds": 3,
-        "radius": 96,
-        "weakness_tier": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 2
-    },
-    {
-      "collectible_id": "C023",
-      "display_name": "交接指令",
-      "description": "切换主控后，原主控下一次攻击伤害+1。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c023.tres",
-      "effect_type": "switch_attack",
-      "effect_parameters": {
-        "damage": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 2
-    },
-    {
-      "collectible_id": "C024",
-      "display_name": "战场共鸣",
-      "description": "同一敌人在3秒内受三名角色攻击时，额外受到2点伤害；每敌人每3秒最多一次。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c024.tres",
-      "effect_type": "team_resonance",
-      "effect_parameters": {
-        "window": 3,
-        "damage": 2,
-        "cooldown": 3
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 2
-    },
-    {
-      "collectible_id": "C025",
-      "display_name": "残缺名单",
-      "description": "主控命中敌人后，另外两名角色对其伤害提高10%，持续3秒。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c025.tres",
-      "effect_type": "team_mark",
-      "effect_parameters": {
-        "seconds": 3,
-        "damage_bonus": 0.1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 2
-    },
-    {
-      "collectible_id": "C026",
-      "display_name": "旧式引信",
-      "description": "全队爆炸范围扩大15%。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c026.tres",
-      "effect_type": "explosion_radius",
-      "effect_parameters": {
-        "radius_bonus": 0.15
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 2
-    },
-    {
-      "collectible_id": "C027",
-      "display_name": "灰烬王冠",
-      "description": "主控攻击力+1；非主控防御力-0.5。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c027.tres",
-      "effect_type": "dual_control",
-      "effect_parameters": {
-        "attack_bonus": 1,
-        "uncontrolled_defense_penalty": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C028",
-      "display_name": "血色合同",
-      "description": "高难地图基础源石锭翻倍；普通地图不提供基础源石锭。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c028.tres",
-      "effect_type": "dual_base_ingots",
-      "effect_parameters": {
-        "extreme_multiplier": 2,
-        "normal_multiplier": 0
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C029",
-      "display_name": "破损药箱",
-      "description": "清空战斗房间后全队各恢复1生命；战斗中治疗量减半。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c029.tres",
-      "effect_type": "dual_healing",
-      "effect_parameters": {
-        "clear_heal": 1,
-        "combat_heal_multiplier": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C030",
-      "display_name": "过载核心",
-      "description": "全队攻击力+1；最大护盾-1。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c030.tres",
-      "effect_type": "dual_attack",
-      "effect_parameters": {
-        "attack_bonus": 1,
-        "shield_capacity_bonus": -1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C031",
-      "display_name": "危险协议",
-      "description": "全据点占领后额外一次三选一角色效果；据点占领速度降低25%。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c031.tres",
-      "effect_type": "dual_capture",
-      "effect_parameters": {
-        "effect_size": 3,
-        "capture_speed_penalty": 0.25
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C032",
-      "display_name": "战争遗物",
-      "description": "即时道具掉落概率增加8个百分点；精英敌人生命值提高25%。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c032.tres",
-      "effect_type": "dual_drop",
-      "effect_parameters": {
-        "drop_chance_bonus": 0.08,
-        "elite_health_bonus": 0.25
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 3
-    },
-    {
-      "collectible_id": "C033",
-      "display_name": "钱袋",
-      "description": "每枚当前持有的源石锭提供0.4%全队攻速，最高16%；消费后动态降低。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c033.tres",
-      "effect_type": "ingot_attack_speed",
-      "effect_parameters": {
-        "attack_speed_per_ingot": 0.004,
-        "attack_speed_cap": 0.16
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C034",
-      "display_name": "不熄余烬",
-      "description": "全队攻击施加持续法术燃烧；燃烧敌人死亡时，将剩余燃烧传播给附近敌人。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c034.tres",
-      "effect_type": "spreading_burn",
-      "effect_parameters": {
-        "seconds": 3.0,
-        "tick_seconds": 1.0,
-        "damage": 0.5,
-        "spread_radius": 64.0,
-        "max_seconds": 6.0
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "boss",
-      "boss_id": "pompeii"
-    },
-    {
-      "collectible_id": "C035",
-      "display_name": "破碎面罩",
-      "description": "碎骨榴弹命中破防敌人时有25%概率留下延时爆炸，W与弑君者攻击可提前引爆。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c035.tres",
-      "effect_type": "secondary_explosion",
-      "effect_parameters": {
-        "chance": 0.25,
-        "fuse_seconds": 2.0,
-        "radius": 40.0,
-        "damage": 1.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "boss",
-      "boss_id": "skullshatterer"
-    },
-    {
-      "collectible_id": "C036",
-      "display_name": "萨卡兹魔剑",
-      "description": "主控攻击有15%概率生成魔剑；队友攻击同一目标时触发法术追击。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c036.tres",
-      "effect_type": "sarkaz_sword",
-      "effect_parameters": {
-        "chance": 0.15,
-        "seconds": 4.0,
-        "damage": 1.5,
-        "speed": 240.0,
-        "cooldown": 1.0
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "boss",
-      "boss_id": "sarkaz_centurion"
-    },
-    {
-      "collectible_id": "C037",
-      "display_name": "断旗",
-      "description": "暂不投放：击杀后有概率留下吸引敌人的战旗，三人合击触发范围冲击。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c037.tres",
-      "effect_type": "battle_standard",
-      "effect_parameters": {
-        "chance": 0.15,
-        "seconds": 4.0,
-        "radius": 64.0,
-        "damage": 1.0,
-        "cooldown": 2.0
-      },
-      "unique": true,
-      "enabled": false,
-      "phase": 4,
-      "acquisition_pool": "boss",
-      "boss_id": "unreleased_sarkaz_boss"
-    },
-    {
-      "collectible_id": "C038",
-      "display_name": "黑市会员卡",
-      "description": "后续商店额外提供1个角色效果或藏品槽位，额外槽位更容易出现稀有商品。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c038.tres",
-      "effect_type": "shop_membership",
-      "effect_parameters": {
-        "extra_slots": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "shop"
-    },
-    {
-      "collectible_id": "C039",
-      "display_name": "空弹匣",
-      "description": "全队攻速提高15%，攻击力降低0.25。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c039.tres",
-      "effect_type": "dual_attack_speed",
-      "effect_parameters": {
-        "attack_speed_bonus": 0.15,
-        "attack_bonus": -0.25
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "shop"
-    },
-    {
-      "collectible_id": "C040",
-      "display_name": "怀表",
-      "description": "切换后新主控无敌0.6秒；当前无敌结束前再次切换不触发、不延长。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c040.tres",
-      "effect_type": "switch_invulnerability",
-      "effect_parameters": {
-        "invulnerability_duration": 0.6
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "shop"
-    },
-    {
-      "collectible_id": "C041",
-      "display_name": "旧式军号",
-      "description": "三名角色在2秒内攻击同一敌人，使其在2秒内受到的伤害提高10%。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c041.tres",
-      "effect_type": "team_vulnerability",
-      "effect_parameters": {
-        "window": 2.0,
-        "seconds": 2.0,
-        "damage_bonus": 0.1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "shop"
-    },
-    {
-      "collectible_id": "C042",
-      "display_name": "源石吊坠",
-      "description": "全队技能冷却缩短10%，受到的法术伤害提高10%。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c042.tres",
-      "effect_type": "dual_skill_cooldown",
-      "effect_parameters": {
-        "skill_cooldown_reduction": 0.1,
-        "arts_damage_taken_bonus": 0.1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "shop"
-    },
-    {
-      "collectible_id": "C043",
-      "display_name": "保险凭证",
-      "description": "每次首次进入战斗房间，全队获得0.5护盾，不超过各自护盾上限。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c043.tres",
-      "effect_type": "room_shield",
-      "effect_parameters": {
-        "room_shield": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 4,
-      "acquisition_pool": "shop"
-    },
-    {
-      "collectible_id": "C044",
-      "display_name": "调兵密令",
-      "description": "支援轮次间隔减少2秒。第四层起投放。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c019.tres",
-      "effect_type": "support_interval_reduction",
-      "effect_parameters": {
-        "support_interval_reduction": 2
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general",
-      "min_chapter": 4
-    },
-    {
-      "collectible_id": "C045",
-      "display_name": "扩编名册",
-      "description": "每支支援小队额外加入1名该队基础兵。第四层起投放。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c019.tres",
-      "effect_type": "support_squad_extra_members",
-      "effect_parameters": {
-        "support_squad_extra_members": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general",
-      "min_chapter": 4
-    },
-    {
-      "collectible_id": "C046",
-      "display_name": "战地止血带",
-      "description": "救援倒地队友所需时间减少1秒。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c046.tres",
-      "effect_type": "rescue_duration_reduction",
-      "effect_parameters": {
-        "rescue_duration_reduction": 1.0
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C047",
-      "display_name": "应急保温毯",
-      "description": "队友被救起后的无敌时间延长1.5秒；清场起身同样生效。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c047.tres",
-      "effect_type": "revive_invulnerability_bonus",
-      "effect_parameters": {
-        "revive_invulnerability_bonus": 1.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C048",
-      "display_name": "未被接受的停火书",
-      "description": "敌方实体弹飞行速度降低15%，最远射程不变；反射后恢复原速。不影响友弹、激光和落点轰炸。",
-      "flavor_text": "送信人没有回来，信却退回来了。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c048.tres",
-      "effect_type": "hostile_projectile_speed_reduction",
-      "effect_parameters": {
-        "hostile_projectile_speed_reduction": 0.15
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C049",
-      "display_name": "切尔诺伯格路障牌",
-      "description": "普通敌人正常移动速度降低10%，精英降低5%；Boss与技能位移不受影响。与已有减速取更强者。",
-      "flavor_text": "禁止通行。禁令背面，刻着另一条出城的路。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c049.tres",
-      "effect_type": "enemy_move_slow",
-      "effect_parameters": {
-        "enemy_move_slow": 0.1,
-        "elite_move_slow": 0.05
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C050",
-      "display_name": "断裂的镣铐",
-      "description": "弑君者近战或碎骨刺刀实际命中尚未破防的敌人后，施加1级破防；本次伤害先结算，不连续叠层。",
-      "flavor_text": "锁已经断了，手腕上的痕迹还在。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c050.tres",
-      "effect_type": "melee_initial_break",
-      "effect_parameters": {
-        "melee_initial_break_levels": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C051",
-      "display_name": "整合运动旧调令",
-      "description": "第四层起，每扇友方红门每次自然援军请求有7%概率追加一支本次抽中的小队；多支时随机复制其中一支，包含等级与扩编。信标召唤不触发。",
-      "flavor_text": "没有印章。约定的地方，仍有人赶来。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c051.tres",
-      "effect_type": "natural_support_duplicate",
-      "effect_parameters": {
-        "natural_support_duplicate_chance": 0.07
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general",
-      "min_chapter": 4
-    },
-    {
-      "collectible_id": "C052",
-      "display_name": "感染者互助名册",
-      "description": "医疗道具结算时，拾取者用不完的治疗转给96px内缺血最多的一名存活队友；不救倒地、不转护盾。",
-      "flavor_text": "名单上没有健康的人，只有暂时还能照顾别人的人。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c052.tres",
-      "effect_type": "medkit_overflow_share",
-      "effect_parameters": {
-        "medkit_overflow_share_radius": 96.0
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C053",
-      "display_name": "乌萨斯镇暴背心",
-      "description": "全队防御+1，正常移动速度降低15%；不改变翻滚和技能位移。",
-      "flavor_text": "它保护过谁，又被谁穿着举起盾牌？",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c053.tres",
-      "effect_type": "riot_vest",
-      "effect_parameters": {
-        "defense_bonus": 1.0,
-        "normal_move_multiplier": 0.85
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C054",
-      "display_name": "萨卡兹改装电容",
-      "description": "全队技能充能时间减少20%，防御-0.5；允许负防御。",
-      "flavor_text": "雇主只付一次钱，佣兵得让它多撑几场。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c054.tres",
-      "effect_type": "modified_capacitor",
-      "effect_parameters": {
-        "skill_cooldown_reduction": 0.2,
-        "defense_penalty": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 5,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C055",
-      "display_name": "佣兵改装匣",
-      "description": "扳机过载、状态强化与穿甲弹持续时间延长50%；震荡弹伤害提高50%。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c055.tres",
-      "effect_type": "pickup_armament",
-      "effect_parameters": {
-        "armament_duration_bonus": 0.5,
-        "shockwave_damage_bonus": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 6,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C056",
-      "display_name": "罗德岛急救挎包",
-      "description": "应急再生、急救支援的治疗量+0.5；战术力场、协同护盾的护盾恢复量+0.5，不超过护盾上限。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c056.tres",
-      "effect_type": "pickup_medical",
-      "effect_parameters": {
-        "medical_pickup_bonus": 0.5,
-        "shield_pickup_bonus": 0.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 6,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C057",
-      "display_name": "战术接线盘",
-      "description": "疾行注射、滞缓力场与静默领域持续时间延长50%；紧急增援信标每轮额外增加1名基础援兵；战术电池额外恢复1格技能，不超过容量上限。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c057.tres",
-      "effect_type": "pickup_tactical",
-      "effect_parameters": {
-        "tactical_duration_bonus": 0.5,
-        "beacon_extra_members": 1,
-        "battery_extra_charges": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 6,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C058",
-      "display_name": "最后的集合哨",
-      "description": "全员倒地时，全员以1生命值复活，并获得3秒无敌。触发后本藏品损坏，失去效果。",
-      "flavor_text": "哨声响起的时候，不许有人掉队。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c058.tres",
-      "effect_type": "team_wipe_revive",
-      "effect_parameters": {
-        "team_revive_hp": 1,
-        "team_revive_invulnerability": 3
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 7,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C059",
-      "display_name": "备用身份牌",
-      "description": "每个房间限触发1次：当前主控干员受到致命伤害时，免疫该次伤害，并获得3秒无敌。优先于角色自身的保命效果触发。",
-      "flavor_text": "这一块，还用不上。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c059.tres",
-      "effect_type": "controlled_lethal_guard",
-      "effect_parameters": {
-        "lethal_guard_invulnerability": 3,
-        "lethal_guard_per_room": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 7,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C060",
-      "display_name": "缝补过的担架",
-      "description": "倒地队友被救起时，以1.5生命值复活。",
-      "flavor_text": "抬过多少人，已经数不清了。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/collectibles/c060.tres",
-      "effect_type": "rescue_revive_health",
-      "effect_parameters": {
-        "rescue_revive_hp": 1.5
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 7,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C061",
-      "display_name": "卸甲急救包",
-      "description": "全队生命上限+1，护盾上限-1；获得时当前生命同步+1。",
-      "flavor_text": "把挡住伤口的铁片先卸下来。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c061.tres",
-      "effect_type": "health_shield_trade",
-      "effect_parameters": {
-        "max_health_bonus": 1,
-        "shield_capacity_bonus": -1,
-        "acquire_current_hp": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 7,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C063",
-      "display_name": "惩戒线圈",
-      "description": "晕眩中的敌人每秒受到1点法术伤害。",
-      "flavor_text": "等电流停下，再试着站起来。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c063.tres",
-      "effect_type": "stun_shock",
-      "effect_parameters": {
-        "stun_shock_damage": 1,
-        "stun_shock_interval": 1
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 7,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C064",
-      "display_name": "同袍警报器",
-      "description": "有队友倒地时，对场上所有敌人造成5点真实伤害；触发冷却10秒。",
-      "flavor_text": "不是撤退，是回头。",
-      "rarity": "稀有",
-      "icon_path": "res://resources/texture/collectibles/c064.tres",
-      "effect_type": "downed_alarm",
-      "effect_parameters": {
-        "downed_alarm_damage": 5,
-        "downed_alarm_cooldown": 10
-      },
-      "unique": true,
-      "enabled": true,
-      "phase": 7,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "C065",
-      "display_name": "复写纸",
-      "description": "获得时，复制本局上一次获得的藏品。",
-      "flavor_text": "上一页留下的压痕，也能成为新的凭据。",
-      "rarity": "特殊",
-      "icon_path": "res://resources/texture/collectibles/c065.tres",
-      "effect_type": "copy_previous",
-      "effect_parameters": {},
-      "unique": true,
-      "enabled": true,
-      "phase": 7,
-      "acquisition_pool": "general"
-    },
-    {
-      "collectible_id": "hot_water_kettle",
-      "display_name": "热水壶",
-      "description": "暂无实际效果。藏品池耗尽时可重复获得。",
-      "rarity": "普通",
-      "icon_path": "res://resources/texture/rewards/hot_water_kettle.png",
-      "effect_type": "placeholder",
-      "effect_parameters": {},
-      "unique": false,
-      "enabled": true,
-      "fallback_only": true,
-      "phase": 0
-    }
-  ],
   "boss_drops": {
     "min_chance": 0.2,
     "max_chance": 0.95,
@@ -1040,5 +34,1011 @@
         "slow_seconds": 240.0
       }
     }
-  }
+  },
+  "collectibles": [
+    {
+      "collectible_id": "C001",
+      "display_name": "旧车票",
+      "rarity": "普通",
+      "description": "清空战斗房间后，全队各恢复0.5生命值。",
+      "effect_type": "clear_heal",
+      "effect_parameters": {
+        "clear_heal": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c001.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C002",
+      "display_name": "交通罚单",
+      "rarity": "普通",
+      "description": "当前主控攻击力+0.5。",
+      "effect_type": "controlled_attack",
+      "effect_parameters": {
+        "attack_bonus": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c002.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C003",
+      "display_name": "红色臂章",
+      "rarity": "普通",
+      "description": "敌人掉落即时道具的概率增加4个百分点。",
+      "effect_type": "drop_chance",
+      "effect_parameters": {
+        "drop_chance_bonus": 0.04
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c003.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C004",
+      "display_name": "旧军饷",
+      "rarity": "普通",
+      "description": "困难地图基础源石锭+20%，高难地图+40%。",
+      "effect_type": "base_ingots",
+      "effect_parameters": {
+        "hard_multiplier_bonus": 0.2,
+        "extreme_multiplier_bonus": 0.4
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c004.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C005",
+      "display_name": "近卫局徽章",
+      "rarity": "稀有",
+      "description": "全队护盾被击破时，免受该次溢出伤害。",
+      "effect_type": "shield_guard",
+      "effect_parameters": {},
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c005.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C006",
+      "display_name": "叉烧饭",
+      "rarity": "普通",
+      "description": "每次治疗量+0.5。",
+      "effect_type": "healing",
+      "effect_parameters": {
+        "heal_bonus": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c006.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C007",
+      "display_name": "医疗记录",
+      "rarity": "普通",
+      "description": "清空困难或高难战斗地图后，全队各恢复0.5生命值。",
+      "effect_type": "hard_clear_heal",
+      "effect_parameters": {
+        "hard_clear_heal": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c007.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C008",
+      "display_name": "旧式护甲",
+      "rarity": "普通",
+      "description": "全队最大护盾+1。",
+      "effect_type": "shield_capacity",
+      "effect_parameters": {
+        "shield_capacity_bonus": 1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c008.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C009",
+      "display_name": "佣兵磨刀石",
+      "rarity": "普通",
+      "description": "全队攻击力+0.5。",
+      "effect_type": "attack",
+      "effect_parameters": {
+        "attack_bonus": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c009.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C010",
+      "display_name": "破旧军靴",
+      "rarity": "普通",
+      "description": "全队移动速度+10%。",
+      "effect_type": "movement",
+      "effect_parameters": {
+        "move_speed_bonus": 0.1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c010.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C011",
+      "display_name": "医疗补给",
+      "rarity": "普通",
+      "description": "全队最大生命值+1。",
+      "effect_type": "health_capacity",
+      "effect_parameters": {
+        "max_health_bonus": 1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c011.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C012",
+      "display_name": "战地电池",
+      "rarity": "普通",
+      "description": "全队主动技能冷却时间缩短10%。",
+      "effect_type": "skill_cooldown",
+      "effect_parameters": {
+        "skill_cooldown_reduction": 0.1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c012.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C013",
+      "display_name": "夜市零钱",
+      "rarity": "普通",
+      "description": "每次进入商店时额外获得5源石锭。",
+      "effect_type": "store_entry",
+      "effect_parameters": {
+        "ingots": 5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c013.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C014",
+      "display_name": "乌萨斯旧报",
+      "rarity": "普通",
+      "description": "击杀精英敌人时额外获得3源石锭。",
+      "effect_type": "elite_kill",
+      "effect_parameters": {
+        "elite_kill_ingots": 3
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c014.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C015",
+      "display_name": "地下账本",
+      "rarity": "稀有",
+      "description": "每清空一个战斗房间，额外获得5源石锭。",
+      "effect_type": "clear_ingots",
+      "effect_parameters": {
+        "clear_ingots": 5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c015.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C016",
+      "display_name": "购物券",
+      "rarity": "普通",
+      "description": "商店角色效果价格降低10%。",
+      "effect_type": "effect_discount",
+      "effect_parameters": {
+        "discount": 0.1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c016.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C017",
+      "display_name": "罗德岛通行证",
+      "rarity": "普通",
+      "description": "商店藏品价格降低10%。",
+      "effect_type": "collectible_discount",
+      "effect_parameters": {
+        "discount": 0.1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c017.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C018",
+      "display_name": "旧地图",
+      "rarity": "普通",
+      "description": "每占领一个据点，结算时额外获得2源石锭。",
+      "effect_type": "point_ingots",
+      "effect_parameters": {
+        "point_ingots": 2
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c018.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C019",
+      "display_name": "战利品清单",
+      "rarity": "稀有",
+      "description": "全据点占领奖励出现藏品的概率提高。",
+      "effect_type": "collectible_weight",
+      "effect_parameters": {
+        "weight_multiplier": 1.5
+      },
+      "enabled": false,
+      "icon_path": "res://resources/texture/collectibles/c019.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C020",
+      "display_name": "萨卡兹钱币",
+      "rarity": "普通",
+      "description": "清空战斗房间后，有20%概率额外获得10源石锭。",
+      "effect_type": "clear_lottery",
+      "effect_parameters": {
+        "chance": 0.2,
+        "ingots": 10
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c020.tres",
+      "unique": true,
+      "phase": 1
+    },
+    {
+      "collectible_id": "C021",
+      "display_name": "博士终端",
+      "rarity": "稀有",
+      "description": "切换主控后，新主控技能冷却减少1秒。",
+      "effect_type": "switch_cooldown",
+      "effect_parameters": {
+        "seconds": 1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c021.tres",
+      "unique": true,
+      "phase": 2
+    },
+    {
+      "collectible_id": "C022",
+      "display_name": "无名骨笛",
+      "rarity": "稀有",
+      "description": "击杀精英敌人后，附近敌人进入3秒虚弱。",
+      "effect_type": "elite_weakness",
+      "effect_parameters": {
+        "seconds": 3,
+        "radius": 96,
+        "weakness_tier": 1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c022.tres",
+      "unique": true,
+      "phase": 2
+    },
+    {
+      "collectible_id": "C023",
+      "display_name": "交接指令",
+      "rarity": "普通",
+      "description": "切换主控后，原主控下一次攻击伤害+1。",
+      "effect_type": "switch_attack",
+      "effect_parameters": {
+        "damage": 1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c023.tres",
+      "unique": true,
+      "phase": 2
+    },
+    {
+      "collectible_id": "C024",
+      "display_name": "战场共鸣",
+      "rarity": "稀有",
+      "description": "三名角色在3秒内攻击同一敌人，额外造成2点伤害；每个目标冷却3秒。",
+      "effect_type": "team_resonance",
+      "effect_parameters": {
+        "window": 3,
+        "damage": 2,
+        "cooldown": 3
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c024.tres",
+      "unique": true,
+      "phase": 2
+    },
+    {
+      "collectible_id": "C025",
+      "display_name": "残缺名单",
+      "rarity": "稀有",
+      "description": "主控命中敌人后，另外两名角色对其伤害提高10%，持续3秒。",
+      "effect_type": "team_mark",
+      "effect_parameters": {
+        "seconds": 3,
+        "damage_bonus": 0.1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c025.tres",
+      "unique": true,
+      "phase": 2
+    },
+    {
+      "collectible_id": "C026",
+      "display_name": "旧式引信",
+      "rarity": "普通",
+      "description": "全队爆炸范围扩大15%。",
+      "effect_type": "explosion_radius",
+      "effect_parameters": {
+        "radius_bonus": 0.15
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c026.tres",
+      "unique": true,
+      "phase": 2
+    },
+    {
+      "collectible_id": "C027",
+      "display_name": "灰烬王冠",
+      "rarity": "特殊",
+      "description": "主控攻击力+1；非主控防御力-0.5。",
+      "effect_type": "dual_control",
+      "effect_parameters": {
+        "attack_bonus": 1,
+        "uncontrolled_defense_penalty": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c027.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C028",
+      "display_name": "血色合同",
+      "rarity": "特殊",
+      "description": "高难地图基础源石锭翻倍；普通地图不提供基础源石锭。",
+      "effect_type": "dual_base_ingots",
+      "effect_parameters": {
+        "extreme_multiplier": 2,
+        "normal_multiplier": 0
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c028.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C029",
+      "display_name": "破损药箱",
+      "rarity": "特殊",
+      "description": "清空战斗房间后全队各恢复1生命；战斗中治疗量减半。",
+      "effect_type": "dual_healing",
+      "effect_parameters": {
+        "clear_heal": 1,
+        "combat_heal_multiplier": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c029.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C030",
+      "display_name": "过载核心",
+      "rarity": "特殊",
+      "description": "全队攻击力+1；最大护盾-1。",
+      "effect_type": "dual_attack",
+      "effect_parameters": {
+        "attack_bonus": 1,
+        "shield_capacity_bonus": -1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c030.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C031",
+      "display_name": "危险协议",
+      "rarity": "特殊",
+      "description": "全据点占领后额外一次三选一角色效果；据点占领速度降低25%。",
+      "effect_type": "dual_capture",
+      "effect_parameters": {
+        "effect_size": 3,
+        "capture_speed_penalty": 0.25
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c031.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C032",
+      "display_name": "战争遗物",
+      "rarity": "特殊",
+      "description": "即时道具掉落概率增加8个百分点；精英敌人生命值提高25%。",
+      "effect_type": "dual_drop",
+      "effect_parameters": {
+        "drop_chance_bonus": 0.08,
+        "elite_health_bonus": 0.25
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c032.tres",
+      "unique": true,
+      "phase": 3
+    },
+    {
+      "collectible_id": "C033",
+      "display_name": "钱袋",
+      "rarity": "稀有",
+      "description": "持有的每枚源石锭使全队攻速+0.4%，最高16%。",
+      "effect_type": "ingot_attack_speed",
+      "effect_parameters": {
+        "attack_speed_per_ingot": 0.004,
+        "attack_speed_cap": 0.16
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "icon_path": "res://resources/texture/collectibles/c033.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C034",
+      "display_name": "不熄余烬",
+      "rarity": "特殊",
+      "description": "全队攻击附加法术燃烧，燃烧随敌人死亡传播给附近敌人。",
+      "effect_type": "spreading_burn",
+      "effect_parameters": {
+        "seconds": 3.0,
+        "tick_seconds": 1.0,
+        "damage": 0.5,
+        "spread_radius": 64.0,
+        "max_seconds": 6.0
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c034.tres",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "pompeii"
+    },
+    {
+      "collectible_id": "C035",
+      "display_name": "破碎面罩",
+      "rarity": "特殊",
+      "description": "碎骨榴弹命中破防敌人时有25%概率留下延时爆炸，W与弑君者攻击可提前引爆。",
+      "effect_type": "secondary_explosion",
+      "effect_parameters": {
+        "chance": 0.25,
+        "fuse_seconds": 2.0,
+        "radius": 40.0,
+        "damage": 1.5
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c035.tres",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "skullshatterer"
+    },
+    {
+      "collectible_id": "C036",
+      "display_name": "萨卡兹魔剑",
+      "rarity": "特殊",
+      "description": "主控攻击有15%概率生成魔剑；队友攻击同一目标时触发法术追击。",
+      "effect_type": "sarkaz_sword",
+      "effect_parameters": {
+        "chance": 0.15,
+        "seconds": 4.0,
+        "damage": 1.5,
+        "speed": 240.0,
+        "cooldown": 1.0
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c036.tres",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "sarkaz_centurion"
+    },
+    {
+      "collectible_id": "C037",
+      "display_name": "断旗",
+      "rarity": "特殊",
+      "description": "击杀后有概率留下吸引敌人的战旗，三人合击触发范围冲击。",
+      "effect_type": "battle_standard",
+      "effect_parameters": {
+        "chance": 0.15,
+        "seconds": 4.0,
+        "radius": 64.0,
+        "damage": 1.0,
+        "cooldown": 2.0
+      },
+      "enabled": false,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c037.tres",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "unreleased_sarkaz_boss"
+    },
+    {
+      "collectible_id": "C038",
+      "display_name": "黑市会员卡",
+      "rarity": "稀有",
+      "description": "商店额外提供1个更容易出现稀有商品的槽位。",
+      "effect_type": "shop_membership",
+      "effect_parameters": {
+        "extra_slots": 1
+      },
+      "enabled": true,
+      "acquisition_pool": "shop",
+      "icon_path": "res://resources/texture/collectibles/c038.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C039",
+      "display_name": "空弹匣",
+      "rarity": "稀有",
+      "description": "全队攻速提高15%，攻击力降低0.25。",
+      "effect_type": "dual_attack_speed",
+      "effect_parameters": {
+        "attack_speed_bonus": 0.15,
+        "attack_bonus": -0.25
+      },
+      "enabled": true,
+      "acquisition_pool": "shop",
+      "icon_path": "res://resources/texture/collectibles/c039.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C040",
+      "display_name": "怀表",
+      "rarity": "稀有",
+      "description": "切换主控后，新主控无敌0.6秒。",
+      "effect_type": "switch_invulnerability",
+      "effect_parameters": {
+        "invulnerability_duration": 0.6
+      },
+      "enabled": true,
+      "acquisition_pool": "shop",
+      "icon_path": "res://resources/texture/collectibles/c040.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C041",
+      "display_name": "旧式军号",
+      "rarity": "稀有",
+      "description": "三名角色在2秒内攻击同一敌人，使其受到的伤害提高10%，持续2秒。",
+      "effect_type": "team_vulnerability",
+      "effect_parameters": {
+        "window": 2.0,
+        "seconds": 2.0,
+        "damage_bonus": 0.1
+      },
+      "enabled": true,
+      "acquisition_pool": "shop",
+      "icon_path": "res://resources/texture/collectibles/c041.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C042",
+      "display_name": "源石吊坠",
+      "rarity": "稀有",
+      "description": "全队技能冷却缩短10%，受到的法术伤害提高10%。",
+      "effect_type": "dual_skill_cooldown",
+      "effect_parameters": {
+        "skill_cooldown_reduction": 0.1,
+        "arts_damage_taken_bonus": 0.1
+      },
+      "enabled": true,
+      "acquisition_pool": "shop",
+      "icon_path": "res://resources/texture/collectibles/c042.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C043",
+      "display_name": "保险凭证",
+      "rarity": "普通",
+      "description": "首次进入战斗房间时，全队获得0.5护盾。",
+      "effect_type": "room_shield",
+      "effect_parameters": {
+        "room_shield": 0.5
+      },
+      "enabled": true,
+      "acquisition_pool": "shop",
+      "icon_path": "res://resources/texture/collectibles/c043.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C044",
+      "display_name": "调兵密令",
+      "rarity": "稀有",
+      "description": "支援轮次间隔减少2秒。",
+      "effect_type": "support_interval_reduction",
+      "effect_parameters": {
+        "support_interval_reduction": 2
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "min_chapter": 4,
+      "icon_path": "res://resources/texture/collectibles/c019.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C045",
+      "display_name": "扩编名册",
+      "rarity": "稀有",
+      "description": "每支支援小队增加1名基础兵。",
+      "effect_type": "support_squad_extra_members",
+      "effect_parameters": {
+        "support_squad_extra_members": 1
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "min_chapter": 4,
+      "icon_path": "res://resources/texture/collectibles/c019.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C046",
+      "display_name": "战地止血带",
+      "rarity": "普通",
+      "description": "救援倒地队友所需时间减少1秒。",
+      "effect_type": "rescue_duration_reduction",
+      "effect_parameters": {
+        "rescue_duration_reduction": 1.0
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "icon_path": "res://resources/texture/collectibles/c046.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C047",
+      "display_name": "应急保温毯",
+      "rarity": "稀有",
+      "description": "队友起身后的无敌时间延长1.5秒。",
+      "effect_type": "revive_invulnerability_bonus",
+      "effect_parameters": {
+        "revive_invulnerability_bonus": 1.5
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "icon_path": "res://resources/texture/collectibles/c047.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C048",
+      "display_name": "未被接受的停火书",
+      "rarity": "普通",
+      "description": "敌方实体弹飞行速度降低15%。",
+      "effect_type": "hostile_projectile_speed_reduction",
+      "effect_parameters": {
+        "hostile_projectile_speed_reduction": 0.15
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "送信人没有回来，信却退回来了。",
+      "icon_path": "res://resources/texture/collectibles/c048.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C049",
+      "display_name": "切尔诺伯格路障牌",
+      "rarity": "普通",
+      "description": "普通敌人移动速度降低10%，精英降低5%。",
+      "effect_type": "enemy_move_slow",
+      "effect_parameters": {
+        "enemy_move_slow": 0.1,
+        "elite_move_slow": 0.05
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "禁止通行。禁令背面，刻着另一条出城的路。",
+      "icon_path": "res://resources/texture/collectibles/c049.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C050",
+      "display_name": "断裂的镣铐",
+      "rarity": "普通",
+      "description": "弑君者近战或碎骨刺刀命中未破防敌人时，施加1级破防。",
+      "effect_type": "melee_initial_break",
+      "effect_parameters": {
+        "melee_initial_break_levels": 1
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "锁已经断了，手腕上的痕迹还在。",
+      "icon_path": "res://resources/texture/collectibles/c050.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C051",
+      "display_name": "整合运动旧调令",
+      "rarity": "稀有",
+      "description": "自然援军有7%概率额外增加一支小队。",
+      "effect_type": "natural_support_duplicate",
+      "effect_parameters": {
+        "natural_support_duplicate_chance": 0.07
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "min_chapter": 4,
+      "flavor_text": "没有印章。约定的地方，仍有人赶来。",
+      "icon_path": "res://resources/texture/collectibles/c051.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C052",
+      "display_name": "感染者互助名册",
+      "rarity": "稀有",
+      "description": "医疗道具的溢出治疗转给附近一名受伤队友。",
+      "effect_type": "medkit_overflow_share",
+      "effect_parameters": {
+        "medkit_overflow_share_radius": 96.0
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "名单上没有健康的人，只有暂时还能照顾别人的人。",
+      "icon_path": "res://resources/texture/collectibles/c052.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C053",
+      "display_name": "乌萨斯镇暴背心",
+      "rarity": "特殊",
+      "description": "全队防御+1，移动速度降低15%。",
+      "effect_type": "riot_vest",
+      "effect_parameters": {
+        "defense_bonus": 1.0,
+        "normal_move_multiplier": 0.85
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "它保护过谁，又被谁穿着举起盾牌？",
+      "icon_path": "res://resources/texture/collectibles/c053.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C054",
+      "display_name": "萨卡兹改装电容",
+      "rarity": "特殊",
+      "description": "全队技能充能时间减少20%，防御-0.5。",
+      "effect_type": "modified_capacitor",
+      "effect_parameters": {
+        "skill_cooldown_reduction": 0.2,
+        "defense_penalty": 0.5
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "雇主只付一次钱，佣兵得让它多撑几场。",
+      "icon_path": "res://resources/texture/collectibles/c054.tres",
+      "unique": true,
+      "phase": 5
+    },
+    {
+      "collectible_id": "C055",
+      "display_name": "佣兵改装匣",
+      "rarity": "稀有",
+      "description": "扳机过载、状态强化与穿甲弹持续时间延长50%；震荡弹伤害提高50%。",
+      "effect_type": "pickup_armament",
+      "effect_parameters": {
+        "armament_duration_bonus": 0.5,
+        "shockwave_damage_bonus": 0.5
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "icon_path": "res://resources/texture/collectibles/c055.tres",
+      "unique": true,
+      "phase": 6
+    },
+    {
+      "collectible_id": "C056",
+      "display_name": "罗德岛急救挎包",
+      "rarity": "稀有",
+      "description": "应急再生、急救支援的治疗量+0.5；战术力场、协同护盾的护盾恢复量+0.5。",
+      "effect_type": "pickup_medical",
+      "effect_parameters": {
+        "medical_pickup_bonus": 0.5,
+        "shield_pickup_bonus": 0.5
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "icon_path": "res://resources/texture/collectibles/c056.tres",
+      "unique": true,
+      "phase": 6
+    },
+    {
+      "collectible_id": "C057",
+      "display_name": "战术接线盘",
+      "rarity": "稀有",
+      "description": "疾行注射、滞缓力场与静默领域持续时间延长50%；紧急增援信标增加1名基础援兵；战术电池额外恢复1格技能。",
+      "effect_type": "pickup_tactical",
+      "effect_parameters": {
+        "tactical_duration_bonus": 0.5,
+        "beacon_extra_members": 1,
+        "battery_extra_charges": 1
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "icon_path": "res://resources/texture/collectibles/c057.tres",
+      "unique": true,
+      "phase": 6
+    },
+    {
+      "collectible_id": "C058",
+      "display_name": "最后的集合哨",
+      "rarity": "特殊",
+      "description": "全员倒地时，全队以1生命复活并无敌3秒，随后本藏品损坏。",
+      "effect_type": "team_wipe_revive",
+      "effect_parameters": {
+        "team_revive_hp": 1,
+        "team_revive_invulnerability": 3
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "哨声响起的时候，不许有人掉队。",
+      "icon_path": "res://resources/texture/collectibles/c058.tres",
+      "unique": true,
+      "phase": 7
+    },
+    {
+      "collectible_id": "C059",
+      "display_name": "备用身份牌",
+      "rarity": "稀有",
+      "description": "主控免疫致命伤害并无敌3秒，每个房间限1次。",
+      "effect_type": "controlled_lethal_guard",
+      "effect_parameters": {
+        "lethal_guard_invulnerability": 3,
+        "lethal_guard_per_room": 1
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "这一块，还用不上。",
+      "icon_path": "res://resources/texture/collectibles/c059.tres",
+      "unique": true,
+      "phase": 7
+    },
+    {
+      "collectible_id": "C060",
+      "display_name": "缝补过的担架",
+      "rarity": "普通",
+      "description": "救起倒地队友时，其恢复至1.5生命。",
+      "effect_type": "rescue_revive_health",
+      "effect_parameters": {
+        "rescue_revive_hp": 1.5
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "抬过多少人，已经数不清了。",
+      "icon_path": "res://resources/texture/collectibles/c060.tres",
+      "unique": true,
+      "phase": 7
+    },
+    {
+      "collectible_id": "C061",
+      "display_name": "卸甲急救包",
+      "rarity": "特殊",
+      "description": "全队生命上限和当前生命+1，护盾上限-1。",
+      "effect_type": "health_shield_trade",
+      "effect_parameters": {
+        "max_health_bonus": 1,
+        "shield_capacity_bonus": -1,
+        "acquire_current_hp": 1
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "把挡住伤口的铁片先卸下来。",
+      "icon_path": "res://resources/texture/collectibles/c061.tres",
+      "unique": true,
+      "phase": 7
+    },
+    {
+      "collectible_id": "C063",
+      "display_name": "惩戒线圈",
+      "rarity": "稀有",
+      "description": "晕眩中的敌人每秒受到1点法术伤害。",
+      "effect_type": "stun_shock",
+      "effect_parameters": {
+        "stun_shock_damage": 1,
+        "stun_shock_interval": 1
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "等电流停下，再试着站起来。",
+      "icon_path": "res://resources/texture/collectibles/c063.tres",
+      "unique": true,
+      "phase": 7
+    },
+    {
+      "collectible_id": "C064",
+      "display_name": "同袍警报器",
+      "rarity": "稀有",
+      "description": "有队友倒地时，对场上所有敌人造成5点真实伤害；触发冷却10秒。",
+      "effect_type": "downed_alarm",
+      "effect_parameters": {
+        "downed_alarm_damage": 5,
+        "downed_alarm_cooldown": 10
+      },
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "不是撤退，是回头。",
+      "icon_path": "res://resources/texture/collectibles/c064.tres",
+      "unique": true,
+      "phase": 7
+    },
+    {
+      "collectible_id": "C065",
+      "display_name": "复写纸",
+      "rarity": "特殊",
+      "description": "获得时，复制本局上一次获得的藏品。",
+      "effect_type": "copy_previous",
+      "effect_parameters": {},
+      "enabled": true,
+      "acquisition_pool": "general",
+      "flavor_text": "上一页留下的压痕，也能成为新的凭据。",
+      "icon_path": "res://resources/texture/collectibles/c065.tres",
+      "unique": true,
+      "phase": 7
+    },
+    {
+      "collectible_id": "hot_water_kettle",
+      "display_name": "热水壶",
+      "rarity": "普通",
+      "description": "暂无实际效果。",
+      "effect_type": "placeholder",
+      "effect_parameters": {},
+      "enabled": true,
+      "icon_path": "res://resources/texture/rewards/hot_water_kettle.png",
+      "unique": false,
+      "fallback_only": true,
+      "phase": 0
+    }
+  ]
 }

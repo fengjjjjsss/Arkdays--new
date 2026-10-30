@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 pickup_type = 7
-display_name = "震荡弹 · 半径80，伤害3"
+display_name = "震荡弹"
 drop_weight = 8.0
 duration = 0.0
 fire_rate_multiplier = 0.5

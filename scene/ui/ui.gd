@@ -473,6 +473,8 @@ func _shield_half_texture() -> Texture2D:
 	var atlas: AtlasTexture = AtlasTexture.new()
 	atlas.atlas = SHIELD_TEXTURE
 	atlas.region = Rect2(0.0, 0.0, float(SHIELD_TEXTURE.get_width()) * 0.5, float(SHIELD_TEXTURE.get_height()))
+	## 右半透明占位保留整盾画布，避免半盾被容器二次放大。
+	atlas.margin = Rect2(0, 0, float(SHIELD_TEXTURE.get_width()) * 0.5, 0)
 	_shield_half_atlas = atlas
 	return atlas
 

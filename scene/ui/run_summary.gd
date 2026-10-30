@@ -1,6 +1,6 @@
 ## ===== 结算画面：外勤小队行动档案 =====
 ## 以纸质档案/简历的形式结算一局：结局印章、止步位置或胜利、本局时间、源石锭、
-## 全队藏品，以及每名小队成员的简历卡（头像、定位介绍、本局获得的效果）。
+## 全队藏品，以及每名小队成员的简历卡（头像、姓名、本局获得的效果）。
 ## 数据由 SaveManager.end_run() 在清空本局前生成（pending_summary）。
 extends Control
 
@@ -11,11 +11,11 @@ const INK_SOFT: Color = Color("6b604f")
 const RULE: Color = Color("ab9f86")
 const STAMP_RED: Color = Color("a3262a")
 const STAMP_GREEN: Color = Color("2f6b3a")
-## 小队成员简历：定位与一句介绍（玩法口径）。
+## 头像栏只显示小队成员姓名。
 const PROFILES: Dictionary = {
-	"w": ["W", "远程火力 · 爆破", "八向射击压制敌阵，小丑盒陷阱让惊喜一触即发。"],
-	"kingslayer": ["弑君者", "近战突袭 · 闪避", "贴身斩击与方向翻滚，在刀光里穿过整片战场。"],
-	"skull": ["碎骨", "重火力 · 高台", "地面散射榴弹，登上高台后从天而降的轰炸。"],
+	"w": "W",
+	"kingslayer": "弑君者",
+	"skull": "碎骨",
 }
 
 ## 效果系列 id 前缀 -> 头像角色（解锁页图标）。
@@ -215,7 +215,7 @@ func _unlock_card(row: Dictionary) -> Control:
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(text)
 	var kind: String = "藏品" if str(row.get("type", "")) == "collectible" else "效果"
-	text.add_child(MenuStyle.label("%s  ·  %s" % [str(row.get("title", "")), kind], 17, STAMP_GREEN))
+	text.add_child(MenuStyle.label("%s（%s）" % [str(row.get("title", "")), kind], 17, STAMP_GREEN))
 	var detail: Label = MenuStyle.label("【%s】%s" % [str(row.get("category", "")), str(row.get("condition", ""))], 13, INK)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(detail)
@@ -314,8 +314,7 @@ func _record_column() -> Control:
 	column.custom_minimum_size = Vector2(330.0, 0.0)
 	column.add_theme_constant_override("separation", 6)
 	column.add_child(_field("行动结果", "任务完成" if _victory() else "行动中止", STAMP_GREEN if _victory() else STAMP_RED, 24))
-	var place: String = "%s · %s" % [str(_summary.get("floor_label", "")), str(_summary.get("room_title", ""))]
-	place = place.trim_prefix(" · ").trim_suffix(" · ")
+	var place: String = ("%s\n%s" % [str(_summary.get("floor_label", "")), str(_summary.get("room_title", ""))]).strip_edges()
 	column.add_child(_field("抵达终点" if _victory() else "止步于", place if not place.is_empty() else "未知区域", INK, 20))
 	column.add_child(_field("本局时间", MenuStyle.format_duration(float(_summary.get("play_seconds", 0.0))), INK, 20))
 	column.add_child(_field("剩余源石锭", str(int(_summary.get("ingots", 0))), INK, 20))
@@ -396,7 +395,7 @@ func _squad_column() -> Control:
 
 func _member_card(member: Dictionary) -> Control:
 	var role: String = str(member.get("role", "w"))
-	var profile: Array = PROFILES.get(role, [role, "", ""]) as Array
+	var profile_name: String = str(PROFILES.get(role, role))
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "Card_" + role
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -421,12 +420,7 @@ func _member_card(member: Dictionary) -> Control:
 	var identity: VBoxContainer = VBoxContainer.new()
 	identity.add_theme_constant_override("separation", 0)
 	top.add_child(identity)
-	identity.add_child(MenuStyle.label(str(profile[0]), 22, INK))
-	identity.add_child(MenuStyle.label(str(profile[1]), 13, INK_SOFT))
-	var intro: Label = MenuStyle.label(str(profile[2]), 13, INK)
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.custom_minimum_size = Vector2(150.0, 0.0)
-	column.add_child(intro)
+	identity.add_child(MenuStyle.label(profile_name, 22, INK))
 	var line: ColorRect = _rule()
 	line.custom_minimum_size = Vector2(0.0, 1.0)
 	column.add_child(line)

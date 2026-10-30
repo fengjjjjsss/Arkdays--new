@@ -1,6 +1,6 @@
 ## ===== 博士对白：点名与战术台词的无阻塞字幕；优先级、冷却、有限队列，过时丢弃，可撤回 =====
 ## 不暂停、不需点击、不阻塞部署；只为已提交的真实计划发话，取消的计划撤回尚未显示或正在显示的台词。
-## 博士不露面，没有可挂气泡的身体，所以用顶部字幕而非队员头顶气泡。
+## 指令显示在HUD博士半身像右侧气泡中，沿用优先级、撤回与冷却。
 extends Node
 
 const QUEUE_LIMIT: int = 3 ## 队列上限，满时丢弃最低优先级。
@@ -18,19 +18,30 @@ var _clock: float = 0.0 ## 对白时钟（随场景暂停）。
 var _last_said: Dictionary = {} ## 台词 -> 上次显示时刻。
 var _last_low: float = -INF ## 上次低优先级台词时刻。
 
-## 字幕挂到HUD顶部容器。
+## 字幕挂到HUD博士右侧的气泡容器。
 func attach(container: Control) -> void:
-	_label = Label.new()
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 3)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.add_child(column)
+	var header: HBoxContainer = HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(header)
+	var speaker: Label = MenuStyle.label("博士", 12, MenuStyle.GOLD)
+	speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	speaker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(speaker)
+	var link: Label = MenuStyle.label("● COMM LINK", 12, MenuStyle.DIM)
+	link.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(link)
+	_label = MenuStyle.label("", 16, Color.WHITE)
 	_label.name = "DoctorLine"
-	_label.add_theme_font_override("font", preload("res://resources/font/IPix.ttf"))
-	_label.add_theme_font_size_override("font_size", 20)
-	_label.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_label.add_theme_constant_override("outline_size", 4)
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.custom_minimum_size = Vector2(354, 34)
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.text = ""
-	container.add_child(_label)
+	column.add_child(_label)
 
 ## 申请一句台词；droppable=true 的普通补兵在冷却内直接沉默。
 func say(text: String, priority: int, key: String, droppable: bool = false) -> void:
@@ -87,5 +98,5 @@ func _process(delta: float) -> void:
 		while spoken.size() > 32:
 			spoken.remove_at(0)
 		if _label != null:
-			_label.text = "博士：" + str(next["text"])
+			_label.text = str(next["text"])
 		break

@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 pickup_type = 8
-display_name = "滞缓力场 · 6秒减速区"
+display_name = "滞缓力场"
 drop_weight = 6.0
 duration = 0.0
 fire_rate_multiplier = 0.5

@@ -225,7 +225,7 @@ func _on_pickup_received(display_name: String, member_ref: WeakRef) -> void:
 	var member: Node2D = member_ref.get_ref() as Node2D
 	if not _enabled or not is_instance_valid(member) or not _states.has(member.get_instance_id()) or bool(member.get("is_downed")) or str(member.get("role_id")) not in ["w", "kingslayer", "skullshatterer"]:
 		return
-	var pickup_name: String = display_name.trim_prefix(str(member.call("get_pickup_actor_name")) + " · ")
+	var pickup_name: String = display_name.trim_prefix(str(member.call("get_pickup_actor_name")) + "：")
 	if pickup_name.begins_with("状态强化"):
 		for state: Dictionary in _states.values():
 			state["life"] = 0.0

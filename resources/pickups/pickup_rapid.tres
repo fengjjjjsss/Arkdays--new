@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 pickup_type = 1
-display_name = "扳机过载 · 攻速×1.35（5秒）"
+display_name = "扳机过载"
 drop_weight = 13.0
 icon_texture = ExtResource("2")
 duration = 5.0

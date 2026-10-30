@@ -1,0 +1,65 @@
+{
+  "character": "Doctor",
+  "generator": "built-in image_gen",
+  "date": "2026-10-29",
+  "reference": "Hunt: user-confirmed mirrored, cropped pixel bust. Other poses: same approved character/style plus user-supplied pose sketch.",
+  "packing": "Alpha threshold 0.5 before cropping used bounds. Fit within 180x104 via nearest-neighbor, preserve aspect ratio, transparent padding aligns bottom at104. HUD shifts body upward4px; opaque health bar draws in front of all clothing.",
+  "rebuild": "Godot --headless --path . --script res://_tools/assets/pack_doctor_portrait.gd",
+  "poses": {
+    "hunt": {
+      "source": "hunt.png",
+      "runtime": "resources/texture/floor5/doctor_hunt.png",
+      "prompt": "Make a very restrained simplification edit to this EXACT pixel-art Doctor bust for a small game HUD. Keep EXACTLY the same silhouette, canvas, position, left-facing low-angle three-quarter pose, hood/visor identity, clothing design, TWO arms and TWO hands, near-mouth black glove and forward open black palm with exactly FIVE fingers. Keep the removed lower coat area transparent. Simplify just one more level: merge tiny neighboring gray shades into larger coherent charcoal/gray color clusters; reduce small fold lines, scattered highlight specks and microtextures; keep roughly 20-24 well separated palette colors and clean square-pixel stepped edges. Preserve key hood fold, angular opaque visor, teal shoulder band, white cords, pocket and both hand silhouettes with legible fingers. Not a drastic redesign, not flat geometric art, not chibi. Preserve fully hidden face and all black gloves. No smooth gradients, no blur. Genuine transparent background and clean alpha. Do not add limbs, fingers, text, background, glow, frame, new coat hem or UI. Preserve the proportions and the exact cropped bust framing.",
+      "source_sha256": "666dca3896571af7a5bff32104f85bb1e325181b35294d2351d4c24052d67045",
+      "runtime_sha256": "d978c743d0586f6f979cdf3f4a28b6e07c59c4b806b2e3888618d973134487e9",
+      "runtime_size": [
+        86,
+        104
+      ]
+    },
+    "economy": {
+      "source": "economy.png",
+      "runtime": "resources/texture/floor5/doctor_economy.png",
+      "prompt": "Create ONE new pose of the same Doctor for the same game HUD. Image 1 is the APPROVED FINAL ART STYLE and character identity: match its simplified crisp pixel-art clusters, charcoal hooded technical coat, opaque angular visor/mask hiding all skin, teal shoulder band, gray drawstrings, black gloves, restrained 20-24 color palette. Image 2 is ONLY the user's rough POSE sketch; DO NOT use the sketch's drawing style. This must look like another frame from image 1, with the same proportions and hood size, no chibi, no crude polygons, no painterly gradients. Exactly TWO arms and TWO hands connected correctly to their respective shoulders, natural left/right anatomy, no extras. Both hands always wear BLACK gloves, no exposed skin.\nCrop as a compact upper-body HUD bust, not a long full torso: implied tabletop is the BOTTOM boundary of the image. Head, arms and fingers fully visible. Torso ends in a clean nearly HORIZONTAL waist cut at that bottom boundary, no coat hems hanging below the hands or long lower coat. Transparent background, no actual desk drawn, no UI, no blood bar, no text or labels. Fine but legible pixel edges, reduced fabric microdetail; enough cold-gray contrast to read dark gloves separately from sleeves. Full silhouette including fingertips with small transparent padding.\nPOSE: Use TOP LEFT ECONOMY sketch. FRONT facing, leaning forward thoughtfully. BOTH elbows REST on the implied tabletop near bottom left/right, forearms rise diagonally inward to form a symmetrical triangle; BOTH black-gloved hands clasp/interlace together directly BELOW the mouth/chin, fingers relaxed and visible, not prayer palms. Hood slightly forward and visor lowered toward clasped hands, hands near face. Shoulders and waist compact above horizontal bottom baseline. Exactly two bent arms, one left hand and one right hand clasped together, no other hands.",
+      "source_sha256": "b2fb998c5ae29200eb2fac0d875ee3d10d429af4213373a6e498fed0d586ee9f",
+      "runtime_sha256": "89e59b367e9efdc8d4d2c74d06c78f279a504280a27033db229f2fda21d549fb",
+      "runtime_size": [
+        115,
+        104
+      ]
+    },
+    "defense": {
+      "source": "defense.png",
+      "runtime": "resources/texture/floor5/doctor_defense.png",
+      "prompt": "Create ONE new pose of the same Doctor for the same game HUD. Image 1 is the APPROVED FINAL ART STYLE and character identity: match its simplified crisp pixel-art clusters, charcoal hooded technical coat, opaque angular visor/mask hiding all skin, teal shoulder band, gray drawstrings, black gloves, restrained 20-24 color palette. Image 2 is ONLY the user's rough POSE sketch; DO NOT use the sketch's drawing style. This must look like another frame from image 1, with the same proportions and hood size, no chibi, no crude polygons, no painterly gradients. Exactly TWO arms and TWO hands connected correctly to their respective shoulders, natural left/right anatomy, no extras. Both hands always wear BLACK gloves, no exposed skin.\nCrop as a compact upper-body HUD bust, not a long full torso: implied tabletop is the BOTTOM boundary of the image. Head, arms and fingers fully visible. Torso ends in a clean nearly HORIZONTAL waist cut at that bottom boundary, no coat hems hanging below the hands or long lower coat. Transparent background, no actual desk drawn, no UI, no blood bar, no text or labels. Fine but legible pixel edges, reduced fabric microdetail; enough cold-gray contrast to read dark gloves separately from sleeves. Full silhouette including fingertips with small transparent padding.\nPOSE: Use TOP SECOND DEFENSE sketch. FRONT facing, leaning assertively forward with BOTH straightened arms splayed diagonally OUT and DOWN, one to each bottom corner. BOTH black-gloved palms planted FLAT on implied tabletop at the same horizontal bottom baseline, separated widely. Fingers rest on table and visible. Broad stable inverted-V pose, shoulders above and between hands, coat hangs only ABOVE the table baseline. Head looks ahead, slight downward visor angle. Exactly two arms and two bracing hands.",
+      "source_sha256": "7e0f09e97cc1ea22cd1d5be52e6f3a5b9b1f601c206035cc94fba9b04cfdc514",
+      "runtime_sha256": "c187bde12823ca1cbae1571cf60f2b6fcf45670ccbbeb59d177a48442485c47f",
+      "runtime_size": [
+        142,
+        104
+      ]
+    },
+    "counter": {
+      "source": "counter.png",
+      "runtime": "resources/texture/floor5/doctor_counter.png",
+      "prompt": "Create ONE new pose of the same Doctor for the same game HUD. Image 1 is the APPROVED FINAL ART STYLE and character identity: match its simplified crisp pixel-art clusters, charcoal hooded technical coat, opaque angular visor/mask hiding all skin, teal shoulder band, gray drawstrings, black gloves, restrained 20-24 color palette. Image 2 is ONLY the user's rough POSE sketch; DO NOT use the sketch's drawing style. This must look like another frame from image 1, with the same proportions and hood size, no chibi, no crude polygons, no painterly gradients. Exactly TWO arms and TWO hands connected correctly to their respective shoulders, natural left/right anatomy, no extras. Both hands always wear BLACK gloves, no exposed skin.\nCrop as a compact upper-body HUD bust, not a long full torso: implied tabletop is the BOTTOM boundary of the image. Head, arms and fingers fully visible. Torso ends in a clean nearly HORIZONTAL waist cut at that bottom boundary, no coat hems hanging below the hands or long lower coat. Transparent background, no actual desk drawn, no UI, no blood bar, no text or labels. Fine but legible pixel edges, reduced fabric microdetail; enough cold-gray contrast to read dark gloves separately from sleeves. Full silhouette including fingertips with small transparent padding.\nPOSE: Use TOP THIRD OFFENSE sketch. Torso FRONT facing, head turns toward image RIGHT. Anatomical left arm extends HORIZONTALLY STRAIGHT toward image RIGHT with black gloved INDEX FINGER pointing right in command; other fingers naturally folded. Anatomical right arm extends DOWN to image LEFT, ONE right gloved hand braces the implied tabletop at bottom left. Show COMPLETE pointing arm, elbow, wrist, fingers, no crop. One pointing hand + one bracing hand ONLY. Wide landscape silhouette, body compact, torso cut at tabletop baseline. Do not mirror pointing direction: point IMAGE RIGHT.",
+      "source_sha256": "0bee83b05af0eb093e5c089a5064acc7dd205ba93f6dc8a13af75d195d2f879f",
+      "runtime_sha256": "18dbd612631659c026debd23e5a106f11fecc14aa2c3b94cdb56bff7586f02e7",
+      "runtime_size": [
+        160,
+        104
+      ]
+    },
+    "decisive": {
+      "source": "decisive.png",
+      "runtime": "resources/texture/floor5/doctor_decisive.png",
+      "prompt": "Create ONE new pose of the same Doctor for the same game HUD. Image 1 is the APPROVED FINAL ART STYLE and character identity: match its simplified crisp pixel-art clusters, charcoal hooded technical coat, opaque angular visor/mask hiding all skin, teal shoulder band, gray drawstrings, black gloves, restrained 20-24 color palette. Image 2 is ONLY the user's rough POSE sketch; DO NOT use the sketch's drawing style. This must look like another frame from image 1, with the same proportions and hood size, no chibi, no crude polygons, no painterly gradients. Exactly TWO arms and TWO hands connected correctly to their respective shoulders, natural left/right anatomy, no extras. Both hands always wear BLACK gloves, no exposed skin.\nCrop as a compact upper-body HUD bust, not a long full torso: implied tabletop is the BOTTOM boundary of the image. Head, arms and fingers fully visible. Torso ends in a clean nearly HORIZONTAL waist cut at that bottom boundary, no coat hems hanging below the hands or long lower coat. Transparent background, no actual desk drawn, no UI, no blood bar, no text or labels. Fine but legible pixel edges, reduced fabric microdetail; enough cold-gray contrast to read dark gloves separately from sleeves. Full silhouette including fingertips with small transparent padding.\nPOSE: Use LOWER LEFT DESPERATE sketch. FRONT facing, DEEPLY HUNCHED forward, head BOWED low and shoulders sagging. Anatomical right elbow rests at bottom image LEFT, that forearm goes UP and the RIGHT black-gloved hand grips the TOP/CROWN of the hood, fingers clutch fabric ABOVE head (not temple or mouth). Anatomical left arm bends out to image RIGHT and its LEFT black-gloved hand braces firmly on implied tabletop at bottom right. Both elbows/table contact at horizontal baseline; torso above. Several small separate pale-blue stylized SWEAT DROPS beside hood convey pressure. Head much lower than normal, compact dejected posture. Only two arms and two hands.",
+      "source_sha256": "040e8a93a0ca6b1b96f489055da128088b91c88b64d6b2d6f3e5ad198e182e3d",
+      "runtime_sha256": "cb228e80075cd00721cf6f62db2edb804e9ec789fb24c7eb2c8c238c04c31398",
+      "runtime_size": [
+        161,
+        104
+      ]
+    }
+  }
+}

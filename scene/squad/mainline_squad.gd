@@ -938,7 +938,7 @@ func _show_notice(text: String) -> void:
 	if _ui != null:
 		_ui.call("show_pickup_notice", text)
 
-## 紧凑两行头像与心盾，原单人HUD仅隐藏生命部分。
+## 每人头像旁先显示血盾，下一行独立显示技能储能；原单人HUD隐藏生命部分。
 func _build_hud() -> void:
 	_half_heart = _make_half_heart()
 	_marker_texture = HUD_ICONS.marker()
@@ -1004,13 +1004,22 @@ func _build_hud() -> void:
 		downed_overlay.visible = false
 		portrait_box.add_child(downed_overlay)
 		_downed_overlays.append(downed_overlay)
-		var heart_parent: Control = row
-		var shield_parent: Control = row
+		var stats: VBoxContainer = VBoxContainer.new()
+		stats.name = "MemberStats_" + str(member.get("role_id"))
+		stats.add_theme_constant_override("separation", 3)
+		row.add_child(stats)
+		var vitals: HBoxContainer = HBoxContainer.new()
+		vitals.name = "HealthAndShield"
+		vitals.custom_minimum_size.y = 18
+		vitals.add_theme_constant_override("separation", 4)
+		stats.add_child(vitals)
+		var heart_parent: Control = vitals
+		var shield_parent: Control = vitals
 		if _map_name.begins_with("chapter3_"):
 			var health: VBoxContainer = VBoxContainer.new()
 			health.custom_minimum_size = Vector2(88, 40)
 			health.add_theme_constant_override("separation", 2)
-			row.add_child(health)
+			vitals.add_child(health)
 			var heart_line: HBoxContainer = HBoxContainer.new()
 			heart_line.custom_minimum_size.y = 18
 			heart_line.add_theme_constant_override("separation", 4)
@@ -1029,7 +1038,7 @@ func _build_hud() -> void:
 			shields.append(_health_icon(shield_parent, _ensure_shield_texture()))
 		_heart_rows.append(hearts)
 		_shield_rows.append(shields)
-		_skill_cells.append(_build_skill_cells(row))
+		_skill_cells.append(_build_skill_cells(stats))
 	_state_label = Label.new()
 	_state_label.add_theme_font_size_override("font_size", 12)
 	box.add_child(_state_label)
@@ -1058,6 +1067,8 @@ func _shield_half_texture() -> Texture2D:
 	atlas.atlas = _shield_full_texture
 	atlas.region = Rect2(0.0, 0.0, float(_shield_full_texture.get_width()) * 0.5,
 		float(_shield_full_texture.get_height()))
+	## 右半透明占位保留整盾画布，避免半盾被容器二次放大。
+	atlas.margin = Rect2(0, 0, float(_shield_full_texture.get_width()) * 0.5, 0)
 	_shield_half_atlas = atlas
 	return atlas
 
@@ -1073,21 +1084,27 @@ func _health_icon(parent: Control, texture: Texture2D) -> TextureRect:
 	parent.add_child(icon)
 	return icon
 
-## 每行右侧的储能格：按容量上限预建3格，另带一枚无限符号（与格子互斥显示）。
+## 创建统一尺寸的储能格，容量增加时沿用同一外观。
+func _skill_cell() -> TextureRect:
+	var cell: TextureRect = TextureRect.new()
+	cell.texture = _cell_off_texture
+	cell.custom_minimum_size = Vector2(HUD_ICONS.CELL_SIZE, HUD_ICONS.CELL_SIZE)
+	cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cell.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED ## 贴图=控件框，1:1 像素
+	cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cell.visible = false
+	return cell
+
+## 血盾下方独立一行先建基础储能格，容量提升后补足；无限符号互斥显示。
 func _build_skill_cells(parent: Control) -> Array[TextureRect]:
 	var cells_box: HBoxContainer = HBoxContainer.new()
+	cells_box.name = "SkillCharges"
 	cells_box.add_theme_constant_override("separation", 2)
 	parent.add_child(cells_box)
 	var cells: Array[TextureRect] = []
 	for index: int in range(3):
-		var cell: TextureRect = TextureRect.new()
-		cell.texture = _cell_off_texture
-		cell.custom_minimum_size = Vector2(HUD_ICONS.CELL_SIZE, HUD_ICONS.CELL_SIZE)
-		cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		cell.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cell.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED ## 贴图=控件框，1:1 像素
-		cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		cell.visible = false
+		var cell: TextureRect = _skill_cell()
 		cells_box.add_child(cell)
 		cells.append(cell)
 	var symbol: TextureRect = TextureRect.new()
@@ -1132,7 +1149,22 @@ func _update_hud() -> void:
 		overlay.visible = downed
 		overlay.color = Color(0.85, 0.1, 0.08, blink)
 		_update_skill_cells(index, capacity)
-	_state_label.text = ("紧密" if formation == "compact" else "散开") + ("·防守" if support_order == "defend" else "·进攻")
+	_state_label.text = ("紧密阵型" if formation == "compact" else "散开阵型") + "\n" + ("防守行军" if support_order == "defend" else "进攻行军")
+
+	_layout_party_hud()
+
+## 队伍尺寸随生命、护盾与储能变化；波次始终排在阵型说明下方。
+func _layout_party_hud() -> void:
+	if _ui == null:
+		return
+	var wave: Label = _ui.get("_wave_label") as Label
+	if wave != null:
+		wave.position.y = maxf(150.0 if members.size() > 2 else 110.0, party_hud_rect().end.y + 8.0)
+
+## 其他常驻HUD读取实际队伍面板边界，扩容后也不侵入队伍信息。
+func party_hud_rect() -> Rect2:
+	var panel: Control = _hud.get_node_or_null("PartyHUD") as Control if _hud != null else null
+	return panel.get_global_rect() if panel != null else Rect2()
 
 ## 获得容量藏品后补足HUD格子，插在同类格子之后，不挤入技能图标。
 func _expand_health_row(icons: Array, required: int, texture: Texture2D) -> void:
@@ -1164,6 +1196,12 @@ func _update_skill_cells(index: int, capacity: int) -> void:
 			infinite = bool(member.get("_infinite_grenades"))
 		_:
 			usable = false
+	while cells.size() < capacity:
+		var extra: TextureRect = _skill_cell()
+		var container: Control = symbol.get_parent() as Control
+		container.add_child(extra)
+		container.move_child(extra, symbol.get_index())
+		cells.append(extra)
 	symbol.visible = usable and infinite
 	for cell: int in range(cells.size()):
 		var icon: TextureRect = cells[cell] as TextureRect

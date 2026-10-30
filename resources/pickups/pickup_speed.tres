@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "疾行注射 · 移速×1.5（6秒）"
+display_name = "疾行注射"
 drop_weight = 14.0
 icon_texture = ExtResource("2")
 duration = 6.0

@@ -1,15 +1,22 @@
-## ===== 博士HUD：顶部生命条、费用/额度、24槽纯头像固定单行（情报分级遮蔽）、红色冷却遮罩与对白字幕 =====
-## 情报：0 只有生命条（费用机制与回费单位改由开战剧情 chapter5_doctor_intro 交代）；1 编制；2 冷却与状态、额度；3 下次费用；4 当前费用与实际回复速度。
+## ===== 博士HUD：博士态势半身像、指令气泡、生命条、费用/额度、24槽部署名册（情报分级遮蔽）、红色冷却遮罩与对白字幕 =====
+## 情报：0 只有半身像、生命条与指令气泡（费用机制与回费单位改由开战剧情 chapter5_doctor_intro 交代）；1 编制；2 冷却与状态、额度；3 下次费用；4 当前费用与实际回复速度。
 ## 未知内容不画、不排序、不高亮、无提示框；头像取实际队长素材首帧，只裁一次并缓存；只在数值变化时改文本。
 extends CanvasLayer
 
 const PIXEL_FONT: Font = preload("res://resources/font/IPix.ttf")
 const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres")
-const CARD_SIZE: Vector2 = Vector2(32, 32) ## 单张槽卡尺寸。
-const BAR_WIDTH: float = 560.0 ## 槽栏宽度，可容纳每行13张卡。
+const CARD_SIZE: Vector2 = Vector2(28, 28) ## 单张槽卡尺寸。
+const BAR_WIDTH: float = 720.0 ## 血条与单行24槽名册共用宽度。
+const PORTRAIT_SCRIPT: Script = preload("res://scene/chapter5/doctor_portrait.gd")
 const REFRESH_SECONDS: float = 0.1 ## 卡片刷新间隔（冷却秒数低频更新）。
 const COOLDOWN_TINT: Color = Color(0.85, 0.08, 0.08, 0.55) ## 半透明红色冷却遮罩。
 
+var _top: Control = null ## 按视口等比收放的指挥区。
+var _body: Control = null ## 五态博士半身像，手掌允许覆盖生命条。
+var _speech: PanelContainer = null ## 博士右侧指令气泡。
+var _cost_box: Control = null ## 情报4解锁的部署费用区。
+var _cost_label: Label = null ## 可用部署费用整数。
+var _regen: ProgressBar = null ## 一点费用的回复进度。
 var _controller: Node = null ## 博士指挥。
 var _hp_bar: ProgressBar = null ## 博士生命条。
 var _hp_label: Label = null ## 生命标题。
@@ -28,46 +35,79 @@ var _debug: Label = null ## 开发构建 F9 调试视图：候选得分、当前
 func setup(controller: Node, dialogue: Node) -> void:
 	_controller = controller
 	layer = 8
-	var top: VBoxContainer = VBoxContainer.new()
-	top.name = "DoctorTop"
-	top.theme = SHARED_THEME
-	top.anchor_left = 0.18
-	top.anchor_right = 0.98
-	top.offset_left = 8.0
-	top.offset_right = -8.0
-	top.offset_top = 0.0
-	top.add_theme_constant_override("separation", 3)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top)
-	_hp_label = _label(12, Color(1.0, 1.0, 0.35))
-	_hp_label.text = "博士"
-	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(_hp_label)
-	_hp_bar = ProgressBar.new()
-	_hp_bar.custom_minimum_size = Vector2(320, 8)
-	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hp_bar.show_percentage = false
+	_top = Control.new()
+	_top.name = "DoctorTop"
+	_top.theme = SHARED_THEME
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.size = Vector2(900, 176)
+	add_child(_top)
+	_hp_bar = _bar(Vector2(0, 98), Vector2(BAR_WIDTH, 14), Color(0.78, 0.16, 0.2))
+	_hp_bar.name = "DoctorHealth"
+	_hp_bar.z_index = 3
 	_hp_bar.max_value = 100.0
 	_hp_bar.value = 100.0
-	_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(_hp_bar)
-	_economy = _label(10, Color(0.85, 0.92, 1.0))
-	_economy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(_economy)
+	_top.add_child(_hp_bar)
+	_hp_label = _label(12, Color(0.96, 0.96, 0.9))
+	_hp_label.position = Vector2(0, 78)
+	_top.add_child(_hp_label)
 	_grid = GridContainer.new()
 	_grid.name = "DoctorRoster"
+	_grid.position = Vector2(0, 120)
 	_grid.columns = 24
-	_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_grid.add_theme_constant_override("h_separation", 2)
 	_grid.add_theme_constant_override("v_separation", 2)
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(_grid)
+	_top.add_child(_grid)
+	_economy = _label(12, Color(0.85, 0.92, 1.0))
+	_economy.position = Vector2(738, 100)
+	_top.add_child(_economy)
+	_cost_box = Control.new()
+	_cost_box.name = "DoctorDeploymentCost"
+	_cost_box.position = Vector2(738, 117)
+	_cost_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.add_child(_cost_box)
+	var icon: Polygon2D = Polygon2D.new()
+	icon.polygon = PackedVector2Array([Vector2(13, 0), Vector2(26, 13), Vector2(13, 26), Vector2(0, 13)])
+	icon.color = Color(0.34, 0.72, 0.76)
+	_cost_box.add_child(icon)
+	var symbol: Label = _label(16, Color(0.08, 0.12, 0.16))
+	symbol.text = "C"
+	symbol.position = Vector2(7, 1)
+	symbol.add_theme_constant_override("outline_size", 0)
+	_cost_box.add_child(symbol)
+	_cost_label = _label(25, Color(0.93, 0.98, 1.0))
+	_cost_label.position = Vector2(38, -4)
+	_cost_box.add_child(_cost_label)
+	_regen = _bar(Vector2(37, 28), Vector2(110, 4), Color(0.35, 0.82, 0.84))
+	_regen.name = "DoctorCostRecovery"
+	_regen.max_value = 1.0
+	_cost_box.add_child(_regen)
+	_body = PORTRAIT_SCRIPT.new() as Control
+	_body.name = "DoctorPortrait"
+	_body.position = Vector2(270, -4)
+	_body.size = Vector2(180, 104)
+	_body.z_index = 2
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.add_child(_body)
+	_speech = PanelContainer.new()
+	_speech.name = "DoctorSpeech"
+	_speech.position = Vector2(470, 14)
+	_speech.size = Vector2(410, 58)
+	_speech.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_speech.add_theme_stylebox_override("panel", MenuStyle.comm_panel())
+	_speech.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_top.add_child(_speech)
 	_flash = _label(12, Color(1.0, 0.55, 0.4))
+	_flash.position = Vector2(0, 153)
+	_flash.size.x = BAR_WIDTH
 	_flash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flash.modulate.a = 0.0
-	top.add_child(_flash)
+	_top.add_child(_flash)
 	if dialogue != null:
-		dialogue.call("attach", top)
+		dialogue.call("attach", _speech)
+	_speech.visible = false
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 	if OS.is_debug_build():
 		_debug = _label(9, Color(0.75, 1.0, 0.75))
 		_debug.name = "DoctorDebug"
@@ -87,6 +127,12 @@ func _process(delta: float) -> void:
 	else:
 		_hp_bar.value = float(ledger.hp)
 		_set_text(_hp_label, "博士  %d%%" % ledger.hp)
+	var strategy: DoctorStrategy = _controller.get("strategy") as DoctorStrategy
+	if strategy != null:
+		_body.call("set_posture", strategy.posture)
+	var line: Label = _speech.find_child("DoctorLine", true, false) as Label
+	_speech.visible = line != null and not line.text.is_empty()
+	_regen.value = 1.0 if ledger.cost >= ledger.cost_cap() else fposmod(ledger.cost, 1.0)
 	if _finished:
 		return
 	_refresh_left -= delta
@@ -94,6 +140,7 @@ func _process(delta: float) -> void:
 		return
 	_refresh_left = REFRESH_SECONDS
 	_apply_intel(false)
+	_layout()
 	_refresh_cards(ledger)
 	if _debug != null and _debug.visible:
 		_debug.text = debug_text()
@@ -138,6 +185,7 @@ func _apply_intel(force: bool) -> void:
 	if level >= 1 and _cards.is_empty():
 		_build_cards(ledger)
 	_economy.visible = level >= 2
+	_cost_box.visible = level >= 4
 
 ## 一槽一卡，同种编制相邻、顺序固定；本模式不可用的编制不建卡。
 func _build_cards(ledger: DoctorLedger) -> void:
@@ -195,13 +243,9 @@ func _build_cards(ledger: DoctorLedger) -> void:
 func _refresh_cards(ledger: DoctorLedger) -> void:
 	var level: int = _intel_shown
 	if level >= 2:
-		var text: String = "额度 %d/%d" % [ledger.available_quota(), ledger.quota_cap()]
-		if level >= 4:
-			text = "费用 %d/%d  ·  回复 %.1f/s  ·  " % [floori(ledger.available_cost()), int(ledger.cost_cap()), ledger.income_rate()] + text
-		var strategy: DoctorStrategy = _controller.get("strategy") as DoctorStrategy
-		if strategy != null:
-			text = "态势 %s  ·  " % strategy.display_name() + text
-		_set_text(_economy, text)
+		_set_text(_economy, "部署额度：%d/%d" % [ledger.available_quota(), ledger.quota_cap()])
+	if level >= 4:
+		_set_text(_cost_label, str(floori(ledger.available_cost())))
 	for slot_id: Variant in _cards:
 		var card: Dictionary = _cards[slot_id]
 		var entry: Dictionary = ledger.slot(str(slot_id))
@@ -258,6 +302,8 @@ func set_finished(_reason: String) -> void:
 		_grid.visible = false
 	if _economy != null:
 		_economy.visible = false
+	if _cost_box != null:
+		_cost_box.visible = false
 
 ## 实际队长素材首帧作为头像，按编制缓存。
 func _portrait(ledger: DoctorLedger, definition_id: String) -> Texture2D:
@@ -319,3 +365,37 @@ func _set_text(label: Label, text: String) -> void:
 		return
 	_text_cache[label.get_instance_id()] = text
 	label.text = text
+
+## 按队伍实际宽度与右上货币预留空间，容量和窗口变化时整体收放。
+func _layout() -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var left: float = view.x * 0.18
+	var room: Node = get_tree().current_scene
+	var squad: Node = room.get_node_or_null("MainlineSquad") if room != null else null
+	if squad != null and squad.has_method("party_hud_rect"):
+		var party: Rect2 = squad.call("party_hud_rect") as Rect2
+		left = maxf(left, party.end.x + 12.0)
+	var reserve: float = 172.0 if room != null and room.get_node_or_null("Chapter4LootUI") != null else 16.0
+	var available: float = maxf(1.0, view.x - left - reserve)
+	var factor: float = minf(1.0, available / _top.size.x)
+	_top.scale = Vector2.ONE * factor
+	_top.position = Vector2(left, 4)
+
+## 统一血条与费用回复条的深色底框和像素直角填色。
+func _bar(at: Vector2, dimensions: Vector2, color: Color) -> ProgressBar:
+	var bar: ProgressBar = ProgressBar.new()
+	bar.position = at
+	bar.size = dimensions
+	bar.show_percentage = false
+	bar.add_theme_font_size_override("font_size", 1)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back: StyleBoxFlat = StyleBoxFlat.new()
+	back.bg_color = Color(0.03, 0.04, 0.06, 1.0)
+	back.border_color = Color(0.4, 0.47, 0.51)
+	back.set_border_width_all(1)
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.set_deferred("size", dimensions)
+	return bar

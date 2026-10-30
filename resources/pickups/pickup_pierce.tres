@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 pickup_type = 6
-display_name = "穿甲弹 · 子弹穿透3敌（10秒）"
+display_name = "穿甲弹"
 drop_weight = 7.0
 duration = 10.0
 fire_rate_multiplier = 0.5

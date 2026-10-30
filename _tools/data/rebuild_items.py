@@ -53,7 +53,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_speed": (
         [
             "pickup_type = 0",
-            'display_name = "疾行注射 · 移速×1.5（6秒）"',
+            'display_name = "疾行注射"',
             "drop_weight = 14.0",
             'duration = 6.0',
             'move_speed_multiplier = 1.5',
@@ -65,7 +65,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_rapid": (
         [
             "pickup_type = 1",
-            'display_name = "扳机过载 · 攻速×1.35（5秒）"',
+            'display_name = "扳机过载"',
             "drop_weight = 13.0",
             "duration = 5.0",
             'fire_rate_multiplier = 0.675',
@@ -75,7 +75,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_spiral": (
         [
             "pickup_type = 2",
-            'display_name = "状态强化（6秒）"',
+            'display_name = "状态强化"',
             "drop_weight = 5.0",
             "duration = 6.0",
             "fire_rate_multiplier = 6.0",
@@ -87,7 +87,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_shield": (
         [
             "pickup_type = 3",
-            'display_name = "战术力场 · +1护盾"',
+            'display_name = "战术力场"',
             "drop_weight = 12.0",
             "duration = 0.0",
             "fire_rate_multiplier = 0.5",
@@ -98,7 +98,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_medkit": (
         [
             "pickup_type = 4",
-            'display_name = "应急再生 · 2秒后回1生命"',
+            'display_name = "应急再生"',
             "drop_weight = 8.0",
             'duration = 2.0',
             "fire_rate_multiplier = 0.5",
@@ -109,7 +109,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_pierce": (
         [
             "pickup_type = 6",
-            'display_name = "穿甲弹 · 子弹穿透3敌（10秒）"',
+            'display_name = "穿甲弹"',
             "drop_weight = 7.0",
             "duration = 10.0",
             "fire_rate_multiplier = 0.5",
@@ -120,7 +120,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_shockwave": (
         [
             "pickup_type = 7",
-            'display_name = "震荡弹 · 半径80，伤害3"',
+            'display_name = "震荡弹"',
             "drop_weight = 8.0",
             "duration = 0.0",
             "fire_rate_multiplier = 0.5",
@@ -132,7 +132,7 @@ PICKUPS: dict[str, tuple[list[str], str]] = {
     "pickup_slowfield": (
         [
             "pickup_type = 8",
-            'display_name = "滞缓力场 · 6秒减速区"',
+            'display_name = "滞缓力场"',
             "drop_weight = 6.0",
             "duration = 0.0",
             "fire_rate_multiplier = 0.5",
@@ -167,9 +167,9 @@ CH2_POOL: list[str] = [
 ]
 
 PICKUPS.update({
-    "pickup_ally_shield": (["pickup_type = 9", 'display_name = "协同护盾 · 附近队友+1护盾"', "drop_weight = 8.0", "duration = 0.0", "fire_rate_multiplier = 0.5", "support_radius = 160.0"], ICON % "icon_ally_shield"),
-    "pickup_ally_heal": (["pickup_type = 10", 'display_name = "急救支援 · 优先救治最低生命比例队友"', "drop_weight = 8.0", "duration = 0.0", "fire_rate_multiplier = 0.5"], ICON % "icon_ally_heal"),
-    "pickup_silence_field": (["pickup_type = 11", 'display_name = "静默领域 · 4秒攻击封锁"', "drop_weight = 6.0", 'duration = 4.0', "fire_rate_multiplier = 0.5", "support_radius = 80.0"], ICON % "icon_silence_field"),
+    "pickup_ally_shield": (["pickup_type = 9", 'display_name = "协同护盾"', "drop_weight = 8.0", "duration = 0.0", "fire_rate_multiplier = 0.5", "support_radius = 160.0"], ICON % "icon_ally_shield"),
+    "pickup_ally_heal": (["pickup_type = 10", 'display_name = "急救支援"', "drop_weight = 8.0", "duration = 0.0", "fire_rate_multiplier = 0.5"], ICON % "icon_ally_heal"),
+    "pickup_silence_field": (["pickup_type = 11", 'display_name = "静默领域"', "drop_weight = 6.0", 'duration = 4.0', "fire_rate_multiplier = 0.5", "support_radius = 80.0"], ICON % "icon_silence_field"),
 })
 CH3_POOL = CH2_POOL + ["pickup_ally_shield", "pickup_ally_heal", "pickup_silence_field"]
 DROP_POOL_TARGETS_CH3 = ["enemy_sarkaz_" + key for key in ("blade", "caster", "caster_elite", "greatsword", "archer", "mortar", "shieldman")] + ["enemy_drone_" + key for key in ("yaoguai", "baoling", "weilong")]

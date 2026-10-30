@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 pickup_type = 9
-display_name = "协同护盾 · 附近队友+1护盾"
+display_name = "协同护盾"
 drop_weight = 8.0
 duration = 0.0
 fire_rate_multiplier = 0.5
