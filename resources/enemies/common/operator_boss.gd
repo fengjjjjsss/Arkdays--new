@@ -313,8 +313,35 @@ func _cell_openness(point: Vector2) -> Vector2i:
 		return Vector2i(8, 2)
 	return _grid_openness(grid, ground.local_to_map(ground.to_local(point)))
 
-## 指定格子的 (周围8格开放数, 头顶连续开放格数≤2)。
+## 站位开阔度缓存：路线网格实例ID -> {revision, cells}；动态障碍或高台被毁（revision递增）即整表作废。
+static var _openness_cache: Dictionary = {}
+const OPENNESS_GRIDS: int = 8 ## 同时缓存的网格数上限，换房间时旧表随之清掉。
+
+## 指定格子的 (周围8格开放数, 头顶连续开放格数≤2)；同一网格同一 revision 内按格复用。
 func _grid_openness(grid: AStarGrid2D, cell: Vector2i) -> Vector2i:
+	var cells: Dictionary = _openness_cells(grid)
+	if cells.has(cell):
+		return cells[cell] as Vector2i
+	var result: Vector2i = _measure_openness(grid, cell)
+	cells[cell] = result
+	return result
+
+## 当前路线网格的开阔度表；路线对象没有 revision 时不缓存（返回一次性空表）。
+func _openness_cells(grid: AStarGrid2D) -> Dictionary:
+	var raw_revision: Variant = _ground_routes.get("revision") if _ground_routes != null else null
+	if raw_revision == null or _ground_routes.get("grid") != grid:
+		return {}
+	var key: int = grid.get_instance_id()
+	var entry: Dictionary = _openness_cache.get(key, {}) as Dictionary
+	if entry.is_empty() or int(entry["revision"]) != int(raw_revision):
+		if not _openness_cache.has(key) and _openness_cache.size() >= OPENNESS_GRIDS:
+			_openness_cache.clear()
+		entry = {"revision": int(raw_revision), "cells": {}}
+		_openness_cache[key] = entry
+	return entry["cells"] as Dictionary
+
+## 实际读网格计算一格的开阔度。
+func _measure_openness(grid: AStarGrid2D, cell: Vector2i) -> Vector2i:
 	var open: int = 0
 	for offset: Vector2i in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]:
 		if _grid_open(grid, cell + offset):

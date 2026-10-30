@@ -163,18 +163,27 @@ func alive_members() -> Array[Enemy]:
 
 ## Average actual actor locations, falling back to the unit spawn when empty.
 ## 独立执行运输任务的车辆不计入编队中心，护卫的成型与推进不被它拖走。
+## 每名成员每帧都会问一次：单次遍历、不建临时名单；只剩运输车一人时仍按它的位置。
 func center() -> Vector2:
-	var living: Array[Enemy] = alive_members()
-	if living.is_empty():
-		return global_position
+	var mission: Object = mission_actor.get_ref() if mission_actor != null else null
 	var sum: Vector2 = Vector2.ZERO
 	var count: int = 0
-	for actor: Enemy in living:
-		if living.size() > 1 and is_mission_actor(actor):
+	var living: int = 0
+	var mission_position: Vector2 = Vector2.ZERO
+	for member: Enemy in members:
+		if not is_instance_valid(member) or member.is_dead or member.is_queued_for_deletion():
 			continue
-		sum += actor.global_position
+		living += 1
+		if mission != null and member == mission:
+			mission_position = member.global_position
+			continue
+		sum += member.global_position
 		count += 1
-	return sum / float(maxi(count, 1))
+	if living == 0:
+		return global_position
+	if count == 0:
+		return mission_position
+	return sum / float(count)
 
 ## Consume a gate entrant silently; neither drops nor kill events occur.
 func consume_member(member: Node2D) -> void:
@@ -415,7 +424,9 @@ func checkpoints_pending() -> bool:
 
 ## Keep strategic movement active while firing instead of chasing incidental targets off the route.
 func holds_march_order() -> bool:
-	return escort_boss() != null or checkpoints_pending() or tactical_mode in ["recapture", "clear_gate", "protect_blue", "hold_key", "enter_blue"]
+	return escort_boss() != null or checkpoints_pending() or tactical_mode in MARCH_MODES
+
+const MARCH_MODES: Array[String] = ["recapture", "clear_gate", "protect_blue", "hold_key", "enter_blue"] ## 保持战略行进的战术模式。
 
 ## Ordinary formation defenders cannot accidentally recapture a gate while passing nearby.
 func can_recapture_gate(gate_id: String) -> bool:

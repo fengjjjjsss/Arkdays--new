@@ -11,9 +11,13 @@ const EYJAFJALLA_SPELL: float = 0.5
 const EYJAFJALLA_RESISTANCE: float = 0.5
 const ANGELINA_MOVE_SPEED: float = 1.2
 
-## 同一帧内按身份分好的光环来源 {frames, count, by_id}；帧号或来源组人数变化即重建。
+## 同一帧内按身份分好的光环来源；帧号或来源组人数变化即重建。
 ## 每名演员每帧都会多次查询光环，来源的死亡、待释放与是否仍在本房仍逐次实时判定。
-static var _source_cache: Dictionary = {}
+static var _cache_physics: int = -1 ## 来源分组所在物理帧。
+static var _cache_process: int = -1 ## 来源分组所在处理帧。
+static var _cache_count: int = -1 ## 分组时来源组人数。
+static var _cache_by_id: Dictionary = {} ## boss_id -> 来源数组。
+const NO_SOURCES: Array = [] ## 本身份没有来源（只读）。
 
 ## 最近带标记的第五层房间；测试场使用相同标记，旧层默认没有光环。
 static func room_for(subject: Node) -> Node:
@@ -44,15 +48,22 @@ static func boss_id(subject: Node) -> String:
 
 ## 同类仅生效一次；来源死亡、待释放或离开本房即失效。
 ## 场上没有任何光环来源时直接返回（每名演员每帧移速/攻速都会问一次，大批同屏时先查组人数最省）。
+## 本身份没有任何来源时，不必再判定阵营与所在房间。
 static func active(subject: Node, id: String, exclude_self: bool = false) -> bool:
-	if not is_instance_valid(subject) or not subject.is_inside_tree() or subject.get_tree().get_node_count_in_group(SOURCE_GROUP) == 0:
+	if not is_instance_valid(subject) or not subject.is_inside_tree():
+		return false
+	var tree: SceneTree = subject.get_tree()
+	if tree.get_node_count_in_group(SOURCE_GROUP) == 0:
+		return false
+	var sources: Array = _sources_with(tree, id)
+	if sources.is_empty():
 		return false
 	if not _enemy_subject(subject) or (exclude_self and boss_id(subject) == id):
 		return false
 	var room: Node = room_for(subject)
 	if room == null or not room.is_inside_tree():
 		return false
-	for raw_source: Variant in _sources_with(room.get_tree(), id):
+	for raw_source: Variant in sources:
 		if not is_instance_valid(raw_source):
 			continue
 		var source: Node = raw_source as Node
@@ -67,9 +78,10 @@ static func active(subject: Node, id: String, exclude_self: bool = false) -> boo
 
 ## 本帧身份为 id 的敌方光环来源（身份与阵营在注册后不变，可整帧复用）。
 static func _sources_with(tree: SceneTree, id: String) -> Array:
-	var frames: Vector2i = Vector2i(Engine.get_physics_frames(), Engine.get_process_frames())
+	var physics: int = Engine.get_physics_frames()
+	var process: int = Engine.get_process_frames()
 	var count: int = tree.get_node_count_in_group(SOURCE_GROUP)
-	if _source_cache.get("frames", Vector2i(-1, -1)) != frames or int(_source_cache.get("count", -1)) != count:
+	if physics != _cache_physics or process != _cache_process or count != _cache_count:
 		var by_id: Dictionary = {}
 		for source: Node in tree.get_nodes_in_group(SOURCE_GROUP):
 			if not is_instance_valid(source) or not _enemy_subject(source):
@@ -78,8 +90,11 @@ static func _sources_with(tree: SceneTree, id: String) -> Array:
 			if not by_id.has(key):
 				by_id[key] = []
 			(by_id[key] as Array).append(source)
-		_source_cache = {"frames": frames, "count": count, "by_id": by_id}
-	return (_source_cache["by_id"] as Dictionary).get(id, []) as Array
+		_cache_physics = physics
+		_cache_process = process
+		_cache_count = count
+		_cache_by_id = by_id
+	return _cache_by_id.get(id, NO_SOURCES) as Array
 
 ## 艾雅法拉只加法术伤害；荆棘反伤调用独立入口，不经过此函数。
 static func spell_bonus(subject: Node) -> float:

@@ -341,6 +341,9 @@ func destroy_platform() -> void:
 						if not open_cells.has(cell):
 							open_cells.append(cell)
 		ground.update_internals()
+		## 高台格重新可走：依赖网格的缓存（远程站位开阔度、清障判断等）随 revision 失效。
+		if routes != null:
+			routes.set("revision", int(routes.get("revision")) + 1)
 	if is_instance_valid(occupant_body) and occupant != null:
 		# With rubble walkable even a fully surrounded occupant may remain safely at its old center.
 		if occupant_body is Enemy:

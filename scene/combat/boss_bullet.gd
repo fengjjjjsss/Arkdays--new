@@ -46,6 +46,8 @@ func _draw() -> void:
 
 ## 隐藏场景旧纯色图块，使用真实尺寸的双层像素弹。
 func _ready() -> void:
+	## 队友AI按组收集危险弹体，不再递归整棵场景树。
+	add_to_group(&"boss_bullet")
 	_life = max_lifetime
 	var visual: CanvasItem = get_node_or_null("Visual") as CanvasItem
 	if visual != null:

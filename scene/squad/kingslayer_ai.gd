@@ -203,19 +203,14 @@ func _pickup_weight(config: PickupConfig) -> float:
 	return 1.0
 
 ## 扫描真实敌方弹体，计算迫近方向和短期最近距离。
+## 复用全队共享的本帧弹体名单（按组收集），只剔除本帧内已释放或待释放的弹体。
 func _incoming_projectiles() -> Array[Node2D]:
+	_refresh_risk_sources()
 	var projectiles: Array[Node2D] = []
-	_collect_projectiles(get_tree().current_scene, projectiles)
+	for raw: Variant in _projectile_cache:
+		if is_instance_valid(raw) and not (raw as Node).is_queued_for_deletion():
+			projectiles.append(raw as Node2D)
 	return projectiles
-
-## 子弹可能挂在场景中间容器，递归收集避免漏检。
-func _collect_projectiles(node: Node, projectiles: Array[Node2D]) -> void:
-	if node == null:
-		return
-	if (node is RangedBullet or node is BossBullet) and not node.is_queued_for_deletion():
-		projectiles.append(node as Node2D)
-	for child: Node in node.get_children():
-		_collect_projectiles(child, projectiles)
 
 ## 即将命中的子弹或贴身围攻才闪避，救援时也允许中断避险。
 func _try_emergency_dodge() -> bool:

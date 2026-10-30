@@ -5,6 +5,9 @@ class_name SkullAI
 var _decision_left: float = 0.0 ## 榴弹决策节奏。
 var _unproductive_platform: float = 0.0 ## Leave a platform that cannot reach its target.
 var _platform_retry: float = 0.0 ## 避免危险撤收后立即回台。
+const SPREAD_ELEVATED: Array[float] = [-6.0, -3.0, 0.0, 3.0, 6.0] ## 台上五散弹偏角（度）。
+const SPREAD_GROUND: Array[float] = [-8.0, 0.0, 8.0] ## 地面三散弹偏角（度）。
+const BEST_SCORE_FACTOR: float = 0.4 ## 评分最低倍率：对线0.5 × 精英0.8。
 
 ## 先写输入再由碎骨执行，沿用公共导航和安全支援。
 func _physics_process(delta: float) -> void:
@@ -88,6 +91,9 @@ func _choose_enemy() -> Enemy:
 	var score: float = INF
 	for enemy: Enemy in _scan_enemies():
 		var value: float = _target.global_position.distance_to(enemy.global_position)
+		## 距离乘最低倍率仍不优于当前最佳，就不必做对线与视线射线判断，结果不变。
+		if value * BEST_SCORE_FACTOR >= score:
+			continue
 		if _shot_aligned(enemy):
 			value *= 0.5
 		elif not _point_line_clear(_target.global_position, enemy.global_position):
@@ -104,16 +110,16 @@ func _shot_aligned(enemy: Enemy) -> bool:
 	return _shot_aligned_from(_target.global_position, enemy)
 
 ## Platform choice uses its actual firing origin, not the current ground position.
+## 视线与偏角无关：任一散弹几何上对准后只打一次视线射线。
 func _shot_aligned_from(origin: Vector2, enemy: Enemy) -> bool:
 	var offset: Vector2 = enemy.global_position - origin
 	var aim: Vector2 = _target.snap_attack_direction(offset)
-	var spread: Array[float] = []
-	spread.assign([-6.0, -3.0, 0.0, 3.0, 6.0] if (_target as SkullActor).is_elevated else [-8.0, 0.0, 8.0])
+	var spread: Array[float] = SPREAD_ELEVATED if (_target as SkullActor).is_elevated else SPREAD_GROUND
+	var radius: float = enemy.config.collision_radius if enemy.config != null else 5.0
 	for angle: float in spread:
 		var direction: Vector2 = aim.rotated(deg_to_rad(angle))
-		var radius: float = enemy.config.collision_radius if enemy.config != null else 5.0
-		if offset.dot(direction) > 0.0 and absf(offset.cross(direction)) <= radius + 2.0 and _point_line_clear(origin, enemy.global_position):
-			return true
+		if offset.dot(direction) > 0.0 and absf(offset.cross(direction)) <= radius + 2.0:
+			return _point_line_clear(origin, enemy.global_position)
 	return false
 
 ## 只选择附近、空置且能覆盖当前敌人的固定高台。

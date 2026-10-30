@@ -720,7 +720,7 @@ func _refresh_risk_sources() -> void:
 		_shared_telegraphs = []
 		_shared_lasers = []
 		_shared_exploding = []
-		_collect_risk_sources(scene)
+		_collect_risk_sources(get_tree(), scene)
 		for node: Node in get_tree().get_nodes_in_group(&"chapter3_hazard"):
 			if node.has_method("ai_danger_at") and not node.is_queued_for_deletion():
 				_shared_lasers.append(node)
@@ -738,16 +738,30 @@ func _refresh_risk_sources() -> void:
 	_laser_cache = _shared_lasers
 	_exploding_cache = _shared_exploding
 
-## 弹体与庞贝追踪爆炸可挂在敌人或容器下，必须递归获取。
-static func _collect_risk_sources(node: Node) -> void:
-	if node == null or node.is_queued_for_deletion():
+## 弹体与庞贝追踪爆炸可挂在敌人或容器下：按各自登记的组收集，只取当前场景内、
+## 自身与上级都未待释放的实例（与旧的整树递归同一结果，大批单位同屏时不再逐节点遍历）。
+static func _collect_risk_sources(tree: SceneTree, scene: Node) -> void:
+	if scene == null:
 		return
-	if node is RangedBullet or node is BossBullet:
-		_shared_projectiles.append(node as Node2D)
-	elif node is BombMarker and not (node as BombMarker)._exploded and (node as BombMarker).damage > 0:
-		_shared_bombs.append(node as BombMarker)
-	for child: Node in node.get_children():
-		_collect_risk_sources(child)
+	for group: StringName in [&"enemy_bullet", &"boss_bullet"]:
+		for node: Node in tree.get_nodes_in_group(group):
+			if (node is RangedBullet or node is BossBullet) and _live_in_scene(node, scene):
+				_shared_projectiles.append(node as Node2D)
+	for node: Node in tree.get_nodes_in_group(&"bomb_marker"):
+		var bomb: BombMarker = node as BombMarker
+		if bomb != null and not bomb._exploded and bomb.damage > 0 and _live_in_scene(bomb, scene):
+			_shared_bombs.append(bomb)
+
+## 节点位于 scene 之下（或就是 scene），且沿途没有待释放的节点。
+static func _live_in_scene(node: Node, scene: Node) -> bool:
+	var cursor: Node = node
+	while cursor != null:
+		if cursor.is_queued_for_deletion():
+			return false
+		if cursor == scene:
+			return true
+		cursor = cursor.get_parent()
+	return false
 
 ## 通用风险以真实敌人速度、碰撞半径和弹道最近点计算。
 ## 台上不吃近身风险（与逐个敌人判断等价，提到循环外只读一次）；查询点在本人附近时只看附近敌人。
