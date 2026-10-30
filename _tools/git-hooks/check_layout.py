@@ -25,6 +25,7 @@ except Exception:
     pass
 
 ROOT_LEVEL = re.compile(r"^[^/]+\.md$")
+ROOT_DOCS = {"AGENTS.md", "README.md", "CHANGELOG.md"}  # 根目录允许保留的三份文档
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 ARTIFACT_EXT = (".exe", ".pck", ".zip")
 TEXT_EXT = (".md", ".txt", ".json", ".gd", ".py", ".tres", ".tscn")
@@ -51,7 +52,7 @@ def main() -> int:
             )
             continue
 
-        if ROOT_LEVEL.match(path):
+        if ROOT_LEVEL.match(path) and path not in ROOT_DOCS:
             problems.append(
                 f"[root-md]  {path}\n"
                 f"    根目录只保留 AGENTS/README/CHANGELOG。其它文档放 docs/ 并在 docs/README.md 登记。"

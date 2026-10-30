@@ -9,7 +9,7 @@ rem   5. Pre-commit hook self-test (python; the hook gates every commit, and
 rem      its comment-prose heuristic has a regression table)
 rem      Doc links: every ](relative path) in *.md must resolve
 rem   6. Development-guide structure block vs reality (docs drift;
-rem      also checks the local, untracked AGENTS.md entry when present)
+rem      also checks that AGENTS.md links the development guide)
 rem   7. Retired-path guard (nothing removed by the cleanup may return)
 rem   8. Git working tree status
 rem Usage: _tools\check.cmd

@@ -11,8 +11,6 @@ DOCUMENTS = [
     "docs/README.md", "docs/development_guide.md", "docs/gameplay.md",
     "docs/effects.md", "docs/collectibles.md", "docs/assets.md", "docs/validation.md",
 ]
-# 本机工作约定，不入库；存在时照常检查，缺失时跳过
-OPTIONAL_DOCUMENTS = {"AGENTS.md"}
 SKIP = {".git", ".godot", "node_modules", "__pycache__"}
 failures = []
 checks = 0
@@ -29,8 +27,6 @@ def main():
     texts = {}
     for name in DOCUMENTS:
         path = ROOT / name
-        if name in OPTIONAL_DOCUMENTS and not path.is_file():
-            continue
         check(path.is_file(), "required document exists: " + name)
         if not path.is_file():
             continue

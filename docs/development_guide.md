@@ -6,7 +6,7 @@
 
 开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式战役五层：第四层终局接第五层十二房路线与博士关底，博士战胜利后以未完待续收尾；第五层战斗图另可独立试玩。
 
-修改前读根目录 `AGENTS.md`（本机工作约定，不入库；缺失时以本指南为准），按[文档索引](README.md)选择本次专题，再核对当前源码与配置。现行规则不从旧执行计划或历史测试数字推断。玩家首页只介绍游戏，不存工程流水。
+修改前读根目录 `AGENTS.md`，按[文档索引](README.md)选择本次专题，再核对当前源码与配置。现行规则不从旧执行计划或历史测试数字推断。玩家首页只介绍游戏，不存工程流水。
 
 ## 新仓库与分支
 
@@ -111,7 +111,7 @@ SpawnGroup设置出生点、巡逻路线、开始错峰与是否追击；SpawnEn
 | 工具 | `_tools/`，pack/build/seed生成，audit/report只读分析，check/verify验证，test/probe回归 |
 | 草稿、日志、截图、构建和工具输出 | 项目外 `D:\myproject\_artifacts\<topic>\` |
 
-文件名只用 `A-Za-z0-9._-`；根目录只保留玩家README、CHANGELOG及工程配置，另有本机不入库的AGENTS；新文本小于60 KB。不用final/new/copy/backup/日期副本维护现行版本。历史交给Git，不把已结束阶段稿和旧报告继续堆入docs。旧阶段覆盖器、一次性路径迁移与第四层旧地图生产链已退役，直接维护保存场景与现行配置，不恢复旧配方覆盖地图。
+文件名只用 `A-Za-z0-9._-`；根目录只保留玩家README、AGENTS、CHANGELOG及工程配置；新文本小于60 KB。不用final/new/copy/backup/日期副本维护现行版本。历史交给Git，不把已结束阶段稿和旧报告继续堆入docs。旧阶段覆盖器、一次性路径迁移与第四层旧地图生产链已退役，直接维护保存场景与现行配置，不恢复旧配方覆盖地图。
 
 移动资源前跑 `python _tools/maintenance/audit_paths.py`；移动或改名场景另跑 `python _tools/maintenance/audit_derived_names.py`。派生basename常影响剧情、小队和标题，静态res路径不报错不能证明安全。清退先跑 `python _tools/maintenance/report_orphans.py`，人工复核动态拼接和文件名主干，删除图片同步处理.import。移动带class_name脚本后先刷新导入缓存再跑专项。
 

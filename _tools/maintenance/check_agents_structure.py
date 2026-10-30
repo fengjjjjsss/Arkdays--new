@@ -28,8 +28,7 @@ FILE_TOK = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*\.(%s)$" % "|".join(EXT))
 
 
 def main() -> int:
-    # AGENTS.md 是本机工作约定、不入库；克隆中缺失时只校验开发指南
-    if AGENTS.is_file() and "docs/development_guide.md" not in AGENTS.read_text(encoding="utf-8"):
+    if "docs/development_guide.md" not in AGENTS.read_text(encoding="utf-8"):
         print("FAIL: AGENTS.md 未提供开发指南入口")
         return 1
     text = GUIDE.read_text(encoding="utf-8")
