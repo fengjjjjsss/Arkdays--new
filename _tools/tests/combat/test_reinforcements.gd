@@ -78,6 +78,46 @@ func roll_cases() -> void:
 				var data: Resource = load("res://resources/config/%s.tres" % key)
 				check(data != null and data.get("enemy_frames") != null and float(data.get("pickup_drop_chance")) == 0.0, "configured friendly art and no drops " + key)
 
+## 余烬行军升级的重装位必须实际生成第三层黑甲大盾兵，而非同名暴徒贴图。
+func defender_case() -> void:
+	var catalog: Script = load("res://scene/combat/reinforcement_catalog.gd") as Script
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var expected_frames: SpriteFrames = load("res://resources/animation/sarkaz/enemy_sarkaz_shieldman_frames.tres") as SpriteFrames
+	for level: int in range(1, 4):
+		gs.set("role_effect_levels", {"skull":{"sk_reunion":level}})
+		gs.set("collectibles", {})
+		var selected: Dictionary = {}
+		for value: int in range(100):
+			rng.seed = value
+			var round: Array = catalog.call("roll_round", rng)
+			if str(round[0]["template"]) == "support_reunion":
+				selected = round[0]
+				break
+		check(not selected.is_empty(), "余烬行军%d实际抽签可触发" % level)
+		if selected.is_empty():
+			continue
+		var unit: Node2D = battle.call("_spawn_unit", "support_reunion", "support", Vector2(160,96), "", "", selected["roster"]) as Node2D
+		var defenders: int = 0
+		var rioters: int = 0
+		for member: Node in unit.get("members"):
+			if str(member.get("actor_data").get("actor_id")) == "support_rioter":
+				rioters += 1
+				check(member.get("actor_data").get("enemy_frames") == load("res://resources/animation/reunion/reunion_rioter_frames.tres"), "暴徒使用现有暴徒动画")
+				check(member.is_in_group(&"chapter4_support") and not member.is_in_group(&"enemy"), "暴徒以友军身份实际生成")
+			if str(member.get("actor_data").get("actor_id")) != "support_defender":
+				continue
+			defenders += 1
+			var data: Resource = member.get("actor_data") as Resource
+			check(data.get("enemy_frames") == expected_frames, "重装位共用第三层黑甲大盾动画")
+			check(str(data.get("display_name")) == "重装防御者" and is_equal_approx(float(data.get("visual_scale")),0.25), "重装名称与128px素材缩放正确")
+			check(expected_frames.has_animation(&"move") and expected_frames.has_animation(&"attack") and expected_frames.has_animation(&"death"), "重装有完整行走攻击倒地动作")
+			check(member.is_in_group(&"chapter4_support") and not member.is_in_group(&"enemy") and float(member.get("current_hp")) > 0.0, "重装以存活友军身份落地")
+		check(rioters == 3, "余烬行军各级保留三名暴徒")
+		check(defenders == (0 if level == 1 else 1), "余烬行军I无重装，II及III恰有一名")
+		for member: Node in (unit.get("members") as Array).duplicate():
+			unit.call("consume_member", member)
+		battle.call("_prune_units")
+
 ## Real formations retain queues under the unit cap and emergency calls leave timers untouched.
 func battle_cases() -> void:
 	own(3, true)
@@ -265,6 +305,7 @@ func _run() -> void:
 	gs.call("reset_run")
 	roll_cases()
 	await enter("res://scene/chapter4/chapter4_normal_1.tscn")
+	defender_case()
 	battle_cases()
 	combat_cases()
 	direct_fire_cases()

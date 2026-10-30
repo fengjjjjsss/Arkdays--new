@@ -76,7 +76,7 @@ func _resolve_sword(point: Vector2, allies: Array[Node2D]) -> void:
 		if unit.has_method("take_unit_damage"):
 			unit.call("take_unit_damage", sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), &"spell", "enemy")
 		elif unit.has_method("take_damage"):
-			unit.call("take_damage", sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), &"spell")
+			unit.call("receive_attack", sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), &"spell", get_parent()) if unit.has_method("receive_attack") else unit.call("take_damage", sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), &"spell")
 		if protected:
 			continue ## 无敌/翻滚保护期间命中不眩晕。
 		var status: Variant = unit.get("status")

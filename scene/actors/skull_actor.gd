@@ -1,4 +1,4 @@
-## ===== 可玩碎骨：地面散射/独立刺刀，固定高台集束/储能榴弹 =====
+## ===== 可玩碎骨：地面散射/主动斩击，固定高台集束/储能榴弹 =====
 extends SquadActor
 class_name SkullActor
 
@@ -79,7 +79,7 @@ func configure_role(_role: String) -> void:
 	current_hp = get_max_health()
 	shield_cells = 1.0
 	melee_damage = 5
-	melee_range = 28.0
+	melee_range = 56.0
 	melee_interval = 0.85
 	body_sprite.sprite_frames = preload("res://resources/animation/reunion/reunion_skullshatterer_frames.tres").duplicate() as SpriteFrames
 	for pose: StringName in [&"down", &"downed"]:
@@ -199,7 +199,7 @@ func _physics_process(delta: float) -> void:
 		_last_gun_direction = snap_attack_direction(shoot)
 	_update_auto_grenades(delta)
 	if _grenade_cast_left <= 0.0:
-		if not is_elevated and form_buff_time_left <= 0.0:
+		if not is_elevated:
 			_update_skull_melee(delta)
 		else:
 			_attack_elapsed = -1.0
@@ -651,8 +651,10 @@ func reduce_skill_cooldown(seconds: float) -> float:
 	grenade_recharge += units
 	return units / speed
 
-## 普通E消耗一枚；高台强化已由自动炮击接管，不接受额外E。
+## E共用技能格：地面主动斩击，高台天降榴弹；高台强化由自动炮击接管。
 func request_grenade() -> bool:
+	if not is_elevated:
+		return request_ground_slash()
 	if centurion_stun_left > 0.0 or status.is_stunned():
 		return false
 	_sync_grenade_mode()
@@ -893,47 +895,60 @@ func apply_pickup(config: PickupConfig) -> bool:
 		return true
 	return super.apply_pickup(config)
 
-## 缓慢自动斩击0.20秒命中/0.42秒结束，枪弹计时不受影响。
-func _update_skull_melee(delta: float) -> void:
-	if _attack_elapsed >= 0.0:
-		_attack_elapsed += delta
-		if not _attack_hit and _attack_elapsed >= 0.20:
-			_attack_hit = true
-			_resolve_slash()
-			_resolve_relay_box()
-		if _attack_elapsed >= 0.42:
-			_attack_elapsed = -1.0
-		return
-	if _attack_cooldown > 0.0 or (not is_controlled and not ai_allow_melee):
-		return
-	## 接力II：主控地面碎骨按住攻击方向对准合法盒子时，这一刺优先朝盒子起手。
-	if _begin_relay_attack():
-		_attack_cooldown = _melee_cooldown()
-		if _ks_stat("bayonet", "stab_damage_bonus") > 0.0:
-			_burst_directions.clear()
-		return
-	_relay_box_ref = null
+## 地面E消耗一格技能：附近优先朝最近可攻击敌人，否则沿当前身体面向斩击。
+func request_ground_slash() -> bool:
+	if is_downed or is_elevated or centurion_stun_left > 0.0 or status.is_stunned():
+		return false
+	if _transition_left > 0.0 or _hook_left > 0.0 or _grenade_cast_left > 0.0 or _attack_elapsed >= 0.0 or _attack_cooldown > 0.0:
+		return false
+	_sync_grenade_mode()
+	if grenade_charges <= 0:
+		return false
 	var nearest: Enemy = null
 	var distance: float = get_attack_radius()
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
-		if enemy != null and not enemy.is_dead and not enemy.is_stealthed() and can_attack_enemy(enemy) and global_position.distance_to(enemy.global_position) <= distance:
+		if enemy == null or enemy.is_dead or enemy.is_stealthed() or not can_attack_enemy(enemy):
+			continue
+		var gap: float = global_position.distance_to(enemy.global_position)
+		if gap <= distance:
 			nearest = enemy
-			distance = global_position.distance_to(enemy.global_position)
-	var attack_point: Vector2 = nearest.global_position if nearest != null else Vector2.INF
-	if nearest == null and _ks_stat("supply", "dud_bayonet_push") > 0.0:
-		for node: Node in get_tree().get_nodes_in_group(&"skull_dud"):
-			var dud: Node2D = node as Node2D
-			if dud != null and not dud.is_queued_for_deletion() and global_position.distance_to(dud.global_position) <= distance:
-				attack_point = dud.global_position
-				distance = global_position.distance_to(attack_point)
-	if attack_point.is_finite():
-		_attack_dir = snap_attack_direction(global_position.direction_to(attack_point))
-		_attack_elapsed = 0.0
-		_attack_hit = false
-		_attack_cooldown = _melee_cooldown()
-		if _ks_stat("bayonet", "stab_damage_bonus") > 0.0:
-			_burst_directions.clear()
+			distance = gap
+	var direction: Vector2 = Vector2.LEFT if visual_facing == &"left" else (Vector2.UP if visual_facing == &"up" else (Vector2.DOWN if visual_facing == &"down" else Vector2.RIGHT))
+	if nearest != null:
+		var target_direction: Vector2 = global_position.direction_to(nearest.global_position)
+		if target_direction != Vector2.ZERO:
+			direction = target_direction
+	_relay_box_ref = null
+	_attack_dir = direction
+	if is_controlled and _relay_allowed():
+		var box_distance: float = get_attack_radius()
+		for node: Node in get_tree().get_nodes_in_group(&"w_time_bomb"):
+			var box: Node2D = node as Node2D
+			if _relay_box_valid(box) and _attack_contains(box.global_position - global_position) and _has_line_to(box.global_position):
+				var gap: float = global_position.distance_to(box.global_position)
+				if gap <= box_distance:
+					_relay_box_ref = weakref(box)
+					box_distance = gap
+	_attack_elapsed = 0.0
+	_attack_hit = false
+	_attack_cooldown = _melee_cooldown()
+	grenade_charges -= 1
+	if _ks_stat("bayonet", "stab_damage_bonus") > 0.0:
+		_burst_directions.clear()
+	return true
+
+## 只推进已按E起手的斩击：0.20秒命中、0.42秒结束，不因敌人靠近自行起手。
+func _update_skull_melee(delta: float) -> void:
+	if _attack_elapsed < 0.0:
+		return
+	_attack_elapsed += delta
+	if not _attack_hit and _attack_elapsed >= 0.20:
+		_attack_hit = true
+		_resolve_slash()
+		_resolve_relay_box()
+	if _attack_elapsed >= 0.42:
+		_attack_elapsed = -1.0
 
 ## 台上扩大到96px拾取（广域/搜刮继续叠加），通过原领取锁避免抢拾重复结算。
 func _collect_elevated_pickups() -> void:
@@ -1038,7 +1053,7 @@ func _update_skull_pose(shoot_input: Vector2 = Vector2.ZERO) -> void:
 	_skull_visual.modulate.a = 0.45 if _camouflage_flash_left > 0.0 else (STEALTH_BODY_ALPHA if status.is_stealthed() and not is_downed else 1.0)
 	_skull_visual.call("set_action", action, progress, gun_direction)
 	var slash_progress: float = -1.0
-	if not is_downed and not is_elevated and form_buff_time_left <= 0.0 and _attack_elapsed >= 0.12 and _attack_elapsed <= 0.34:
+	if not is_downed and not is_elevated and _attack_elapsed >= 0.12 and _attack_elapsed <= 0.34:
 		slash_progress = clampf((_attack_elapsed - 0.12) / 0.22, 0.0, 1.0)
 	_skull_slash.call("set_slash", slash_progress, _attack_dir, get_attack_radius())
 
@@ -1165,7 +1180,7 @@ func estimate_threat_damage(target: Vector2, window: float) -> float:
 	var attacks: float = 1.0 + floorf((window - ready) / _get_effective_fire_interval())
 	var damage: float = (7.0 + GameState.get_damage_bonus(effect_role()) + get_flat_damage_bonus() + temp_damage_bonus) * get_damage_scale() if form_buff_time_left > 0.0 else (1.0 + GameState.get_damage_bonus(effect_role()) + get_flat_damage_bonus() + temp_damage_bonus) * get_damage_scale()
 	var total: float = attacks * damage * count
-	if not is_elevated and form_buff_time_left <= 0.0 and offset.length() <= melee_range:
+	if not is_elevated and grenade_charges > 0 and offset.length() <= get_attack_radius() and _attack_cooldown <= window:
 		total += get_attack_damage()
 	return total
 

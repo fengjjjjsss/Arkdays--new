@@ -207,6 +207,8 @@ func _level_two() -> void:
 	_ready_actor(_skull, box, Vector2(-18, 0))
 	_skull.set("ai_allow_melee", true)
 	await _hold("shoot_right")
+	_skull.set("visual_facing", &"right")
+	_check(bool(_skull.call("request_ground_slash")), "接力I仍可主动斩击")
 	_step(_skull, 0.5)
 	_check(not _finished(box), "接力I：碎骨刺刀不能点爆")
 	_check(bool(_gs.call("grant_effect", "w_relay_2")), "授予接力II")
@@ -215,6 +217,7 @@ func _level_two() -> void:
 	var interval: float = float(_skull.call("_grenade_recharge_interval"))
 	_skull.set("grenade_recharge", interval - 2.0)
 	_ready_actor(_skull, box, Vector2(-18, 0))
+	_check(bool(_skull.call("request_ground_slash")), "接力II主动E斩击起手")
 	var before: float = 0.0
 	var after: float = 0.0
 	for frame: int in range(40):
@@ -227,13 +230,14 @@ func _level_two() -> void:
 	_check(is_equal_approx(after, (before - STEP) * 0.5), "碎骨当前一格剩余时间减半（%.3f→%.3f）" % [before - STEP, after])
 	_check(bool(_skull.get("is_invincible")) and float(_skull.get("invincible_time_left")) > 0.8, "碎骨引爆者同样获得1秒无敌")
 	_clear_boxes()
-	## 满格：不发收益、不储存
+	## 满格起手：E先消费一格，再由接力减半新一格的充能
 	box = _place_box(SPOT)
 	_skull.set("grenade_charges", capacity)
 	_skull.set("grenade_recharge", 0.0)
 	_ready_actor(_skull, box, Vector2(-18, 0))
+	_check(bool(_skull.call("request_ground_slash")), "满格E主动消费技能")
 	_step(_skull, 0.5)
-	_check(_finished(box) and int(_skull.get("grenade_charges")) == capacity and is_zero_approx(float(_skull.get("grenade_recharge"))), "满格时不发充能收益")
+	_check(_finished(box) and int(_skull.get("grenade_charges")) == capacity - 1 and float(_skull.get("grenade_recharge")) > interval * 0.5, "满格E点爆消费一格并减半新充能剩余时间")
 	_clear_boxes()
 	## 高台碎骨不能借枪弹/榴弹点爆
 	box = _place_box(SPOT)

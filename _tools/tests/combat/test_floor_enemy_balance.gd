@@ -234,6 +234,12 @@ func _run() -> void:
 	await _test_saved_room()
 	room.queue_free()
 	await process_frame
-	root.get_node("AudioManager").call("stop_bgm")
+	var audio: Node = root.get_node("AudioManager")
+	audio.call("stop_bgm")
+	for child: Node in audio.get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+			child.stream = null
+	await create_timer(0.2).timeout
 	print("FLOOR_ENEMY_BALANCE checks=%d failures=%d" % [checks, failures])
 	quit(0 if failures == 0 else 1)

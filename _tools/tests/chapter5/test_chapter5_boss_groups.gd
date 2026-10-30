@@ -3,7 +3,7 @@ extends "res://_tools/tests/support/test_harness.gd"
 
 var CATALOG: Script = null ## autoload初始化后加载，避免提前解析Player依赖。
 var UNIT: Script = null ## 延迟加载真实编队工厂。
-const TOTALS: Dictionary = {"chen":11, "hoshiguma":7, "exusiai":9, "texas":13, "eyjafjalla":9, "angelina":17}
+const TOTALS: Dictionary = {"chen":11, "hoshiguma":7, "exusiai":9, "texas":13, "eyjafjalla":9, "angelina":11}
 const ELITES: Dictionary = {"chen":0, "hoshiguma":4, "exusiai":4, "texas":8, "eyjafjalla":4, "angelina":0}
 var room: Node2D = null
 

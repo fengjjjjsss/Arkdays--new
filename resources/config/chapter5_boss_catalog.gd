@@ -8,7 +8,7 @@ const GROUPS: Dictionary = {
 "c5_boss_exusiai_group": {"name":"能天使集团", "boss":"enemy_exusiai", "guards":[["rhodes_sniper_elite",4],["rhodes_melee",4]]},
 "c5_boss_texas_group": {"name":"德克萨斯集团", "boss":"enemy_texas", "guards":[["rhodes_melee",4],["rhodes_melee_elite",4],["c5_hound_elite",4]]},
 "c5_boss_eyjafjalla_group": {"name":"艾雅法拉集团", "boss":"enemy_eyjafjalla", "guards":[["rhodes_caster_elite",4],["arts_master",4]]},
-"c5_boss_angelina_group": {"name":"安洁莉娜集团", "boss":"enemy_angelina", "guards":[["weilong",8],["yaoguai",8]]}
+"c5_boss_angelina_group": {"name":"安洁莉娜集团", "boss":"enemy_angelina", "guards":[["weilong",2],["yaoguai",8]]}
 }
 
 ## 稳定顺序的六个Boss集团模板。

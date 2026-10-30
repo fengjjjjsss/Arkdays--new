@@ -541,7 +541,7 @@ func _hit_target(target: Node, amount: float, kind: StringName) -> void:
 	if target.has_method("take_unit_damage"):
 		target.call("take_unit_damage", amount, kind, "enemy")
 	elif target.has_method("take_damage"):
-		target.call("take_damage", amount, kind)
+		target.call("receive_attack", amount, kind, self) if target.has_method("receive_attack") else target.call("take_damage", amount, kind)
 
 ## 读取房间光环，自身是否豁免由房间统一判定。
 func _damage_bonus() -> float:

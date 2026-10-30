@@ -189,7 +189,7 @@ func _test_fire() -> void:
 	for shot: Node in _shots:
 		_check(is_equal_approx(float(shot.get("damage")), 1.0), "伤害升级后每弹(1+1)×0.5")
 	_check(is_equal_approx(float(_skull.call("get_attack_damage")), 3.0), "斩击伤害2+1")
-	_check(float(_skull.get("melee_range")) < float((_members[1] as Node).get("melee_range")), "刺刀范围小于弑君者")
+	_check(is_equal_approx(float(_skull.get("melee_range")), 56.0), "主动斩击基础范围56px")
 	_check(float(_skull.get("melee_interval")) > 0.36, "刺刀间隔略大于W基础射击间隔")
 	root.get_node("GameState").set("damage_bonus", 0)
 	_clear_shots()
@@ -398,19 +398,24 @@ func _test_recharge() -> void:
 	_check(int(_skull.get("grenade_charges")) == 1, "强化地面2.5秒恢复一枚")
 	_check(str(_skull.call("get_grenade_stock_text")) == "1/3", "地面储能文本显示真实数量")
 
-## 自动刺刀真实命中，与枪弹独立；强化明确禁用斩击。
+## 地面E斩击真实消耗、索敌与命中；不再靠近自动挥刀，强化同样可以主动斩击。
 func _test_melee() -> void:
 	_reset()
 	var enemy: Node2D = (load("res://resources/enemies/common/enemy.tscn") as PackedScene).instantiate() as Node2D
 	enemy.set("config", load("res://resources/enemies/common/enemy_basic.tres"))
 	_room.add_child(enemy)
 	enemy.set_physics_process(false)
-	enemy.global_position = Vector2(112, 104)
+	enemy.global_position = Vector2(138, 104)
 	enemy.set("current_hp", 20.0)
 	_skull.set("ai_allow_melee", true)
 	await physics_frame
 	_skull.call("_update_skull_melee", 0.0)
-	_check(float(_skull.get("_attack_elapsed")) == 0.0, "接近敌人自动刺刀起手")
+	_check(float(_skull.get("_attack_elapsed")) < 0.0, "接近敌人不再自动刺刀起手")
+	var stock: int = int(_skull.get("grenade_charges"))
+	_check(bool(_skull.call("request_grenade")), "地面E技能入口主动起手斩击")
+	_check(int(_skull.get("grenade_charges")) == stock - 1, "斩击消费一格技能")
+	_check((_skull.get("_attack_dir") as Vector2).is_equal_approx(Vector2.RIGHT), "自动朝范围内敌人斩击")
+	_check(not bool(_skull.call("request_ground_slash")) and int(_skull.get("grenade_charges")) == stock - 1, "动作中重复E不重复扣费")
 	_skull.call("_fire_bullets", Vector2.UP)
 	_check(_shots.size() == 3, "刺刀动作不阻止三枚枪弹发射")
 	_skull.call("_update_skull_melee", 0.20)
@@ -421,14 +426,14 @@ func _test_melee() -> void:
 	_check(slash != null and slash.visible, "刺刀命中段显示独立黑色刀光")
 	if slash != null:
 		_check((slash.get_script() as Script).get_base_script().resource_path == "res://scene/actors/skullshatterer_visual.gd", "刺刀黑色像素月牙直接继承Boss绘制")
-		_check(is_equal_approx(float(slash.get("slash_trail_radius")), 28.0), "黑色刀光半径与28px实际判定一致")
+		_check(is_equal_approx(float(slash.get("slash_trail_radius")), 56.0), "黑色刀光半径与56px实际判定一致")
 		var points: Array = slash.get("slash_trail_points")
 		_check(not points.is_empty(), "真实刺刀黑色像素月牙有填充点")
 		var boss_visual: Node2D = load("res://scene/actors/skullshatterer_visual.gd").new() as Node2D
 		boss_visual.set("action_progress", slash.get("action_progress"))
 		boss_visual.set("aim_direction", slash.get("aim_direction"))
 		boss_visual.set("body_facing", slash.get("body_facing"))
-		boss_visual.set("slash_trail_radius", 28.0)
+		boss_visual.set("slash_trail_radius", 56.0)
 		boss_visual.call("_build_slash_trail")
 		_check(points == boss_visual.get("slash_trail_points"), "刺刀像素轮廓与同半径Boss黑斩完全一致")
 		boss_visual.free()
@@ -437,11 +442,21 @@ func _test_melee() -> void:
 	_clear_shots()
 	_skull.call("apply_pickup", load("res://resources/pickups/pickup_spiral.tres"))
 	_skull.set("_attack_cooldown", 0.0)
-	_skull.call("_physics_process", 0.01)
-	_check(float(_skull.get("_attack_elapsed")) < 0.0, "强化地面禁用刺刀")
-	_check(is_equal_approx(float(enemy.get("current_hp")), 20.0 - float(_skull.call("get_attack_damage"))), "强化不产生隐形斩击伤害")
+	_skull.call("_update_skull_melee", 0.3)
+	_check(bool(_skull.call("request_ground_slash")), "强化地面仍能消费技能主动斩击")
+	_skull.call("_update_skull_melee", 0.5)
 	enemy.queue_free()
 	await process_frame
+	_skull.set("_attack_cooldown", 0.0)
+	_skull.set("visual_facing", &"up")
+	_check(bool(_skull.call("request_ground_slash")) and (_skull.get("_attack_dir") as Vector2).is_equal_approx(Vector2.UP), "无敌人时向身体前方挥砍")
+	_skull.call("_update_skull_melee", 0.5)
+	_skull.set("_attack_cooldown", 0.0)
+	_skull.set("grenade_charges", 0)
+	_check(not bool(_skull.call("request_ground_slash")), "无技能格不能斩击")
+	_skull.set("grenade_charges", 1)
+	_skull.get("status").call("apply_stun", 1.0)
+	_check(not bool(_skull.call("request_ground_slash")) and int(_skull.get("grenade_charges")) == 1, "晕眩不斩击也不扣费")
 
 ## 强化地面三榴弹、高台单榴弹与无限自动五枚天降。
 func _test_grenades() -> void:

@@ -259,7 +259,7 @@ func _slash_hit() -> void:
 			continue
 		var offset: Vector2 = player.global_position - global_position
 		if offset.length() <= slash_radius and offset.dot(facing) >= 0.0 and _clear_distance(global_position, offset.normalized(), offset.length()) >= offset.length() - 1.0:
-			player.take_damage(resolve_outgoing_damage(slash_damage), &"melee")
+			player.receive_attack(resolve_outgoing_damage(slash_damage), &"melee", self)
 
 ## 突刺使用真实移动前后位置扫掠，撞墙即结束，命中集防重复。
 func _dash_step(delta: float) -> void:
@@ -291,7 +291,7 @@ func _sweep_targets(start: Vector2, finish: Vector2, width: float, damage: float
 		var offset: Vector2 = player.global_position - nearest
 		if offset.length() <= width * 0.5 and _clear_distance(nearest, offset.normalized(), offset.length()) >= offset.length() - 1.0:
 			hits[player.get_instance_id()] = true
-			player.take_damage(resolve_outgoing_damage(damage), &"melee")
+			player.receive_attack(resolve_outgoing_damage(damage), &"melee", self)
 
 ## 墙射线限制路线；幻影出生位置也不跨越中心附近墙壁。
 func _clear_distance(origin: Vector2, direction: Vector2, length: float) -> float:

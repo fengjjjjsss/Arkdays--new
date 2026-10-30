@@ -501,6 +501,8 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 		## 翻滚余雾期间挨到的攻击算一次"成功躲避"：擦弹减免下一格翻滚冷却
 		_on_dodge_success()
 		return
+	if _try_thorns(amount, damage_kind):
+		return
 	if damage_kind == &"spell":
 		amount = CombatRules.damage_after_magic_resistance(amount, get_magic_resistance())
 		amount *= 1.0 + GameState.collectible_stat("arts_damage_taken_bonus", effect_role())
@@ -513,6 +515,10 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	## 子类回避钩子（碎骨迷彩）：到这里已过滤无敌/倒地/翻滚保护且伤害已结算为正，只判定一次；
 	## 回避成功时不扣血盾、不破隐匿、不报受伤事件、不进无敌帧，失败才继续伏击III与护盾流程。
 	if _evade_resolved_hit(amount, damage_kind):
+		return
+	amount = preload("res://scene/combat/w_box_effects.gd").redirect(self, amount)
+	if amount <= 0.0:
+		_start_invincibility()
 		return
 	# 隐匿在受伤瞬间解除；伏击III 用它的返回值判定"这一击被完全抵消"
 	if status.break_stealth() and _role_stat("ambush", "ambush_negate_damage") > 0.0:
@@ -539,6 +545,21 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 			force_down()
 	else:
 		_start_invincibility()
+
+## 荆棘按原始攻击严格小于防御判断，II才覆盖法术；反伤只归真实攻击者。
+var _thorns_reflecting: bool = false ## 同步反伤链只回击一次，避免与星熊荆棘无限互反。
+
+## 免伤仍可作用于反伤链，反击仅在最外层发起。
+func _try_thorns(amount: float, kind: StringName) -> bool:
+	var level: int = GameState.get_effect_level(effect_role(), "ks_thorns")
+	if role_id != "kingslayer" or level <= 0 or amount <= 0.0 or amount >= get_defense() or (kind == &"spell" and level < 2):
+		return false
+	var attacker: Enemy = _incoming_attacker.get_ref() as Enemy if _incoming_attacker != null else null
+	if not _thorns_reflecting and is_instance_valid(attacker) and not attacker.is_dead and attacker.get("team") != "support":
+		_thorns_reflecting = true
+		attacker._take_damage(GameState.get_role_series_stat("kingslayer", "thorns", "thorns_damage"), self, &"spell")
+		_thorns_reflecting = false
+	return true
 
 ## C059：当前主控受到致命伤害时免疫整次伤害（还原受击前生命与护盾），并获得无敌；
 ## 先于孤注等角色保命效果判断，事件决斗不触发。成功返回 true。

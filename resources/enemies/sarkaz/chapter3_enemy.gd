@@ -226,11 +226,12 @@ func _swing() -> void:
 			continue
 		var offset: Vector2 = player.global_position - global_position
 		if offset.length() <= _attack_range() and (offset.is_zero_approx() or _aim.dot(offset.normalized()) >= 0.35) and _has_sight(player.global_position):
-			player.take_damage(resolve_outgoing_damage(2.0 if role == Role.GREATSWORD else 1.0), &"melee")
+			player.receive_attack(resolve_outgoing_damage(2.0 if role == Role.GREATSWORD else 1.0), &"melee", self)
 
 ## Reuse proven straight projectile collision for the ordinary archer.
 func _fire_bullet(direction: Vector2) -> void:
 	var bullet: RangedBullet = PROJECTILE.instantiate() as RangedBullet
+	bullet.hostile_source_ref = weakref(self)
 	bullet.speed = 132.0
 	bullet.max_lifetime = 3.0
 	bullet.setup(direction, resolve_outgoing_damage(1.0))

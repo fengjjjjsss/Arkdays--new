@@ -1187,7 +1187,7 @@ func _on_touch_body_entered(body: Node2D) -> void:
 		var dmg: float = 1.0
 		if config != null:
 			dmg = boss_aura_damage(resolve_outgoing_damage(config.touch_damage * damage_multiplier), &"direct")
-		body.take_damage(dmg, &"melee")
+		body.receive_attack(dmg, &"melee", self)
 
 
 ## 外部减速（滞缓力场）：更强倍率覆盖 + 续期，到期自动恢复。
@@ -1506,7 +1506,7 @@ func _apply_explosion_damage() -> void:
 	var credited_source: Player = last_damage_source.get_ref() as Player if last_damage_source != null else null
 	for body in explosion_area.get_overlapping_bodies():
 		if body is Player:
-			(body as Player).take_damage(blast, &"explosion")
+			(body as Player).receive_attack(blast, &"explosion", self)
 		elif body is Enemy and body != self and not (body as Enemy).is_dead:
 			## 敌方自爆连锁保留击杀归因，但不是队伍攻击事件（不触发 C023-C025）
 			CollectibleCombat.begin_suppressed()

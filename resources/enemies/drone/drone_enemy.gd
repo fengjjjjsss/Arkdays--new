@@ -105,7 +105,7 @@ func _release_attack() -> void:
 		for candidate: Node in get_tree().get_nodes_in_group(&"player"):
 			var player: Player = candidate as Player
 			if player != null and player.current_hp > 0.0 and player.get("is_downed") != true and global_position.distance_to(player.global_position) <= 36.0 and _has_sight(player.global_position):
-				player.take_damage(resolve_outgoing_damage(2.0), &"explosion")
+				player.receive_attack(resolve_outgoing_damage(2.0), &"explosion", self)
 		_die()
 	elif role == Role.WEILONG and _bomb_next:
 		var shell: Node2D = SHELL.new() as Node2D
@@ -117,6 +117,7 @@ func _release_attack() -> void:
 	else:
 		for angle: float in ([-10.0, 0.0, 10.0] if role == Role.WEILONG else [0.0]):
 			var bullet: RangedBullet = PROJECTILE.instantiate() as RangedBullet
+			bullet.hostile_source_ref = weakref(self)
 			bullet.speed = 115.0 if role == Role.WEILONG else 95.0
 			bullet.max_lifetime = 2.8
 			bullet.setup(_aim.rotated(deg_to_rad(angle)), resolve_outgoing_damage(1.0))

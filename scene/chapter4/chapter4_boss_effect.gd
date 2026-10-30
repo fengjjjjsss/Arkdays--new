@@ -300,7 +300,7 @@ func _damage_target(target: Node) -> void:
 	if target.has_method("take_unit_damage"):
 		target.call("take_unit_damage", amount, damage_kind, "enemy")
 	elif target.has_method("take_damage"):
-		target.call("take_damage", amount, damage_kind)
+		target.call("receive_attack", amount, damage_kind, source) if target.has_method("receive_attack") else target.call("take_damage", amount, damage_kind)
 
 ## 将全部剑气分段先合成，再统一限制中心及轮廓不透明度。
 func _create_dragon_composite() -> void:

@@ -92,7 +92,7 @@ func _apply_hit() -> void:
 			continue
 		if offset.distance_to(direction * projection) <= 6.0:
 			if actor is Player and attacker_team == "enemy":
-				actor.take_damage(hit_damage, &"spell")
+				actor.receive_attack(hit_damage, &"spell", source)
 			elif actor.has_method("take_unit_damage"):
 				actor.call("take_unit_damage", hit_damage, &"spell", attacker_team)
 

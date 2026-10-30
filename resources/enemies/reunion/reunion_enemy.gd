@@ -94,6 +94,7 @@ func _fire_spell() -> void:
 	var spell_damage: float = (1.0 if is_elite else 0.5) + (1.0 if _prey_enraged and _prey_suppressed <= 0.0 else 0.0)
 	for angle: float in [-12.0, 0.0, 12.0]:
 		var bullet: RangedBullet = PROJECTILE.instantiate() as RangedBullet
+		bullet.hostile_source_ref = weakref(self)
 		if bullet == null:
 			continue
 		bullet.speed = 80.0

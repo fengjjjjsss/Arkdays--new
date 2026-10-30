@@ -10,6 +10,7 @@ display_name = "萨卡兹大剑手"
 max_hp = 14
 move_speed = 28.0
 defense = 1.0
+magic_resistance = 1.0
 touch_damage = 0.0
 collision_radius = 5.0
 scales_with_room_multiplier = false

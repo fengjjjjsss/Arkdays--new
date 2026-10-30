@@ -157,6 +157,8 @@ var dev_invincible: bool = false
 var bomb_cells: int = 2 ## Persistent equipment inventory.
 var bomb_recharge_left: float = 0.0 ## Next equipment cell recharge countdown.
 var _bomb_key_held: bool = false ## Edge-trigger E without repeat deployment.
+var _box_swap_left: float = 0.0 ## 换形独立冷却，随未暂停游戏时间推进。
+var _incoming_attacker: WeakRef = null ## 本次攻击的真实来源，只在同步受伤调用期间有效。
 var _recycle_key_held: bool = false ## Edge-trigger R（回收）同理，避免长按连收。
 var ai_move_input: Vector2 = Vector2.ZERO
 var ai_shoot_input: Vector2 = Vector2.ZERO
@@ -519,6 +521,8 @@ func _spawn_bullet(shoot_direction: Vector2) -> bool:
 	shoot_direction = shoot_direction.normalized() if currunt_shot_pattern == PickupConfig.ShotPattern.SPIRAL else snap_attack_direction(shoot_direction)
 	if shoot_direction == Vector2.ZERO:
 		return false
+	if effect_role() == "w" and GameState.get_effect_level("w", "w_wacky_gun") > 0:
+		return preload("res://scene/combat/w_random_projectiles.gd").fire(self, shoot_direction, 1.0 + GameState.get_damage_bonus("w") + float(temp_damage_bonus), bullet_spawn_distance) != null
 	var bullet: Bullet = BULLET_SECNE.instantiate() as Bullet
 	if bullet == null:
 		return false
@@ -552,6 +556,14 @@ func _try_auto_spiral_shoot() -> void:
 # 伤害处理
 # =============================================================================
 
+## 攻击来源作用域：同步转交虚拟受伤入口，保证荆棘只反击本次施害者。
+func receive_attack(amount: float, damage_kind: StringName, attacker: Node = null) -> void:
+	var previous: WeakRef = _incoming_attacker
+	_incoming_attacker = weakref(attacker) if is_instance_valid(attacker) else null
+	take_damage(amount, damage_kind)
+	_incoming_attacker = previous
+
+
 ## 公开接口 — 被 Enemy 等外部调用，承受 amount 点伤害
 ## 无敌帧期间直接跳过；HP 归零触发 _die()
 func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
@@ -575,6 +587,10 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 		return
 	## 安洁莉娜领域：防御/法抗结算后、护盾前固定+0.5；零伤害与无敌已在上面返回
 	amount += OPERATOR_FIELDS.damage_bonus(self)
+	amount = preload("res://scene/combat/w_box_effects.gd").redirect(self, amount)
+	if amount <= 0.0:
+		_start_invincibility()
+		return
 	# 隐匿在受伤瞬间解除；伏击III 的"抵消这次伤害"读取返回值（P3 接入）
 	status.break_stealth()
 	# 护盾是伤害池：1 格吸收 1 点（防御已先结算）；溢出部分才进生命值
@@ -1267,6 +1283,7 @@ func _apply_support_pickup(config: PickupConfig) -> bool:
 
 ## Recharge equipment even while downed; human E is ignored by non-W roles and UI captures.
 func _update_time_bombs(delta: float) -> void:
+	_box_swap_left = maxf(0.0, _box_swap_left - delta)
 	if get("role_id") != null and str(get("role_id")) != "w":
 		return
 	if not GameState.w_bomb_unlocked:
@@ -1284,8 +1301,16 @@ func _update_time_bombs(delta: float) -> void:
 	## 回收：R 键把最近的、尚未触发的盒子收回来（只在持有效果时占用按键边沿）
 	var recall: bool = Input.is_action_pressed("recall")
 	if recall and not _recycle_key_held and human_controlled:
-		try_recycle_time_bomb()
+		if GameState.get_effect_level("w", "w_shapeshift") > 0:
+			try_swap_time_bomb()
+		else:
+			try_recycle_time_bomb()
 	_recycle_key_held = recall
+
+
+## 换形的公共入口供输入与回归测试共用。
+func try_swap_time_bomb() -> bool:
+	return preload("res://scene/combat/w_box_effects.gd").swap(self)
 
 
 ## 回收（W，R 键）：把最近的、尚未触发的小丑盒子收回，并返还一格技能储存。
@@ -1297,6 +1322,8 @@ func try_recycle_time_bomb() -> bool:
 		return false
 	if get("is_downed") != null and bool(get("is_downed")):
 		return false
+	if GameState.get_effect_level("w", "w_shapeshift") > 0:
+		return false
 	var radius: float = GameState.get_role_series_stat("w", "recycle", "recycle_radius")
 	if radius <= 0.0:
 		return false
@@ -1304,7 +1331,7 @@ func try_recycle_time_bomb() -> bool:
 	var best: float = radius
 	for node: Node in get_tree().get_nodes_in_group(&"w_time_bomb"):
 		var bomb: Node2D = node as Node2D
-		if bomb == null or bomb.is_queued_for_deletion():
+		if bomb == null or bomb.is_queued_for_deletion() or bomb.get("source") != self:
 			continue
 		if bomb.get("_exploded") == true or bomb.get("_finished") == true:
 			continue
@@ -1386,8 +1413,11 @@ func try_place_time_bomb() -> bool:
 	var drop_point: Vector2 = _time_bomb_point()
 	if not drop_point.is_finite():
 		return false
+	if GameState.get_effect_level("w", "w_wacky_gun") > 0 and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
+		return false
 	var bomb: Node2D = load("res://scene/effects/w_time_bomb.gd").new() as Node2D
 	bomb.set("source", self)
+	bomb.set("shrapnel_count", int(GameState.get_role_series_stat("w", "shrapnel", "shrapnel_count")))
 	var arts: int = GameState.get_effect_level("w", "w_arts_infusion")
 	bomb.set("arts_level", arts)
 	## 白色引线：盒子开启时间缩短，至少保留0.5秒。
@@ -1457,6 +1487,19 @@ func on_clown_box_detonated(hit_count: int, point: Vector2 = Vector2(INF, INF), 
 			actor.apply_stealth(5.0)
 			if actor != self and actor.global_position.distance_to(origin) <= blast_radius * 0.3:
 				actor.status.apply_stun(0.5)
+	if GameState.get_role_series_stat("w", "shelter", "support_allies") > 0.0:
+		var support_stealth: bool = GameState.get_effect_level("w", "w_support_alpha") > 0 or GameState.get_effect_level("w", "w_support_beta") > 0
+		var smoke: bool = smoke_threshold > 0.0 and float(hit_count) >= smoke_threshold
+		for node: Node in get_tree().get_nodes_in_group(&"chapter4_support"):
+			var unit: Enemy = node as Enemy
+			if unit == null or unit.is_dead or unit.get("team") == "enemy" or unit.global_position.distance_to(origin) > blast_radius:
+				continue
+			if support_stealth:
+				unit.apply_stealth(5.0)
+				if unit.global_position.distance_to(origin) <= blast_radius * 0.3:
+					unit.apply_stun(0.5)
+			elif smoke:
+				unit.apply_stealth(GameState.get_role_series_stat("w", "smoke", "stealth_seconds"))
 	## 引信/接力引爆发生在子弹碰撞回调里，此时新增 Area2D/敌人会被物理服务器拒绝改状态；
 	## 推迟到本帧查询结束后再生成大奖，保证道具与精英是完整可交互的实体。
 	if jackpot_pool_size() > 0:

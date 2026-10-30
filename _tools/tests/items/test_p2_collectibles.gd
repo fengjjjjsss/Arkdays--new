@@ -143,7 +143,7 @@ func _detail_ui() -> void:
 	_check(body.get_theme_constant("separation") == 8 and absf(flavor.position.y - (text.position.y + text.size.y) - 8.0) < 0.6, "正文与背景真实间距8px")
 	var gray: Color = flavor.get_theme_color("font_color")
 	_check(absf(gray.r - gray.g) < 0.06 and absf(gray.g - gray.b) < 0.06 and gray.v < 0.75, "背景为灰色")
-	_check(not text.get_parsed_text().contains(str(FLAVORS["C052"])) and text.get_parsed_text().contains("96"), "规则正文与背景分离")
+	_check(not text.get_parsed_text().contains(str(FLAVORS["C052"])) and text.get_parsed_text().contains(str(CollectibleCatalog.row("C052")["description"])), "规则正文与背景分离")
 	var bounds: Rect2 = host.get_viewport_rect()
 	_check(popup.global_position.x >= 7.9 and popup.global_position.y >= 7.9 and popup.global_position.x + popup.size.x <= bounds.end.x - 7.9 and popup.global_position.y + popup.size.y <= bounds.end.y - 7.9, "右下角条目的详情翻转并贴边收在画布内")
 	details.call("_show", host, target, "W·惊喜I", EffectCatalog.description_of("w_surprise", 1), Color("79d591"))

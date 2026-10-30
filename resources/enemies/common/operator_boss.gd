@@ -662,7 +662,7 @@ func _hit_unit(unit: Node, amount: float, kind: StringName) -> void:
 	if unit.has_method("take_unit_damage"):
 		unit.call("take_unit_damage", amount, kind, "enemy")
 	elif unit.has_method("take_damage"):
-		unit.call("take_damage", amount, kind)
+		unit.call("receive_attack", amount, kind, self) if unit.has_method("receive_attack") else unit.call("take_damage", amount, kind)
 
 func _make_field(field_kind: StringName) -> Node:
 	var node: Node = FIELD_SCRIPT.new()

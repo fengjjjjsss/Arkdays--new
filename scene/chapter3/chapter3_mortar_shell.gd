@@ -50,5 +50,5 @@ func _detonate() -> void:
 			continue
 		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, player.global_position, 1)
 		if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
-			player.take_damage(damage, &"explosion")
+			player.receive_attack(damage, &"explosion", source)
 	queue_free()

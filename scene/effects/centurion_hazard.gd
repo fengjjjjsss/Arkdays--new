@@ -146,7 +146,7 @@ func _apply_circle(hit_radius: float, once: bool) -> void:
 			continue
 		if global_position.distance_to((actor as Node2D).global_position) <= hit_radius:
 			_hit[actor.get_instance_id()] = true
-			actor.call("take_damage", damage, damage_kind)
+			actor.call("receive_attack", damage, damage_kind, source) if actor.has_method("receive_attack") else actor.call("take_damage", damage, damage_kind)
 
 ## Sword contacts use a 120 degree frontal sector or the complete rotating circle.
 func _apply_sweep() -> void:
@@ -156,7 +156,7 @@ func _apply_sweep() -> void:
 		var offset: Vector2 = (actor as Node2D).global_position - global_position
 		if offset.length() <= radius + 5.0 and (full_circle or offset.is_zero_approx() or direction.dot(offset.normalized()) >= 0.5):
 			_sweep_hits[actor.get_instance_id()] = _elapsed + 0.4
-			actor.call("take_damage", damage, &"direct")
+			actor.call("receive_attack", damage, &"direct", source) if actor.has_method("receive_attack") else actor.call("take_damage", damage, &"direct")
 
 ## Propagating rings dismount/stun allies and inspire enemies without dealing damage.
 func _apply_wave() -> void:
@@ -193,7 +193,7 @@ func _move_blade(delta: float) -> void:
 		var point: Vector2 = (actor as Node2D).global_position
 		if point.distance_to(Geometry2D.get_closest_point_to_segment(point, start, global_position)) <= width + 5.0:
 			_hit[actor.get_instance_id()] = true
-			actor.call("take_damage", damage, &"ranged")
+			actor.call("receive_attack", damage, &"ranged", source) if actor.has_method("receive_attack") else actor.call("take_damage", damage, &"ranged")
 	if fraction < 0.99 or _travelled >= reach:
 		## 剑气消散：撞墙或到射程时迸出深红火星，朝来向反溅。
 		PixelFx.spawn(self, BLADE_END_FX, global_position, 10.0, (-direction).angle() + PI * 0.5)

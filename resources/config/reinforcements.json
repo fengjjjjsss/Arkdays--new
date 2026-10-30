@@ -57,9 +57,9 @@
       "base_actor": "support_soldier",
       "tiers": [
         [
-          "support_soldier",
-          "support_soldier",
-          "support_soldier"
+          "support_rioter",
+          "support_rioter",
+          "support_rioter"
         ],
         [
           "support_reunion_mortar",

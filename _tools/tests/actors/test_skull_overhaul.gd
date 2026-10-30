@@ -70,7 +70,7 @@ func _run() -> void:
 	check(not skull._gun_locked(), "刺阵I仅加范围，不限制同时枪弹")
 	skull.set("_attack_elapsed", -1.0)
 	grant("bayonet", 3)
-	check(is_equal_approx(skull.get_attack_radius(), 33.6), "刺阵范围增加20%")
+	check(is_equal_approx(skull.get_attack_radius(), 67.2), "刺阵范围增加20%")
 	check(is_equal_approx(skull.get_attack_damage(), baseline_damage + 1.0), "刺阵最终刺刀伤害增加1")
 	skull.set("_attack_elapsed", 0.1)
 	check(not skull._fire_bullets(Vector2.RIGHT), "刺刀动作禁同时开枪")

@@ -278,7 +278,7 @@ func _boss_death_explosion() -> void:
 		if player != null and player.current_hp > 0 and global_position.distance_to(player.global_position) <= DEATH_EXPLOSION_RADIUS:
 			var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, player.global_position, 1)
 			if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
-				player.take_damage(DEATH_EXPLOSION_DAMAGE, &"explosion")
+				player.receive_attack(DEATH_EXPLOSION_DAMAGE, &"explosion", self)
 	_spawn_death_flash.call_deferred(global_position)
 
 
@@ -465,6 +465,7 @@ func _emit_bullet_chain_round() -> void:
 		return
 	for angle: float in BURST_ANGLES_DEG:
 		var bullet: BossBullet = BOSS_BULLET_SCENE.instantiate() as BossBullet
+		bullet.hostile_source_ref = weakref(self)
 		if bullet == null:
 			continue
 		bullet.setup(_burst_direction.rotated(deg_to_rad(angle)), resolve_outgoing_damage(0.5))

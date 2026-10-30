@@ -108,7 +108,8 @@ func _ready() -> void:
 		add_to_group(&"chapter4_hostile")
 	animated_sprite.scale = Vector2(actor_data.visual_width, 1.0) * actor_data.visual_scale * (actor_data.elite_scale if is_elite else 1.0)
 	if team != "enemy":
-		current_hp *= actor_data.support_health_multiplier
+		## 友方统一生命加值在倍率之后结算，每名入场成员实际多1点生命。
+		current_hp = current_hp * actor_data.support_health_multiplier + 1.0
 		_refresh_support_bonus()
 		var stealth_seconds: float = ReinforcementCatalog.entry_stealth_seconds(_unit_template())
 		if stealth_seconds > 0.0:
@@ -500,7 +501,7 @@ func _release_melee(target: Variant) -> void:
 	if target.has_method(&"receive_wreck_damage"):
 		target.call(&"receive_wreck_damage", actor_data.attack_damage + outgoing_damage_bonus(), &"direct", team)
 	elif target is Player:
-		target.take_damage(actor_data.attack_damage + outgoing_damage_bonus(), &"direct")
+		target.receive_attack(actor_data.attack_damage + outgoing_damage_bonus(), &"direct", self)
 	elif target.has_method("receive_boss_damage") and team != "enemy":
 		target.call("receive_boss_damage", actor_data.attack_damage, self, &"direct", false, 1.0)
 	elif target.has_method("take_unit_damage"):
@@ -824,7 +825,7 @@ func _release_blast() -> void:
 			body.call(&"receive_wreck_damage", blast, &"explosion", team)
 		elif body is Player:
 			if team == "enemy":
-				(body as Player).take_damage(blast, &"explosion")
+				(body as Player).receive_attack(blast, &"explosion", self)
 		elif body.has_method(&"take_unit_damage") and body.get("team") != team:
 			body.call(&"take_unit_damage", blast, &"explosion", team)
 		elif body is Enemy:

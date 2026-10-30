@@ -45,7 +45,7 @@ func _detonate() -> void:
 		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			continue
 		if actor is Player and attacker_team == "enemy":
-			actor.take_damage(blast_damage, &"explosion")
+			actor.receive_attack(blast_damage, &"explosion", source)
 		elif actor.has_method("take_unit_damage"):
 			actor.take_unit_damage(blast_damage, &"explosion", attacker_team)
 		elif actor is Enemy and attacker_team != "enemy":

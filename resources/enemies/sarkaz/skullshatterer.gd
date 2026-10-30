@@ -446,6 +446,7 @@ func _fire_fan(target: Vector2) -> void:
 	var count: int = 3 + _boss_phase * 2
 	for index: int in range(count):
 		var bullet: RangedBullet = PROJECTILE.instantiate() as RangedBullet
+		bullet.hostile_source_ref = weakref(self)
 		if bullet == null:
 			continue
 		bullet.speed = 95.0 + _boss_phase * 10.0

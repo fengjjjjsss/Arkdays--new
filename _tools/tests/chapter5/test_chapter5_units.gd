@@ -320,7 +320,7 @@ func _test_bomber() -> void:
 	_check(not is_instance_valid(bomber) or bool(bomber.get("is_dead")), "bomber dies by its own blast")
 	var hurt: int = 0
 	for member: Node in victims.get("members"):
-		if is_instance_valid(member) and is_equal_approx(float(member.get("current_hp")), 3.0):
+		if is_instance_valid(member) and is_equal_approx(float(member.get("current_hp")), 4.0):
 			hurt += 1
 	_check(hurt == 2, "blast deals exactly one 1-point hit to each nearby support")
 	var police: Node = _first_member(ally)
@@ -333,7 +333,7 @@ func _test_bomber() -> void:
 	second_bomber.call("_take_damage", 50.0, null, &"direct")
 	second_bomber.call("_die")
 	await _wait(3)
-	_check(is_equal_approx(float((_first_member(second_victims) as Node).get("current_hp")), 3.0), "death blast and self-destruct are mutually exclusive (one hit)")
+	_check(is_equal_approx(float((_first_member(second_victims) as Node).get("current_hp")), 4.0), "death blast and self-destruct are mutually exclusive (one hit)")
 
 ## 精英犬/虫沿既有阵营适配近战：真实攻击对方支援。
 func _test_melee_adaptation() -> void:

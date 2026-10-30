@@ -17,7 +17,7 @@ const REBINDABLE_ACTIONS: Array[Array] = [
 	["move_left", "向左移动"], ["move_right", "向右移动"],
 	["shoot_up", "向上射击"], ["shoot_down", "向下射击"],
 	["shoot_left", "向左射击"], ["shoot_right", "向右射击"],
-	["skill", "技能（小丑盒 / 天降榴弹 / 弑君者翻滚）"], ["recall", "回收小丑盒"],
+	["skill", "技能（小丑盒 / 碎骨斩击及榴弹 / 弑君者翻滚）"], ["recall", "回收／换形"],
 	["platform", "上下高台 / 弑君者翻滚"], ["switch_member", "切换主控"],
 	["cycle_formation", "切换阵型"], ["interact", "交互"],
 	["character_panel", "角色面板（按住）"],

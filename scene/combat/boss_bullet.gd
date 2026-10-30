@@ -15,6 +15,7 @@ class_name BossBullet
 ## 飞行方向（单位向量）
 var direction: Vector2 = Vector2.RIGHT
 ## 伤害值
+var hostile_source_ref: WeakRef = null ## 荆棘保留真实施害者。
 var damage: float = 1
 ## 剩余存活时间
 var _life: float = 0.0
@@ -79,7 +80,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body is Player:
 		_has_hit = true
-		body.take_damage(damage, &"projectile")
+		body.receive_attack(damage, &"projectile", hostile_source_ref.get_ref() as Node if hostile_source_ref != null else null)
 		queue_free()
 
 

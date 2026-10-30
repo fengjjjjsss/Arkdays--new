@@ -18,6 +18,7 @@ class_name RangedBullet
 ## 飞行方向（单位向量）
 var direction: Vector2 = Vector2.RIGHT
 ## 伤害值
+var hostile_source_ref: WeakRef = null ## 荆棘反击的原发射者，死亡后不保留强引用。
 var damage: float = 1
 var damage_kind: StringName = &"projectile" ## 法术弹反射后仍保留法术类型。
 ## 剩余存活时间
@@ -187,7 +188,8 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body is Player:
 		_has_hit = true
-		body.take_damage(damage, damage_kind)
+		var owner_ref: WeakRef = get("shooter_ref") as WeakRef if get("shooter_ref") != null else hostile_source_ref
+		body.receive_attack(damage, damage_kind, owner_ref.get_ref() as Node if owner_ref != null else null)
 		queue_free()
 
 

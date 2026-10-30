@@ -3,6 +3,7 @@ extends Node2D
 
 const BOX_TEXTURE_PATH: String = "res://resources/texture/floor3/w_bomb.png"
 const BURST_SCRIPT: Script = preload("res://scene/effects/w_box_burst_fx.gd")
+var shrapnel_count: int = 0 ## 破片部署快照，8或16发环射。
 var source: Player ## Real damage attribution remains W.
 var damage: float = 3.0 ## Base damage plus run upgrade at deployment.
 var fuse: float = 3.0 ## Preparation before the box opens.
@@ -175,6 +176,7 @@ func _detonate() -> void:
 			enemy.call("apply_knockback", direction if direction != Vector2.ZERO else Vector2.RIGHT, 40.0)
 		if center_stealth and not enemy.is_dead and global_position.distance_to(enemy.global_position) <= radius * 0.3:
 			enemy.apply_stealth(2.0)
+	_spawn_shrapnel.call_deferred()
 	# 余波：爆炸结束后留下短暂冲击区域（半径沿用爆炸半径）
 	if slow_seconds > 0.0:
 		var field: SlowField = SlowField.new()
@@ -191,6 +193,20 @@ func _detonate() -> void:
 	burst.set("radius", radius)
 	get_parent().add_child(burst)
 	burst.global_position = global_position
+
+## 物理查询结束后生成破片，避免回调中添加Area2D。
+func _spawn_shrapnel() -> void:
+	preload("res://scene/combat/w_box_effects.gd").shrapnel(self)
+
+## 替身转移的是已结算伤害，不再扣防、不走诱饵受击间隔；损坏不触发爆炸奖励。
+func absorb_substitute_damage(amount: float, force_destroy: bool = false) -> void:
+	if _finished or _exploded or is_queued_for_deletion():
+		return
+	var absorbed: float = minf(shield_cells, amount)
+	shield_cells -= absorbed
+	current_hp = maxf(0.0, current_hp - (amount - absorbed))
+	if (force_destroy or current_hp <= 0.0) and _claim_finish():
+		queue_free()
 
 ## Small pale fuse segments accompany the box, with no generic explosion circle.
 func _draw() -> void:

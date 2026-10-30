@@ -412,6 +412,10 @@ func grant_effect(target_effect_id: String) -> bool:
 	var level: int = int(row.get("level", 0))
 	if role.is_empty() or series_key.is_empty() or level <= 0:
 		return false
+	var definition: Dictionary = EffectCatalog.series_row(series_key)
+	for excluded: String in definition.get("excludes", []):
+		if owned_effect_level(role, excluded) > 0:
+			return false
 	var current: int = owned_effect_level(role, series_key)
 	if level <= current:
 		return false
@@ -605,7 +609,7 @@ func get_magic_resistance_bonus(role: String = "") -> float:
 
 ## 移速加成 = 旧共享值 + 该角色移速系列。
 func get_speed_bonus(role: String = "") -> float:
-	return speed_bonus + get_effect_stat(role, "speed") + float(chapter4_fallback_counts.get(normalize_role(role), 0)) * 0.001 + collectible_stat("move_speed_bonus", role)
+	return speed_bonus + get_effect_stat(role, "speed") + get_role_series_stat(role, "sprint", "move_speed_bonus") + float(chapter4_fallback_counts.get(normalize_role(role), 0)) * 0.001 + collectible_stat("move_speed_bonus", role)
 
 ## 射速加成 = 旧共享值 + 该角色射速系列。
 func get_fire_bonus(role: String = "") -> float:

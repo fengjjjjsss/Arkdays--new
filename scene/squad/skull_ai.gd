@@ -21,7 +21,7 @@ func _physics_process(delta: float) -> void:
 	var partner: SquadActor = _partner()
 	var enemy: Enemy = _choose_enemy()
 	actor.ai_shoot_input = actor.global_position.direction_to(enemy.global_position) if enemy != null else Vector2.ZERO
-	actor.ai_allow_melee = true
+	actor.ai_allow_melee = false
 	var danger: float = _position_risk(actor.global_position, 0.65)
 	if actor.is_elevated:
 		actor.ai_move_input = Vector2.ZERO
@@ -49,6 +49,8 @@ func _physics_process(delta: float) -> void:
 			_decision_left = 0.6
 		return
 	_unproductive_platform = 0.0
+	if enemy != null and actor.global_position.distance_to(enemy.global_position) <= actor.get_attack_radius() and _point_line_clear(actor.global_position, enemy.global_position):
+		actor.request_ground_slash()
 	var move: Vector2 = Vector2.ZERO
 	if partner != null and partner.is_downed:
 		move = _support_move(partner)

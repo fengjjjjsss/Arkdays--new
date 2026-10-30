@@ -252,8 +252,11 @@ static func _build_candidates(stage: String, pool_type: String, unlocked: Dictio
 	return result
 
 
-## 跨系列硬前置：系列行 requires = {前置系列: 最低等级}；只做资格过滤，不改任何概率。
+## 跨系列硬前置与本局互斥：只做资格过滤，不改任何概率。
 static func _requirements_met(series: Dictionary, owned: Dictionary) -> bool:
+	for excluded: Variant in series.get("excludes", []):
+		if int(owned.get(str(excluded), 0)) > 0:
+			return false
 	var needs: Variant = series.get("requires", {})
 	if not (needs is Dictionary):
 		return true

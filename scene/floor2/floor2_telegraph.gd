@@ -103,7 +103,7 @@ func _detonate() -> void:
 			var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, player.global_position, 1)
 			if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 				var damage_kind: StringName = &"explosion" if fall_from_sky and sector_angle <= 0.0 and lane_length <= 0.0 else &"melee"
-				player.take_damage(damage, damage_kind)
+				player.receive_attack(damage, damage_kind, source)
 		if sector_angle <= 0.0:
 			# 【顺序】爆炸特效是可选反馈，必须放在"必然要发生"的 queue_free 之前完成，
 			# 但绝不能因为拿不到场景根就中断：本函数一旦中断，_remaining 仍 ≤0，

@@ -133,6 +133,7 @@ func _fire_next_bullet() -> void:
 ## 实例化一颗慢速子弹到当前场景，初始化方向与伤害
 func _spawn_bullet(shoot_dir: Vector2) -> void:
 	var bullet: RangedBullet = RANGED_BULLET_SCENE.instantiate() as RangedBullet
+	bullet.hostile_source_ref = weakref(self)
 	if bullet == null:
 		return
 	var spawn_parent: Node = get_tree().current_scene

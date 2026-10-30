@@ -16,6 +16,9 @@ SUITES = {
         Case(name='survival_collectibles', script='tests/items/test_survival_collectibles.gd', timeout=300),
     ],
     'effects': [
+        Case(name='test_new_character_effects', script='tests/actors/test_new_character_effects.gd', timeout=120),
+        Case(name='test_new_effect_catalog', script='tests/items/test_new_effect_catalog.gd', timeout=120),
+        Case(name='test_w_random_projectiles', script='tests/combat/test_w_random_projectiles.gd', timeout=120),
         Case(name='probe_effect_pool_foundation', script='tests/items/probe_effect_pool_foundation.gd', timeout=360),
         Case(name='probe_pool_full_owned', script='tests/items/probe_pool_full_owned.gd', timeout=240),
         Case(name='test_effect_pool_engine', script='tests/items/test_effect_pool_engine.gd', timeout=240),

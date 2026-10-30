@@ -10,6 +10,7 @@ display_name = "整合运动术士"
 max_hp = 7
 move_speed = 34.0
 defense = 0.0
+magic_resistance = 1.0
 touch_damage = 0.0
 collision_radius = 5.0
 scales_with_room_multiplier = false

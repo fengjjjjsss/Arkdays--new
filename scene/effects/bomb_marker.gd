@@ -82,7 +82,7 @@ func _explode() -> void:
 		if dist <= blast_radius:
 			var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, player.global_position, 1)
 			if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
-				player.take_damage(damage, &"explosion")
+				player.receive_attack(damage, &"explosion", source.get_ref() as Node if source != null else null)
 	queue_free()
 
 
