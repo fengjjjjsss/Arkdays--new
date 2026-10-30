@@ -1,6 +1,7 @@
 ## ===== 博士战略态势：全局快照 -> 五种态势评分 -> 带滞回的随机应变切换；态势给战术菜单加权，战果评估回写士气 =====
 ## 指挥链：战略态势（本类，全局）-> 战术选择（DoctorTactics，局部）-> 据点与路线分配 -> 编队执行（DoctorController）-> 战果评估（record）。
 ## 态势不是固定流程：每轮按门压力、深入程度、生命、费用、落单与倒地重新评分，维持期内只有紧急情况或明显更优才切换。
+## 构筑画像（DoctorProfile）在评分上加小幅偏置，并在菜单权重上再乘一层画像权重；未设画像时行为不变。
 extends RefCounted
 class_name DoctorStrategy
 
@@ -34,6 +35,7 @@ var morale: Dictionary = {} ## 态势 -> 战果士气（成功为正、受挫为
 var outcomes: Array[Dictionary] = [] ## 战果流水（定长，调试与测试读取）。
 var _last_time: float = 0.0 ## 上次评估的战斗钟（士气衰减用）。
 var _assessed: bool = false ## 首轮评估直接取最优态势（开局默认值不是一次真实决策，不受维持期约束）。
+var profile: DoctorProfile = null ## 玩家构筑画像；为空时不偏置。
 
 ## 只读评分：返回每种态势的分数（含战果士气），不改当前态势。
 func assess(snapshot: Dictionary, ledger: DoctorLedger) -> Dictionary:
@@ -71,6 +73,8 @@ func assess(snapshot: Dictionary, ledger: DoctorLedger) -> Dictionary:
 	result["decisive"] = -0.15 + (1.0 - hp) * 0.9 + central * 0.35 + (0.1 if time > 360.0 else 0.0)
 	for key: String in POSTURES:
 		result[key] = float(result[key]) + float(morale.get(key, 0.0))
+		if profile != null:
+			result[key] = float(result[key]) + profile.posture_bias(key)
 	return result
 
 ## 我方集中深入博士半场的程度（0..1）：人数越多、越过纵深线越明显。
@@ -124,9 +128,10 @@ func _switch(next: String, now: float) -> bool:
 	since = now
 	return true
 
-## 当前态势下某战术的菜单权重。
+## 当前态势下某战术的菜单权重，再乘构筑画像权重。
 func weight(type: String) -> float:
-	return float((MENUS.get(posture, {}) as Dictionary).get(type, OFF_MENU))
+	var base: float = float((MENUS.get(posture, {}) as Dictionary).get(type, OFF_MENU))
+	return base * profile.tactic_weight(type) if profile != null else base
 
 ## 战术是否在当前态势菜单内（扩展战术只在菜单内的态势生成）。
 func offers(type: String) -> bool:

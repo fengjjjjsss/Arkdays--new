@@ -164,6 +164,9 @@ func debug_text() -> String:
 		for key: String in DoctorStrategy.POSTURES:
 			posture_scores.append("%s%.2f" % [str(DoctorStrategy.NAMES[key]), float(strategy.scores.get(key, 0.0))])
 		lines.append("态势 %s  [%s]" % [strategy.display_name(), " ".join(posture_scores)])
+	var profile: DoctorProfile = _controller.get("profile") as DoctorProfile
+	if profile != null:
+		lines.append(profile.describe())
 	lines.append("计划 %s %.2f -> %s" % [str(plan.get("type", "-")), float(plan.get("score", 0.0)), str(plan.get("target", "-"))])
 	var scores: Array = (_controller.get("tactics") as DoctorTactics).last_scores
 	for index: int in range(mini(4, scores.size())):

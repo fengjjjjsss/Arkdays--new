@@ -199,6 +199,23 @@ func graph_path(start: Vector2, finish: Vector2) -> PackedVector2Array:
 		result = _shared.call("find_path", start, origin[0]) as PackedVector2Array
 	elif start.distance_to(origin[0] as Vector2) > 1.0:
 		result.append(origin[0] as Vector2) ## 先横向踏上路中线，再沿线走，避免斜穿到走廊边缘。
+	result.append_array(_graph_chain(origin, target))
+	return result
+
+## 博士部署用的道路折线：[起点投影, 途经节点..., 终点投影]，不走网格、不读动态障碍，只用于估算走路距离与沿路插点。
+func road_points(start: Vector2, finish: Vector2) -> PackedVector2Array:
+	var result: PackedVector2Array = PackedVector2Array()
+	if _edges.is_empty():
+		return result
+	var origin: Array = _project(start)
+	var target: Array = _project(finish)
+	result.append(origin[0] as Vector2)
+	result.append_array(_graph_chain(origin, target))
+	return result
+
+## 起止投影之间的路网段：比较两条投影边端点的四种组合取最短，返回途经节点与终点投影。
+func _graph_chain(origin: Array, target: Array) -> PackedVector2Array:
+	var result: PackedVector2Array = PackedVector2Array()
 	if int(origin[1]) == int(target[1]):
 		result.append(target[0] as Vector2)
 		return result

@@ -70,6 +70,7 @@ SUITES = {
         Case(name='test_floor_route_networks', script='tests/chapter5/test_floor_route_networks.gd', timeout=1500),
         Case(name='test_chapter5_covered_collision', script='tests/chapter5/test_chapter5_covered_collision.gd', timeout=180, marker='CHAPTER5_COVERED_COLLISION_RESULT: repaired=9 failures=0'),
         Case(name='test_chapter5_doctor_tactics', script='tests/chapter5/test_chapter5_doctor_tactics.gd', timeout=600),
+        Case(name='test_chapter5_doctor_profile', script='tests/chapter5/test_chapter5_doctor_profile.gd', timeout=300),
         Case(name='test_chapter5_doctor_takeover', script='tests/chapter5/test_chapter5_doctor_takeover.gd', timeout=600),
     ],
     'chapter3': [

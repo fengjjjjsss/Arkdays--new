@@ -3,6 +3,8 @@
 ## 传入战略态势时另生成态势菜单内的扩展战术（据点加固、拦截、收缩防线、侧翼、猎杀小队、伏击、远程压制、截击援军、死守核心），
 ## 并按菜单权重给全部候选加权；不传时保持原候选与分数（账本与情境测试直接调用）。
 ## 硬过滤（费用/额度/冷却/合法目标）在配兵时完成；软评分扣受挫惩罚；接近时用独立种子随机选择。
+## 快照带道路图（snapshot["map"]，DoctorMap）时，拦截、伏击、收缩防线与侧翼按道路距离和来向取点；不带时用直线几何。
+## 配兵可传构筑画像，按编制角色与人数加减分（不改硬过滤）。
 extends RefCounted
 class_name DoctorTactics
 
@@ -98,6 +100,7 @@ func _extend(plans: Array[Dictionary], snapshot: Dictionary, ledger: DoctorLedge
 	var squad: Vector2 = snapshot.get("squad_center", Vector2(INF, INF)) as Vector2
 	var front: Vector2 = snapshot.get("front", Vector2(INF, INF)) as Vector2
 	var exposure: float = clampf(1.0 - float(snapshot.get("escort", 0.0)) / 4.0, 0.0, 1.0)
+	var road: DoctorMap = snapshot.get("map") as DoctorMap
 	var open: Array[Dictionary] = []
 	for raw: Variant in snapshot.get("gates", []) as Array:
 		if not bool((raw as Dictionary)["captured"]):
@@ -126,7 +129,8 @@ func _extend(plans: Array[Dictionary], snapshot: Dictionary, ledger: DoctorLedge
 				worst_threat = threat
 				worst = gate
 		if not worst.is_empty():
-			plans.append(_plan("screen", 0.28 + worst_threat * 0.35, center.lerp(worst["point"] as Vector2, 0.55), ["line", "ranged", "melee"], 1, "hold", str(worst["id"])))
+			var block: Vector2 = road.point_along(center, worst["point"] as Vector2, 0.55) if road != null else center.lerp(worst["point"] as Vector2, 0.55)
+			plans.append(_plan("screen", 0.28 + worst_threat * 0.35, block, ["line", "ranged", "melee"], 1, "hold", str(worst["id"])))
 	## 收缩防线：放弃已救不回的侧门，转守离它最近的下一扇蓝门。
 	if strategy.offers("fallback"):
 		for gate: Dictionary in open:
@@ -135,7 +139,7 @@ func _extend(plans: Array[Dictionary], snapshot: Dictionary, ledger: DoctorLedge
 			var next: Dictionary = {}
 			var nearest: float = INF
 			for other: Dictionary in open:
-				var distance: float = (other["point"] as Vector2).distance_to(gate["point"] as Vector2)
+				var distance: float = _gap(road, gate["point"] as Vector2, other["point"] as Vector2)
 				if other != gate and distance < nearest:
 					nearest = distance
 					next = other
@@ -143,9 +147,15 @@ func _extend(plans: Array[Dictionary], snapshot: Dictionary, ledger: DoctorLedge
 				plans.append(_plan("fallback", 0.36, next["point"] as Vector2, ["line", "melee"], 1, "defend", str(next["id"])))
 				break
 	## 侧翼迂回：落在前线一侧，再从侧面压向我方主力；左右每10秒轮换，避免总从同一边来。
+	## 有道路图时优先取沿道路接近主力的来向与正面不同的一侧（真正从另一条路包抄）。
 	if strategy.offers("flank") and front.is_finite() and center.is_finite() and center.distance_to(front) > 1.0:
 		var side: Vector2 = center.direction_to(front).orthogonal() * (1.0 if int(time / 10.0) % 2 == 0 else -1.0)
-		var flank: Dictionary = _plan("flank", 0.28 + cost_ratio * 0.15, front + side * 120.0, ["fast", "assault", "melee"], 1, "attack", "")
+		var spot: Vector2 = front + side * 120.0
+		if road != null and road.ready():
+			var main_key: String = road.approach_key(front, center)
+			if road.approach_key(spot, center) == main_key and road.approach_key(front - side * 120.0, center) != main_key:
+				spot = front - side * 120.0
+		var flank: Dictionary = _plan("flank", 0.28 + cost_ratio * 0.15, spot, ["fast", "assault", "melee"], 1, "attack", "")
 		flank["goal"] = center
 		plans.append(flank)
 	if squad.is_finite():
@@ -159,12 +169,13 @@ func _extend(plans: Array[Dictionary], snapshot: Dictionary, ledger: DoctorLedge
 			var ahead: Vector2 = Vector2(INF, INF)
 			var nearest_gate: float = INF
 			for gate: Dictionary in open:
-				var distance: float = squad.distance_to(gate["point"] as Vector2)
+				var distance: float = _gap(road, squad, gate["point"] as Vector2)
 				if distance > 120.0 and distance < nearest_gate:
 					nearest_gate = distance
 					ahead = gate["point"] as Vector2
 			if ahead.is_finite():
-				plans.append(_plan("ambush", 0.3, squad.lerp(ahead, 0.6), ["melee", "line", "fast"], 1, "hold", ""))
+				var lurk: Vector2 = road.point_along(squad, ahead, 0.6) if road != null else squad.lerp(ahead, 0.6)
+				plans.append(_plan("ambush", 0.3, lurk, ["melee", "line", "fast"], 1, "hold", ""))
 		## 远程压制：炮兵与射手远距离点名小队。
 		if strategy.offers("snipe") and time > 20.0:
 			plans.append(_plan("snipe", 0.27 + exposure * 0.1, squad, ["artillery", "ranged"], 1, "attack", ""))
@@ -178,6 +189,10 @@ func _extend(plans: Array[Dictionary], snapshot: Dictionary, ledger: DoctorLedge
 			if bool(gate["central"]):
 				plans.append(_plan("last_stand", 0.3 + (1.0 - hp) * 0.35, gate["point"] as Vector2, ["line", "melee", "boss"], 2, "defend", str(gate["id"])))
 				break
+
+## 两点距离：有道路图走道路，否则直线。
+static func _gap(road: DoctorMap, a: Vector2, b: Vector2) -> float:
+	return road.road_distance(a, b) if road != null else a.distance_to(b)
 
 ## 在接近的高分计划中用独立随机源择一；与当前计划比较切换门槛和最短承诺。
 ## 不信任传入顺序：先剔除不可执行（分数≤0）的计划并按分数重排，再按真实最高分计算近分。
@@ -211,7 +226,8 @@ func choose(plans: Array[Dictionary], current: Dictionary, now: float, rng: Rand
 ## 配兵：按计划角色从可用槽贪心挑选；同类多槽只看最低价可用槽。返回槽ID列表（可能为空）。
 ## allowed：本模式可用编制过滤（接管教学只用小编制），在挑选前生效。
 ## saving：正在为Boss攒费时，非紧急计划不动用会让费用跌破该价格的编制。
-func pick_slots(plan: Dictionary, ledger: DoctorLedger, saving_price: int = 0, allowed: Callable = Callable()) -> Array[String]:
+## profile：构筑画像，按编制角色与人数加减分（经济计划只看价格，不受影响）。
+func pick_slots(plan: Dictionary, ledger: DoctorLedger, saving_price: int = 0, allowed: Callable = Callable(), profile: DoctorProfile = null) -> Array[String]:
 	var wanted: Array = plan.get("roles", []) as Array
 	var count: int = int(plan.get("count", 0))
 	var result: Array[String] = []
@@ -250,6 +266,8 @@ func pick_slots(plan: Dictionary, ledger: DoctorLedger, saving_price: int = 0, a
 			if match_count == 0:
 				continue
 			var value: float = float(match_count) * 2.0 + float(quota) * 0.6 - float(price) / 25.0 - (1.5 if used_definitions.has(definition_id) else 0.0)
+			if profile != null:
+				value += profile.role_bonus(ledger.roster.definition(definition_id).get("roles", []) as Array, ledger.roster.roster(definition_id).size())
 			if float(price) > cost_left / float(count - round_index) + 0.0001:
 				value -= 3.0 ## 多队计划按剩余队数分摊费用，避免一队吃光预算让另一翼落空。
 			if str(plan["type"]) in ["economy"]:

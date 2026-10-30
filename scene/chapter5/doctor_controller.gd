@@ -1,6 +1,8 @@
 ## ===== 博士指挥：战斗生命周期、门伤害与情报、经济回费、部署事务、编队击溃与约1Hz决策 =====
 ## 每轮决策：战略态势（DoctorStrategy）-> 战术选择（DoctorTactics）-> 据点与路线分配（_allocate）-> 编队执行（部署事务）-> 战果评估（门权、击溃、倒地回写态势士气）。
 ## 账本（DoctorLedger）、落点（DoctorPlacement）、态势、战术、HUD与对白各自独立；本节点只负责接线与时序。
+## 构筑画像（DoctorProfile）开战读取本局效果与藏品作先验，博士成员阵亡与猎杀结果作后验，生命≤80%起混合；
+## 道路图（DoctorMap）把路线网络抽象成带权图，落点、前线、包围与侧翼按走路距离和来向取点。
 ## 每帧只推进费用/冷却/预警/落地与编队状态；门权、击溃等事件标 dirty 合并到下一次提前决策。
 ## mode="boss"：关底完整名册；mode="takeover"：教学接管，只用小编制与旗手、限时、不碰原房胜负。
 extends Node
@@ -13,6 +15,7 @@ const TAKEOVER_DEFINITIONS: Array[String] = ["flag", "P", "R", "D", "W"] ## 接�
 const MIN_DECISION_GAP: float = 0.25 ## dirty 提前决策的最短间隔。
 const RECENT_LOSS_WINDOW: float = 45.0 ## 近期损失统计窗口（秒）。
 const DECAPITATE_COOLDOWN: float = 45.0 ## 斩首实际出兵后多久内不再寻找落单目标。
+const ROAD_SLACK: float = 1.8 ## 地面落点到目标的走路距离不超过距离带上限的这么多倍（另加64px），否则视为隔墙绕远。
 
 signal doctor_defeated() ## 博士生命归零。
 signal deployment_landed(slot_id: String, unit: Node) ## 一支编队完整落地并提交。
@@ -24,6 +27,8 @@ var ledger: DoctorLedger = DoctorLedger.new() ## 纯逻辑账本。
 var placement: DoctorPlacement = DoctorPlacement.new() ## 落点缓存与校验。
 var tactics: DoctorTactics = DoctorTactics.new() ## 战术评分。
 var strategy: DoctorStrategy = DoctorStrategy.new() ## 战略态势与战果评估。
+var profile: DoctorProfile = DoctorProfile.new() ## 玩家构筑画像（先验+后验）。
+var map: DoctorMap = DoctorMap.new() ## 房间道路图。
 var rng: RandomNumberGenerator = RandomNumberGenerator.new() ## 独立种子：编队种子、近分随机，不扰动波次或援军。
 var plan: Dictionary = {} ## 当前主计划。
 var jobs: Array[Dictionary] = [] ## 进行中的部署事务。
@@ -45,6 +50,9 @@ var _flag_marks: Dictionary = {} ## 旗手实例ID -> 旗帜节点。
 var _last_decapitate: float = -INF ## 上次斩首出兵的战斗钟。
 var _rejected_landings: Array[Dictionary] = [] ## 近期失败的编制/落点；避免下一轮重复相同的无效空降。
 var _downed_seen: int = 0 ## 上一轮快照中倒地的队员数（倒地增加记为猎杀/压制得手）。
+var _last_downed_time: float = -INF ## 最近一次发现队员新倒地的战斗钟（猎杀结果归因）。
+var _member_formation: Dictionary = {} ## 博士成员实例ID -> 编队实例ID（阵亡归因用）。
+var _profile_said: String = "" ## 已宣告过的主打法维度，变化时才再发话。
 var landing_probe: Callable = Callable() ## 测试注入：生成后、成员校验前调用一次（模拟局部创建失败）。
 
 ## 开战前接入；data 为空时读取默认名册。失败（名册校验不通过）时保持停用并报错。
@@ -63,6 +71,8 @@ func setup(battle: Node, room: Node2D, doors: Array, seed_value: int, run_mode: 
 		if mode == "boss" or str(entry["id"]) in TAKEOVER_DEFINITIONS:
 			_definitions[str(entry["id"])] = true
 	placement.setup(room, doors, float(roster.deployment.get("red_protect_small", 112.0)), float(roster.deployment.get("red_protect_wide", 176.0)))
+	map.setup(room)
+	strategy.profile = profile
 	_decide_left = float(roster.deployment.get("decision_interval", 1.0))
 	return true
 
@@ -72,6 +82,12 @@ func begin(duration: float = 0.0) -> void:
 		return
 	active = true
 	takeover_left = duration
+	add_to_group(&"kill_listener")
+	if mode == "boss":
+		## 接管教学不针对构筑：画像保持全0。
+		var state: Node = get_node_or_null("/root/GameState")
+		if state != null:
+			profile.read_build(state.get("role_effect_levels") as Dictionary, state.get("collectibles") as Dictionary)
 	dialogue = DIALOGUE_SCRIPT.new() as Node
 	dialogue.name = "DoctorDialogue"
 	add_child(dialogue)
@@ -152,6 +168,18 @@ func on_gate_changed(gate_id: String, captured: bool) -> void:
 		if refund > 0.0 and hud != null:
 			hud.call("note_income", "夺回 " + gate_id, refund)
 
+## 击杀监听：博士部署的成员阵亡时按伤害类型与击杀者记入画像后验（只在关底计）。
+func on_enemy_killed(enemy: Node, killer: Player) -> void:
+	if mode != "boss" or not active or enemy == null or not _member_formation.has(enemy.get_instance_id()):
+		return
+	_member_formation.erase(enemy.get_instance_id())
+	var role: String = ""
+	var state: Node = get_node_or_null("/root/GameState")
+	if killer != null and is_instance_valid(killer) and state != null:
+		role = str(state.call("role_of", killer))
+	var kind: StringName = enemy.get("last_damage_kind") as StringName if enemy.get("last_damage_kind") != null else &"direct"
+	profile.note_kill(kind, role, killer != null and is_instance_valid(killer) and killer.get("is_elevated") == true)
+
 ## 固定波实际开始（第3波可触发百夫长）。
 func on_wave_deployed(index: int) -> void:
 	if mode == "boss" and index >= 2 and _battle != null and _battle.has_method(&"request_centurion"):
@@ -181,6 +209,7 @@ func _update_formations() -> void:
 			## 战果评估：开打不久就被击溃算受挫，撑过一阵算换得值。
 			var survived: float = ledger.time - float(record.get("spawn_time", ledger.time))
 			strategy.record("formation_lost", -0.06 if survived < 25.0 else 0.02, ledger.time)
+			profile.note_hunt(str(record.get("plan_type", "")), survived, _last_downed_time >= float(record.get("spawn_time", ledger.time)))
 			if unit != null:
 				unit.set_meta(&"doctor_routed", true)
 				unit.remove_meta(&"doctor_order")
@@ -308,6 +337,8 @@ func _land(job: Dictionary) -> bool:
 	for member: Enemy in unit.members:
 		ids.append(member.get_instance_id())
 	var formation_id: int = unit.get_instance_id()
+	for id: Variant in ids:
+		_member_formation[int(id)] = formation_id
 	if not ledger.commit(int(job["reservation"]), formation_id, ids, leader.get_instance_id(), guards, placement.region_of(job["point"] as Vector2), str(job["plan_type"])):
 		_battle.call("doctor_discard", unit)
 		return false
@@ -416,11 +447,15 @@ func _on_texas_skill(boss: Node) -> void:
 func _decide() -> void:
 	if jobs.size() >= 2:
 		return
+	map.clear_cache()
 	var snapshot: Dictionary = _snapshot()
 	var downed: int = int(snapshot.get("downed_players", 0))
 	if downed > _downed_seen:
 		strategy.record("player_downed", 0.1 * float(downed - _downed_seen), ledger.time)
+		_last_downed_time = ledger.time
 	_downed_seen = downed
+	if mode == "boss":
+		_announce_profile(profile.update(ledger.hp))
 	var previous: String = strategy.posture
 	if strategy.update(snapshot, ledger):
 		_on_posture_changed(previous)
@@ -442,7 +477,7 @@ func _decide() -> void:
 	if bool(snapshot.get("saving_boss", false)) and str(plan.get("save_for", "")) != "boss":
 		saving = int(snapshot.get("boss_price", 0))
 	var picks: Array[String] = []
-	picks.assign(tactics.pick_slots(plan, ledger, saving, Callable(self, "allows")))
+	picks.assign(tactics.pick_slots(plan, ledger, saving, Callable(self, "allows"), profile))
 	if picks.is_empty():
 		_withdraw_for_emergency(plan)
 		if ledger.available_quota() <= 0 or str(plan["type"]) in ["central", "save_gate"]:
@@ -465,6 +500,23 @@ func _decide() -> void:
 		if str(plan["type"]) == "decapitate":
 			_last_decapitate = ledger.time
 		_explain(str(plan["type"]), "部署%d队" % started)
+
+## 画像宣告：后验刚启用时先说“看清打法”；主打法维度变化时说对应针对台词（每种只在变化时说一次）。
+func _announce_profile(just_read: bool) -> void:
+	var lines: Dictionary = ledger.roster.dialogue.get("profile", {}) as Dictionary
+	var dominant: String = profile.dominant()
+	var text: String = ""
+	if just_read:
+		text = str(ledger.roster.dialogue.get("profile_read", ""))
+		decision_log.append({"time": ledger.time, "event": "profile", "plan": dominant, "note": "后验启用"})
+		_trim_log()
+	if not dominant.is_empty() and dominant != _profile_said:
+		_profile_said = dominant
+		text = (text + str(lines.get(dominant, ""))).strip_edges()
+		decision_log.append({"time": ledger.time, "event": "profile", "plan": dominant, "note": "主打法"})
+		_trim_log()
+	if dialogue != null and not text.is_empty():
+		dialogue.call("say", text, 1, "profile", false)
 
 ## 态势切换：博士宣告新态势；转入决战即放弃长期经营，撤回全部旗手回收费用与额度。
 func _on_posture_changed(previous: String) -> void:
@@ -506,10 +558,22 @@ func _encircle_points(picks: Array[String], current: Dictionary) -> Array[Vector
 		var direction: Vector2 = Vector2.RIGHT.rotated(TAU * float(step) / 6.0)
 		first.append(_landing_for(picks[0], current, direction, []))
 		second.append(_landing_for(picks[1], current, direction, []))
-	var best: float = deg_to_rad(90.0) - 0.001
+	## 有道路图时先找沿不同路段抵达目标的一对（真两路，夹角≥60°）；目标只有一个路口可进时退回90°直线判定。
+	if map.ready():
+		result = _pair_points(first, second, target, 60.0, true)
+	if result.is_empty():
+		result = _pair_points(first, second, target, 90.0, false)
+	return result
+
+## 从两组候选中取夹角最大且超过门槛的一对；keyed 时两点还须沿道路从不同路段接近目标。
+func _pair_points(first: Array[Vector2], second: Array[Vector2], target: Vector2, min_degrees: float, keyed: bool) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var best: float = deg_to_rad(min_degrees) - 0.001
 	for a: Vector2 in first:
 		for b: Vector2 in second:
 			if not a.is_finite() or not b.is_finite() or a.distance_to(b) < 48.0:
+				continue
+			if keyed and map.approach_key(a, target) == map.approach_key(b, target):
 				continue
 			var angle: float = absf(target.direction_to(a).angle_to(target.direction_to(b)))
 			if angle > best:
@@ -518,6 +582,7 @@ func _encircle_points(picks: Array[String], current: Dictionary) -> Array[Vector
 	return result
 
 ## 为一个槽在计划目标附近找合法落点（按方向锥、距离带、地面可达），并避开本轮已选落点。
+## 地面编队优先取走路距离不超过距离带上限×1.8（+64px）的点，免得隔墙落地后绕远；都不满足时退回首个合法点。
 func _landing_for(slot_id: String, current: Dictionary, direction: Vector2, taken: Array[Vector2]) -> Vector2:
 	var definition: Dictionary = ledger.roster.definition(str(ledger.slot(slot_id)["definition_id"]))
 	var members: int = (definition.get("roster", []) as Array).size()
@@ -527,13 +592,18 @@ func _landing_for(slot_id: String, current: Dictionary, direction: Vector2, take
 	var target: Vector2 = current["target"] as Vector2
 	var options: Array[Vector2] = placement.near(target, spacing.x, spacing.y, 10, direction)
 	options.append_array(placement.near(target, spacing.y, spacing.y * 1.6, 6, direction))
+	var road_limit: float = spacing.y * ROAD_SLACK + 64.0
+	var fallback: Vector2 = Vector2(INF, INF)
 	for point: Vector2 in options:
 		var clear: bool = true
 		for other: Vector2 in taken:
 			clear = clear and (not other.is_finite() or other.distance_to(point) > DoctorPlacement.footprint(members, boss) * 2.0)
 		if clear and _landing_available(str(definition["id"]), point, members, boss) and placement.final_check(point, members, air, boss, target).is_empty():
-			return point
-	return Vector2(INF, INF)
+			if air or not map.ready() or map.road_distance(point, target) <= road_limit:
+				return point
+			if not fallback.is_finite():
+				fallback = point
+	return fallback
 
 ## 失败落点按编制短暂退避；在途编队预留完整占地，防止两个预警落在同处后互相阻塞。
 func _landing_available(definition_id: String, point: Vector2, members: int, boss: bool) -> bool:
@@ -740,10 +810,11 @@ func _snapshot() -> Dictionary:
 		var nearest_gate: Vector2 = Vector2(INF, INF)
 		var nearest: float = INF
 		for gate: Dictionary in gates:
-			if not bool(gate["captured"]) and (gate["point"] as Vector2).distance_to(center) < nearest:
-				nearest = (gate["point"] as Vector2).distance_to(center)
+			var gap: float = map.road_distance(center, gate["point"] as Vector2)
+			if not bool(gate["captured"]) and gap < nearest:
+				nearest = gap
 				nearest_gate = gate["point"] as Vector2
-		front = center.lerp(nearest_gate, 0.45) if nearest_gate.is_finite() else center
+		front = map.point_along(center, nearest_gate, 0.45) if nearest_gate.is_finite() else center
 	var boss_ready: bool = false
 	var boss_price: int = 0
 	for entry: Dictionary in ledger.slots:
@@ -764,7 +835,7 @@ func _snapshot() -> Dictionary:
 		"saving_boss": saving_boss, "recent_losses": recent,
 		"squad_center": squad_center, "escort": escort, "downed_players": downed, "hp_ratio": float(ledger.hp) / 100.0,
 		"support_cluster": cluster, "support_cluster_size": cluster_size if cluster.is_finite() else 0,
-		"deep_x": 520.0}
+		"deep_x": 520.0, "map": map}
 
 ## 半径内的活体数。
 func _count_near(actors: Array[Node2D], point: Vector2, radius: float) -> int:
