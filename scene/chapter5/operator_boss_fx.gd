@@ -27,6 +27,10 @@ const PALETTE: Array[Color] = [GOLD_CORE, GOLD_LIGHT, GOLD_DEEP, FIRE_CORE, FIRE
 const WING_ALPHA: float = 0.6 ## 光翼不透明度（分级半透明层，不遮人物）。
 const OPEN_SECONDS: float = 0.3 ## 光翼/旋风展开时长。
 const CLOSE_SECONDS: float = 0.25 ## 收拢时长；与技能结束同一时刻开始。
+const MAX_BURSTS: int = 48 ## 同时存在的一次性短闪上限；超出时不再新建，只影响画面，不影响伤害与命中。
+
+static var _live_bursts: int = 0 ## 当前仍在场的一次性短闪数量。
+static var _blade_texture: ImageTexture = null ## 剑雨下落光剑剑身，预绘一次后共用。
 
 var kind: StringName = &"" ## wings / whirlwind / sword_field / wind_field / muzzle_* / hit_*
 var host_ref: WeakRef = null ## 持续型跟随的宿主（Boss）。
@@ -36,6 +40,7 @@ var direction: Vector2 = Vector2.RIGHT ## 一次性特效朝向。
 var duration: float = 0.1 ## 一次性特效时长。
 var elapsed: float = 0.0
 var closing_left: float = -1.0 ## >=0 时正在收拢，到0释放。
+var _counted: bool = false ## 本节点是否计入短闪数量，离场时只扣一次。
 
 ## 持续状态特效：挂进宿主所在房间的特效层并逐帧跟随。
 static func attach(host: Node2D, effect_kind: StringName, offset: Vector2 = Vector2.ZERO, layer_variant: StringName = &"", source: Node = null) -> OperatorBossFx:
@@ -52,15 +57,23 @@ static func attach(host: Node2D, effect_kind: StringName, offset: Vector2 = Vect
 
 ## 一次性短闪：枪焰、命中亮点等。
 static func burst(context: Node, effect_kind: StringName, point: Vector2, facing: Vector2 = Vector2.RIGHT, seconds: float = 0.1) -> OperatorBossFx:
-	if context == null or not is_instance_valid(context) or not context.is_inside_tree():
+	if context == null or not is_instance_valid(context) or not context.is_inside_tree() or _live_bursts >= MAX_BURSTS:
 		return null
 	var fx: OperatorBossFx = OperatorBossFx.new()
 	fx.kind = effect_kind
 	fx.direction = facing.normalized() if facing.length_squared() > 0.0001 else Vector2.RIGHT
 	fx.duration = seconds
 	fx.name = "OperatorFx_%s" % String(effect_kind)
+	fx._counted = true
+	_live_bursts += 1
 	_adopt(context, fx, point.round())
 	return fx
+
+## 短闪离场（自然结束或随房间释放）时归还名额。
+func _exit_tree() -> void:
+	if _counted:
+		_counted = false
+		_live_bursts = maxi(0, _live_bursts - 1)
 
 ## 进特效层；测试夹具等拿不到层时退回挂在上下文旁。
 static func _adopt(context: Node, fx: OperatorBossFx, point: Vector2, layer_variant: StringName = &"") -> void:
@@ -219,13 +232,7 @@ func _draw_sword_field() -> void:
 			var t: float = (age - warning) / maxf(fall, 0.01)
 			var tip: Vector2 = land + Vector2(0.0, -56.0 * (1.0 - t * t)).round()
 			_line(tip + Vector2(0, -34), tip + Vector2(0, -19), Color(SWORD_MID, 0.0), Color(SWORD_MID, 0.45))
-			for row: int in range(18):
-				var half: int = mini(2, row / 2) ## 剑尖0、1行1px宽，向上到5px。
-				var y: float = -float(row)
-				for x: int in range(-half, half + 1):
-					var edge: bool = absi(x) == half and half > 0
-					var color: Color = Color(SWORD_MID, 0.55) if edge else (SWORD_CORE if x == 0 else Color(SWORD_MID, 0.85))
-					_px(tip + Vector2(float(x), y), color)
+			draw_texture(_sword_blade(), tip.floor() + Vector2(-2, -17))
 		elif age >= warning + fall:
 			## 落点闪光：十字星芒外扩后熄灭。
 			var flash: float = clampf((age - warning - fall) / 0.15, 0.0, 1.0)
@@ -235,6 +242,22 @@ func _draw_sword_field() -> void:
 			if flash > 0.4:
 				_px(land + Vector2(-arm, -2), SWORD_DEEP)
 				_px(land + Vector2(arm, -2), SWORD_DEEP)
+
+## 剑身纹理：5×18，像素(x + 2, 17 - row)对应原逐像素绘制的(tip.x + x, tip.y - row)。
+static func _sword_blade() -> ImageTexture:
+	if _blade_texture != null:
+		return _blade_texture
+	var image: Image = Image.create(5, 18, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	for row: int in range(18):
+		## 剑尖0、1行1px宽，向上到5px。
+		var half: int = mini(2, row / 2)
+		for x: int in range(-half, half + 1):
+			var edge: bool = absi(x) == half and half > 0
+			var color: Color = Color(SWORD_MID, 0.55) if edge else (SWORD_CORE if x == 0 else Color(SWORD_MID, 0.85))
+			image.set_pixel(x + 2, 17 - row, color)
+	_blade_texture = ImageTexture.create_from_image(image)
+	return _blade_texture
 
 ## 安洁莉娜减速易伤领域：边界环 + 缓慢流动风纹 + 受影响单位头顶减速/易伤提示。
 func _draw_wind_field() -> void:

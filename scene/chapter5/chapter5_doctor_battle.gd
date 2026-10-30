@@ -20,6 +20,7 @@ const LANE_OFFSET: float = 28.0 ## 上下两路沿街道检查点的纵向错开
 const HOLD_REACH: float = 112.0 ## 百夫长镇守点迎敌半径；目标须站在大道上或紧贴大道。
 const ROAD_REACH: float = 24.0 ## 敌人离最近大道格不超过此距离才算百夫长可接敌。
 const STALL_SECONDS: float = 3.0 ## 百夫长行军中整队中心这么久几乎不动即重置锚点与路径。
+const PERF_INTERVAL_MS: int = 5000 ## 开发期性能日志的写入间隔（真实毫秒）。
 
 var _centurion_routes: RefCounted = null ## 百夫长与八名卫队共用的专用大道导航。
 var _avenue_arrivals: Array[int] = [0, 0, 0] ## 每处两队侧攻、一队继续推进，门权与在途人数会跳过已足额目标。
@@ -33,6 +34,8 @@ var _doctor_defeat_pending: bool = false ## 博士生命归零，下一帧复核
 var _central_gate: String = "Blue6" ## 中央蓝门。
 var _central_capture: int = 40 ## 中央蓝门占领需求。
 var _small_capture: int = 10 ## 小蓝门占领需求。
+var _perf_file: FileAccess = null ## 开发期性能日志；随战斗节点释放自动关闭。
+var _perf_next_ms: int = 0 ## 下次写日志的真实时刻；写不了文件时置为极大值停用。
 
 ## 接入第五层门战后建立博士指挥并固定占领需求。
 func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_value: int, room_id: String = "") -> void:
@@ -51,6 +54,7 @@ func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_
 func step(delta: float) -> void:
 	if completed:
 		return
+	_log_perf()
 	if _party_failed():
 		if doctor != null and doctor.active:
 			doctor.stop("party_failed")
@@ -414,6 +418,45 @@ func _process_contacts(delta: float) -> void:
 	for unit: Chapter4Unit in held:
 		if is_instance_valid(unit) and not units.has(unit):
 			units.append(unit)
+
+## ===== 开发期性能日志 =====
+
+## 只在编辑器带窗口运行时启用；无头测试与导出版本不写文件。
+func _perf_enabled() -> bool:
+	return OS.has_feature("editor") and DisplayServer.get_name() != "headless"
+
+## 每5秒向 _artifacts/perf 追加一行：帧耗、对象/节点/孤儿节点、静态内存与同屏单位/弹体/特效数量。
+## 节点与内存持续上涨而单位数不涨才是泄漏；随单位与弹体数一起涨是负载。
+func _log_perf() -> void:
+	if not _perf_enabled():
+		return
+	var now: int = Time.get_ticks_msec()
+	if now < _perf_next_ms:
+		return
+	_perf_next_ms = now + PERF_INTERVAL_MS
+	if _perf_file == null:
+		var folder: String = ProjectSettings.globalize_path("res://").path_join("../_artifacts/perf").simplify_path()
+		DirAccess.make_dir_recursive_absolute(folder)
+		var stamp: String = Time.get_datetime_string_from_system().replace(":", "-")
+		_perf_file = FileAccess.open(folder.path_join("doctor_boss_%s.csv" % stamp), FileAccess.WRITE)
+		if _perf_file == null:
+			_perf_next_ms = 1 << 62
+			return
+		_perf_file.store_line("seconds,fps,process_ms,physics_ms,objects,nodes,orphans,static_mb,enemies,supports,operator_bosses,bullets,fx_nodes")
+	var tree: SceneTree = get_tree()
+	var fx_nodes: int = 0
+	for layer: Node in tree.get_nodes_in_group(&"pixel_fx_layer"):
+		var canvas: Node = layer.get("canvas") as Node
+		if canvas != null:
+			fx_nodes += canvas.get_child_count()
+	var row: Array = [battle_time, Performance.get_monitor(Performance.TIME_FPS), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_COUNT),
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, tree.get_node_count_in_group(&"enemy"),
+		tree.get_node_count_in_group(&"chapter4_support"), tree.get_node_count_in_group(&"operator_boss"),
+		tree.get_node_count_in_group(&"enemy_bullet"), fx_nodes]
+	_perf_file.store_line("%.1f,%d,%.2f,%.2f,%d,%d,%d,%.1f,%d,%d,%d,%d,%d" % row)
+	_perf_file.flush()
 
 ## ===== 在场上限 =====
 

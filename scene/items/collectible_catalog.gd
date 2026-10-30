@@ -17,8 +17,13 @@ static func config() -> Dictionary:
 
 ## 仅运行时访问autoload，不让敌人/编辑器脚本预载依赖单例。
 static func _state() -> Node:
+	if is_instance_valid(_state_node) and _state_node.is_inside_tree():
+		return _state_node
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null("GameState") if tree != null else null
+	_state_node = tree.root.get_node_or_null("GameState") if tree != null else null
+	return _state_node
+
+static var _state_node: Node = null ## 缓存的 GameState 自动加载；失效或离树时重新查找（敌人每帧移速都会经此查询）。
 
 static var _row_index: Dictionary = {} ## collectible_id -> 定义（同ID取第一条，与逐条查找一致）。
 static var _row_index_source: Array = [] ## 建索引时的藏品数组；数组被替换或增删条目即重建。

@@ -285,14 +285,20 @@ func _move_ranged(delta: float, target: Node2D) -> void:
 
 ## 站位评分：<0 不合法；越小越好。要求射程带、出弹点视线、周围开阔且头顶一格不是墙。
 func _spot_quality(point: Vector2, target: Node2D) -> float:
+	return _score_spot(point, target, Vector2i(-1, -1))
+
+## 同一评分；先做距离与开阔度这类纯网格判断，再做两条视线射线（最贵）。
+## openness 传 (-1,-1) 时按需从网格读取；站位搜索已知格子时直接传入。
+func _score_spot(point: Vector2, target: Node2D, openness: Vector2i) -> float:
 	var distance: float = point.distance_to(target.global_position)
 	if distance < data.preferred_min or distance > data.preferred_max:
 		return -1.0
+	if openness.x < 0:
+		openness = _cell_openness(point)
+	if openness.x < 7 or openness.y < 1:
+		return -1.0
 	var muzzle: Vector2 = point + Vector2(0.0, data.muzzle_offset.y)
 	if not _line_clear(point + Vector2(0.0, -3.0), muzzle) or not _line_clear(muzzle, target.global_position):
-		return -1.0
-	var openness: Vector2i = _cell_openness(point)
-	if openness.x < 7 or openness.y < 1:
 		return -1.0
 	return float(8 - openness.x) * 24.0 + (0.0 if openness.y >= 2 else 20.0) + absf(distance - (data.preferred_min + data.preferred_max) * 0.5) * 0.25
 
@@ -305,7 +311,10 @@ func _cell_openness(point: Vector2) -> Vector2i:
 	var ground: TileMapLayer = ground_ref.get_ref() as TileMapLayer if ground_ref != null else null
 	if grid == null or ground == null:
 		return Vector2i(8, 2)
-	var cell: Vector2i = ground.local_to_map(ground.to_local(point))
+	return _grid_openness(grid, ground.local_to_map(ground.to_local(point)))
+
+## 指定格子的 (周围8格开放数, 头顶连续开放格数≤2)。
+func _grid_openness(grid: AStarGrid2D, cell: Vector2i) -> Vector2i:
 	var open: int = 0
 	for offset: Vector2i in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]:
 		if _grid_open(grid, cell + offset):
@@ -340,7 +349,7 @@ func _find_station(target: Node2D) -> Vector2:
 		if float(steps) * 16.0 > best_score:
 			break ## 更远的格子步程代价已超过当前最优，不可能更好。
 		var point: Vector2 = ground.to_global(ground.map_to_local(cell))
-		var quality: float = _spot_quality(point, target)
+		var quality: float = _score_spot(point, target, _grid_openness(grid, cell))
 		if quality >= 0.0 and quality + float(steps) * 16.0 < best_score:
 			best_score = quality + float(steps) * 16.0
 			best = point

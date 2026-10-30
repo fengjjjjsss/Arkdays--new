@@ -11,6 +11,10 @@ const EYJAFJALLA_SPELL: float = 0.5
 const EYJAFJALLA_RESISTANCE: float = 0.5
 const ANGELINA_MOVE_SPEED: float = 1.2
 
+## 同一帧内按身份分好的光环来源 {frames, count, by_id}；帧号或来源组人数变化即重建。
+## 每名演员每帧都会多次查询光环，来源的死亡、待释放与是否仍在本房仍逐次实时判定。
+static var _source_cache: Dictionary = {}
+
 ## 最近带标记的第五层房间；测试场使用相同标记，旧层默认没有光环。
 static func room_for(subject: Node) -> Node:
 	var cursor: Node = subject
@@ -48,15 +52,34 @@ static func active(subject: Node, id: String, exclude_self: bool = false) -> boo
 	var room: Node = room_for(subject)
 	if room == null or not room.is_inside_tree():
 		return false
-	for source: Node in room.get_tree().get_nodes_in_group(SOURCE_GROUP):
-		if not is_instance_valid(source) or not source.is_inside_tree() or source.is_queued_for_deletion() or not room.is_ancestor_of(source):
+	for raw_source: Variant in _sources_with(room.get_tree(), id):
+		if not is_instance_valid(raw_source):
 			continue
-		if boss_id(source) != id or source.get("is_dead") == true or not _enemy_subject(source):
+		var source: Node = raw_source as Node
+		if not source.is_inside_tree() or source.is_queued_for_deletion() or not room.is_ancestor_of(source):
+			continue
+		if source.get("is_dead") == true:
 			continue
 		var hp: Variant = source.get("current_hp")
 		if hp == null or float(hp) > 0.0:
 			return true
 	return false
+
+## 本帧身份为 id 的敌方光环来源（身份与阵营在注册后不变，可整帧复用）。
+static func _sources_with(tree: SceneTree, id: String) -> Array:
+	var frames: Vector2i = Vector2i(Engine.get_physics_frames(), Engine.get_process_frames())
+	var count: int = tree.get_node_count_in_group(SOURCE_GROUP)
+	if _source_cache.get("frames", Vector2i(-1, -1)) != frames or int(_source_cache.get("count", -1)) != count:
+		var by_id: Dictionary = {}
+		for source: Node in tree.get_nodes_in_group(SOURCE_GROUP):
+			if not is_instance_valid(source) or not _enemy_subject(source):
+				continue
+			var key: String = boss_id(source)
+			if not by_id.has(key):
+				by_id[key] = []
+			(by_id[key] as Array).append(source)
+		_source_cache = {"frames": frames, "count": count, "by_id": by_id}
+	return (_source_cache["by_id"] as Dictionary).get(id, []) as Array
 
 ## 艾雅法拉只加法术伤害；荆棘反伤调用独立入口，不经过此函数。
 static func spell_bonus(subject: Node) -> float:

@@ -7,6 +7,7 @@ signal room_completed(reason: String)
 var rules: Chapter4BattleRules = preload("res://resources/config/chapter4_battle_rules.tres")
 var doors: Array[Chapter4Door] = [] ## 所有初始红门与蓝门。
 var units: Array[Chapter4Unit] = [] ## 双方单位，死亡后从登记表移除。
+var _opponent_cache: Dictionary = {} ## 战术目标用的对手名单：阵营键 -> {stamp, actors}，见 _opponents_of。
 var room_tier: String = "normal" ## 决定预定出场池。
 var completed: bool = false ## 胜利锁，阻止重复反扑或出场。
 var completion_reason: String = "" ## clear 或 occupation。
@@ -193,12 +194,23 @@ func _schedule_hostile_batch(delta: float) -> void:
 
 ## Apply checkpoint, defense and recapture doctrine without modifying room geometry.
 func _goal_for(unit: Chapter4Unit) -> Vector2:
+	return Chapter4Tactics.goal(unit, doors, _opponents_of(unit.team))
+
+## 对手名单按阵营每帧只收集一次，同帧各编队共用；帧号或任一组人数变化即重建，死亡与倒地仍由战术层逐个实时判定。
+func _opponents_of(team: String) -> Array[Node2D]:
+	var tree: SceneTree = get_tree()
+	var stamp: Array[int] = [Engine.get_physics_frames(), Engine.get_process_frames(), tree.get_node_count_in_group(&"enemy"), tree.get_node_count_in_group(&"player"), tree.get_node_count_in_group(&"chapter4_support")]
+	var key: String = "support" if team == "support" else "other"
+	var cached: Dictionary = _opponent_cache.get(key, {}) as Dictionary
+	if cached.get("stamp", []) == stamp:
+		return cached["actors"] as Array[Node2D]
 	var friendlies: Array[Node2D] = []
-	var group: Array[Node] = get_tree().get_nodes_in_group(&"enemy") if unit.team == "support" else get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(&"chapter4_support")
+	var group: Array[Node] = tree.get_nodes_in_group(&"enemy") if team == "support" else tree.get_nodes_in_group(&"player") + tree.get_nodes_in_group(&"chapter4_support")
 	for actor: Node in group:
 		if actor is Node2D:
 			friendlies.append(actor as Node2D)
-	return Chapter4Tactics.goal(unit, doors, friendlies)
+	_opponent_cache[key] = {"stamp": stamp, "actors": friendlies}
+	return friendlies
 
 ## 士兵进门离场计数；敌人夺回后由下一预定波恢复该门出兵。
 ## 编队成员与玩家名单每步只取一次（以前每扇门都复制一遍编队并重建成员表，门多兵多时开销成倍）；

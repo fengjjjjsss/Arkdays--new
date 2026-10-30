@@ -8,6 +8,8 @@ const FX: Script = preload("res://scene/chapter5/operator_boss_fx.gd")
 
 var style: StringName = &"sniper"
 var _age: float = 0.0 ## 外观动画相位。
+## 火球球体与风球外圈不随时间变化：按风格与半径各预绘一张小纹理，所有弹体共用，每帧一次贴图代替逐像素绘制。
+static var _body_textures: Dictionary = {}
 
 ## 发射方在入树前调用：外观、射程与真实碰撞半径一次确定。
 func configure(visual_style: StringName, radius: float, flight_range: float) -> void:
@@ -46,14 +48,7 @@ func _draw() -> void:
 ## 燃烧火球：亮芯 + 橙色球体 + 身后闪烁火舌 + 零星火星；球体半径即判定半径。
 func _draw_fireball() -> void:
 	var r: int = int(ceilf(hit_radius))
-	for y: int in range(-r, r + 1):
-		for x: int in range(-r, r + 1):
-			var sample: Vector2 = Vector2(float(x) + 0.5, float(y) + 0.5)
-			var d: float = sample.length()
-			if d > hit_radius:
-				continue
-			var color: Color = Color(1.0, 0.95, 0.65) if d < hit_radius * 0.4 else Color(1.0, 0.6, 0.16) if d < hit_radius * 0.8 else Color(0.82, 0.2, 0.08)
-			draw_rect(Rect2(Vector2(x, y), Vector2.ONE), color)
+	draw_texture(_body_texture(&"fire", hit_radius), Vector2(-r, -r))
 	var back: Vector2 = -direction
 	var side: Vector2 = direction.orthogonal()
 	for tongue: int in range(4):
@@ -67,11 +62,7 @@ func _draw_fireball() -> void:
 ## 风球：淡色圆形核心 + 两道旋转弧线 + 向心聚拢点。
 func _draw_windball() -> void:
 	var r: int = int(ceilf(hit_radius))
-	for y: int in range(-r, r + 1):
-		for x: int in range(-r, r + 1):
-			var d: float = Vector2(float(x) + 0.5, float(y) + 0.5).length()
-			if d <= hit_radius and d > hit_radius - 1.2:
-				draw_rect(Rect2(Vector2(x, y), Vector2.ONE), Color(0.62, 0.95, 0.84, 0.85))
+	draw_texture(_body_texture(&"wind", hit_radius), Vector2(-r, -r))
 	draw_rect(Rect2(Vector2(-1, -1), Vector2(2, 2)), Color(0.92, 1.0, 0.96))
 	for arc: int in range(2):
 		for step: int in range(4):
@@ -82,3 +73,22 @@ func _draw_windball() -> void:
 	for dot: int in range(4):
 		var angle: float = float(dot) * TAU / 4.0 + PI * 0.25
 		draw_rect(Rect2((Vector2(cos(angle), sin(angle)) * (1.5 + pull * (hit_radius - 2.0))).floor(), Vector2.ONE), Color(0.92, 1.0, 0.96, 0.8))
+
+## 取得（必要时预绘）静态球体纹理：像素(x, y)对应原逐像素绘制的格(x - r, y - r)，配色与判定半径不变。
+static func _body_texture(body_style: StringName, radius: float) -> ImageTexture:
+	var key: String = "%s_%s" % [String(body_style), str(radius)]
+	if _body_textures.has(key):
+		return _body_textures[key] as ImageTexture
+	var r: int = int(ceilf(radius))
+	var image: Image = Image.create(r * 2 + 1, r * 2 + 1, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	for y: int in range(-r, r + 1):
+		for x: int in range(-r, r + 1):
+			var d: float = Vector2(float(x) + 0.5, float(y) + 0.5).length()
+			if body_style == &"fire" and d <= radius:
+				image.set_pixel(x + r, y + r, Color(1.0, 0.95, 0.65) if d < radius * 0.4 else Color(1.0, 0.6, 0.16) if d < radius * 0.8 else Color(0.82, 0.2, 0.08))
+			elif body_style == &"wind" and d <= radius and d > radius - 1.2:
+				image.set_pixel(x + r, y + r, Color(0.62, 0.95, 0.84, 0.85))
+	var texture: ImageTexture = ImageTexture.create_from_image(image)
+	_body_textures[key] = texture
+	return texture
