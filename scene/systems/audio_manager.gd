@@ -20,6 +20,10 @@ const BGM_FLOOR4_NORMAL: AudioStream = preload("res://resources/audio/campaign/f
 const BGM_FLOOR4_HIDDEN: AudioStream = preload("res://resources/audio/campaign/floor4_hidden.ogg")
 const BGM_FLOOR4_BOSS: AudioStream = preload("res://resources/audio/campaign/floor4_boss.ogg")
 
+## 第五层完整录音：普通战斗房与博士关底分别选曲，来源见音乐清单。
+const BGM_FLOOR5_NORMAL: AudioStream = preload("res://resources/audio/campaign/chapter5_normal.ogg")
+const BGM_FLOOR5_BOSS: AudioStream = preload("res://resources/audio/campaign/chapter5_boss.ogg")
+
 const BGM_SHOP_RELAXED: AudioStream = preload("res://resources/audio/campaign/shop_relaxed.ogg")
 const BGM_SAFE_RELAXED: AudioStream = preload("uid://c8sqxurpo52d5")
 
@@ -141,7 +145,9 @@ func bgm_for_scene(scene_path: String, room_id: String = "", bgm_name: String = 
 			return BGM_FLOOR4_BOSS
 		return BGM_FLOOR4_NORMAL
 	if scene_path.begins_with("res://scene/chapter5/"):
-		return BGM_FLOOR4_NORMAL ## 第五层战斗暂沿用第四层战斗曲，专属配乐另议。
+		if basename == "chapter5_boss" or identity == "c5_boss":
+			return BGM_FLOOR5_BOSS
+		return BGM_FLOOR5_NORMAL
 	if bgm_name == "boss":
 		return BGM_BOSS
 	if bgm_name == "alt":
@@ -154,8 +160,8 @@ func play_campaign_bgm(room: Node, bgm_name: String = "main") -> void:
 	if room == null:
 		return
 	var room_id: String = ""
-	if room.scene_file_path.begins_with("res://scene/chapter4/"):
-		# 只有已知的第四层房间才读取属性，旧房间没有room_id也不会报警。
+	if room.scene_file_path.begins_with("res://scene/chapter4/") or room.scene_file_path.begins_with("res://scene/chapter5/"):
+		# 只有已知的第四／五层房间才读取属性，旧房间没有room_id也不会报警。
 		for property: Dictionary in room.get_property_list():
 			if str(property["name"]) == "room_id":
 				room_id = str(room.get("room_id"))

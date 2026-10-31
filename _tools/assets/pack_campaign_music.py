@@ -107,8 +107,14 @@ def main():
         snapshot(LICENSE + "legalcode.txt", SOURCE / "cc0_legalcode.txt")
     manifest_path = ROOT / "resources/config/campaign_music.json"
     existing = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
-    tracks = {}
+    # Preserve independently maintained selections such as fifth-floor recordings.
+    tracks = {key: value for key, value in existing.get("tracks", {}).items() if key not in FILES}
     for (key, filename), title in zip(FILES.items(), TITLES):
+        # User-selected recordings have their own trim/loop/volume recipe.
+        selected = existing.get("tracks", {}).get(key, {})
+        if selected.get("source_kind") == "user_supplied_recording":
+            tracks[key] = selected
+            continue
         if args.tracks and key not in args.tracks:
             prior = existing.get("tracks", {}).get(key)
             if not prior or not prior.get("active"):

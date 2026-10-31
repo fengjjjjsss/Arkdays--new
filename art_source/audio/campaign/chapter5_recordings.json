@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "provided_on": "2026-10-31",
+  "rights_note": "User supplied local recordings and selected their project uses; authorship and redistribution terms were not supplied.",
+  "recordings": {
+    "floor5_boss": {
+      "title": "Fifth floor doctor Boss",
+      "original": "art_source/audio/campaign/chapter5_doctor_boss.wav",
+      "source_sha256": "2b72febdfe453daf0480cef183f63899cc85eb086949f8766ad9cf32fe65dd7a",
+      "provided_file": "D:\\27079\\Documents\\scripts\\system-audio-recorder\\recordings\\system_audio_20261031_173632_710701\\device_21_HyperX_Cloud_III_Wireless_Loopback.wav",
+      "active": true,
+      "duration_seconds": 212.97991666666667,
+      "sample_rate": 48000,
+      "channels": 2,
+      "license": "user-supplied-unspecified",
+      "runtime": "res://resources/audio/campaign/chapter5_boss.ogg",
+      "processing": {
+        "trim_start_seconds": 4.54,
+        "trim_end_seconds": 211.08,
+        "crossfade_seconds": 2.0,
+        "loop_entry_seconds": 8.0,
+        "target_lufs": -23.5,
+        "edge_analysis": "20ms stereo RMS; remove leading/trailing recorder silence, retain musical rests and reverb"
+      }
+    },
+    "floor5_normal": {
+      "title": "Fifth floor battle rooms",
+      "original": "art_source/audio/campaign/chapter5_battle.wav",
+      "source_sha256": "586caff36577efe003eba019cc290344e1e966c24b5c22c40159de2c6c1dfa6f",
+      "provided_file": "D:\\27079\\Documents\\scripts\\system-audio-recorder\\recordings\\system_audio_20261031_173225_977120\\device_21_HyperX_Cloud_III_Wireless_Loopback.wav",
+      "active": true,
+      "duration_seconds": 237.48266666666666,
+      "sample_rate": 48000,
+      "channels": 2,
+      "license": "user-supplied-unspecified",
+      "runtime": "res://resources/audio/campaign/chapter5_normal.ogg",
+      "processing": {
+        "trim_start_seconds": 6.54,
+        "trim_end_seconds": 235.92,
+        "crossfade_seconds": 2.0,
+        "loop_entry_seconds": 8.0,
+        "target_lufs": -24.0,
+        "edge_analysis": "20ms stereo RMS; remove leading/trailing recorder silence, retain musical rests and reverb"
+      }
+    },
+    "floor4_boss": {
+      "title": "Fourth floor final Boss",
+      "original": "art_source/audio/campaign/chapter5_provisional.wav",
+      "source_sha256": "9fadeba061cbaa01d065fe8f2c939de860eded151878f2492953cb20fbdfc8df",
+      "provided_file": "D:\\27079\\Documents\\scripts\\system-audio-recorder\\recordings\\system_audio_20261031_172848_236896\\device_21_HyperX_Cloud_III_Wireless_Loopback.wav",
+      "active": true,
+      "duration_seconds": 203.54335416666666,
+      "sample_rate": 48000,
+      "channels": 2,
+      "license": "user-supplied-unspecified",
+      "runtime": "res://resources/audio/campaign/floor4_boss.ogg",
+      "processing": {
+        "trim_start_seconds": 9.74,
+        "trim_end_seconds": 197.88,
+        "crossfade_seconds": 2.0,
+        "loop_entry_seconds": 8.0,
+        "target_lufs": -23.5,
+        "edge_analysis": "20ms stereo RMS; remove leading/trailing recorder silence, retain musical rests and reverb",
+        "tail_note": "End at the musical tail before a separate isolated sound after a 0.9-second silent gap."
+      }
+    }
+  }
+}

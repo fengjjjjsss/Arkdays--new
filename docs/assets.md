@@ -53,8 +53,22 @@
 
 ## 音乐与许可记录
 
-`resources/config/campaign_music.json`保存原曲/运行文件、作者、许可、SHA256、处理参数与测量值；原曲和来源快照在 `art_source/audio/campaign/`。六首战斗曲为Alexander Ehlers（tricksntraps）的 T & T Free Cyberpunk Pack 2，商店曲为SkyleTheFrench的 Furniture Shop，来源记录标明CC0。相应原始声明见[战斗曲](../art_source/audio/campaign/source_notice.txt)、[商店曲](../art_source/audio/campaign/shop_relaxed_source_notice.txt)、[旧安全曲](../art_source/audio/campaign/safe_relaxed_source_notice.txt)、[CC0正文](../art_source/audio/campaign/cc0_legalcode.txt)、[CC0摘要](../art_source/audio/campaign/cc0_deed.txt)。旧安全成品虽有来源记录，当前安全房唯一绑定仍是用户指定 `resources/audio/bgm_prairie_king_overworld.mp3`（`uid://c8sqxurpo52d5`），不变调或替换。
+`resources/config/campaign_music.json`保存原曲/运行文件、作者、许可、SHA256、处理参数与测量值；原曲和来源快照在 `art_source/audio/campaign/`。现用的五首CC0战斗曲为Alexander Ehlers（tricksntraps）的 T & T Free Cyberpunk Pack 2，商店曲为SkyleTheFrench的 Furniture Shop，来源记录标明CC0。第四层旧Boss原曲继续保留供溯源，当前已替换为下述用户录音。相应原始声明见[战斗曲](../art_source/audio/campaign/source_notice.txt)、[商店曲](../art_source/audio/campaign/shop_relaxed_source_notice.txt)、[旧安全曲](../art_source/audio/campaign/safe_relaxed_source_notice.txt)、[CC0正文](../art_source/audio/campaign/cc0_legalcode.txt)、[CC0摘要](../art_source/audio/campaign/cc0_deed.txt)。旧安全成品虽有来源记录，当前安全房唯一绑定仍是用户指定 `resources/audio/bgm_prairie_king_overworld.mp3`（`uid://c8sqxurpo52d5`），不变调或替换。
 
-重建：`python _tools/assets/pack_campaign_music.py --local-only --ffmpeg <ffmpeg-exe> --work D:/myproject/_artifacts/campaign_music`。需要numpy、scipy及带rubberband/libvorbis的ffmpeg；`--tracks`可定向。战斗曲先HPSS抑制打击乐，再减速、降半音、柔化高频；商店原速原调。约-24LUFS、固定增益和循环交叠，不能把频谱指标当独立鼓轨或人耳音色验收。房间切换随RoomFade淡出、全黑静音，新房进树即按身份播；同曲请求不重启，危险事件保持本层战斗曲。
+重建现用CC0音乐：`python _tools/assets/pack_campaign_music.py --local-only --ffmpeg <ffmpeg-exe> --work D:/myproject/_artifacts/campaign_music`。需要numpy、scipy及带rubberband/libvorbis的ffmpeg；`--tracks`可定向。CC0战斗曲先HPSS抑制打击乐，再减速、降半音、柔化高频；商店原速原调。约-24LUFS、固定增益和循环交叠，不能把频谱指标当独立鼓轨或人耳音色验收。房间切换随RoomFade淡出、全黑静音，新房进树即按身份播；同曲请求不重启，危险事件保持本层战斗曲。
+
+第五层常规战、博士关底与第四层终局Boss使用用户提供的三段录音。原始PCM16、48 kHz、立体声WAV均完整原样保留在 `art_source/audio/campaign/`，来源与哈希见[录音清单](../art_source/audio/campaign/chapter5_recordings.json)；运行版本去除首尾静音及尾部孤立声，再制作循环。
+
+| 录音标识 | 完整源文件 | 原长（秒） | 选用源范围（秒） | 运行长度（秒）／文件 |
+|---|---|---|---|---|
+| `173225_977120` | `chapter5_battle.wav` | 237.48 | 6.54–235.92 | 229.38／`resources/audio/campaign/chapter5_normal.ogg` |
+| `173632_710701` | `chapter5_doctor_boss.wav` | 212.98 | 4.54–211.08 | 206.54／`resources/audio/campaign/chapter5_boss.ogg` |
+| `172848_236896` | `chapter5_provisional.wav` | 203.54 | 9.74–197.88 | 188.14／`resources/audio/campaign/floor4_boss.ogg` |
+
+重建录音配乐：`python _tools/assets/pack_chapter5_recordings.py --ffmpeg <ffmpeg-exe> --work D:/myproject/_artifacts/chapter5_music/trimmed_loops`，工作目录必须在工程树外，需要带libvorbis的ffmpeg。三曲均从原始WAV生成，仅编码一次为Vorbis q10；清单现用键为 `floor5_normal`、`floor5_boss`、`floor4_boss`，原暂定录音现用于第四层终局Boss，源文件不改名。
+
+三曲均将裁切后片段第8–10秒与末尾2秒作等功率交叠，Godot循环起点为10秒：初次播放保留前奏，此后从交叠后的正文续播。仅施加固定线性增益，常规战目标-24 LUFS，两首Boss曲目标-23.5 LUFS，真峰值上限-4 dBTP；实际增益和测量值记录在音乐清单。保持原音高与速度，不做均衡、降噪或动态压缩。
+
+博士关底（`scene/chapter5/chapter5_boss.tscn` 或房间ID `c5_boss`）整房使用博士配乐；第五层其他战斗房即使出现干员Boss，仍使用常规战配乐。同曲请求不重启播放。这批录音的曲名、作者与对外使用许可尚未明确，不标为CC0或CC BY，也不沿用其他音乐的署名。
 
 项目内明日方舟角色、敌人与原生Spine素材的权利仍归原权利人；用户提供或指定素材不等于已取得对外再授权。第二/三层参考链指向fexli/ArknightsResource；干员源包保留上游source.json和[Spine运行时许可证](../art_source/sources/operator_bosses/spine-runtime-LICENSE)。ImageGen提示词记录说明制作方式，不替代原角色授权。未找到明确授权的既有素材不补造CC0结论；发布前逐项核对。原画目录说明见[art_source说明](../art_source/README.md)。

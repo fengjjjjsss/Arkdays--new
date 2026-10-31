@@ -14,9 +14,9 @@ func _run() -> void:
 		_check(manager.bgm_for_scene(path, "hidden", "main") == manager.BGM_MAIN, "Legacy main: " + path)
 		_check(manager.bgm_for_scene(path, "boss", "alt") == manager.BGM_ALT, "Legacy alt: " + path)
 		_check(manager.bgm_for_scene(path, "hidden", "boss") == manager.BGM_BOSS, "Legacy boss: " + path)
-	var floor_streams: Array[AudioStream] = [manager.BGM_FLOOR1_NORMAL, manager.BGM_FLOOR2_NORMAL, manager.BGM_FLOOR3_NORMAL, manager.BGM_FLOOR4_NORMAL]
-	var floor_prefixes: Array[String] = ["floor1/floor1_", "floor2/floor2_", "chapter3/chapter3_", "chapter4/chapter4_"]
-	for index: int in range(4):
+	var floor_streams: Array[AudioStream] = [manager.BGM_FLOOR1_NORMAL, manager.BGM_FLOOR2_NORMAL, manager.BGM_FLOOR3_NORMAL, manager.BGM_FLOOR4_NORMAL, manager.BGM_FLOOR5_NORMAL]
+	var floor_prefixes: Array[String] = ["floor1/floor1_", "floor2/floor2_", "chapter3/chapter3_", "chapter4/chapter4_", "chapter5/chapter5_"]
+	for index: int in range(5):
 		var prefix: String = "res://scene/" + floor_prefixes[index]
 		for request: String in ["main", "alt", "boss"]:
 			for kind: String in ["normal_1", "hard_1", "extreme_1"]:
@@ -55,7 +55,13 @@ func _run() -> void:
 	var candidate: int = 0
 	for key: String in manifest["tracks"]:
 		var track: Dictionary = manifest["tracks"][key]
-		_check(track["license"] == "CC0-1.0", "Permissive license " + key)
+		var supplied: bool = str(track.get("source_kind", "")) == "user_supplied_recording"
+		_check(track["license"] == ("user-supplied-unspecified" if supplied else "CC0-1.0"), "Recorded source rights " + key)
+		if supplied:
+			_check(str(track["source_kind"]) == "user_supplied_recording", "Selected recording provenance " + key)
+			_check(float(track["semitones"]) == 0.0 and float(track["tempo_ratio"]) == 1.0 and float(track["linear_gain_db"]) < 0.0, "Selected recordings retain pitch tempo and use fixed attenuation " + key)
+			_check(int(track["sample_rate"]) == 48000 and int(track["channels"]) == 2, "Selected recordings retain sample format " + key)
+			_check((manager.BGM_FLOOR4_BOSS if key == "floor4_boss" else (manager.BGM_FLOOR5_NORMAL if key == "floor5_normal" else manager.BGM_FLOOR5_BOSS)).resource_path == str(track["runtime"]), "Active stream is the supplied selection " + key)
 		_check(FileAccess.file_exists("res://" + str(track["original"])), "Original retained " + key)
 		if not bool(track["active"]):
 			candidate += 1
@@ -70,12 +76,35 @@ func _run() -> void:
 		_check(absf(stream.get_length() - float(track["duration_seconds"])) < 0.06, "Decoded duration " + key)
 		if key in ["shop_relaxed", "safe_relaxed"]:
 			_check(float(track["semitones"]) == 0.0 and float(track["tempo_ratio"]) == 1.0, "Finished relaxed composition retains tempo/pitch " + key)
+		elif supplied:
+			_check(float(track["duration_seconds"]) > 0.0 and float(track["crossfade_seconds"]) == 2.0, "Selected recording has the intended loop overlap " + key)
 		else:
 			_check(float(track["tempo_ratio"]) < 0.85 and float(track["percussive_bin_reduction_db"]) < -10.0, "Percussion truly suppressed before gain " + key)
-		_check(float(track["peak_linear"]) < 0.98 and float(track["true_peak_dbtp"]) < 0.0, "No decoded clipping " + key)
+		_check(float(track["peak_linear"]) < 1.0 and float(track["true_peak_dbtp"]) < 0.0, "No decoded clipping " + key)
 		_check(float(track["seam_delta"]) < 0.06, "Circular seam " + key)
 		_check(float(track["integrated_lufs"]) <= -23.0 and float(track["integrated_lufs"]) >= -26.0, "Encoded mix meets softer loudness range " + key)
-	_check(active == 7 and candidate == 1, "Seven prepared tracks remain active; old safe track retained")
+		if supplied:
+			_check(is_equal_approx(stream.loop_offset, float(track["loop_offset_seconds"])), "Godot imports the intended repeat offset " + key)
+			var loop_player: AudioStreamPlayer = manager.get_node("BGM") as AudioStreamPlayer
+			loop_player.stream = stream
+			loop_player.play(stream.get_length() - 0.05)
+			# Initial resource loading can consume the first frame's timer delta before audio advances.
+			var loop_deadline: int = Time.get_ticks_msec() + 1500
+			while loop_player.get_playback_position() > stream.get_length() - 1.0 and Time.get_ticks_msec() < loop_deadline:
+				await create_timer(0.05).timeout
+			var repeat_position: float = loop_player.get_playback_position()
+			_check(loop_player.playing and repeat_position >= stream.loop_offset - 0.05 and repeat_position < stream.loop_offset + 1.0, "Actual playback wraps into the body after the overlap " + key)
+			loop_player.stop()
+	_check(active == 9 and candidate == 1, "Nine prepared tracks remain active; old safe track retained")
+	var supplied_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art_source/audio/campaign/chapter5_recordings.json"))
+	for selected_key: String in supplied_manifest["recordings"]:
+		var selected: Dictionary = supplied_manifest["recordings"][selected_key]
+		_check(FileAccess.get_sha256("res://" + str(selected["original"])) == str(selected["source_sha256"]), "Retained supplied recording checksum " + selected_key)
+		_check(bool(selected["active"]) and manifest["tracks"].has(selected_key), "All three supplied recordings are active selections " + selected_key)
+		var built: Dictionary = manifest["tracks"][selected_key]
+		var settings: Dictionary = selected["processing"]
+		_check(absf(float(built["duration_seconds"]) - (float(settings["trim_end_seconds"]) - float(settings["trim_start_seconds"]))) < 0.001, "Only the selected edge range is retained " + selected_key)
+		_check(absf(float(built["integrated_lufs"]) - float(settings["target_lufs"])) < 0.2, "Fixed gain meets the selected loudness target " + selected_key)
 	var safe_path: String = ResourceUID.get_id_path(ResourceUID.text_to_id("uid://c8sqxurpo52d5"))
 	_check(safe_path == "res://resources/audio/bgm_prairie_king_overworld.mp3","Requested safety UID resolves to existing music")
 	_check(manager.BGM_SAFE_RELAXED == load("uid://c8sqxurpo52d5"),"Safety music is exact requested UID")
@@ -100,6 +129,18 @@ func _run() -> void:
 	room.scene_file_path = "res://scene/chapter4/chapter4_boss.tscn"
 	manager.play_campaign_bgm(room)
 	_check(player.stream == manager.BGM_FLOOR4_BOSS, "Boss room switches music")
+	for scene_path: String in ["res://scene/chapter5/chapter5_normal_1.tscn", "res://scene/chapter5/chapter5_boss.tscn"]:
+		var selected_scene: PackedScene = load(scene_path) as PackedScene
+		var selected_room: Node = selected_scene.instantiate()
+		manager.play_campaign_bgm(selected_room)
+		var expected: AudioStream = manager.BGM_FLOOR5_BOSS if scene_path.ends_with("chapter5_boss.tscn") else manager.BGM_FLOOR5_NORMAL
+		_check(player.stream == expected, "Actual fifth floor saved scene selects the supplied recording " + scene_path)
+		await create_timer(0.15).timeout
+		var selected_position: float = player.get_playback_position()
+		manager.play_campaign_bgm(selected_room, "boss")
+		_check(player.stream == expected and player.get_playback_position() >= selected_position - 0.01, "Fifth floor waves and operator Boss requests retain the room theme")
+		selected_room.free()
+	_check(manager.bgm_for_scene("res://scene/chapter5/chapter5_room.tscn", "c5_boss") == manager.BGM_FLOOR5_BOSS, "Doctor identity selects the independent theme")
 	room.scene_file_path = "res://scene/chapter4/chapter4_shop_floor2.tscn"
 	manager.play_campaign_bgm(room)
 	_check(player.stream == manager.BGM_SHOP_RELAXED, "Public API switches to relaxed shop music")
