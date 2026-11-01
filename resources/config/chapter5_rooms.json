@@ -205,6 +205,7 @@
       "id": "c5_event_exchange",
       "title": "藏品交换商",
       "tier": "event",
+      "min_depth": 3,
       "scene_path": "res://scene/chapter5/chapter5_event_exchange.tscn",
       "encounter_path": "res://resources/config/chapter5_event_exchange.tres",
       "blue_gates": 0,
@@ -214,6 +215,7 @@
       "id": "c5_event_lottery",
       "title": "流动抽奖摊",
       "tier": "event",
+      "min_depth": 3,
       "scene_path": "res://scene/chapter5/chapter5_event_lottery.tscn",
       "encounter_path": "res://resources/config/chapter5_event_lottery.tres",
       "blue_gates": 0,
@@ -227,11 +229,33 @@
       "encounter_path": "res://resources/config/chapter5_event_duel.tres",
       "blue_gates": 0,
       "red_gates": 0
+    },
+    {
+      "id": "c5_event_drink",
+      "title": "饮料机",
+      "tier": "event",
+      "introduced_version": 2,
+      "scene_path": "res://scene/chapter5/chapter5_event_drink.tscn",
+      "encounter_path": "res://resources/config/chapter5_event_drink.tres",
+      "blue_gates": 0,
+      "red_gates": 0
+    },
+    {
+      "id": "c5_event_workshop",
+      "title": "整备所",
+      "tier": "event",
+      "introduced_version": 2,
+      "min_depth": 5,
+      "scene_path": "res://scene/chapter5/chapter5_event_workshop.tscn",
+      "encounter_path": "res://resources/config/chapter5_event_workshop.tres",
+      "blue_gates": 0,
+      "red_gates": 0
     }
   ],
   "route_rules": {
-    "note": "Twelve-room route: depth 0 start, depth 11 Boss; every finished route holds at least the required rooms.",
+    "note": "Twelve-room route: depth 0 start, depth 11 Boss; every finished route holds at least the required rooms. Route version 2 fixes the last route room (depth 10) to final_room_tier and honours per-room min_depth / introduced_version.",
     "room_count": 12,
+    "final_room_tier": "shop",
     "options": [
       2,
       3

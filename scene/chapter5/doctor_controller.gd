@@ -360,6 +360,9 @@ func _land(job: Dictionary) -> bool:
 	unit.set_meta(&"doctor_formation", true)
 	unit.set_meta(&"doctor_slot", str(job["slot_id"]))
 	unit.set_meta(&"doctor_order", {"mode": str(job["order"]), "point": job["order_point"] as Vector2, "gate": str(job["gate"])})
+	if mode == "takeover":
+		## 接管插曲部署的编队按配置降低掉率，房间倍率照常相乘。
+		unit.set_meta(&"pickup_drop_scale", Chapter4Rewards.takeover_drop_scale())
 	if str(job["order"]) == "recapture" and not str(job["gate"]).is_empty():
 		unit.response_gate_id = str(job["gate"])
 	_drop_in(unit)

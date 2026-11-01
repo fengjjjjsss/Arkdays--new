@@ -119,7 +119,7 @@ func volume_case() -> void:
 						counts[key] = int(counts.get(key,0)) + 1
 						expected += float(EXPECTED_CHANCES.get(key, -1000.0))
 						expectation += float(catalog.call("actor_config",key).get("pickup_drop_chance"))
-	check(total == 1282,"authored base contains all 1282 scheduled enemies (second waves removed)")
+	check(total == 1025,"authored base contains all 1025 scheduled enemies (lightest mid waves trimmed)")
 	check(is_equal_approx(expectation, expected),"base expected drops equal independent per-kind probability contract")
 	print("CHAPTER4_DROPS_COUNTS "+str(counts))
 	print("CHAPTER4_DROPS_EXPECTED enemies=%d drops=%.2f old=%.2f" % [total,expectation,total*.22])
@@ -137,6 +137,33 @@ func fifth_floor_cases() -> void:
 	for name: String in ["chapter5_fortress_steel", "chapter5_fortress_sandstone"]:
 		var fortress: Resource = load(EnemyPaths.config_path(name))
 		check(is_equal_approx(float(fortress.get("pickup_drop_chance")), 1.0), "fortress guaranteed drop: " + name)
+
+## 第四、五层房间微调掉率，第五层医疗护盾权重上调，博士接管编队再减半：倍率逐层相乘，不改共享资源。
+func floor_scale_cases() -> void:
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd") as Script
+	var floor4_scale: float = float(rewards.call("pickup_drop_scale", 4))
+	check(floor4_scale > 1.0 and floor4_scale <= 1.2 and float(rewards.call("pickup_drop_scale", 5)) > 1.0, "fourth and fifth floors carry only a slight drop boost")
+	check(is_equal_approx(float(room.get_meta(&"pickup_drop_scale", 0.0)), floor4_scale), "fourth-floor room installs its drop scale while entering tree")
+	var source: Node = actor("police_melee")
+	check(is_equal_approx(float(source.call("_room_drop_scale")), floor4_scale), "enemy reads the room drop scale through its formation")
+	var unit: Node = source.get_parent()
+	unit.set_meta(&"pickup_drop_scale", float(rewards.call("takeover_drop_scale")))
+	check(is_equal_approx(float(source.call("_room_drop_scale")), floor4_scale * 0.5), "doctor takeover formation halves on top of the room scale")
+	unit.remove_meta(&"pickup_drop_scale")
+	check((rewards.call("pickup_weight_scales", 4) as Dictionary).is_empty(), "fourth floor keeps authored pickup weights")
+	var weights: Dictionary = rewards.call("pickup_weight_scales", 5)
+	for kind: int in [3, 4, 9, 10]:
+		check(float(weights.get(kind, 1.0)) > 1.0, "fifth floor favours heal and shield pickups: %d" % kind)
+	var mixed: Node = actor("helicopter")
+	var drops: Array = mixed.get("config").get("pickup_drop_configs")
+	var baseline: Array[float] = []
+	for index: int in range(drops.size()):
+		baseline.append(float(mixed.call("_drop_weight_at", index)))
+	room.set_meta(&"pickup_weight_scales", weights)
+	for index: int in range(drops.size()):
+		var expected: float = baseline[index] * float(weights.get(int(drops[index].get("pickup_type")), 1.0))
+		check(is_equal_approx(float(mixed.call("_drop_weight_at", index)), expected), "fifth-floor weight scale applies per pickup type")
+	room.set_meta(&"pickup_weight_scales", {})
 
 ## 清理全部真实资源后退出，退出码与引擎日志都要检查。
 func _run() -> void:
@@ -159,6 +186,7 @@ func _run() -> void:
 	spawn_cases()
 	volume_case()
 	fifth_floor_cases()
+	floor_scale_cases()
 	current_scene = null
 	room.queue_free()
 	await process_frame

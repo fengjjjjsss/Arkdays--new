@@ -37,6 +37,9 @@ func _enter_tree() -> void:
 			break
 	reward_room = not boss_encounter and str(descriptor.get("tier", "")) in ["reward", "shop", "event", "hidden", "boss"]
 	set_meta(&"chapter4_prototype", reward_room)
+	## 关内掉落按层微调：敌人死亡时沿祖先读取掉率与道具权重倍率。
+	set_meta(&"pickup_drop_scale", Chapter4Rewards.pickup_drop_scale(reward_chapter()))
+	set_meta(&"pickup_weight_scales", Chapter4Rewards.pickup_weight_scales(reward_chapter()))
 	door_list.clear()
 	for child: Node in get_children():
 		if child is Chapter4Door:
@@ -66,6 +69,14 @@ func _store_route_state(state: Dictionary) -> void:
 ## 本层路线深度换算成全局房间序号的起点。
 func _level_index_base() -> int:
 	return 27
+
+## 搜刮与关内掉落所属层；第五层房间覆盖为5。
+func reward_chapter() -> int:
+	return 4
+
+## 本房在本层路线中的深度（直达试玩为0），第五层搜刮据此切换后段稀有度。
+func _reward_depth() -> int:
+	return route.depth if route != null and not standalone_preview else 0
 
 ## 接入战场、门组、路线选项，未设计的房间明确显示占位说明。
 func _ready() -> void:
@@ -195,7 +206,7 @@ func _on_room_completed(reason: String) -> void:
 	var tier: String = str(descriptor.get("tier", "normal"))
 	var battle: Chapter4Battle = get_node("WaveSpawner") as Chapter4Battle
 	if tier not in ["shop", "event"]:
-		var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, battle.captured_count(), battle.blue_count(), loot_key.hash())
+		var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, battle.captured_count(), battle.blue_count(), loot_key.hash(), reward_chapter(), _reward_depth())
 		BattleInterlude.append_loot(loot_key)
 		PermanentUnlocks.on_battle_cleared(tier, 4, bool(loot.get("all_captured", false)))
 	if tier in ["normal", "hard", "extreme", "hidden", "boss"]:

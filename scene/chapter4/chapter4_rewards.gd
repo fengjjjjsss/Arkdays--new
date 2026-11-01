@@ -18,13 +18,46 @@ static func config() -> Dictionary:
 static func chapter_base_ingots(tier: String, chapter: int = 4) -> int:
 	var rules: Dictionary = config().get("tiers", {}).get(tier, {})
 	var offsets: Dictionary = config().get("chapter_base_ingot_offsets", {})
-	return maxi(0, int(rules.get("base_ingots", 0)) + int(offsets.get(str(clampi(chapter, 1, 4)), 0)))
+	return maxi(0, int(rules.get("base_ingots", 0)) + int(offsets.get(str(clampi(chapter, 1, 5)), 0)))
+
+## 第五层搜刮附加规则；其他层返回空表。
+static func floor5_rules(chapter: int) -> Dictionary:
+	if chapter < 5:
+		return {}
+	return config().get("floor5", {}) as Dictionary
+
+## 效果稀有度覆盖表：第五层深度达到 late_depth 后换用独立表；空表沿用引擎默认（第四、五层前段读 effect_rarity_rates）。
+static func effect_rarity_override(chapter: int, depth: int) -> Dictionary:
+	var floor5: Dictionary = floor5_rules(chapter)
+	if floor5.is_empty() or depth < int(floor5.get("late_depth", 5)):
+		return {}
+	return floor5.get("late_effect_rarity_rates", {}) as Dictionary
+
+## 关内掉落：本层敌方掉率倍率（第四、五层微调），未配置为1。
+static func pickup_drop_scale(chapter: int) -> float:
+	var drops: Dictionary = config().get("pickup_drops", {})
+	return maxf(0.0, float((drops.get("chance_scale", {}) as Dictionary).get(str(chapter), 1.0)))
+
+## 关内掉落：本层按道具类型的权重倍率，键为 PickupConfig.PickupType 整数；未配置为空表。
+static func pickup_weight_scales(chapter: int) -> Dictionary:
+	var result: Dictionary = {}
+	var drops: Dictionary = config().get("pickup_drops", {})
+	var scales: Dictionary = (drops.get("weight_scales", {}) as Dictionary).get(str(chapter), {})
+	for key: Variant in scales:
+		result[int(str(key))] = maxf(0.0, float(scales[key]))
+	return result
+
+## 关内掉落：博士接管插曲部署的编队掉率倍率，与房间倍率相乘。
+static func takeover_drop_scale() -> float:
+	var drops: Dictionary = config().get("pickup_drops", {})
+	return maxf(0.0, float(drops.get("doctor_takeover_chance_scale", 1.0)))
 
 ## 为房间生成一次奖励清单，同时冻结清场瞬间的据点快照。
-static func ensure_loot(room_key: String, tier: String, captured: int, total: int, seed: int, chapter: int = 4) -> Dictionary:
+## depth 为本层路线深度（直达试玩为0），第五层后段据此换用独立效果稀有度表。
+static func ensure_loot(room_key: String, tier: String, captured: int, total: int, seed: int, chapter: int = 4, depth: int = 0) -> Dictionary:
 	if GameState.chapter4_loot.has(room_key):
 		return GameState.chapter4_loot[room_key] as Dictionary
-	var loot: Dictionary = {"room_key": room_key, "tier": tier, "chapter": chapter, "captured": clampi(captured, 0, maxi(total, 0)), "total": maxi(total, 0), "seed": seed, "items": [], "abandoned": false}
+	var loot: Dictionary = {"room_key": room_key, "tier": tier, "chapter": chapter, "depth": maxi(depth, 0), "captured": clampi(captured, 0, maxi(total, 0)), "total": maxi(total, 0), "seed": seed, "items": [], "abandoned": false}
 	GameState.chapter4_loot[room_key] = loot
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed
@@ -75,8 +108,14 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	else:
 		for _index: int in range(2):
 			sizes.append(4 if rng.randf() < float(rules.get("four_chance", 0.5)) else 3)
+	## 第五层：普通／难图多一次四选一，高难多一件通用藏品（配置 floor5）。
+	var floor5: Dictionary = floor5_rules(chapter)
+	for extra: Variant in (floor5.get("extra_effect_sizes", {}) as Dictionary).get(tier, []):
+		sizes.append(int(extra))
 	for size: int in sizes:
 		_add_effect(loot, size, false, tier == "extreme" and size == 5)
+	for _index: int in range(int((floor5.get("extra_collectibles", {}) as Dictionary).get(tier, 0))):
+		_add_collectible(loot, rng, false)
 	var base_ingots: int = CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier)
 	var point_ingots: int = int(rules.get("point_ingots", 0)) + int(CollectibleCatalog.stat("point_ingots"))
 	loot["base_ingots"] = base_ingots
@@ -172,6 +211,7 @@ static func effect_options(room_key: String, item_id: String) -> Array[String]:
 		EffectCatalog.ensure_loaded()
 		var request: Dictionary = {"chapter": int(loot.get("chapter", CollectibleCatalog.current_chapter())), "stage": "final", "pool_type": entry["pool_type"], "size": entry["size"], "role_effects": GameState.effect_table(), "unlocked": GameState.unlocked_roles(), "lv4_enabled": entry["lv4_enabled"], "protection": counters.get("protection", {}), "lv4_protection": counters.get("lv4_protection", {}), "starvation": counters.get("starvation", {})}
 		request["guaranteed_rarity"] = int(entry.get("guaranteed_rarity", 0))
+		request["rarity_rates"] = effect_rarity_override(int(request["chapter"]), int(loot.get("depth", 0)))
 		request["max_rarity"] = floor_max_rarity(int(request["chapter"]), room_key)
 		var generated: Dictionary = EffectPoolEngine.generate(request, rng)
 		var options: Array[String] = []
@@ -312,7 +352,7 @@ static func _add_effect(loot: Dictionary, size: int, special: bool, lv4_enabled:
 	var entry: Dictionary = _add(loot, "effect", special)
 	entry["size"] = size
 	entry["pool_type"] = pool_type_for_size(size)
-	entry["lv4_enabled"] = lv4_enabled
+	entry["lv4_enabled"] = lv4_enabled or bool(floor5_rules(int(loot.get("chapter", 4))).get("lv4_all_pools", false))
 
 ## 池类型只跟实际尺寸走：五选一保留旧 high_build，普通3/4统一 build 别名（Lv4资格另由 lv4_enabled 决定）。
 static func pool_type_for_size(size: int) -> String:

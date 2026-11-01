@@ -15,11 +15,14 @@ func _initialize() -> void:
 func tier_of(route: RefCounted, room_id: String) -> String:
 	return str(((route.get("_rooms") as Dictionary).get(room_id, {}) as Dictionary).get("tier", ""))
 
-## 检查一组候选：数量、互不重复、战斗/事件未走过、安全房至多两个、最早深度。
+## 检查一组候选：数量、互不重复、战斗/事件未走过、安全房至多两个、最早深度；最后一间选路房固定商店。
 func check_options(route: RefCounted, options: Array[Dictionary]) -> void:
 	var slot: int = int(route.get("depth")) + 1
 	if slot == 11:
 		check(options.size() == 1 and str(options[0]["id"]) == "c5_boss", "the last route room leads only to the Boss")
+		return
+	if slot == 10:
+		check(options.size() == 1 and str(options[0]["tier"]) == "shop", "the room before the Boss is a fixed shop")
 		return
 	check(options.size() >= 2 and options.size() <= 3, "every exit offers two or three choices (depth %d got %d)" % [slot, options.size()])
 	var ids: Dictionary = {}
@@ -39,6 +42,9 @@ func check_options(route: RefCounted, options: Array[Dictionary]) -> void:
 			check(slot >= 2, "hard maps start from depth two")
 		if tier == "extreme":
 			check(slot >= 4, "extreme maps start from depth four")
+		check(slot >= int(option.get("min_depth", 0)), "a room never appears before its earliest depth: " + id)
+		if tier == "event":
+			seen[id] = true
 	check(safe <= 2, "at most two safe corners per exit set")
 	if options.size() == 3:
 		seen["three"] = true
@@ -73,9 +79,13 @@ func route_cases() -> void:
 			counts[tier] = int(counts.get(tier, 0)) + 1
 		for tier: String in REQUIRED:
 			check(int(counts.get(tier, 0)) >= int(REQUIRED[tier]), "route %d holds at least %d %s (got %s)" % [route_seed, int(REQUIRED[tier]), tier, str(counts)])
+		check(tier_of(route, str(visited[10])) == "shop", "every route ends in a shop before the Boss")
+		check(int(counts.get("shop", 0)) <= 2 and int(counts.get("reward", 0)) <= 2, "shops and rewards each stay within two per route")
 	check(bool(seen.get("three", false)), "three-option exits occur")
 	check(bool(seen.get("same_tier", false)), "an exit may offer the same type twice")
 	check(bool(seen.get("two_safe", false)), "an exit may offer two safe corners")
+	for event_id: String in ["c5_event_exchange", "c5_event_lottery", "c5_event_duel", "c5_event_drink", "c5_event_workshop"]:
+		check(bool(seen.get(event_id, false)), "the floor five event pool offers " + event_id)
 	var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
 	route.call("start", 99)
 	check(not bool(route.call("choose", "c5_boss")) and not bool(route.call("choose", "c5_start")), "rooms outside the offered set are rejected")
@@ -85,6 +95,30 @@ func route_cases() -> void:
 	bad = route.call("capture")
 	bad["floor"] = 4
 	check(not bool(route.call("restore", bad)), "a floor-four snapshot never restores as floor five")
+
+## 旧v1快照按原规则重放：最后一房不固定商店，v2新增事件不进候选，重放候选不变。
+func legacy_cases() -> void:
+	var free_final: int = 0
+	for route_seed: int in range(300):
+		var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
+		route.call("start", route_seed * 104729 + 7)
+		route.set("rules_version", 1)
+		var picker: RandomNumberGenerator = RandomNumberGenerator.new()
+		picker.seed = route_seed
+		while int(route.get("depth")) < 11:
+			var options: Array[Dictionary] = route.call("choices")
+			if options.is_empty():
+				break
+			for option: Dictionary in options:
+				check(not str(option["id"]) in ["c5_event_drink", "c5_event_workshop"], "v1 routes never offer rooms introduced in v2")
+			if int(route.get("depth")) + 1 == 10 and (options.size() != 1 or str(options[0]["tier"]) != "shop"):
+				free_final += 1
+			var snapshot: Dictionary = route.call("capture")
+			check(int(snapshot.get("version", 0)) == 1, "a v1 route keeps saving as v1")
+			var replay: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
+			check(bool(replay.call("restore", snapshot)) and int(replay.get("rules_version")) == 1 and str(replay.call("choices")) == str(options), "a v1 snapshot replays with its original choices")
+			route.call("choose", str(options[picker.randi_range(0, options.size() - 1)]["id"]))
+	check(free_final > 0, "v1 routes keep a freely chosen last route room")
 
 ## 切到真实场景，等队伍初始化完成后关闭标题与剧情锁。
 func enter(path: String) -> Node2D:
@@ -134,8 +168,8 @@ func check_exits(room: Node2D, options: Array[Dictionary], label: String) -> voi
 			active += 1
 	check(active == options.size(), label + " opens one exit per choice (%d/%d)" % [active, options.size()])
 
-## 找一条能先进入指定类型房间的路线快照（按候选前进，命中即停）。
-func route_reaching(tier: String) -> Dictionary:
+## 找一条能先进入指定类型（或指定房间）的路线快照（按候选前进，命中即停）。
+func route_reaching(tier: String, room_id: String = "") -> Dictionary:
 	for route_seed: int in range(400):
 		var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
 		route.call("start", 5000 + route_seed)
@@ -143,10 +177,10 @@ func route_reaching(tier: String) -> Dictionary:
 			var options: Array[Dictionary] = route.call("choices")
 			var pick: String = str(options[0]["id"])
 			for option: Dictionary in options:
-				if str(option["tier"]) == tier:
+				if str(option["tier"]) == tier and (room_id.is_empty() or str(option["id"]) == room_id):
 					pick = str(option["id"])
 			route.call("choose", pick)
-			if tier_of(route, pick) == tier:
+			if tier_of(route, pick) == tier and (room_id.is_empty() or pick == room_id):
 				return route.call("capture")
 	return {}
 
@@ -174,9 +208,10 @@ func live_cases() -> void:
 	gs.set("floor5_route_state", {})
 	gs.call("restore_room_checkpoint")
 	check(str(gs.get("floor5_route_state")) == str(entry_state), "room retry restores the floor five route snapshot")
-	for tier: String in ["shop", "reward", "event"]:
-		var snapshot: Dictionary = route_reaching(tier)
-		check(not snapshot.is_empty(), "some route reaches a %s room" % tier)
+	for target: Array in [["shop", ""], ["reward", ""], ["event", "c5_event_duel"], ["event", "c5_event_drink"], ["event", "c5_event_workshop"]]:
+		var tier: String = str(target[0])
+		var snapshot: Dictionary = route_reaching(tier, str(target[1]))
+		check(not snapshot.is_empty(), "some route reaches a %s room %s" % [tier, str(target[1])])
 		if snapshot.is_empty():
 			continue
 		gs.set("floor5_route_state", snapshot)
@@ -191,9 +226,11 @@ func live_cases() -> void:
 			var controller: Node = room.get_node_or_null("Chapter4Event")
 			check(controller != null and str(controller.get("kind")) == str(current["id"]).trim_prefix("c5_event_") and int(controller.get("chapter")) == 5, "floor five event keeps its kind and floor")
 			check(not (controller.get("props") as Array).is_empty(), "floor five event builds its physical choices")
-			if str(controller.get("kind")) in ["lottery", "exchange", "duel"]:
+			if str(controller.get("kind")) in ["lottery", "exchange", "duel", "workshop"]:
 				for frame: int in range(10):
 					await process_frame
+			if str(controller.get("kind")) == "drink":
+				check(bool(controller.call("_execute_expansion", "drink:1")) and bool((gs.get("chapter4_events") as Dictionary).get(str(room.get("loot_key")), {}).get("resolved", false)), "floor five drink machine resolves a choice")
 		if tier == "reward":
 			var loot: Node = room.get_node_or_null("Chapter4LootUI")
 			for frame: int in range(60):
@@ -267,6 +304,7 @@ func live_cases() -> void:
 func _run() -> void:
 	gs = root.get_node("GameState")
 	route_cases()
+	legacy_cases()
 	await live_cases()
 	paused = false
 	if current_scene != null:

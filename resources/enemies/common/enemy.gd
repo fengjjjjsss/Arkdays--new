@@ -1112,6 +1112,7 @@ func _on_animation_finished() -> void:
 
 ## 掉落按 drop_weight 加权随机；position 由死亡回调在释放前捕获（默认取当前位置）。
 ## 赏金（碎骨）在这里加概率，III 级再掷一次"双份"。
+## 基础掉率先乘房间／编队倍率（第四、五层微调、博士接管减半），再加赏金与藏品加成。
 func _try_drop_pickup(drop_position: Vector2 = Vector2(INF, INF)) -> void:
 	if bool(get_meta(&"jackpot_elite", false)):
 		var parent: Node = get_tree().current_scene
@@ -1125,7 +1126,7 @@ func _try_drop_pickup(drop_position: Vector2 = Vector2(INF, INF)) -> void:
 		return
 	if config.pickup_drop_configs.is_empty():
 		return
-	var chance: float = clampf(CollectibleCatalog.drop_chance(config.pickup_drop_chance + _bounty_drop_bonus()), 0.0, 1.0)
+	var chance: float = clampf(CollectibleCatalog.drop_chance(config.pickup_drop_chance * _room_drop_scale() + _bounty_drop_bonus()), 0.0, 1.0)
 	if randf() > chance:
 		return
 	var chosen_config: PickupConfig = _roll_drop_config()
@@ -1221,8 +1222,30 @@ func _drop_weight_at(index: int) -> float:
 	if candidate == null:
 		return 0.0
 	if config.pickup_drop_weights.size() == config.pickup_drop_configs.size():
-		return maxf(config.pickup_drop_weights[index], 0.0)
-	return maxf(candidate.drop_weight, 0.0)
+		return maxf(config.pickup_drop_weights[index], 0.0) * _room_drop_weight_scale(candidate)
+	return maxf(candidate.drop_weight, 0.0) * _room_drop_weight_scale(candidate)
+
+
+## 祖先节点的掉率倍率逐层相乘（房间按层微调、博士接管编队减半）；没有标记即1。
+func _room_drop_scale() -> float:
+	var factor: float = 1.0
+	var ancestor: Node = get_parent()
+	while ancestor != null:
+		if ancestor.has_meta(&"pickup_drop_scale"):
+			factor *= maxf(0.0, float(ancestor.get_meta(&"pickup_drop_scale")))
+		ancestor = ancestor.get_parent()
+	return factor
+
+
+## 最近祖先房间按道具类型给的权重倍率（第五层医疗与护盾类上调）；没有标记即1。
+func _room_drop_weight_scale(candidate: PickupConfig) -> float:
+	var ancestor: Node = get_parent()
+	while ancestor != null:
+		if ancestor.has_meta(&"pickup_weight_scales"):
+			var scales: Dictionary = ancestor.get_meta(&"pickup_weight_scales")
+			return maxf(0.0, float(scales.get(int(candidate.pickup_type), 1.0)))
+		ancestor = ancestor.get_parent()
+	return 1.0
 
 
 ## Shared height gate; callers pass anti-air only for the empowered thrust.

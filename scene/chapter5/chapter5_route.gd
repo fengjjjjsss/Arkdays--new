@@ -2,18 +2,21 @@
 ## 深度0是初始房、深度11是Boss；中间十房按 chapter5_rooms.json 的 route_rules 保底：
 ## 至少1商店、1奖励、2事件、1普通、1高难，其余类型随机。候选可以同类型，但战斗与事件房不重复
 ## （同组候选也不重复），商店与奖励这类安全房可在不同深度再次出现，同组至多两个安全房。
+## 路线v2起最后一间选路房（深度10）固定为 final_room_tier（商店），只给这一个出口；房间可配最早深度
+## min_depth，introduced_version 高于路线版本的房间不进候选。旧v1快照按原规则重放，候选不变。
 ## 候选由种子与已走房间决定，重试、读档重放结果不变；只要按候选前进，任何一条路线都满足保底。
 class_name Chapter5Route
 extends Chapter4Route
 
 const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
-const ROUTE_VERSION: int = 1 ## 第五层路线快照版本，独立于第四层。
+const ROUTE_VERSION: int = 2 ## 第五层路线快照版本，独立于第四层；v2 起最后一房固定商店、事件房有最早深度。
 const START_ID: String = "c5_start"
 const BOSS_ID: String = "c5_boss"
 const LEVEL_BASE: int = 36 ## 全局房间序号：第四层终局（27+8）之后的第五层初始房，选路房按深度递增。
 const SAFE_TIERS: Array[String] = ["shop", "reward"]
 const ROUTE_TIERS: Array[String] = ["normal", "hard", "extreme", "event", "shop", "reward"]
 var rules: Dictionary = {} ## 注册表 route_rules：房数、候选数、保底、上限、权重与最早深度。
+var rules_version: int = ROUTE_VERSION ## 本路线遵循的规则版本；旧快照重放时沿用快照版本。
 
 ## 父类构造先读第四层注册表，这里换成第五层房间与路线规则。
 func _init() -> void:
@@ -31,6 +34,7 @@ func _init() -> void:
 ## 新路线从初始房开始；第四层的旧版参数只为保持同签名，第五层不使用。
 func start(p_seed_value: int, legacy: bool = false, events_enabled: bool = true, event_revision: int = SNAPSHOT_VERSION) -> void:
 	seed_value = p_seed_value
+	rules_version = ROUTE_VERSION
 	visited.clear()
 	consumed_events.clear()
 	occupation_clears.clear()
@@ -47,7 +51,7 @@ func room_count() -> int:
 func replace_current_event_with_extreme() -> Dictionary:
 	return {}
 
-## 本房出口候选：最后一间选路房只通Boss；其余深度给2—3个满足保底可行性的候选。
+## 本房出口候选：最后一间选路房只通Boss，v2 起它本身固定为商店；其余深度给2—3个满足保底可行性的候选。
 func choices() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if depth < 0 or depth >= room_count() - 1:
@@ -59,9 +63,16 @@ func choices() -> Array[Dictionary]:
 		return result
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = ("%d|%s" % [seed_value, "|".join(PackedStringArray(visited))]).hash()
-	var counts: Dictionary = tier_counts()
-	## remaining：本房之后、Boss之前还剩的选路房数。
-	var remaining: int = room_count() - 2 - slot
+	var final_tier: String = final_room_tier()
+	if slot == final_slot() and not final_tier.is_empty():
+		var none: Array[String] = []
+		var fixed: String = _pick_room(final_tier, none, slot, rng)
+		if not fixed.is_empty():
+			result.append((_rooms[fixed] as Dictionary).duplicate(true))
+		return result
+	var counts: Dictionary = _planned_counts()
+	## remaining：本房之后、Boss之前还剩的可选选路房数（固定的最后一房不计）。
+	var remaining: int = room_count() - 2 - slot - (0 if final_tier.is_empty() else 1)
 	var allowed: Array[String] = []
 	for tier: String in ROUTE_TIERS:
 		if tier_allowed(tier, slot, counts, remaining):
@@ -76,7 +87,7 @@ func choices() -> Array[Dictionary]:
 		if tier in SAFE_TIERS and safe >= max_safe:
 			allowed.erase(tier)
 			continue
-		var room_id: String = _pick_room(tier, picked, rng)
+		var room_id: String = _pick_room(tier, picked, slot, rng)
 		if room_id.is_empty():
 			allowed.erase(tier)
 			continue
@@ -85,6 +96,22 @@ func choices() -> Array[Dictionary]:
 			safe += 1
 		result.append((_rooms[room_id] as Dictionary).duplicate(true))
 	return result
+
+## 最后一间选路房固定的类型；v1 路线或未配置时为空。
+func final_room_tier() -> String:
+	return str(rules.get("final_room_tier", "")) if rules_version >= 2 else ""
+
+## 最后一间选路房的深度（Boss前一房）。
+func final_slot() -> int:
+	return room_count() - 2
+
+## 已走房间加上预留的固定最后一房，供上限与保底可行性判断。
+func _planned_counts() -> Dictionary:
+	var counts: Dictionary = tier_counts()
+	var final_tier: String = final_room_tier()
+	if not final_tier.is_empty() and depth + 1 < final_slot():
+		counts[final_tier] = int(counts.get(final_tier, 0)) + 1
+	return counts
 
 ## 已走选路房（不含初始房）的类型计数。
 func tier_counts() -> Dictionary:
@@ -101,6 +128,8 @@ func tier_allowed(tier: String, slot: int, counts: Dictionary, remaining: int) -
 	if slot < int((rules.get("min_depth", {}) as Dictionary).get(tier, 1)):
 		return false
 	if tier in SAFE_TIERS and visited.size() > 1 and str((_rooms.get(visited.back(), {}) as Dictionary).get("tier", "")) == tier:
+		return false
+	if tier in SAFE_TIERS and tier == final_room_tier() and slot == final_slot() - 1:
 		return false
 	return missing_after(tier, counts) <= remaining
 
@@ -133,12 +162,17 @@ func _weighted_tier(allowed: Array[String], counts: Dictionary, remaining: int, 
 			return allowed[index]
 	return str(allowed.back())
 
-## 该类型下可选的房间：战斗与事件本路线未走过，同组候选不重复；按ID排序后用本深度随机源抽取。
-func _pick_room(tier: String, picked: Array[String], rng: RandomNumberGenerator) -> String:
+## 该类型下可选的房间：战斗与事件本路线未走过，同组候选不重复；v2 起还要达到房间最早深度、
+## 且房间引入版本不高于路线版本。按ID排序后用本深度随机源抽取。
+func _pick_room(tier: String, picked: Array[String], slot: int, rng: RandomNumberGenerator) -> String:
 	var pool: Array[String] = []
 	for room_id: String in _rooms:
 		var room: Dictionary = _rooms[room_id] as Dictionary
 		if str(room.get("tier", "")) != tier or not bool(room.get("route_pool", true)) or picked.has(room_id):
+			continue
+		if int(room.get("introduced_version", 1)) > rules_version:
+			continue
+		if rules_version >= 2 and slot < int(room.get("min_depth", 0)):
 			continue
 		if tier not in SAFE_TIERS and visited.has(room_id):
 			continue
@@ -150,11 +184,12 @@ func _pick_room(tier: String, picked: Array[String], rng: RandomNumberGenerator)
 
 ## 只保存可重放的路线身份；候选由种子与已走房间重新推导。
 func capture() -> Dictionary:
-	return {"version": ROUTE_VERSION, "floor": 5, "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate()}
+	return {"version": rules_version, "floor": 5, "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate()}
 
 ## 校验并按候选逐房重放；任何一步不是当时的合法候选都拒绝，失败不污染当前状态。
 func restore(data: Dictionary) -> bool:
-	if int(data.get("version", -1)) != ROUTE_VERSION or int(data.get("floor", 0)) != 5:
+	var saved_version: int = int(data.get("version", -1))
+	if saved_version < 1 or saved_version > ROUTE_VERSION or int(data.get("floor", 0)) != 5:
 		return false
 	var saved_seed: Variant = data.get("seed_value", null)
 	var saved_depth: Variant = data.get("depth", null)
@@ -167,6 +202,7 @@ func restore(data: Dictionary) -> bool:
 		return false
 	var candidate: Chapter5Route = (get_script() as Script).new() as Chapter5Route
 	candidate.start(int(saved_seed))
+	candidate.rules_version = saved_version
 	for index: int in range(1, ids.size()):
 		if not ids[index] is String or not candidate.choose(str(ids[index])):
 			return false
@@ -175,6 +211,7 @@ func restore(data: Dictionary) -> bool:
 			return false
 		candidate.occupation_clears.append(str(clear_id))
 	seed_value = candidate.seed_value
+	rules_version = candidate.rules_version
 	depth = candidate.depth
 	visited.assign(candidate.visited)
 	occupation_clears.assign(candidate.occupation_clears)

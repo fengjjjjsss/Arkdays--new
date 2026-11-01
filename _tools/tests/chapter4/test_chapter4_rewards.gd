@@ -267,6 +267,7 @@ func _run() -> void:
 	_persistence()
 	_fallback_and_collectibles()
 	_future_collectibles()
+	_floor5()
 	await _ui()
 	for player: Node in root.get_node("AudioManager").get_children():
 		if player is AudioStreamPlayer:
@@ -315,6 +316,49 @@ func _future_collectibles() -> void:
 	rewards.claim_item("unique_c",str(rewards.items("unique_c")[0]["id"]))
 	_check(int(state.collectibles.get("test_unique",0)) == 1 and int(state.collectibles.get("hot_water_kettle",0)) == 2, "future collectible never repeats while kettle remains available")
 	cfg["collectibles"] = original
+
+## 第五层搜刮：普通／难多一次四选一、高难多一件藏品，全部效果池开放Lv4，后段换用独立稀有度表，币与第四层相同。
+func _floor5() -> void:
+	state.reset_run()
+	var floor5: Dictionary = rewards.config()["floor5"]
+	for tier: String in ["normal", "hard", "extreme"]:
+		for seed_value: int in range(20):
+			var key: String = "floor5:%s:%d" % [tier, seed_value]
+			var reference_key: String = "floor5_ref:%s:%d" % [tier, seed_value]
+			rewards.ensure_loot(reference_key, tier, 0, 4, seed_value)
+			rewards.ensure_loot(key, tier, 0, 4, seed_value, 5, 7)
+			var effects: Array[Dictionary] = _kind(rewards.items(key), "effect")
+			var reference: Array[Dictionary] = _kind(rewards.items(reference_key), "effect")
+			var extra: int = 1 if tier in ["normal", "hard"] else 0
+			_check(effects.size() == reference.size() + extra, "fifth floor adds one effect pool only on normal and hard: " + tier)
+			for index: int in range(reference.size()):
+				_check(int(effects[index]["size"]) == int(reference[index]["size"]), "fifth floor keeps the base pool sizes: " + tier)
+			if extra > 0:
+				_check(int(effects.back()["size"]) == 4 and str(effects.back()["pool_type"]) == "build", "extra fifth-floor pool is a four-choice build pool")
+			for item: Dictionary in effects:
+				_check(bool(item["lv4_enabled"]), "fifth floor opens Lv4 in every pool: " + tier)
+			var collectibles: int = _kind(rewards.items(key), "collectible").size() - _kind(rewards.items(reference_key), "collectible").size()
+			_check(collectibles == (1 if tier == "extreme" else 0), "extreme alone gains one collectible: " + tier)
+			_check(int(_kind(rewards.items(key), "currency")[0]["amount"]) == int(_kind(rewards.items(reference_key), "currency")[0]["amount"]), "fifth floor keeps fourth-floor ingots: " + tier)
+	rewards.ensure_loot("floor5:boss", "boss", 0, 7, 1, 5, 11)
+	_check(rewards.items("floor5:boss").is_empty(), "doctor finale still grants no ordinary loot")
+	rewards.ensure_loot("floor5:reward", "reward", 0, 0, 3, 5, 6)
+	_check(rewards.items("floor5:reward").size() == 1 and str(rewards.items("floor5:reward")[0]["kind"]) == "collectible", "fifth-floor reward room keeps one collectible")
+	_check(rewards.effect_rarity_override(5, int(floor5["late_depth"]) - 1).is_empty() and rewards.effect_rarity_override(4, 9).is_empty(), "early fifth floor and fourth floor keep the base table")
+	_check(rewards.effect_rarity_override(5, int(floor5["late_depth"])) == floor5["late_effect_rarity_rates"], "late fifth floor switches to its own table")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 20261101
+	var available: Array[int] = [1, 2, 3, 4]
+	var late: Dictionary = floor5["late_effect_rarity_rates"]
+	var counts: Array[int] = [0, 0, 0, 0, 0]
+	for index: int in range(10000):
+		counts[EffectPoolEngine._roll_rarity("final", 0, false, true, rng, available, 5, late)] += 1
+	for rarity: int in range(1, 5):
+		_check(absi(counts[rarity] - int(late[str(rarity)]) * 100) < 200, "late fifth-floor rarity sample matches its table")
+	var early: Array[int] = [0, 0, 0, 0, 0]
+	for index: int in range(10000):
+		early[EffectPoolEngine._roll_rarity("final", 0, false, true, rng, available, 5)] += 1
+	_check(absi(early[3] - int(rewards.config()["effect_rarity_rates"]["3"]) * 100) < 200, "early fifth floor reuses the fourth-floor table")
 
 ## Own all lower rarities while preserving each Lv4 upgrade's real prerequisites.
 func _lv4_build() -> void:

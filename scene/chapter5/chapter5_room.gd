@@ -79,6 +79,10 @@ func _store_route_state(state: Dictionary) -> void:
 func _level_index_base() -> int:
 	return Chapter5Route.LEVEL_BASE
 
+## 第五层搜刮与关内掉落按第五层规则结算。
+func reward_chapter() -> int:
+	return FLOOR_INDEX
+
 ## 清房结算沿用第四层；博士关底胜利后接未完待续（正式路线与直达试玩同一终局入口）。
 ## 终局节点在本信号内同步挂上：随后发出的清波信号据此不走通用胜利画面；只把黑幕延后。
 func _on_room_completed(reason: String) -> void:

@@ -18,7 +18,7 @@
     "rarities": ["稀有", "特殊"]
   },
   "drink": {
-    "chapters": [2, 3],
+    "chapters": [2, 3, 5],
     "max_health": 1,
     "heal": 1.0,
     "shield": 2.0

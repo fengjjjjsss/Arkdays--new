@@ -98,7 +98,7 @@ static func default_slots(stage: String, pool_type: String, size: int) -> Array:
 
 ## 生成一池候选。request 键：
 ##   stage, chapter(实际章节，缺省0), pool_type, size, role_effects, unlocked, starvation,
-##   lv4_enabled(可选，仍受章节上限约束), max_rarity(可选楼层上限)；
+##   lv4_enabled(可选，仍受章节上限约束), max_rarity(可选楼层上限), rarity_rates(可选稀有度表覆盖，第五层后段)；
 ##   仅旧五选一读取 slots / guaranteed_rarity；旧 protection/tag_profile/核心保护参数一律忽略。
 ## 返回：effect_ids / forced / degraded / log / candidate_count 以及更新后的计数表。
 static func generate(request: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
@@ -123,7 +123,7 @@ static func _generate_standard(request: Dictionary, rng: RandomNumberGenerator) 
 		var available: Array[int] = _available_rarities(candidates,chosen)
 		if available.is_empty():
 			break
-		var rarity: int = _roll_rarity(stage,0,false,enabled4,rng,available,chapter)
+		var rarity: int = _roll_rarity(stage,0,false,enabled4,rng,available,chapter,request.get("rarity_rates",{}))
 		if rarity <= 0:
 			break ## 剩余候选全在0权重档：按实际数量返回，不越档补位
 		var pick: String = _pick(candidates,chosen,rarity,rng,starvation,false)
@@ -170,10 +170,10 @@ static func _generate_special5(request: Dictionary, rng: RandomNumberGenerator) 
 		if available.is_empty():
 			break
 		var spec: Dictionary = slots[slot_index]
-		var rarity: int = _roll_rarity(stage,int(spec.get("min",0)),bool(spec.get("high",false)),bool(request.get("lv4_enabled",false)),rng,available,int(request.get("chapter",0)))
+		var rarity: int = _roll_rarity(stage,int(spec.get("min",0)),bool(spec.get("high",false)),bool(request.get("lv4_enabled",false)),rng,available,int(request.get("chapter",0)),request.get("rarity_rates",{}))
 		if rarity <= 0:
 			degraded += 1
-			rarity = _roll_rarity(stage,0,false,bool(request.get("lv4_enabled",false)),rng,available,int(request.get("chapter",0)))
+			rarity = _roll_rarity(stage,0,false,bool(request.get("lv4_enabled",false)),rng,available,int(request.get("chapter",0)),request.get("rarity_rates",{}))
 		if rarity <= 0:
 			break
 		var pick: String = _pick(candidates,chosen,rarity,rng,starvation)
@@ -296,14 +296,17 @@ static func _available_rarities(candidates: Array[Dictionary], chosen: Array[Str
 
 ## 严格抽一个稀有度；只在有候选且权重为正的档位归一化，0权重不自然出现。
 ## minimum / high 只有旧五选一槽位会传入，普通池恒为 0 / false。
-static func _roll_rarity(stage: String, minimum: int, high: bool, enabled4: bool, rng: RandomNumberGenerator, available: Array[int], chapter: int = 0) -> int:
+## 第四层起读独立表；override 非空时整表替换（第五层后段）。
+static func _roll_rarity(stage: String, minimum: int, high: bool, enabled4: bool, rng: RandomNumberGenerator, available: Array[int], chapter: int = 0, override: Dictionary = {}) -> int:
 	var rates: Dictionary = EffectCatalog.rarity_rates(stage)
-	if chapter == 4 and stage == "final":
+	if chapter >= 4 and stage == "final":
 		if _floor4_rates.is_empty():
 			var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://resources/config/chapter4_rewards.json"))
 			_floor4_rates = rules.get("effect_rarity_rates",{})
 		if not _floor4_rates.is_empty():
 			rates = _floor4_rates
+	if not override.is_empty():
+		rates = override
 	var total: float = 0.0
 	var weights: Dictionary = {}
 	for rarity: int in available:
