@@ -4,19 +4,16 @@ class_name Enemy
 ## =============================================================================
 ## Enemy - 敌人基类
 ## =============================================================================
-## 职责：管理敌人移动（导航+沿墙切向+卡角兜底）、生命/受击/死亡、碰撞伤害、爆炸、
+## 职责：管理敌人移动、生命/受击/死亡、碰撞伤害、爆炸、
 ##       巡逻（检查点）与追击（玩家）切换、受击闪烁与道具掉落。
 ##
 ## 行为模式：
-##   NavMode.CHASE_PLAYER   - NavigationServer2D 寻路追击玩家
+##   NavMode.CHASE_PLAYER   - 追击当前锁定队员
 ##   NavMode.FOLLOW_POINTS  - 沿检查点列表巡逻，走完循环后切回追击
 ##
-## 沿墙移动系统：
-##   导航方向为主；前方短期有墙时用扇形射线取墙法线 → 沿墙切向投影引导，
-##   move_and_slide 自带沿墙滑动完成绕行（不锁定滑行时长）。
-##   真卡住顶墙（0.5s 窗口净位移 < 按移速缩放阈值 + 上一帧碰撞顶墙）时，
-##   才由 _update_corner_stuck 触发短时滑行/反向/瞬移兜底。
-## 窄通道（左右/上下皆墙）内不滑墙：沿通道轴向移动 + 中心纠偏。
+## 移动：地面单位一律沿所在房间共享的格心路线（GroundRouteGrid，四向 AStarGrid2D）
+##   逐格走格心，转弯只发生在格心，不靠射线探墙或侧滑脱困；飞行/台上单位由子类自行移动。
+##   没有地面网格的实验台场景才退回 NavigationServer2D 路径。
 ##
 ## 数据流：WaveSpawner -> config/patrol
 ## 依赖：pickup.tscn, blink.gdshader, resources/enemies/enemy_config.gd
@@ -33,50 +30,18 @@ const ELITE_OUTLINE_COLOR_PARAMETER: StringName = &"outline_color"
 const ELITE_OUTLINE_COLOR: Color = Color(1.0, 0.55, 0.15, 1.0)
 
 # ---------- 导航常量 ----------
-## 导航点"已到达"推进阈值（px）：须小于导航点间距（16px），避免提前推进导致斜切穿角
+## 退回导航网格时路径点"已到达"推进阈值（px）
 const NAV_PATH_DESIRED_DISTANCE := 10.0
+## 退回导航网格时检查点到达半径（px）；格心路线用 GROUND_ARRIVAL
 const NAV_TARGET_DESIRED_DISTANCE := 16.0
-
-# ---------- 沿墙滑行参数（按敌人类型差异化） ----------
-const SLIDE_LOCK_DURATION := {
-	EnemyConfig.EnemyType.BASIC: 1.0,
-	EnemyConfig.EnemyType.SHELLED: 1.8,
-	EnemyConfig.EnemyType.FAST_SMALL: 1.0,
-	EnemyConfig.EnemyType.BOMBER: 1.2,
-}
-const WALL_PROBE_DISTANCE := {
-	EnemyConfig.EnemyType.BASIC: 22.0,
-	EnemyConfig.EnemyType.SHELLED: 28.0,
-	EnemyConfig.EnemyType.FAST_SMALL: 20.0,
-	EnemyConfig.EnemyType.BOMBER: 24.0,
-}
-const SLIDE_EXTRA_DISTANCE := {
-	EnemyConfig.EnemyType.BASIC: 0.15,
-	EnemyConfig.EnemyType.SHELLED: 0.25,
-	EnemyConfig.EnemyType.FAST_SMALL: 0.15,
-	EnemyConfig.EnemyType.BOMBER: 0.2,
-}
-
-# ---------- 导航性能常量 ----------
+## 格心路线的检查点到达半径（px）
+const GROUND_ARRIVAL := 2.0
+## 重算路线的最短间隔（秒）
 const NAV_REPATH_INTERVAL := 0.3
+## 目标移动超过该距离（px）才重算路线
 const NAV_REPATH_TARGET_THRESHOLD := 16.0
-## 偏离路径重寻路阈值（px）：到当前导航路径的垂直距离超过该值 → 强制重算路径
+## 偏离路径重寻路阈值（px）：到当前路径段的距离超过该值 → 强制重算（被击退/挤开后回到路线）
 const OFF_PATH_DISTANCE := 24.0
-const WALL_COLLISION_MASK := 1
-
-# ---------- 窄通道与动态探测常量 ----------
-## 窄通道判定探测距离（px）：左右/上下两侧墙都在该距离内 → 窄通道
-const NARROW_PASSAGE_PROBE := 12.0
-## 窄通道中心纠偏增益（每偏离中心 1px 施加的纠偏分量）
-const NARROW_CENTER_GAIN := 0.06
-## 窄通道中心纠偏分量上限（叠加到方向向量上的垂直分量上限）
-const NARROW_CENTER_MAX := 0.35
-## 滑行方向与通道轴向"同向"判定的点积阈值
-const CORRIDOR_AXIS_DOT := 0.7
-## 墙距探测"无墙"返回值（px）
-const NO_WALL_DISTANCE := 1000.0
-## 网格尺寸（px，一格瓦片 = 16px）：导航路径点格心对齐用
-const GRID_SIZE := 16.0
 
 # ---------- 节点引用 ----------
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -117,28 +82,9 @@ var _boss_phase: int = 0
 var _boss_speed_multiplier: float = 1.0
 var centurion_inspiration_left: float = 0.0 ## Refreshable, non-stacking enemy inspiration.
 var _centurion_multiplier: float = 1.0 ## Movement and attack rate only; never damage.
-## 卡角检测：位置基本不变累计秒数
-var _corner_stuck_time: float = 0.0
-## 卡角检测窗口起点位置（0.5s 窗口内净位移 < 按移速缩放阈值才算卡住）
-var _corner_stuck_sample_pos: Vector2 = Vector2.ZERO
 ## 死亡兜底释放时间（秒）：动画/信号任何一环失灵时的最后保险
 const DEATH_RELEASE_FALLBACK := 1.6
-
-## 卡角判定阈值（秒）：卡在墙角超过该时长触发沿墙滑行
-const CORNER_STUCK_THRESHOLD := 0.5
-## 卡角判定"没动"判据：正常 0.5s 应走 speed×0.5px，低于其 60% 视为没动（按移速缩放）
-const CORNER_STUCK_TRAVEL_RATIO := 0.6
-## 卡角判定净位移下限（px）：防超慢速敌人阈值过低（如 15px/s × 0.5s × 0.6 = 4.5px）
-const CORNER_STUCK_MIN_TRAVEL := 4.0
-## 沿墙滑行距离下限（px，0.5 身位，1 身位 = 16px 一格）
-const CORNER_SLIDE_MIN := 8.0
-## 沿墙滑行距离上限（px，1 身位）
-const CORNER_SLIDE_MAX := 16.0
-## 卡角反向滑行状态（0 = 未触发；1 = 已沿墙滑；2 = 已反向滑，再卡则三级处理）
-var _corner_escape_stage: int = 0
-## 是否允许瞬移脱困（仅 Boss 开启；普通敌人靠沿墙滑脱困，不瞬移）
-var can_teleport_escape: bool = false
-## 导航地图覆盖（SHELLED 大体型用宽路专用导航图，避开 1 格窄路；无效 RID = 用世界默认导航）
+## 导航地图覆盖（仅无地面网格的实验台使用；无效 RID = 用世界默认导航）
 var nav_map_override: RID = RID()
 var is_exploding: bool = false
 var hit_blink_time_left: float = 0.0
@@ -147,11 +93,9 @@ var status: ActorStatus = ActorStatus.new() ## 破防/晕眩/隐匿/虚弱（doc
 # ---------- 导航状态 ----------
 const GROUND_ROUTES: Script = preload("res://scene/world/ground_route_grid.gd")
 const OPERATOR_FIELDS: Script = preload("res://scene/chapter5/operator_field_effects.gd") ## 支援兵受敌方领域减速/易伤。
-var _ground_routes: RefCounted = null ## Shared body-safe grid for first-floor bugs and chapter-three infantry.
+var _ground_routes: RefCounted = null ## 所在房间共享的格心路线网格；null = 无网格，退回导航网格。
 var nav_path: PackedVector2Array = PackedVector2Array()
 var nav_path_index: int = 0
-var slide_direction: Vector2 = Vector2.ZERO
-var slide_lock_timer: float = 0.0
 var nav_repath_timer: float = 0.0
 var _combat_target: Player = null ## 移动与瞄准共用同一锁定队员
 var _target_switch_left: float = 0.0 ## 普通怪5秒、Boss4秒换人冷却
@@ -214,7 +158,6 @@ func _physics_process(delta: float) -> void:
 		velocity = _knockback_velocity
 		move_and_slide()
 		return
-	_update_corner_stuck(delta)
 	_update_hit_blink(delta)
 	_sync_elite_outline()
 	var target_pos: Vector2 = _get_nav_target_position()
@@ -224,106 +167,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_repath_if_needed(delta, target_pos)
 	_advance_patrol_if_reached()
-
-
-## 卡角兜底（三级脱困）：位置几乎不动持续 0.5s →
-##   1. 沿墙方向滑行 0.5~1 身位
-##   2. 仍卡 → 反向沿墙滑更远（1.5 身位）
-##   3. 仍卡 → Boss 瞬移到导航路径前方；普通敌人加大沿墙滑（2 身位）继续蹭
-## 普通敌人绝不瞬移（出戏），靠反复换向滑行逐步蹭出拐角
-func _update_corner_stuck(delta: float) -> void:
-	if _uses_chapter3_ground_routes():
-		_corner_stuck_time = 0.0
-		slide_lock_timer = 0.0
-		return
-	# 窗口净位移判定：0.5s 窗口内净位移 < 按移速缩放的下限 → 疑似卡住。
-	# （逐帧位移判定对慢速敌人（0.25~0.83px/帧）永远 < 阈值，
-	#   正常移动也会被误判卡住 → 反复滑行抖动 = 用户投诉的"原地抽搐"）
-	if _corner_stuck_time <= 0.0:
-		_corner_stuck_sample_pos = global_position
-	_corner_stuck_time += delta
-	# 正常移动 0.5s 应走 speed×0.5px，低于其 60%（且不小于 4px）视为"没动"
-	var min_travel: float = maxf(CORNER_STUCK_MIN_TRAVEL, _nominal_speed() * CORNER_STUCK_THRESHOLD * CORNER_STUCK_TRAVEL_RATIO)
-	if global_position.distance_to(_corner_stuck_sample_pos) >= min_travel:
-		_corner_stuck_time = 0.0
-		_corner_escape_stage = 0
-		return
-	if _corner_stuck_time < CORNER_STUCK_THRESHOLD:
-		return
-	# 真卡住才兜底：确认上一帧确实顶墙（move_and_slide 的碰撞状态）。
-	# 没顶墙（如被敌群挤住/平地卡顿）不触发沿墙兜底，避免空旷处误触发
-	if not (is_on_wall() or is_on_floor() or is_on_ceiling()):
-		_corner_stuck_time = 0.0
-		return
-	_corner_stuck_time = 0.0
-	match _corner_escape_stage:
-		0:
-			# 一级：沿墙方向滑行 0.5~1 身位
-			slide_direction = _pick_wall_slide_dir()
-			slide_lock_timer = randf_range(CORNER_SLIDE_MIN, CORNER_SLIDE_MAX) / maxf(_get_speed(), 1.0)
-			_corner_escape_stage = 1
-		1:
-			# 二级：反向沿墙滑更远（1.5 身位）
-			slide_direction = -_pick_wall_slide_dir()
-			slide_lock_timer = (CORNER_SLIDE_MAX * 1.5) / maxf(_get_speed(), 1.0)
-			_corner_escape_stage = 2
-		_:
-			# 三级：Boss 瞬移脱困；普通敌人加大沿墙滑（2 身位）继续蹭
-			if can_teleport_escape:
-				_teleport_escape()
-			else:
-				slide_direction = _pick_wall_slide_dir()
-				slide_lock_timer = (CORNER_SLIDE_MAX * 2.0) / maxf(_get_speed(), 1.0)
-			_corner_escape_stage = 0
-	nav_repath_timer = 0.0
-
-
-## 瞬移脱困：沿导航路径前进到下一个路径点（格中心对齐，防嵌墙）
-func _teleport_escape() -> void:
-	var target_pos: Vector2 = _get_nav_target_position()
-	var map_rid: RID = _get_nav_map()
-	var path: PackedVector2Array = NavigationServer2D.map_get_path(map_rid, global_position, target_pos, true)
-	var escape_to: Vector2 = global_position
-	if path.size() >= 3:
-		escape_to = path[2]
-	elif path.size() == 2:
-		escape_to = path[1]
-	elif path.size() == 1:
-		escape_to = path[0]
-	# 对齐格中心（导航点在地板格内，防嵌墙）
-	var cell: Vector2i = Vector2i(floori(escape_to.x / 16.0), floori(escape_to.y / 16.0))
-	escape_to = Vector2(cell.x * 16 + 8, cell.y * 16 + 8)
-	global_position = escape_to
-	print("[Enemy] 卡角瞬移脱困 -> (%d, %d)" % [cell.x, cell.y])
-
-
-## 选沿墙滑行方向：优先沿用当前墙方向；否则取目标方向的垂直切线（选不撞墙的一侧）；死角反向兜底
-func _pick_wall_slide_dir() -> Vector2:
-	# 窄通道：垂直于通道的方向必撞墙，改沿通道轴向（前进/后退）滑行
-	if _is_narrow_passage():
-		var nav_dir: Vector2 = _current_nav_dir()
-		var forward: Vector2 = nav_dir
-		if forward == Vector2.ZERO:
-			forward = Vector2.RIGHT
-		if not _test_wall_ahead(forward):
-			return forward
-		var backward: Vector2 = -forward
-		if not _test_wall_ahead(backward):
-			return backward
-		return forward
-	if slide_direction != Vector2.ZERO and not _test_wall_ahead(slide_direction):
-		return slide_direction
-	var to_target: Vector2 = Vector2.RIGHT
-	if not patrol_points.is_empty() and patrol_index < patrol_points.size():
-		to_target = global_position.direction_to(patrol_points[patrol_index])
-	var tangent: Vector2 = to_target.orthogonal()
-	if not _test_wall_ahead(tangent):
-		return tangent
-	var tangent2: Vector2 = -tangent
-	if not _test_wall_ahead(tangent2):
-		return tangent2
-	# 死角（四面都撞墙）：反向退让兜底
-	return -to_target
 
 
 # =============================================================================
@@ -535,104 +378,21 @@ func _get_nav_target_position() -> Vector2:
 
 
 func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
-	if _uses_chapter3_ground_routes():
+	if _uses_ground_routes():
 		return _follow_ground_route(delta, target_pos)
-	# 窄通道检测（每帧一次，各分支复用）：左右都是墙 或 上下都是墙
-	var in_narrow: bool = _is_narrow_passage()
-	# 卡角兜底设置的滑行锁：仅"真卡住顶墙"时由 _update_corner_stuck 触发（自定义滑墙只在真需要时）
-	if slide_lock_timer > 0.0:
-		slide_lock_timer -= delta
-		if in_narrow and not _slide_is_along_corridor():
-			# 窄通道里垂直于通道的滑墙会两头撞墙：取消滑墙
-			slide_lock_timer = 0.0
-		elif _test_wall_ahead(slide_direction):
-			# 滑向也撞墙：尝试另一侧垂直方向，避免卡墙角
-			var norm: Vector2 = slide_direction.normalized()
-			var alt: Vector2 = Vector2(norm.y, -norm.x)
-			if _test_wall_ahead(alt):
-				alt = -alt
-			if not _test_wall_ahead(alt):
-				slide_direction = alt
-			return slide_direction
-		else:
-			# 滑向通畅：走完剩余时长（脱困滑行需要持续才有效）
-			return slide_direction
-	# 导航方向为主；前方短期有墙则沿墙切向（move_and_slide 自带沿墙滑动，不再锁定滑行时长）
-	if nav_path.size() > 0 and nav_path_index < nav_path.size():
-		var direction: Vector2 = _follow_nav_path(global_position)
-		if direction != Vector2.ZERO:
-			if in_narrow:
-				# 窄通道不滑墙：沿通道轴向走 + 中心纠偏（导航点就是通道中心线）
-				return _narrow_passage_direction(direction)
-			# 动态探测距离：不超过导航下一点，避免把转弯处的墙误判为前方有墙
-			var wall_normal: Vector2 = _wall_normal_ahead(direction, _nav_follow_probe())
-			if wall_normal != Vector2.ZERO:
-				return _wall_tangent_direction(direction, wall_normal)
-			# 顶墙切向投影：已贴墙且期望方向朝墙（导航斜段贴墙）→ 沿墙滑，防原地顶死
-			return _press_slide_direction(direction)
-	var raw_dir: Vector2 = global_position.direction_to(target_pos)
-	if in_narrow:
-		return _narrow_passage_direction(raw_dir)
-	# 动态探测距离：按"碰撞半径 + 速度×0.2 + 8px"计算，覆盖身体宽度与刹车余量
-	var wall_normal_raw: Vector2 = _wall_normal_ahead(raw_dir, _raw_chase_probe())
-	if wall_normal_raw != Vector2.ZERO:
-		return _wall_tangent_direction(raw_dir, wall_normal_raw)
-	return _press_slide_direction(raw_dir)
+	var direction: Vector2 = _follow_nav_path(global_position)
+	if direction == Vector2.ZERO:
+		direction = global_position.direction_to(target_pos)
+	return _press_slide_direction(direction)
 
 
+## 退回导航网格时沿路径点前进；走完返回 ZERO，由调用方直线收尾。
 func _follow_nav_path(pos: Vector2) -> Vector2:
+	while nav_path_index < nav_path.size() and pos.distance_to(nav_path[nav_path_index]) < NAV_PATH_DESIRED_DISTANCE:
+		nav_path_index += 1
 	if nav_path_index >= nav_path.size():
 		return Vector2.ZERO
-	var target_point: Vector2 = nav_path[nav_path_index]
-	var distance: float = pos.distance_to(target_point)
-	if distance < NAV_PATH_DESIRED_DISTANCE:
-		nav_path_index += 1
-		if nav_path_index < nav_path.size():
-			target_point = nav_path[nav_path_index]
-		else:
-			return Vector2.ZERO
-	return pos.direction_to(target_point)
-
-
-func _test_wall_ahead(direction: Vector2, probe_dist: float = -1.0, use_fan: bool = true) -> bool:
-	# probe_dist < 0 = 用动态基准（碰撞半径 + 速度×0.2 + 8px）；>= 0 = 调用方传入
-	# use_fan = 扇形三射线（中心 + 两侧 ±半径，近似圆扫掠覆盖身体宽度）；窄通道检测用单射线更省
-	var probe: float = _base_wall_probe() if probe_dist < 0.0 else probe_dist
-	return _wall_normal_ahead(direction, probe, use_fan) != Vector2.ZERO
-
-
-## 前方墙探测（扇形三射线）：返回最近命中墙的法线；无墙返回 ZERO
-## 半径偏移的两条侧射线近似圆扫掠，避免"中心线畅通但身体擦墙"的漏判
-func _wall_normal_ahead(direction: Vector2, probe: float, use_fan: bool = true) -> Vector2:
-	if direction == Vector2.ZERO or probe <= 0.0:
-		return Vector2.ZERO
-	var space_state: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
-	if space_state == null:
-		return Vector2.ZERO
-	var norm: Vector2 = direction.normalized()
-	var perp: Vector2 = norm.orthogonal()
-	var radius: float = _collision_radius()
-	var offsets: Array[Vector2] = [Vector2.ZERO]
-	if use_fan:
-		offsets.append(perp * radius)
-		offsets.append(-perp * radius)
-	var best_normal: Vector2 = Vector2.ZERO
-	var best_dist: float = INF
-	for offset in offsets:
-		var from_pos: Vector2 = global_position + offset
-		var to_pos: Vector2 = from_pos + norm * probe
-		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from_pos, to_pos, WALL_COLLISION_MASK | 16)
-		query.collide_with_bodies = true
-		query.collide_with_areas = false
-		var result: Dictionary = space_state.intersect_ray(query)
-		if result.is_empty():
-			continue
-		var hit_position: Vector2 = result.get("position", to_pos)
-		var hit_dist: float = from_pos.distance_to(hit_position)
-		if hit_dist < best_dist:
-			best_dist = hit_dist
-			best_normal = result.get("normal", Vector2.ZERO)
-	return best_normal
+	return pos.direction_to(nav_path[nav_path_index])
 
 
 ## 当前碰撞半径（px）
@@ -642,225 +402,40 @@ func _collision_radius() -> float:
 	return 8.0
 
 
-## 动态墙探测距离（px）：碰撞半径 + 速度×0.2 + 8px（随体型与移速自适应，避免固定值误判）
-func _base_wall_probe() -> float:
-	return _collision_radius() + _get_speed() * 0.2 + 8.0
-
-
-## 导航跟随动态探测距离：不超过导航下一点距离 × 0.8
-## （导航点间距 16px，固定 22px 探测会把转弯处的墙误判为"前方有墙"）
-func _nav_follow_probe() -> float:
-	var base: float = _base_wall_probe()
-	if nav_path_index < nav_path.size():
-		var dist: float = global_position.distance_to(nav_path[nav_path_index])
-		return minf(base, dist * 0.8)
-	return base
-
-
-## 直线追击动态探测距离：直接用动态基准（碰撞半径 + 速度×0.2 + 8px，已含速度缩放）
-func _raw_chase_probe() -> float:
-	return _base_wall_probe()
-
-
-## 窄通道探测距离：基础 12px，大体型按碰撞半径加大（半径+2px）
-func _narrow_probe() -> float:
-	var radius: float = 8.0
-	if config != null:
-		radius = config.collision_radius
-	return maxf(NARROW_PASSAGE_PROBE, radius + 2.0)
-
-
-## 窄通道判定：左右都是墙 或 上下都是墙（1 格通道内必然命中）
-## 用单射线（use_fan=false）：窄通道检测只需中心线，省一半射线开销
-func _is_narrow_passage() -> bool:
-	var probe: float = _narrow_probe()
-	if _test_wall_ahead(Vector2.LEFT, probe, false) and _test_wall_ahead(Vector2.RIGHT, probe, false):
-		return true
-	if _test_wall_ahead(Vector2.UP, probe, false) and _test_wall_ahead(Vector2.DOWN, probe, false):
-		return true
-	return false
-
-
-## 窄通道轴向：左右有墙 → 通道沿上下（返回 UP）；上下有墙 → 通道沿左右（返回 RIGHT）
-func _corridor_axis_dir() -> Vector2:
-	var probe: float = _narrow_probe()
-	if _test_wall_ahead(Vector2.LEFT, probe, false) and _test_wall_ahead(Vector2.RIGHT, probe, false):
-		return Vector2.UP
-	if _test_wall_ahead(Vector2.UP, probe, false) and _test_wall_ahead(Vector2.DOWN, probe, false):
-		return Vector2.RIGHT
-	return Vector2.ZERO
-
-
-## 沿 dir 方向的墙距（px）；无墙返回 NO_WALL_DISTANCE（视为远离）
-func _wall_distance(dir: Vector2) -> float:
-	var space_state: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
-	if space_state == null:
-		return NO_WALL_DISTANCE
-	var from_pos: Vector2 = global_position
-	var to_pos: Vector2 = from_pos + dir * _narrow_probe()
-	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from_pos, to_pos, WALL_COLLISION_MASK | 16)
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-	var result: Dictionary = space_state.intersect_ray(query)
-	if result.is_empty():
-		return NO_WALL_DISTANCE
-	var hit_position: Vector2 = result.get("position", to_pos)
-	return global_position.distance_to(hit_position)
-
-
-## 窄通道移动方向：只沿通道轴向移动（不斜切，防刮转角墙）+ 轻微中心纠偏
-## 纠偏 = 离哪边墙近就往反方向推一点，防贴墙蹭行
-func _narrow_passage_direction(base_dir: Vector2) -> Vector2:
-	# 无移动意图（导航路径耗尽 / 目标即自身）→ 原地停，不要沿通道空走
-	if base_dir == Vector2.ZERO:
-		return Vector2.ZERO
-	var axis: Vector2 = _corridor_axis_dir()
-	if axis == Vector2.ZERO:
-		return base_dir
-	# 轴向分量决定前进方向（导航点沿通道中心线，轴向分量必为主方向）
-	var along: float = base_dir.dot(axis)
-	var along_dir: Vector2 = axis if along >= 0.0 else -axis
-	var perp: Vector2 = axis.orthogonal()
-	var left_dist: float = _wall_distance(perp)
-	var right_dist: float = _wall_distance(-perp)
-	var offset: float = clampf((left_dist - right_dist) * NARROW_CENTER_GAIN, -NARROW_CENTER_MAX, NARROW_CENTER_MAX)
-	return (along_dir + perp * offset).normalized()
-
-
-## 当前滑行方向是否沿窄通道轴向（轴向滑行不撞墙，可用来挤过敌群）
-func _slide_is_along_corridor() -> bool:
-	var axis: Vector2 = _corridor_axis_dir()
-	if axis == Vector2.ZERO:
-		return false
-	return absf(slide_direction.normalized().dot(axis)) >= CORRIDOR_AXIS_DOT
-
-
-## 当前导航目标方向：导航路径点优先，其次巡逻点；均无则向右
-func _current_nav_dir() -> Vector2:
-	if nav_path_index < nav_path.size():
-		return global_position.direction_to(nav_path[nav_path_index])
-	if not patrol_points.is_empty() and patrol_index < patrol_points.size():
-		return global_position.direction_to(patrol_points[patrol_index])
-	return Vector2.RIGHT
-
-
-## 沿墙切向：把期望方向投影到墙面切线（去掉垂直撞墙分量），配合 move_and_slide 自动沿墙滑动
-## （替代旧"锁定垂直滑行"方案：不锁定时长、不制造卡点；两侧皆墙时投影自然退化为沿通道方向）
-func _wall_tangent_direction(desired: Vector2, wall_normal: Vector2) -> Vector2:
-	var normal: Vector2 = wall_normal.normalized()
-	var tangent: Vector2 = desired - desired.dot(normal) * normal
-	if tangent.length_squared() < 0.001:
-		# 期望方向几乎与墙法线平行（正面撞墙）：退回两侧切线中与当前速度同向者
-		tangent = normal.orthogonal()
-		if velocity.dot(tangent) < 0.0:
-			tangent = -tangent
-	return tangent.normalized()
-
-
-## 顶墙切向投影：上一帧贴墙（move_and_slide 碰撞）且期望方向有朝墙分量时，投影到墙切线。
-## 防"导航斜段贴墙"顶死——即使路径斜穿贴墙，也沿墙滑动而非被墙抵消原地不动
+## 顶墙切向投影：上一帧贴墙且期望方向朝墙时，去掉撞墙分量沿墙走，不被墙抵消成原地顶死。
 func _press_slide_direction(desired: Vector2) -> Vector2:
 	if not is_on_wall():
 		return desired
-	var wall_normal: Vector2 = get_wall_normal()
-	if wall_normal == Vector2.ZERO:
+	var normal: Vector2 = get_wall_normal()
+	if normal == Vector2.ZERO or desired.dot(normal) >= 0.0:
 		return desired
-	if desired.dot(wall_normal) <= 0.0:
+	var tangent: Vector2 = desired - desired.dot(normal) * normal
+	if tangent.length_squared() < 0.001:
 		return desired
-	return _wall_tangent_direction(desired, wall_normal)
-
-
-## 导航路径格心对齐：中间点吸附到 16px 格中心，首尾点保留原值。
-## 吸附点若落在墙内（罕见）则保留原始边界点，靠切向投影滑过；相邻同格点去重
-func _grid_snap_path(path: PackedVector2Array) -> PackedVector2Array:
-	if path.size() <= 2:
-		# 直连（无中间点）可能是 agent_radius=0 允许的"擦墙斜线"（2 格宽多边形合并后
-		# 斜线可穿过墙角）→ 跨格对角线（起点终点不同行不同列）在网格地图几乎必穿墙角，
-		# 强制插入格心 L 形绕行点（不依赖稀疏采样——斜线穿墙段可能落在采样点之间漏检）
-		var p0: Vector2 = path[0]
-		var p1: Vector2 = path[path.size() - 1]
-		var dx: float = absf(p1.x - p0.x)
-		var dy: float = absf(p1.y - p0.y)
-		var force_l: bool = dx > GRID_SIZE * 0.5 and dy > GRID_SIZE * 0.5
-		if not force_l and not _point_in_wall(p0.lerp(p1, 0.5)):
-			return path
-		# 两个 L 形候选（先横后竖 / 先竖后横），选不穿墙的；都穿墙则原样返回（导航兜底）
-		var candidates: Array[Vector2] = [Vector2(p1.x, p0.y), Vector2(p0.x, p1.y)]
-		for via in candidates:
-			var via_ok: bool = not _point_in_wall(via)
-			if via_ok:
-				via_ok = not _segment_hits_wall(p0, via) and not _segment_hits_wall(via, p1)
-			if via_ok:
-				return PackedVector2Array([p0, via, p1])
-		return path
-	var snapped: PackedVector2Array = PackedVector2Array()
-	snapped.append(path[0])
-	for i in range(1, path.size() - 1):
-		var p: Vector2 = path[i]
-		var center: Vector2 = Vector2(
-			floori(p.x / GRID_SIZE) * GRID_SIZE + GRID_SIZE * 0.5,
-			floori(p.y / GRID_SIZE) * GRID_SIZE + GRID_SIZE * 0.5)
-		if _point_in_wall(center):
-			center = p
-		var last: Vector2 = snapped[snapped.size() - 1]
-		if center.distance_to(last) < GRID_SIZE * 0.25:
-			continue
-		snapped.append(center)
-	snapped.append(path[path.size() - 1])
-	return snapped
-
-
-## 线段是否穿过墙（沿线段均匀采样 5 点检测）
-func _segment_hits_wall(a: Vector2, b: Vector2) -> bool:
-	for i in range(1, 5):
-		var t: float = i / 5.0
-		if _point_in_wall(a.lerp(b, t)):
-			return true
-	return false
-
-
-## 点是否落在墙内（World 层）：格心吸附前校验，避免吸附进墙
-func _point_in_wall(pos: Vector2) -> bool:
-	var space_state: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
-	if space_state == null:
-		return false
-	var query: PhysicsPointQueryParameters2D = PhysicsPointQueryParameters2D.new()
-	query.position = pos
-	query.collision_mask = WALL_COLLISION_MASK | 16
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-	var results: Array = space_state.intersect_point(query, 1)
-	return not results.is_empty()
+	return tangent.normalized()
 
 
 func _repath_if_needed(delta: float, target_pos: Vector2) -> void:
-	if _uses_chapter3_ground_routes():
+	if _uses_ground_routes():
 		_refresh_ground_route(delta, target_pos)
 		return
 	nav_repath_timer += delta
 	if nav_repath_timer < NAV_REPATH_INTERVAL:
 		return
-	# 目标移动 / 偏离当前路径 / 无路径 → 重算；否则跳过（静态目标不空转，路径不冻结）
-	var target_moved: bool = target_pos.distance_to(nav_last_target_position) >= NAV_REPATH_TARGET_THRESHOLD
-	if not target_moved and not _is_off_path():
-		nav_repath_timer = 0.0
+	nav_repath_timer = 0.0
+	## 目标移动 / 偏离当前路径 / 无路径 → 重算；否则跳过（静态目标不空转，路径不冻结）
+	if target_pos.distance_to(nav_last_target_position) < NAV_REPATH_TARGET_THRESHOLD and not _is_off_path():
 		return
 	var map_rid: RID = _get_nav_map()
 	if not map_rid.is_valid():
-		nav_repath_timer = 0.0
 		return
-	var new_path: PackedVector2Array = NavigationServer2D.map_get_path(map_rid, global_position, target_pos, true)
-	if new_path != null and new_path.size() > 0:
-		# 格心对齐：agent_radius=0 的路径点会贴墙（2 格宽多边形合并 → 斜段贴墙顶死），
-		# 中间点吸附到 16px 格中心让路径走通道中线
-		nav_path = _grid_snap_path(new_path)
-		nav_path_index = 0
+	nav_path = NavigationServer2D.map_get_path(map_rid, global_position, target_pos, true)
+	nav_path_index = 0
 	nav_last_target_position = target_pos
-	nav_repath_timer = 0.0
 
 
 ## 偏离路径检测：到当前导航路径（目标点 / 当前段线段）的垂直距离超过 OFF_PATH_DISTANCE → 偏离
-## （被敌群/滑行推离路线后能周期性重寻路，避免静态目标下路径永久冻结）
+## （被敌群/击退推离路线后能周期性重寻路，避免静态目标下路径永久冻结）
 func _is_off_path() -> bool:
 	if nav_path.is_empty() or nav_path_index >= nav_path.size():
 		return true
@@ -901,8 +476,7 @@ func collectible_move_slow_multiplier() -> float:
 	return CollectibleCatalog.enemy_move_slow_multiplier(is_elite)
 
 
-## 名义速度（不含外部减速）：卡角判定阈值必须用它，否则被减速的慢敌人
-## （如 15px/s 的自爆虫 × 0.4）0.5 秒只走 3px，会被误判"卡死" → 原地抽搐。
+## 名义速度（不含外部减速、藏品减速与虚弱）：只受 Boss 阶段与百夫长鼓舞影响。
 func _nominal_speed() -> float:
 	if config == null:
 		return 0.0
@@ -920,7 +494,7 @@ func set_patrol_points(points: Array[Vector2], loops: int = 0, should_chase_afte
 	if is_inside_tree():
 		var map_rid: RID = _get_nav_map()
 		has_regions = map_rid.is_valid() and not NavigationServer2D.map_get_regions(map_rid).is_empty()
-	var ground_routes: bool = is_inside_tree() and _uses_chapter3_ground_routes()
+	var ground_routes: bool = is_inside_tree() and _uses_ground_routes()
 	var filtered_points: Array[Vector2] = []
 	var from_pos: Vector2 = global_position
 	for point in points:
@@ -983,7 +557,7 @@ func _advance_patrol_if_reached() -> void:
 		return
 	if patrol_points.is_empty() or patrol_index >= patrol_points.size():
 		return
-	var arrival_distance: float = 2.0 if _uses_chapter3_ground_routes() else NAV_TARGET_DESIRED_DISTANCE
+	var arrival_distance: float = GROUND_ARRIVAL if _uses_ground_routes() else NAV_TARGET_DESIRED_DISTANCE
 	var distance: float = global_position.distance_to(patrol_points[patrol_index])
 	if distance > arrival_distance:
 		## 检查点贴墙或不在格心：路径终点离它仍超过到达半径，旧逻辑永远"差一点"，
@@ -1021,15 +595,11 @@ func set_chase_player() -> void:
 	_patrol_stall = 0.0
 
 
-## 目标切换时丢弃旧路线与滑墙锁，下一帧立即朝新目标寻路。
+## 目标切换时丢弃旧路线，下一帧立即朝新目标寻路。
 func _reset_navigation_route() -> void:
 	nav_path = PackedVector2Array()
 	nav_path_index = 0
 	nav_repath_timer = NAV_REPATH_INTERVAL
-	slide_direction = Vector2.ZERO
-	slide_lock_timer = 0.0
-	_corner_stuck_time = 0.0
-	_corner_escape_stage = 0
 
 
 func get_nav_mode() -> NavMode:
@@ -1074,8 +644,7 @@ func _find_player() -> Player:
 	if best != _combat_target:
 		_combat_target = best
 		_target_switch_left = 4.0 if _uses_threat_targeting() else 5.0
-		nav_path = PackedVector2Array()
-		nav_repath_timer = 0.0
+		_reset_navigation_route()
 	return _combat_target
 
 ## 隐匿只挡远程索敌：近战、爆炸与已经在飞的子弹照常生效（文档附录 A5）。
@@ -1779,16 +1348,16 @@ func get_attack_rate_scale() -> float:
 func get_bullet_speed_scale() -> float:
 	return status.weaken_bullet_multiplier()
 
-## 第一层地面虫复用格心路线，避免旧导航提前转角；Boss与飞行单位保留专用移动。
-func _uses_chapter3_ground_routes() -> bool:
+## 所有地面单位（含Boss）共用所在房间的格心路线；飞行与台上单位不走地面网格。
+## 编队单位挂在队伍节点下，所以向上找到带 GroundTileMapLayer 的房间根。
+func _uses_ground_routes() -> bool:
 	if is_air or on_platform:
 		return false
-	var room: Node = get_parent()
-	var first_floor_bug: bool = room != null and room.scene_file_path.begins_with("res://scene/floor1/") and config != null and config.enemy_type != EnemyConfig.EnemyType.BOSS
-	if not first_floor_bug and not bool(get_meta(&"chapter3_unit", false)):
-		return false
 	if _ground_routes == null:
-		_ground_routes = GROUND_ROUTES.for_room(get_parent())
+		var room: Node = get_parent()
+		while room != null and room.get_node_or_null("GroundTileMapLayer") == null:
+			room = room.get_parent()
+		_ground_routes = GROUND_ROUTES.for_room(room)
 	return _ground_routes != null
 
 ## Refresh only when the goal moves or the current route is exhausted, not every turn.
@@ -1829,11 +1398,12 @@ func _ground_segment_clear(start: Vector2, finish: Vector2) -> bool:
 	var travel: PackedFloat32Array = get_world_2d().direct_space_state.cast_motion(query)
 	return travel.is_empty() or travel[0] >= 0.999
 
-## Finish each turn within two pixels, preserving axis alignment and bounded final steps.
+## 逐格走到格心再转弯；最后一步按剩余距离缩短，落点不越过格心。
+## 转弯容差 = 身体在一格宽窄路里的余量（8px - 半径，限 0.05~2px），大体型提前转弯会刮墙角。
 func _follow_ground_route(delta: float, target_pos: Vector2) -> Vector2:
 	if nav_path.is_empty() or nav_path_index >= nav_path.size():
 		_refresh_ground_route(0.0, target_pos)
-	var threshold: float = 0.05 if get_parent().scene_file_path.begins_with("res://scene/floor1/") else 2.0
+	var threshold: float = clampf(8.0 - _collision_radius(), 0.05, 2.0)
 	while nav_path_index < nav_path.size():
 		var offset: Vector2 = nav_path[nav_path_index] - global_position
 		if offset.length() <= threshold:

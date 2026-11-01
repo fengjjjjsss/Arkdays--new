@@ -663,8 +663,7 @@ def scene_text(room: dict) -> str:
             cx, cy = c3.platform_center(block, room)
             parts.append('\n[node name="TacticalPlatform%d" parent="." instance=ExtResource("7")]\n'
                          'position = Vector2(%d, %d)\nplatform_size = Vector2(32, 32)' % (order, cx, cy))
-    parts.append('\n[node name="LevelBuilder" type="Node2D" parent="."]\nscript = ExtResource("4")\n'
-                 'build_wide_navigation = false')
+    parts.append('\n[node name="LevelBuilder" type="Node2D" parent="."]\nscript = ExtResource("4")')
     parts.append('\n[node name="Player" parent="." instance=ExtResource("5")]\nposition = ' + c3.vec(room["player_cell"]))
     if floor3:
         parts.append('\n[node name="Camera2D" type="Camera2D" parent="Player" index="4"]\ntop_level = true\n'

@@ -57,16 +57,10 @@ func _run() -> void:
 				enemy.set_physics_process(false)
 				enemy.global_position = point
 				player.global_position = goal
-				if kind == "enemy_shelled":
-					var builder: Node = room.get_node_or_null("LevelBuilder")
-					if builder != null:
-						enemy.set("nav_map_override", builder.get("wide_navigation_map"))
 				enemy.call("set_patrol_points", [point] as Array[Vector2])
-				enemy.set("slide_lock_timer", 1.0)
-				enemy.set("slide_direction", Vector2.LEFT)
 				enemy.call("_advance_patrol_if_reached")
 				checks += 1
-				if int(enemy.get("nav_mode")) != 0 or float(enemy.get("slide_lock_timer")) > 0.0:
+				if int(enemy.get("nav_mode")) != 0 or not (enemy.get("nav_path") as PackedVector2Array).is_empty():
 					failures += 1
 					push_error("patrol completion failed to reset pursuit state")
 				var initial: float = enemy.global_position.distance_to(player.global_position)

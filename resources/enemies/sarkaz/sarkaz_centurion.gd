@@ -55,7 +55,6 @@ func _ready() -> void:
 	super._ready()
 	set_meta(&"chapter3_unit", true)
 	add_to_group(&"centurion_boss")
-	can_teleport_escape = false
 	_rng.randomize()
 	animated_sprite.position = Vector2(0, -20)
 	_visual = load("res://scene/effects/centurion_visual.gd").new() as Node2D

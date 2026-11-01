@@ -140,7 +140,6 @@ platform_size = Vector2(32, 32)
 
 [node name="LevelBuilder" type="Node2D" parent="." index="24" unique_id=1475559886]
 script = ExtResource("4")
-build_wide_navigation = false
 
 [node name="Player" parent="." index="25" unique_id=550212604 instance=ExtResource("5")]
 position = Vector2(72, 72)

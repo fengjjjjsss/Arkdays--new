@@ -140,12 +140,6 @@ func _build_patrol() -> void:
 		if marker != null:
 			_patrol.append(marker.global_position)
 
-## 地面网格复用不设置chapter3_unit，避免旧章伤害限幅。
-func _uses_chapter3_ground_routes() -> bool:
-	if _ground_routes == null:
-		_ground_routes = GROUND_ROUTES.for_room(get_parent())
-	return _ground_routes != null
-
 ## 阶段转换取消来源技能与挥砍，保持剩余血量。
 func force_phase_two() -> void:
 	if phase >= 2 or is_dead:

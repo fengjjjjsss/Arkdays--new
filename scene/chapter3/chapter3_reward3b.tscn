@@ -88,7 +88,6 @@ position = Vector2(392, 248)
 
 [node name="LevelBuilder" type="Node2D" parent="."]
 script = ExtResource("4")
-build_wide_navigation = false
 
 [node name="Player" parent="." instance=ExtResource("5")]
 position = Vector2(56, 216)

@@ -110,8 +110,6 @@ var _hud: CanvasLayer = null
 func _ready() -> void:
 	super._ready()
 	BOSS_DROPS.begin(self)
-	# Boss 允许瞬移脱困（Boss 本来就会瞬移；普通敌人不瞬移）
-	can_teleport_escape = true
 	# 出生防嵌墙（Boss 碰撞半径大，格中心仍可能与边界墙重叠）
 	_ensure_safe_spawn()
 	_build_boss_hud()

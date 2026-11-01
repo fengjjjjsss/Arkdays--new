@@ -398,17 +398,6 @@ func _entering_blue_gate() -> bool:
 	var entrance: Vector2 = formation_unit.get("objective_position") as Vector2
 	return entrance.is_finite() and global_position.distance_to(entrance) <= 64.0
 
-## Reuse the ground grid at the actual room root instead of the immediate unit parent.
-func _uses_chapter3_ground_routes() -> bool:
-	if is_air or on_platform:
-		return false
-	if _ground_routes == null:
-		var room: Node = get_parent()
-		while room != null and room.get_node_or_null("GroundTileMapLayer") == null:
-			room = room.get_parent()
-		_ground_routes = GROUND_ROUTES.for_room(room)
-	return _ground_routes != null
-
 ## Search only opposing factions; temporary support remains targetable by all new hostiles.
 func choose_target() -> Node2D:
 	var candidates: Array[Node] = _scan_candidates(team != "enemy")
@@ -614,7 +603,7 @@ func _platform_approach() -> Vector2:
 				return global_position
 		var approach: Vector2 = platform.global_position
 		var cost: float = distance
-		if _uses_chapter3_ground_routes():
+		if _uses_ground_routes():
 			var path: PackedVector2Array = _ground_routes.call("find_path", global_position, platform.global_position)
 			if path.is_empty() or path[path.size()-1].distance_to(platform.global_position) > platform.interaction_radius:
 				continue
@@ -638,7 +627,7 @@ func _blocking_wreck(target: Node2D = null) -> Node2D:
 	if is_air or on_platform or not actor_data.attacks_enabled or not is_instance_valid(formation_unit):
 		return null
 	var wrecks: Array[Node] = get_tree().get_nodes_in_group(&"chapter5_wreck")
-	if wrecks.is_empty() or not _uses_chapter3_ground_routes():
+	if wrecks.is_empty() or not _uses_ground_routes():
 		_cached_blocker = null
 		_clear_approach = Vector2(INF, INF)
 		_combat_approach = Vector2(INF, INF)

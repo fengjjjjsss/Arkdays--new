@@ -48,7 +48,6 @@ func _ready() -> void:
 	super._ready()
 	BOSS_DROPS.begin(self)
 	_rng.randomize()
-	can_teleport_escape = false
 	_visual = load("res://scene/actors/skullshatterer_visual.gd").new() as Node2D
 	add_child(_visual)
 	_visual.call("configure", animated_sprite)
@@ -609,7 +608,7 @@ func set_patrol_points(points: Array[Vector2], loops: int = 0, should_chase_afte
 	nav_path = PackedVector2Array()
 	nav_repath_timer = 0.0
 
-## 格心路径靠近2px才转弯；不把下一条窄路的墙当作提前滑行信号。
+## 格心路径靠近2px才转弯，转角不提前斜切。
 func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
 	if global_position.distance_to(target_pos) <= 2.0:
 		return Vector2.ZERO
@@ -622,14 +621,6 @@ func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
 	if nav_path_index >= nav_path.size():
 		return Vector2.ZERO
 	return global_position.direction_to(nav_path[nav_path_index])
-
-## 格心导航不使用旧三级瞬移或侧滑；保持碰撞移动与正常受击。
-func _update_corner_stuck(delta: float) -> void:
-	if _grid == null:
-		super._update_corner_stuck(delta)
-	else:
-		_corner_stuck_time = 0.0
-		slide_lock_timer = 0.0
 
 ## 检查点到2px才切换目标，防止入口前16px提前跳到转角后的目标。
 func _advance_patrol_if_reached() -> void:

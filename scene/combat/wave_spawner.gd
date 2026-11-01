@@ -207,18 +207,16 @@ func _spawn_one(gs: GroupState) -> void:
 		enemy.global_position = gs.door_positions[(gs.count_in_entry + gs.entry_index) % gs.door_positions.size()]
 
 	if not gs.patrol_names.is_empty():
-		# 大型敌人（SHELLED）只走宽路：跳过窄路检查点（N*）+ 用宽路导航（1 格窄路不可走）
+		# 大型敌人（SHELLED）跳过窄路检查点（N*）；路线本身由格心网格保证身体通过
 		var is_large: bool = enemy.config != null and enemy.config.enemy_type == EnemyConfig.EnemyType.SHELLED
 		var pts: Array[Vector2] = []
 		for i in gs.patrol_names.size():
 			if is_large and gs.patrol_names[i].begins_with("N"):
 				continue
 			pts.append(gs.patrol_positions[i])
-		if is_large:
-			_enable_wide_navigation(enemy, pts)
 		if not pts.is_empty():
 			enemy.set_patrol_points(pts, gs.group.patrol_loops, gs.group.chase_after_patrol)
-			# 错峰：同组敌人从不同检查点开始巡逻，避免检查点拥堵卡角
+			# 错峰：同组敌人从不同检查点开始巡逻，避免检查点拥堵
 			enemy.set_patrol_phase(gs.count_in_entry + gs.entry_index)
 
 	register_existing_enemy(enemy)
@@ -229,27 +227,6 @@ func _spawn_one(gs: GroupState) -> void:
 	if gs.count_in_entry >= entry.count:
 		gs.count_in_entry = 0
 		gs.entry_index += 1
-
-
-## 大体型敌人（SHELLED）启用宽路导航，并按宽路可达性过滤巡逻点：
-## 1 格窄路从导航剔除，宽路不可达的检查点跳过（避免穿窄路卡住）
-func _enable_wide_navigation(enemy: Enemy, pts: Array[Vector2]) -> void:
-	var builder: Node = get_tree().current_scene.get_node_or_null("LevelBuilder")
-	if builder == null or not builder.get("wide_navigation_map").is_valid():
-		return
-	var wide_map: RID = builder.get("wide_navigation_map")
-	enemy.nav_map_override = wide_map
-	# 从生成点逐点测宽路可达性，跳过不可达点
-	var filtered: Array[Vector2] = []
-	var prev: Vector2 = enemy.global_position
-	for p in pts:
-		var path: PackedVector2Array = NavigationServer2D.map_get_path(wide_map, prev, p, true)
-		if not path.is_empty():
-			filtered.append(p)
-			prev = p
-	pts.clear()
-	for p in filtered:
-		pts.append(p)
 
 
 func _on_wave_spawning_done() -> void:

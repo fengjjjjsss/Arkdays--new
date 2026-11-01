@@ -168,11 +168,6 @@ func _update_platform_watch(delta: float) -> void:
 		PLATFORM_WATCH.execute_target(target)
 
 ## 第四章复用地面路由，避免启用第三章专属伤害上限。
-func _uses_chapter3_ground_routes() -> bool:
-	if _ground_routes == null:
-		_ground_routes = GROUND_ROUTES.for_room(get_parent())
-	return _ground_routes != null
-
 ## 共享地面寻路避开墙与地图边界，隐身沿真实路线移动。
 func _move(target: Player, delta: float, animate: bool) -> void:
 	if target == null:

@@ -117,7 +117,7 @@ func _run() -> void:
 		_room.add_child(drone)
 		drone.set_physics_process(false)
 		await physics_frame
-		_check(int(drone.get("collision_mask")) == 0 and not bool(drone.call("_uses_chapter3_ground_routes")), key + " drone excludes platform collision and grid routes")
+		_check(int(drone.get("collision_mask")) == 0 and not bool(drone.call("_uses_ground_routes")), key + " drone excludes platform collision and grid routes")
 		var frames: int = 0
 		for frame_index: int in range(900):
 			await physics_frame

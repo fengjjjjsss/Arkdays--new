@@ -231,7 +231,7 @@ func _run() -> void:
 	probe.configure_boss(room, 1)
 	probe.finish_arrival()
 	check(probe._patrol.size() == 14, "actual Chen checkpoint route")
-	check(probe._uses_chapter3_ground_routes() and not probe.get_meta(&"chapter3_unit", false), "real ground route without old clamp")
+	check(probe._uses_ground_routes() and not probe.get_meta(&"chapter3_unit", false), "real ground route without old clamp")
 	var grid: RefCounted = probe.get("_ground_routes") as RefCounted
 	for index: int in range(probe._patrol.size() - 1):
 		var path: PackedVector2Array = grid.call("find_path", probe._patrol[index], probe._patrol[index + 1])

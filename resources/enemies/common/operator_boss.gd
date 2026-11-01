@@ -90,11 +90,6 @@ func _ready() -> void:
 	_set_anim(&"idle", true)
 
 ## 地面网格与第四章Boss一致：读取房间实际瓦片碰撞。
-func _uses_chapter3_ground_routes() -> bool:
-	if _ground_routes == null:
-		_ground_routes = GROUND_ROUTES.for_room(get_parent())
-	return _ground_routes != null
-
 func _physics_process(delta: float) -> void:
 	if is_dead or not active:
 		return
@@ -304,7 +299,7 @@ func _score_spot(point: Vector2, target: Node2D, openness: Vector2i) -> float:
 
 ## (周围8格开放数, 头顶连续开放格数≤2)；没有地面网格时视为开阔。
 func _cell_openness(point: Vector2) -> Vector2i:
-	if not _uses_chapter3_ground_routes():
+	if not _uses_ground_routes():
 		return Vector2i(8, 2)
 	var grid: AStarGrid2D = _ground_routes.get("grid") as AStarGrid2D
 	var ground_ref: WeakRef = _ground_routes.get("_ground") as WeakRef
@@ -356,7 +351,7 @@ func _grid_open(grid: AStarGrid2D, cell: Vector2i) -> bool:
 
 ## 在当前连通区内按步程广度搜索合法站位，返回评分最好且最近的一格；找不到返回INF。
 func _find_station(target: Node2D) -> Vector2:
-	if not _uses_chapter3_ground_routes():
+	if not _uses_ground_routes():
 		return Vector2(INF, INF)
 	var grid: AStarGrid2D = _ground_routes.get("grid") as AStarGrid2D
 	var ground_ref: WeakRef = _ground_routes.get("_ground") as WeakRef
