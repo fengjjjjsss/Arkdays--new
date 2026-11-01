@@ -356,14 +356,6 @@ func loss_penalty(region: String, plan_type: String) -> float:
 		penalty += weight * exp(-(time - float(loss["time"])) / 60.0) * (1.0 if str(loss["region"]) == region else 0.5)
 	return penalty
 
-## 实际回复速度（基础每秒 + 当前作战中旗手的平均回费），供情报4显示。
-func income_rate() -> float:
-	var rate: float = float(roster.economy.get("cost_per_second", 1.0))
-	for cycle: Dictionary in _flag_cycles.values():
-		if str(cycle["phase"]) == "active":
-			rate += float(roster.income.get("flag_amount", 1.0)) / float(roster.income.get("flag_tick", 1.25))
-	return rate
-
 ## 存活且未击溃的博士编队记录。
 func live_formations() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

@@ -18,6 +18,8 @@ signal hostile_event(key: String, action: String) ## 敌援事件审计：queued
 
 const BOSS_AURAS: Script = preload("res://scene/chapter5/chapter5_boss_auras.gd") ## 同房存活Boss提供动态倍率。
 const HOLD_RADIUS: float = 128.0 ## 驻军与卫队只清理守点附近的我方，不全图追击。
+const SUPPORT_REACH: float = 260.0 ## 博士后排编队在自身这么远内找火力目标。
+const SUPPORT_STANDOFF: float = 120.0 ## 博士后排编队与目标保持的距离：远程成员够得着，近战够不着。
 
 var budget: Dictionary = {} ## 本房难度的编队/演员上限与我方节奏。
 var battle_time: float = 0.0 ## 开战后的战斗秒数（暂停随场景树冻结）。
@@ -623,12 +625,23 @@ func attach_doctor(run_mode: String, duration: float = 0.0) -> DoctorController:
 	doctor_duration = duration
 	return doctor
 
-## 博士编队按命令行动：夺回指定门、守点或进攻目标附近；击溃后的残兵回归普通学说。
+## 博士编队按命令行动：夺回指定门、守点、进攻、猎杀队员或后排火力支援；击溃后的残兵回归普通学说。
 func _doctor_goal(unit: Chapter4Unit) -> Vector2:
 	var order: Dictionary = unit.get_meta(&"doctor_order") as Dictionary
 	var point: Vector2 = order.get("point", unit.center()) as Vector2
 	var gate_id: String = str(order.get("gate", ""))
 	var friendlies: Array[Node2D] = _hold_friendlies()
+	if str(order.get("mode", "")) == "support":
+		## 火力支援：只向射程边缘推进，目标已在保持距离内就原地开火，绝不压进阵线；附近无目标时回到阵位。
+		var mark: Node2D = Chapter4Tactics.nearest_friendly(unit.center(), friendlies, SUPPORT_REACH)
+		unit.tactical_mode = "hold_key"
+		unit.objective_position = point
+		unit.priority_target = weakref(mark) if mark != null else null
+		if mark == null:
+			return point
+		if unit.center().distance_to(mark.global_position) <= SUPPORT_STANDOFF:
+			return unit.anchor_position
+		return mark.global_position + mark.global_position.direction_to(unit.center()) * SUPPORT_STANDOFF
 	if str(order.get("mode", "")) == "hunt":
 		## 猎杀：越过小兵，直扑最近的站立队员（不限半径）；队员全倒时按进攻处理。
 		var squad: Array[Node2D] = []

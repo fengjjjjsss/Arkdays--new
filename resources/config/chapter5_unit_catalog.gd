@@ -3,7 +3,7 @@
 extends RefCounted
 class_name Chapter5UnitCatalog
 
-## 设计文档代号 -> 运行时模板ID；P/R/M/G/C/H/W/L/A 直接复用第四层编制（S/B/F/U 已从第五层删除）。
+## 设计文档代号 -> 运行时模板ID；P/R/M/G/C/H/W/L/A 直接复用第四层编制。
 ## 模板ID保持稳定，名称末尾数字是历史人数，实际人数以 order / REUSED_ROSTERS 为准。
 const CODES: Dictionary = {
 "P": "weak_squad_police4", "R": "strong_squad_rhodes5",

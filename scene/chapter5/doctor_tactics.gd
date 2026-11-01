@@ -4,7 +4,7 @@
 ## 并按菜单权重给全部候选加权；不传时保持原候选与分数（账本与情境测试直接调用）。
 ## 硬过滤（费用/额度/冷却/合法目标）在配兵时完成；软评分扣受挫惩罚；接近时用独立种子随机选择。
 ## 快照带道路图（snapshot["map"]，DoctorMap）时，拦截、伏击、收缩防线与侧翼按道路距离和来向取点；不带时用直线几何。
-## 配兵可传构筑画像，按编制角色与人数加减分（不改硬过滤）。
+## 配兵可传构筑画像，按编制角色与人数加减分（不改硬过滤）。计划只挑角色；落点与命令由编制站位决定（DoctorController）。
 extends RefCounted
 class_name DoctorTactics
 
@@ -54,7 +54,7 @@ func evaluate(snapshot: Dictionary, ledger: DoctorLedger, region_of: Callable = 
 	if front.is_finite():
 		plans.append(_plan("push", 0.3 + cost_ratio * 0.3, front, ["melee", "ranged", "line"], 1, "attack", ""))
 	for raw: Variant in snapshot.get("engaged_front", []) as Array:
-		if int(snapshot.get("artillery_live", 0)) == 0:
+		if int(snapshot.get("rear_live", 0)) == 0:
 			plans.append(_plan("fire_support", 0.48, raw as Vector2, ["artillery"], 1, "hold", ""))
 			break
 	for raw: Variant in snapshot.get("isolated_players", []) as Array:
@@ -86,7 +86,6 @@ func evaluate(snapshot: Dictionary, ledger: DoctorLedger, region_of: Callable = 
 			plan["score"] = float(plan["score"]) * 0.3 ## 无法挽救的侧门放弃，不持续向死地添兵。
 		if strategy != null:
 			plan["score"] = float(plan["score"]) * strategy.weight(str(plan["type"]))
-			plan["posture"] = strategy.posture
 	plans.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
 	last_scores = plans.duplicate(true)
 	return plans
@@ -270,7 +269,7 @@ func pick_slots(plan: Dictionary, ledger: DoctorLedger, saving_price: int = 0, a
 				value += profile.role_bonus(ledger.roster.definition(definition_id).get("roles", []) as Array, ledger.roster.roster(definition_id).size())
 			if float(price) > cost_left / float(count - round_index) + 0.0001:
 				value -= 3.0 ## 多队计划按剩余队数分摊费用，避免一队吃光预算让另一翼落空。
-			if str(plan["type"]) in ["economy"]:
+			if str(plan["type"]) == "economy":
 				value = -float(price)
 			if value > best_value:
 				best_value = value

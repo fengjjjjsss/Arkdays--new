@@ -1,12 +1,16 @@
 ## ===== 博士部署名册：17种编制、24个独立槽位、价格曲线与加载校验（JSON为唯一真源） =====
 ## 只服务博士关底与接管插曲；不并入第五层普通波次、反扑或堡垒卫队的模板池。
+## 每种编制带两类标签：roles 为配兵匹配用的战术角色；function/position 为功能说明与合适站位，决定落点与命令。
 extends RefCounted
 class_name Chapter5DoctorRoster
 
 const PATH: String = "res://resources/config/chapter5_doctor_roster.json"
 const FORBIDDEN_TEMPLATES: Array[String] = ["strong_group_heli1_police4"] ## H 不进入博士名册。
-const EXPECTED_DEFINITIONS: int = 17 ## 确认表的编制种数（F、U 已随第五层编制删除）。
+const EXPECTED_DEFINITIONS: int = 17 ## 确认表的编制种数。
 const EXPECTED_SLOTS: int = 24 ## 7种双槽 + 10种单槽。
+## 合适站位：face 贴脸（落在我方单位身边缠斗）/ line 阵线（落在计划目标上顶线守点）/
+## rear 后排（落在威胁后方射程边缘，保持距离火力压制，不突入阵线）/ back 后方（远离交战经营）。
+const POSITIONS: Array[String] = ["face", "line", "rear", "back"]
 
 var economy: Dictionary = {} ## 初费、每秒回复、上限、额度与夺回回费。
 var income: Dictionary = {} ## 旗手技能周期与德克萨斯回费。
@@ -58,6 +62,8 @@ func load_data(data: Dictionary) -> bool:
 			errors.append(id + " needs positive quota, cooldown and slots")
 		if not entry.has("prices") and (int(entry.get("first", 0)) <= 0 or int(entry.get("step", 0)) < 0):
 			errors.append(id + " needs first price and step")
+		if str(entry.get("position", "")) not in POSITIONS or str(entry.get("function", "")).is_empty():
+			errors.append(id + " needs a function and a position tag")
 		entry["is_boss"] = Chapter5BossCatalog.has_template(template_id)
 		_by_id[id] = definitions.size()
 		definitions.append(entry)
@@ -103,3 +109,7 @@ func roster(definition_id: String) -> Array[String]:
 ## 编制是否带某个战术角色标签。
 func has_role(definition_id: String, role: String) -> bool:
 	return _by_id.has(definition_id) and (definitions[int(_by_id[definition_id])].get("roles", []) as Array).has(role)
+
+## 编制的合适站位；未知ID按阵线处理。
+func position(definition_id: String) -> String:
+	return str(definitions[int(_by_id[definition_id])].get("position", "line")) if _by_id.has(definition_id) else "line"

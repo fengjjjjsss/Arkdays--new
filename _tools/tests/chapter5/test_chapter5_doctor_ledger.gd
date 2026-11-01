@@ -46,6 +46,17 @@ func roster_cases() -> void:
 		var members: Array = entry["roster"] as Array
 		check(str(members[int(entry["leader_slot"])]) == str(entry["leader_actor"]), str(entry["id"]) + " leader slot binds the named captain")
 	check(doubles == 7, "seven definitions have two slots")
+	var tagged: bool = true
+	for entry: Dictionary in roster.definitions:
+		tagged = tagged and str(entry.get("position", "")) in Chapter5DoctorRoster.POSITIONS and not str(entry.get("function", "")).is_empty()
+	check(tagged, "every definition carries a function and a position tag")
+	check(roster.position("Q") == "rear" and roster.position("A") == "rear" and roster.position("eyjafjalla") == "rear", "artillery and air fire support stand in the rear")
+	check(roster.position("D") == "face" and roster.position("chen") == "face" and roster.position("flag") == "back" and roster.position("G") == "line", "hounds go for the face, the flag stays back, infantry holds the line")
+	check(not roster.has_role("texas", "income"), "only the flag squad answers the economy plan")
+	var untagged: Chapter5DoctorRoster = Chapter5DoctorRoster.new()
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Chapter5DoctorRoster.PATH)) as Dictionary
+	((raw["definitions"] as Array)[1] as Dictionary).erase("position")
+	check(not untagged.load_data(raw), "a definition without a position tag is rejected")
 	check(roster.price("texas", 0) == 28 and roster.price("texas", 1) == 52 and roster.price("texas", 2) == 99 and roster.price("texas", 5) == 99, "Texas costs 28/52/99/99")
 	check(roster.price("chen", 1) == 48 and roster.price("eyjafjalla", 1) == 54, "Boss second prices follow the table")
 	check(roster.price("P", 0) == 8 and roster.price("P", 3) == 14 and roster.price("J", 20) == 99, "ordinary price = min(99, first + n*step)")

@@ -149,7 +149,7 @@ func gate_cases() -> void:
 	var shuffled: Array[Dictionary] = [{"type": "broken", "score": -1.0, "gate": ""}, {"type": "push", "score": 0.3, "gate": ""}, {"type": "save_gate", "score": 0.9, "gate": "Blue2"}]
 	check(str(tactics.choose(shuffled, {}, 0.0, rng).get("type", "")) == "save_gate", "choose ranks by real score and ignores unusable plans regardless of input order")
 
-## 斩首是低优先的机会战术：未建经济不抢先，经济就绪后才选，出兵后冷却；落点保持反应距离。集中深入触发两个方向的包围。
+## 斩首是低优先的机会战术：未建经济不抢先，经济就绪后才选，出兵后冷却；猎犬贴脸落在落单队员身边。集中深入触发两个方向的包围。
 func strike_cases() -> void:
 	await enter()
 	place_squad([Vector2(840, 360), Vector2(170, 400), Vector2(840, 120)])
@@ -165,7 +165,7 @@ func strike_cases() -> void:
 	check(str(settled[0]["type"]) == "decapitate", "with income running an isolated member draws a decapitation (%s)" % str(settled[0]["type"]))
 	var landing: Vector2 = doctor.call("_landing_for", "D#1", {"type": "decapitate", "target": Vector2(840, 360)}, Vector2.ZERO, Array([], TYPE_VECTOR2, &"", null)) as Vector2
 	var distance: float = landing.distance_to(Vector2(840, 360))
-	check(landing.is_finite() and distance >= 100.0 and distance <= 200.0, "decapitation lands at reaction distance (%.0f px)" % distance)
+	check(landing.is_finite() and distance <= band("FACE_BAND").y + 8.0, "decapitating hounds land in the isolated member's face (%.0f px)" % distance)
 	doctor.set("_last_decapitate", ledger().time)
 	check(((doctor.call("_snapshot") as Dictionary)["isolated_players"] as Array).is_empty(), "after a decapitation the doctor stops hunting isolated members for a while")
 	doctor.set("_last_decapitate", -INF)
@@ -214,7 +214,12 @@ func misc_cases() -> void:
 	check(landed != null, "a decision lands a real formation")
 	var used: int = ledger().quota_used
 	ledger().quota_used = ledger().quota_cap()
+	## 受压门取离已落地编队最远的小蓝门：贴脸编制可能就落在附近，那时门已有守军、本不该救。
 	var blue2: Node2D = door("Blue2")
+	if landed != null:
+		for gate_id: String in ["Blue0", "Blue1", "Blue2", "Blue3", "Blue4", "Blue5"]:
+			if door(gate_id).global_position.distance_to(landed.call("center") as Vector2) > blue2.global_position.distance_to(landed.call("center") as Vector2):
+				blue2 = door(gate_id)
 	place_squad([blue2.global_position + Vector2(-30, -40), blue2.global_position + Vector2(-10, -50), blue2.global_position + Vector2(10, -45)])
 	blue2.set("support_progress", 7.0)
 	doctor.set("plan", {})
@@ -298,6 +303,55 @@ func posture_cases() -> void:
 	(battle.get("units") as Array).erase(ally)
 	ally.queue_free()
 
+## 站位：猎犬贴脸落在队员身边；炮兵落在受压蓝门一侧的射程边缘，以火力支援命令保持距离、不压进阵线。
+func stance_cases() -> void:
+	await enter()
+	var blue2: Node2D = door("Blue2")
+	var gate: Vector2 = blue2.global_position + (blue2.get("spawn_offset") as Vector2)
+	place_squad([gate + Vector2(-90, -20), gate + Vector2(-100, 0), gate + Vector2(-95, 20)])
+	await process_frame
+	var anchor: Vector2 = Vector2(INF, INF)
+	for member: Node in squad:
+		if (member as Node2D).global_position.distance_to(gate) < anchor.distance_to(gate):
+			anchor = (member as Node2D).global_position
+	var none: Array[Vector2] = []
+	var hound: Vector2 = doctor.call("_landing_for", "D#1", {"type": "save_gate", "target": gate}, Vector2.ZERO, none) as Vector2
+	check(hound.is_finite() and hound.distance_to(anchor) <= band("FACE_BAND").y + 8.0, "hounds rescuing a gate land in the squad's face (%.0f px)" % hound.distance_to(anchor))
+	var mortar: Vector2 = doctor.call("_landing_for", "Q#1", {"type": "save_gate", "target": gate}, Vector2.ZERO, none) as Vector2
+	var nearest: float = INF
+	for member: Node in squad:
+		nearest = minf(nearest, mortar.distance_to((member as Node2D).global_position))
+	check(mortar.is_finite() and nearest >= band("REAR_BAND").x - 48.0, "mortars land at the edge of their range, not on the squad (%.0f px)" % nearest)
+	check(mortar.is_finite() and anchor.direction_to(mortar).dot(anchor.direction_to(gate)) > 0.0, "mortars land on the gate's side, behind the line they cover")
+	check(order_for("rear", "defend") == "support" and order_for("rear", "attack") == "support", "rear formations always take the fire-support order")
+	check(order_for("face", "defend") == "attack" and order_for("face", "hunt") == "hunt" and order_for("face", "recapture") == "recapture", "face formations engage instead of holding, but keep hunt and recapture orders")
+	check(order_for("line", "defend") == "defend", "line formations follow the plan order")
+	var post: Vector2 = mortar if mortar.is_finite() else gate + Vector2(80, 0)
+	var battery: Node = battle.call("doctor_spawn", "c5_strong_squad_mortar_suppress5", Array(["c5_police_mortar", "c5_police_mortar", "c5_police_mortar", "c5_police_mortar"]), post, 41) as Node
+	battery.set_meta(&"doctor_order", {"mode": "support", "point": post, "gate": ""})
+	await process_frame
+	var center: Vector2 = battery.call("center") as Vector2
+	var near_point: Vector2 = center + center.direction_to(gate) * 200.0
+	place_squad([near_point])
+	var goal: Vector2 = battle.call("_goal_for", battery) as Vector2
+	check(absf(goal.distance_to(near_point) - 120.0) < 2.0 and battery.get("priority_target") != null, "a support order advances only to standoff range (%.0f px from the target)" % goal.distance_to(near_point))
+	place_squad([center + Vector2(40, 0)])
+	goal = battle.call("_goal_for", battery) as Vector2
+	check(goal == (battery.get("anchor_position") as Vector2), "a support order never closes in on a target already inside standoff range")
+	place_squad([center + Vector2(600, 0)])
+	goal = battle.call("_goal_for", battery) as Vector2
+	check(goal == post, "with nothing in reach the battery returns to its post")
+	(battle.get("units") as Array).erase(battery)
+	battery.queue_free()
+
+## 博士指挥脚本的落点距离带常量（动态读取，测试脚本不静态依赖指挥类）。
+func band(name: String) -> Vector2:
+	return (doctor.get_script() as Script).get_script_constant_map()[name] as Vector2
+
+## 站位改写后的命令。
+func order_for(stance: String, order: String) -> String:
+	return str(doctor.call("_order_for", stance, order))
+
 ## HUD调试文本。
 func hud_text() -> String:
 	return str((doctor.get("hud") as Node).call("debug_text"))
@@ -318,6 +372,7 @@ func _run() -> void:
 	await strike_cases()
 	await misc_cases()
 	await posture_cases()
+	await stance_cases()
 	paused = false
 	if current_scene != null:
 		current_scene.queue_free()

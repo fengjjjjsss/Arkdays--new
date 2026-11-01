@@ -3,6 +3,8 @@
 ## 账本（DoctorLedger）、落点（DoctorPlacement）、态势、战术、HUD与对白各自独立；本节点只负责接线与时序。
 ## 构筑画像（DoctorProfile）开战读取本局效果与藏品作先验，博士成员阵亡与猎杀结果作后验，生命≤80%起混合；
 ## 道路图（DoctorMap）把路线网络抽象成带权图，落点、前线、包围与侧翼按走路距离和来向取点。
+## 编制站位（名册 position）决定落点与命令：贴脸落在目标附近我方单位身边并进攻；后排落在威胁后方射程边缘、
+## 以火力支援命令保持距离开火；阵线与后方按计划距离带落在目标附近并执行计划命令。
 ## 每帧只推进费用/冷却/预警/落地与编队状态；门权、击溃等事件标 dirty 合并到下一次提前决策。
 ## mode="boss"：关底完整名册；mode="takeover"：教学接管，只用小编制与旗手、限时、不碰原房胜负。
 extends Node
@@ -16,9 +18,11 @@ const MIN_DECISION_GAP: float = 0.25 ## dirty 提前决策的最短间隔。
 const RECENT_LOSS_WINDOW: float = 45.0 ## 近期损失统计窗口（秒）。
 const DECAPITATE_COOLDOWN: float = 45.0 ## 斩首实际出兵后多久内不再寻找落单目标。
 const ROAD_SLACK: float = 1.8 ## 地面落点到目标的走路距离不超过距离带上限的这么多倍（另加64px），否则视为隔墙绕远。
+const CONTACT_REACH: float = 320.0 ## 贴脸／后排编制在计划目标这么远内找我方单位作锚点。
+const FACE_BAND: Vector2 = Vector2(48.0, 120.0) ## 贴脸编制离锚点单位的落点距离带（下限略大于占地，免被身体判占用）。
+const REAR_BAND: Vector2 = Vector2(150.0, 230.0) ## 后排编制离锚点单位的落点距离带（射程边缘）。
 
 signal doctor_defeated() ## 博士生命归零。
-signal deployment_landed(slot_id: String, unit: Node) ## 一支编队完整落地并提交。
 
 var mode: String = "boss" ## boss / takeover。
 var active: bool = false ## 停止后不再部署、不推进经济。
@@ -38,7 +42,7 @@ var hud: CanvasLayer = null ## 博士HUD。
 var dialogue: Node = null ## 博士对白。
 var _battle: Node = null ## 所属战场（Chapter5Battle 子类）。
 var _room: Node2D = null ## 房间根。
-var _units: Dictionary = {} ## 编队实例ID -> {unit, leader, boss}（WeakRef）。
+var _units: Dictionary = {} ## 编队实例ID -> {unit, leader}（WeakRef）。
 var _decide_left: float = 1.0 ## 下一次例行决策倒计时。
 var _since_decision: float = 0.0 ## 距上次决策秒数。
 var _dirty: bool = false ## 事件后提前决策。
@@ -53,6 +57,7 @@ var _downed_seen: int = 0 ## 上一轮快照中倒地的队员数（倒地增加
 var _last_downed_time: float = -INF ## 最近一次发现队员新倒地的战斗钟（猎杀结果归因）。
 var _member_formation: Dictionary = {} ## 博士成员实例ID -> 编队实例ID（阵亡归因用）。
 var _profile_said: String = "" ## 已宣告过的主打法维度，变化时才再发话。
+var _rear: Vector2 = Vector2(INF, INF) ## 本轮快照的博士后方点（后排落点在目标与锚点重合时朝这里退）。
 var landing_probe: Callable = Callable() ## 测试注入：生成后、成员校验前调用一次（模拟局部创建失败）。
 
 ## 开战前接入；data 为空时读取默认名册。失败（名册校验不通过）时保持停用并报错。
@@ -267,11 +272,21 @@ func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vect
 		line = str((ledger.roster.dialogue.get("tactic", {}) as Dictionary).get(str(current.get("type", "")), ""))
 	if dialogue != null and not line.is_empty():
 		dialogue.call("say", line, 2 if boss else 1, key, str(current.get("type", "")) in ["economy", "push"] and not boss)
+	var order: String = _order_for(str(definition.get("position", "line")), str(current.get("order", "attack")))
+	var order_point: Vector2 = point if order == "support" or not goal.is_finite() else goal
 	jobs.append({"reservation": reservation, "slot_id": slot_id, "definition_id": definition_id, "point": point, "goal": goal,
-		"plan_id": int(current.get("id", 0)), "plan_type": str(current.get("type", "")), "order": str(current.get("order", "attack")), "posture": str(current.get("posture", "")),
+		"plan_type": str(current.get("type", "")), "order": order, "order_point": order_point,
 		"gate": str(current.get("gate", "")), "phase": "warn", "left": warn, "waited": 0.0, "marker": weakref(marker), "key": key,
 		"air": air, "boss": boss, "members": members})
 	return true
+
+## 站位改写计划命令：后排一律火力支援（保持距离，不突入阵线）；贴脸把守点命令改为进攻（缠住附近我方），猎杀与夺门保留；阵线与后方照计划。
+static func _order_for(stance: String, order: String) -> String:
+	if stance == "rear":
+		return "support"
+	if stance == "face" and order in ["defend", "hold"]:
+		return "attack"
+	return order
 
 ## 推进虚影飞行与提交；阻塞等待超时则取消释放预留，不涨价不进冷却，不挪到新落点。
 func _advance_jobs(delta: float) -> void:
@@ -294,7 +309,6 @@ func _advance_jobs(delta: float) -> void:
 				jobs.erase(job)
 				continue
 			reason = "spawn_failed"
-		job["block"] = reason
 		var waiting: DeployGhost = (job["marker"] as WeakRef).get_ref() as DeployGhost
 		if waiting != null:
 			waiting.blocked = true
@@ -345,7 +359,7 @@ func _land(job: Dictionary) -> bool:
 	_units[formation_id] = {"unit": weakref(unit), "leader": weakref(leader)}
 	unit.set_meta(&"doctor_formation", true)
 	unit.set_meta(&"doctor_slot", str(job["slot_id"]))
-	unit.set_meta(&"doctor_order", {"mode": str(job["order"]), "point": job["goal"] as Vector2 if (job["goal"] as Vector2).is_finite() else job["point"] as Vector2, "gate": str(job["gate"])})
+	unit.set_meta(&"doctor_order", {"mode": str(job["order"]), "point": job["order_point"] as Vector2, "gate": str(job["gate"])})
 	if str(job["order"]) == "recapture" and not str(job["gate"]).is_empty():
 		unit.response_gate_id = str(job["gate"])
 	_drop_in(unit)
@@ -358,7 +372,6 @@ func _land(job: Dictionary) -> bool:
 		marker.queue_free()
 	decision_log.append({"time": ledger.time, "event": "landed", "slot": str(job["slot_id"]), "plan": str(job["plan_type"]), "point": job["point"]})
 	_trim_log()
-	deployment_landed.emit(str(job["slot_id"]), unit)
 	return true
 
 ## 取消事务：释放预留、撤去部署虚影、撤回尚未说出的台词。
@@ -449,6 +462,7 @@ func _decide() -> void:
 		return
 	map.clear_cache()
 	var snapshot: Dictionary = _snapshot()
+	_rear = snapshot.get("rear", Vector2(INF, INF)) as Vector2
 	var downed: int = int(snapshot.get("downed_players", 0))
 	if downed > _downed_seen:
 		strategy.record("player_downed", 0.1 * float(downed - _downed_seen), ledger.time)
@@ -581,29 +595,62 @@ func _pair_points(first: Array[Vector2], second: Array[Vector2], target: Vector2
 				result = [a, b]
 	return result
 
-## 为一个槽在计划目标附近找合法落点（按方向锥、距离带、地面可达），并避开本轮已选落点。
-## 地面编队优先取走路距离不超过距离带上限×1.8（+64px）的点，免得隔墙落地后绕远；都不满足时退回首个合法点。
+## 为一个槽找合法落点（按站位、方向锥、距离带、地面可达），并避开本轮已选落点。
+## 贴脸：围着计划目标附近的我方单位落在 FACE_BAND 内；后排：落在该单位背向计划目标（重合时背向博士后方）一侧的 REAR_BAND 内，
+## 该侧无点再放开方向；阵线与后方：按计划距离带围着目标落。包围给定方向时各站位都服从该方向。
 func _landing_for(slot_id: String, current: Dictionary, direction: Vector2, taken: Array[Vector2]) -> Vector2:
 	var definition: Dictionary = ledger.roster.definition(str(ledger.slot(slot_id)["definition_id"]))
+	var target: Vector2 = current["target"] as Vector2
+	var stance: String = str(definition.get("position", "line"))
+	if stance not in ["face", "rear"]:
+		return _landing_near(definition, target, _distance_band(str(current["type"]), bool(definition.get("is_boss", false))), direction, taken, target)
+	var anchor: Vector2 = _contact_near(target)
+	if stance == "face":
+		return _landing_near(definition, anchor, FACE_BAND, direction, taken, target)
+	if direction == Vector2.ZERO:
+		var back: Vector2 = target if anchor.distance_to(target) > 24.0 else _rear
+		if back.is_finite() and anchor.distance_to(back) > 1.0:
+			var behind: Vector2 = _landing_near(definition, anchor, REAR_BAND, anchor.direction_to(back), taken, target)
+			if behind.is_finite():
+				return behind
+	return _landing_near(definition, anchor, REAR_BAND, direction, taken, target)
+
+## 在锚点的距离带内按方向锥取合法落点，并避开本轮已选落点；goal 为地面可达校验的任务目标。
+## 地面编队优先取到锚点走路距离不超过距离带上限×1.8（+64px）的点，免得隔墙落地后绕远；都不满足时退回首个合法点。
+func _landing_near(definition: Dictionary, anchor: Vector2, spacing: Vector2, direction: Vector2, taken: Array[Vector2], goal: Vector2) -> Vector2:
 	var members: int = (definition.get("roster", []) as Array).size()
 	var air: bool = str(definition.get("placement", "")) == "air"
 	var boss: bool = bool(definition.get("is_boss", false))
-	var spacing: Vector2 = _distance_band(str(current["type"]), boss)
-	var target: Vector2 = current["target"] as Vector2
-	var options: Array[Vector2] = placement.near(target, spacing.x, spacing.y, 10, direction)
-	options.append_array(placement.near(target, spacing.y, spacing.y * 1.6, 6, direction))
+	var options: Array[Vector2] = placement.near(anchor, spacing.x, spacing.y, 10, direction)
+	options.append_array(placement.near(anchor, spacing.y, spacing.y * 1.6, 6, direction))
 	var road_limit: float = spacing.y * ROAD_SLACK + 64.0
 	var fallback: Vector2 = Vector2(INF, INF)
 	for point: Vector2 in options:
 		var clear: bool = true
 		for other: Vector2 in taken:
 			clear = clear and (not other.is_finite() or other.distance_to(point) > DoctorPlacement.footprint(members, boss) * 2.0)
-		if clear and _landing_available(str(definition["id"]), point, members, boss) and placement.final_check(point, members, air, boss, target).is_empty():
-			if air or not map.ready() or map.road_distance(point, target) <= road_limit:
+		if clear and _landing_available(str(definition["id"]), point, members, boss) and placement.final_check(point, members, air, boss, goal).is_empty():
+			if air or not map.ready() or map.road_distance(point, anchor) <= road_limit:
 				return point
 			if not fallback.is_finite():
 				fallback = point
 	return fallback
+
+## 贴脸／后排的锚点：计划目标 CONTACT_REACH 内最近的站立队员，其次我方小兵；都不在附近时取目标本身。
+func _contact_near(target: Vector2) -> Vector2:
+	for group: StringName in [&"player", &"chapter4_support"]:
+		var best: Vector2 = Vector2(INF, INF)
+		var best_distance: float = CONTACT_REACH
+		for node: Node in get_tree().get_nodes_in_group(group):
+			if not node is Node2D or node.get("is_dead") == true or node.get("is_downed") == true:
+				continue
+			var distance: float = (node as Node2D).global_position.distance_to(target)
+			if distance <= best_distance:
+				best_distance = distance
+				best = (node as Node2D).global_position
+		if best.is_finite():
+			return best
+	return target
 
 ## 失败落点按编制短暂退避；在途编队预留完整占地，防止两个预警落在同处后互相阻塞。
 func _landing_available(definition_id: String, point: Vector2, members: int, boss: bool) -> bool:
@@ -658,7 +705,7 @@ func _withdraw_for_emergency(current: Dictionary) -> bool:
 			return withdraw_formation(int(key))
 	return false
 
-## 计划类型对应的落点距离带：救门贴近门，斩首保持反应距离，火力在后方。
+## 阵线与后方编制按计划类型取落点距离带：救门贴近门，远程压制离目标较远；贴脸与后排编制另按站位取带（见 _landing_for）。
 func _distance_band(type: String, boss: bool) -> Vector2:
 	match type:
 		"central", "save_gate", "guard_income", "fortify", "fallback", "last_stand":
@@ -677,10 +724,6 @@ func _distance_band(type: String, boss: bool) -> Vector2:
 			return Vector2(48.0, 150.0)
 		"economy", "regroup":
 			return Vector2(0.0, 96.0)
-		"decapitate":
-			return Vector2(110.0, 190.0)
-		"fire_support":
-			return Vector2(90.0, 170.0)
 		"encircle":
 			return Vector2(120.0, 220.0)
 		"red_raid":
@@ -693,18 +736,22 @@ func _redirect_existing(current: Dictionary) -> void:
 	if not target.is_finite():
 		return
 	var best: Chapter4Unit = null
+	var best_definition: String = ""
 	var best_distance: float = INF
 	for key: Variant in _units:
 		var unit: Chapter4Unit = _unit(int(key))
-		if unit == null or str(ledger.formations[int(key)]["definition_id"]) == "flag":
+		var definition_id: String = str(ledger.formations[int(key)]["definition_id"])
+		if unit == null or definition_id == "flag":
 			continue
 		var distance: float = unit.center().distance_to(target)
 		if distance < best_distance:
 			best_distance = distance
 			best = unit
+			best_definition = definition_id
 	if best != null:
-		best.set_meta(&"doctor_order", {"mode": str(current.get("order", "attack")), "point": target, "gate": str(current.get("gate", ""))})
-		if str(current.get("order", "")) == "recapture":
+		var order: String = _order_for(ledger.roster.position(best_definition), str(current.get("order", "attack")))
+		best.set_meta(&"doctor_order", {"mode": order, "point": target, "gate": str(current.get("gate", ""))})
+		if order == "recapture":
 			best.response_gate_id = str(current.get("gate", ""))
 		_explain(str(current["type"]), "调动现有编队")
 
@@ -751,7 +798,7 @@ func _snapshot() -> Dictionary:
 		center = sum / float(friendlies.size())
 	var doctor_points: Array[Vector2] = []
 	var engaged: Array[Vector2] = []
-	var artillery: int = 0
+	var rear_live: int = 0
 	var flags: int = 0
 	var threatened: Array[Vector2] = []
 	for key: Variant in _units:
@@ -761,8 +808,8 @@ func _snapshot() -> Dictionary:
 		var unit_center: Vector2 = unit.center()
 		doctor_points.append(unit_center)
 		var definition_id: String = str(ledger.formations[int(key)]["definition_id"])
-		if ledger.roster.has_role(definition_id, "artillery"):
-			artillery += 1
+		if ledger.roster.position(definition_id) == "rear":
+			rear_live += 1
 		var near: int = _count_near(friendlies, unit_center, 140.0)
 		if definition_id == "flag":
 			flags += 1
@@ -830,7 +877,7 @@ func _snapshot() -> Dictionary:
 		if ledger.time - float(loss["time"]) <= RECENT_LOSS_WINDOW and float(loss["survived"]) < 25.0:
 			recent += 1
 	return {"time": ledger.time, "gates": gates, "friendly_center": center, "friendly_count": friendlies.size(), "front": front, "rear": rear,
-		"flags_live": flags, "flags_threatened": threatened, "engaged_front": engaged, "artillery_live": artillery,
+		"flags_live": flags, "flags_threatened": threatened, "engaged_front": engaged, "rear_live": rear_live,
 		"isolated_players": isolated, "open_reds": open_reds, "boss_ready": boss_ready, "boss_price": boss_price,
 		"saving_boss": saving_boss, "recent_losses": recent,
 		"squad_center": squad_center, "escort": escort, "downed_players": downed, "hp_ratio": float(ledger.hp) / 100.0,

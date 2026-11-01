@@ -54,7 +54,7 @@ func _run() -> void:
 	print("CHAPTER5_UNITS_RESULT: checks=%d failures=%d" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
 
-## 19 个编队的精确组成、分类与第四层模板复用边界（S/B/F/U 已删除）。
+## 19 个编队的精确组成、分类与第四层模板复用边界。
 func _test_catalog() -> void:
 	var catalog: Script = load("res://resources/config/chapter5_unit_catalog.gd") as Script
 	var codes: Dictionary = catalog.get("CODES") as Dictionary
