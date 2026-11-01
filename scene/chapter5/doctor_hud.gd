@@ -23,7 +23,7 @@ var _hp_label: Label = null ## 生命标题。
 var _economy: Label = null ## 费用/额度/回复速度。
 var _grid: GridContainer = null ## 固定单行头像，不滚动。
 var _cards: Dictionary = {} ## 槽ID -> {root, portrait, mask, timer, badge, state}。
-var _portraits: Dictionary = {} ## 编制ID -> 头像纹理缓存。
+var _portraits: Dictionary = {} ## 演员ID -> 头像纹理缓存（编制卡片取队长，部署虚影取每名成员）。
 var _refresh_left: float = 0.0 ## 刷新节流。
 var _intel_shown: int = -1 ## 已应用的情报等级。
 var _text_cache: Dictionary = {} ## 控件 -> 上次文本，避免无变化重设。
@@ -268,11 +268,30 @@ func card_screen_point(slot_id: String) -> Vector2:
 	var view: Rect2 = get_viewport().get_visible_rect()
 	return Vector2(view.position.x + view.size.x * 0.58, view.position.y + 40.0)
 
-## 部署虚影外观：与该槽头像卡同一张队长头像（按编制缓存）。
-func card_texture(slot_id: String) -> Texture2D:
-	var ledger: DoctorLedger = _controller.get("ledger") as DoctorLedger
-	var definition_id: String = str(ledger.slot(slot_id).get("definition_id", ""))
-	return _portrait(ledger, definition_id) if not definition_id.is_empty() else null
+## 部署虚影外观：成员实际素材首帧（与头像卡同法裁切，按演员缓存）。
+func actor_texture(actor_id: String) -> Texture2D:
+	if _portraits.has(actor_id):
+		return _portraits[actor_id] as Texture2D
+	var frames: SpriteFrames = null
+	var animation: StringName = &"move"
+	if Chapter5BossCatalog.is_boss_actor(actor_id):
+		var config: EnemyConfig = Chapter5BossCatalog.boss_config(actor_id)
+		if config != null:
+			frames = config.enemy_frames
+			animation = config.move_animation_name
+	else:
+		var actor: Chapter4ActorConfig = Chapter5UnitCatalog.actor_config(actor_id)
+		if actor != null:
+			frames = actor.enemy_frames
+	var texture: Texture2D = null
+	if frames != null:
+		if not frames.has_animation(animation):
+			var names: PackedStringArray = frames.get_animation_names()
+			animation = StringName(names[0]) if not names.is_empty() else &""
+		if animation != &"" and frames.get_frame_count(animation) > 0:
+			texture = _cropped(frames.get_frame_texture(animation, 0))
+	_portraits[actor_id] = texture
+	return texture
 
 ## 门首次攻陷的伤害提示。
 func flash_damage(gate_id: String, damage: int) -> void:
@@ -308,32 +327,10 @@ func set_finished(_reason: String) -> void:
 	if _cost_box != null:
 		_cost_box.visible = false
 
-## 实际队长素材首帧作为头像，按编制缓存。
+## 实际队长素材首帧作为编制头像（按演员缓存，与部署虚影共用）。
 func _portrait(ledger: DoctorLedger, definition_id: String) -> Texture2D:
-	if _portraits.has(definition_id):
-		return _portraits[definition_id] as Texture2D
 	var definition: Dictionary = ledger.roster.definition(definition_id)
-	var leader: String = str(definition.get("leader_actor", ""))
-	var frames: SpriteFrames = null
-	var animation: StringName = &"move"
-	if Chapter5BossCatalog.is_boss_actor(leader):
-		var config: EnemyConfig = Chapter5BossCatalog.boss_config(leader)
-		if config != null:
-			frames = config.enemy_frames
-			animation = config.move_animation_name
-	else:
-		var actor: Chapter4ActorConfig = Chapter5UnitCatalog.actor_config(leader)
-		if actor != null:
-			frames = actor.enemy_frames
-	var texture: Texture2D = null
-	if frames != null:
-		if not frames.has_animation(animation):
-			var names: PackedStringArray = frames.get_animation_names()
-			animation = StringName(names[0]) if not names.is_empty() else &""
-		if animation != &"" and frames.get_frame_count(animation) > 0:
-			texture = _cropped(frames.get_frame_texture(animation, 0))
-	_portraits[definition_id] = texture
-	return texture
+	return actor_texture(str(definition.get("leader_actor", "")))
 
 ## 素材帧四周留白很大：按非透明像素裁出角色本身（只在建卡时执行一次）。
 func _cropped(source: Texture2D) -> Texture2D:

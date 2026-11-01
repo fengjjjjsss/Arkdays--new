@@ -259,10 +259,11 @@ func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vect
 		return false
 	ledger.mark_descending(reservation)
 	var warn: float = float(ledger.roster.deployment.get("warn_seconds", 2.4))
+	## 落地种子在开工时就定下：虚影按同一种子算全队站位，落地时沿用，保证虚影与实体站位一致。
+	var seed_value: int = rng.randi()
 	var marker: DeployGhost = DeployGhost.new()
 	marker.name = "DoctorDrop_%d" % reservation
-	var texture: Texture2D = hud.call("card_texture", slot_id) as Texture2D if hud != null else null
-	marker.setup(texture, point, warn, 34.0 if boss else 24.0, _card_world.bind(slot_id))
+	marker.setup(_ghost_figures(str(definition["template"]), members, seed_value), point, warn, _card_world.bind(slot_id))
 	_room.add_child(marker)
 	var key: String = "drop_%d" % reservation
 	var line: String = ""
@@ -277,8 +278,23 @@ func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vect
 	jobs.append({"reservation": reservation, "slot_id": slot_id, "definition_id": definition_id, "point": point, "goal": goal,
 		"plan_type": str(current.get("type", "")), "order": order, "order_point": order_point,
 		"gate": str(current.get("gate", "")), "phase": "warn", "left": warn, "waited": 0.0, "marker": weakref(marker), "key": key,
-		"air": air, "boss": boss, "members": members})
+		"air": air, "boss": boss, "members": members, "seed": seed_value})
 	return true
+
+## 部署虚影的全队站位：用与落地相同的模板、名册与种子建一个不入树的临时编队算编队偏移，
+## 每名成员配自己的素材首帧（干员Boss取Boss身高）；临时编队算完即释放。
+func _ghost_figures(template_id: String, members: Array[String], seed_value: int) -> Array[Dictionary]:
+	var probe: Chapter4Unit = _battle.call("_create_unit", template_id) as Chapter4Unit
+	probe.setup(template_id, "enemy", seed_value)
+	probe.set_authored_roster(members)
+	var offsets: Array[Vector2] = probe.formation_offsets()
+	probe.free()
+	var figures: Array[Dictionary] = []
+	for index: int in range(members.size()):
+		var face: Texture2D = hud.call("actor_texture", members[index]) as Texture2D if hud != null else null
+		var offset: Vector2 = offsets[index] if index < offsets.size() else Vector2.ZERO
+		figures.append({"face": face, "offset": offset, "height": 34.0 if Chapter5BossCatalog.is_boss_actor(members[index]) else 24.0})
+	return figures
 
 ## 站位改写计划命令：后排一律火力支援（保持距离，不突入阵线）；贴脸把守点命令改为进攻（缠住附近我方），猎杀与夺门保留；阵线与后方照计划。
 static func _order_for(stance: String, order: String) -> String:
@@ -320,7 +336,7 @@ func _advance_jobs(delta: float) -> void:
 func _land(job: Dictionary) -> bool:
 	var members: Array[String] = job["members"] as Array[String]
 	var template_id: String = str(ledger.roster.definition(str(job["definition_id"]))["template"])
-	var unit: Chapter4Unit = _battle.call("doctor_spawn", template_id, members, job["point"] as Vector2, rng.randi()) as Chapter4Unit
+	var unit: Chapter4Unit = _battle.call("doctor_spawn", template_id, members, job["point"] as Vector2, int(job["seed"])) as Chapter4Unit
 	if unit == null:
 		return false
 	if landing_probe.is_valid():
@@ -928,32 +944,40 @@ func _exit_tree() -> void:
 
 ## ===== 表现节点 =====
 
-## 部署虚影：从HUD待部署区对应头像卡拖出的半透明队长虚影，沿弧线飞到落点并放大到实体身高，
-## 到点后悬停等待落地，落点被占时转暗。只是表现：不画地面预警，不阻挡、不造成伤害。
+## 部署虚影：从HUD待部署区对应头像卡拖出的半透明全队虚影，每名成员按落地后的编队偏移排开，
+## 沿弧线飞到落点，队形与身高一起放大到实体尺寸；到点后悬停等待落地，落点被占时全队转暗。
+## 只是表现：不画地面预警，不阻挡、不造成伤害；全队画在同一节点内，撤去本节点即全部清除。
 class DeployGhost extends Node2D:
 	const HOVER: float = 10.0 ## 到点后悬停离地高度，实体从这里落下。
 	const ALPHA: float = 0.55 ## 虚影不透明度，实体以同一透明度接替后渐显。
 	const ARC: float = 28.0 ## 飞行弧线最高抬升。
-	var texture: Texture2D = null ## 队长头像（与HUD卡片同图）。
-	var target: Vector2 = Vector2.ZERO ## 落点（脚下）。
+	var figures: Array[Dictionary] = [] ## 按名册顺序的成员虚影：face 素材首帧、offset 落地编队偏移、height 到点时世界身高。
+	var target: Vector2 = Vector2.ZERO ## 落点（编队中心脚下）。
 	var source: Callable = Callable() ## 返回HUD卡片当前世界坐标；无效时从落点上方飞入。
-	var height: float = 24.0 ## 到点时的世界身高。
 	var left: float = 1.0 ## 剩余飞行秒数（由指挥逐帧写入）。
 	var total: float = 1.0 ## 总飞行秒数。
 	var blocked: bool = false ## 落点被占，悬停等待。
 	var _time: float = 0.0 ## 闪烁相位。
+	var _order: Array[int] = [] ## 绘制顺序：脚下靠上的先画，靠下的盖在上面。
 
-	## 记录外观、落点、时长与起点来源，并立即放到起点。
-	func setup(face: Texture2D, point: Vector2, seconds: float, size: float, origin: Callable) -> void:
-		texture = face
+	## 记录全队外观与站位、落点、时长与起点来源，并立即放到起点。
+	func setup(members: Array[Dictionary], point: Vector2, seconds: float, origin: Callable) -> void:
+		figures = members
+		_order.clear()
+		for index: int in range(figures.size()):
+			_order.append(index)
+		_order.sort_custom(func(a: int, b: int) -> bool: return (figures[a]["offset"] as Vector2).y < (figures[b]["offset"] as Vector2).y)
 		target = point
 		left = seconds
 		total = maxf(seconds, 0.01)
-		height = size
 		source = origin
 		z_index = 20
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		position = _start()
+
+	## 虚影人数（与编队名册人数一致）。
+	func figure_count() -> int:
+		return figures.size()
 
 	## 飞行进度 0..1（匀速，到点即落地，不在落点上方缓停）。
 	func progress() -> float:
@@ -972,18 +996,23 @@ class DeployGhost extends Node2D:
 		position = _start().lerp(hover, ratio) + Vector2(0.0, -sin(ratio * PI) * ARC)
 		queue_redraw()
 
-	## 半透明蓝色队长剪影：飞行中由卡片大小放大到实体身高；无头像时画简易剪影。
+	## 半透明蓝色全队剪影：飞行中队形与身高由卡片大小一起放大到实体尺寸；落点被占时全队同样转暗；无素材时画简易剪影。
 	func _draw() -> void:
 		var ratio: float = progress()
-		var size: float = lerpf(height * 0.5, height, ratio)
+		var grow: float = lerpf(0.5, 1.0, ratio)
 		var alpha: float = (ALPHA * 0.6 if blocked else ALPHA) + 0.08 * sin(_time * 9.0)
 		var tint: Color = Color(0.72, 0.86, 1.0, alpha)
-		if texture != null:
-			var aspect: float = float(texture.get_width()) / maxf(float(texture.get_height()), 1.0)
-			draw_texture_rect(texture, Rect2(Vector2(-size * aspect * 0.5, -size), Vector2(size * aspect, size)), false, tint)
-		else:
-			draw_circle(Vector2(0.0, -size * 0.75), size * 0.22, tint)
-			draw_rect(Rect2(Vector2(-size * 0.2, -size * 0.55), Vector2(size * 0.4, size * 0.55)), tint)
+		for index: int in _order:
+			var figure: Dictionary = figures[index]
+			var foot: Vector2 = (figure["offset"] as Vector2) * grow
+			var size: float = float(figure["height"]) * grow
+			var face: Texture2D = figure["face"] as Texture2D
+			if face != null:
+				var aspect: float = float(face.get_width()) / maxf(float(face.get_height()), 1.0)
+				draw_texture_rect(face, Rect2(foot + Vector2(-size * aspect * 0.5, -size), Vector2(size * aspect, size)), false, tint)
+			else:
+				draw_circle(foot + Vector2(0.0, -size * 0.75), size * 0.22, tint)
+				draw_rect(Rect2(foot + Vector2(-size * 0.2, -size * 0.55), Vector2(size * 0.4, size * 0.55)), tint)
 
 ## 旗手旗帜：竖杆与方形旗面，回费时短暂发亮。
 class FlagMark extends Node2D:

@@ -98,6 +98,12 @@ func deploy(definition_id: String, mode: String = "hold", goal: Vector2 = Vector
 	var definition: Dictionary = ledger().roster.definition(definition_id)
 	var members: int = (definition["roster"] as Array).size()
 	var tried: Array = []
+	var ghost_offsets: Array = [] ## 本次事务虚影的全队站位（名册顺序）。
+	var landed_offsets: Array = [] ## 落地时各成员的编队偏移（名册顺序）。
+	doctor.set("landing_probe", func(unit: Node) -> void:
+		landed_offsets.clear()
+		for member: Node in unit.get("members") as Array:
+			landed_offsets.append(member.get("formation_offset")))
 	for attempt: int in range(3):
 		ledger().cost = 99.0
 		var point: Vector2 = east_point(members, str(definition["placement"]) == "air", bool(definition["is_boss"]), tried)
@@ -108,13 +114,20 @@ func deploy(definition_id: String, mode: String = "hold", goal: Vector2 = Vector
 		if not started:
 			continue
 		var ghost: Node2D = room.find_child("DoctorDrop_*", false, false) as Node2D
+		ghost_offsets.clear()
+		if ghost != null:
+			for figure: Dictionary in ghost.get("figures") as Array:
+				ghost_offsets.append(figure["offset"])
 		if attempt == 0:
 			check(str(ledger().slot(slot_id)["state"]) == "descending" and ghost != null, definition_id + " shows a deploy ghost before arrival")
 			if ghost != null:
 				var card: Vector2 = doctor.call("_card_world", slot_id) as Vector2
 				var start: float = ghost.global_position.distance_to(point)
 				check(card.is_finite() and ghost.global_position.distance_to(card) < 4.0 and start > 40.0, definition_id + " ghost is dragged out of its roster card, not drawn on the ground")
-				check(ghost.get("texture") != null and float(ghost.get("height")) >= 24.0, definition_id + " ghost wears the leader portrait at unit height")
+				var dressed: bool = true
+				for figure: Dictionary in ghost.get("figures") as Array:
+					dressed = dressed and figure["face"] != null and float(figure["height"]) >= 24.0
+				check(int(ghost.call("figure_count")) == members and dressed, "%s ghost shows every member (%d/%d) in their own sprite at unit height" % [definition_id, int(ghost.call("figure_count")), members])
 				await advance(0.8)
 				check(is_instance_valid(ghost) and ghost.global_position.distance_to(point) < start, definition_id + " ghost flies toward the landing point")
 		await advance(1.8 if attempt == 0 else 2.6)
@@ -124,9 +137,15 @@ func deploy(definition_id: String, mode: String = "hold", goal: Vector2 = Vector
 			extra += 1
 		if str(ledger().slot(slot_id)["state"]) == "active":
 			await advance(1.0) ## 落地后留出天降时长，成员物理恢复后再断言。
+			doctor.set("landing_probe", Callable())
+			if not bool(definition["is_boss"]):
+				## 干员Boss集团落地后逐人挪到净空点，只核对人数；普通编制的虚影站位必须与落地编队偏移一致。
+				check(landed_offsets == ghost_offsets, definition_id + " ghosts stand where the members land")
+			check(room.find_child("DoctorDrop_*", false, false) == null, definition_id + " ghosts are cleared after landing")
 			var formation_id: int = int(ledger().slot(slot_id)["formation_id"])
 			check(formation_id != 0, definition_id + " lands as a whole formation")
 			return instance_from_id(formation_id) as Node if formation_id != 0 else null
+	doctor.set("landing_probe", Callable())
 	check(false, "%s lands as a whole formation (log %s)" % [definition_id, str((doctor.get("decision_log") as Array).slice(-3))])
 	return null
 
