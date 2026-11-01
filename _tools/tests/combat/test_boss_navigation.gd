@@ -35,7 +35,6 @@ func _run() -> void:
 	boss.global_position = goals.pop_front()
 	boss.set("_attack_cd", 999.0)
 	boss.set("_melee_cd", 999.0)
-	boss.set("can_teleport_escape", false)
 	if not "--baseline" in OS.get_cmdline_user_args():
 		boss.call("_fire_grenades", goals[0])
 		var markers: Array = boss.get("_hazards") as Array
