@@ -1,2 +1,6 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# cmd mis-parses LF-only batch files; keep them CRLF in the working tree.
+*.cmd text eol=crlf
+*.bat text eol=crlf

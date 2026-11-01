@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {".godot", "art_source", "node_modules", ".git"}
+SKIP_DIRS = {".godot", "art_source", "node_modules", ".git", ".claude"}  # .claude holds local agent worktrees
 LINK = re.compile(r"\]\(([^)]+)\)")
 VERBOSE = "-v" in sys.argv
 

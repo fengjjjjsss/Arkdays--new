@@ -11,7 +11,7 @@ DOCUMENTS = [
     "docs/README.md", "docs/development_guide.md", "docs/gameplay.md",
     "docs/effects.md", "docs/collectibles.md", "docs/assets.md", "docs/validation.md",
 ]
-SKIP = {".git", ".godot", "node_modules", "__pycache__"}
+SKIP = {".git", ".godot", "node_modules", "__pycache__", ".claude"}  # .claude holds local agent worktrees (full checkouts)
 failures = []
 checks = 0
 
