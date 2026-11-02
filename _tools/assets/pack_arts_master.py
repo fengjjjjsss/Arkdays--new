@@ -1,12 +1,16 @@
 """Pack the Arts Master A2 reference-derived source into world-sized pixel frames."""
 from pathlib import Path
 import argparse
+import numpy as np
 from PIL import Image
+from refine_enemy_sprites import area_sample, drop_orphans
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'art_source/generated/floor4/enemies/arts_master.png'
 TEXTURE = ROOT / 'resources/texture/floor4/enemies/arts_master.png'
 FRAMES = ROOT / 'resources/animation/floor4/arts_master_frames.tres'
+BODY = 30 ## world px per source cell (was 40; the A2 read too large beside its escorts).
+FOOT = 50 ## cell row where the source cell's bottom edge lands, unchanged from the 40px pack.
 
 
 def main():
@@ -20,10 +24,10 @@ def main():
         col, row = index % 4, index // 4
         box = (round(col * source.width / 4), round(row * source.height / 3),
                round((col + 1) * source.width / 4), round((row + 1) * source.height / 3))
-        cell = source.crop(box).resize((40, 40), Image.Resampling.NEAREST)
-        alpha = cell.getchannel('A').point(lambda value: 255 if value >= 128 else 0)
-        cell.putalpha(alpha)
-        atlas.paste(cell, (col * 64 + 12, row * 64 + 10))
+        data = np.array(source.crop(box))
+        # Area sampling keeps outlines whole at the smaller size; nearest dropped them.
+        cell = drop_orphans(area_sample(data, BODY / data.shape[1], (BODY, BODY), (0, 0), (0, 0)))
+        atlas.paste(Image.fromarray(cell), (col * 64 + (64 - BODY) // 2, row * 64 + FOOT - BODY))
     alpha = atlas.getchannel('A')
     palette = atlas.convert('RGB').quantize(colors=32, method=Image.Quantize.MEDIANCUT).convert('RGBA')
     palette.putalpha(alpha)

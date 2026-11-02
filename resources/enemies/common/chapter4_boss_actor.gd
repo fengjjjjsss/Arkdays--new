@@ -57,9 +57,10 @@ func _ready() -> void:
 	collision_layer = 4 | 256
 	collision_mask = 1 | 16 | 128
 	touch_damage_area.monitoring = false
-	animated_sprite.scale = Vector2.ONE * (23.4 * 1.25 / 64.0)
+	## 帧已离线烘焙为 1:1 世界像素（refine_enemy_sprites.py），可见身高仍为 29.25px。
+	animated_sprite.scale = Vector2.ONE
 	animated_sprite.position = Vector2.ZERO
-	animated_sprite.offset = Vector2(0.0, -32.0)
+	animated_sprite.offset = Vector2(0.0, -15.0)
 	configure_damage_volume(Vector2(26.0, 29.25), Vector2(0.0, -14.625))
 	animated_sprite.frame_changed.connect(_on_swing_frame_changed)
 	_pose(&"move")

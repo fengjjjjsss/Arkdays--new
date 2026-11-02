@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=20 format=3]
+[gd_resource type="SpriteFrames" format=3]
 
 [ext_resource type="Texture2D" path="res://resources/texture/floor4/enemies/rhodes_reserve_defender_attack.png" id="attack"]
 [ext_resource type="Texture2D" path="res://resources/texture/floor4/enemies/rhodes_reserve_defender_down.png" id="down"]
@@ -6,67 +6,67 @@
 
 [sub_resource type="AtlasTexture" id="attack_0"]
 atlas = ExtResource("attack")
-region = Rect2(0, 0, 96, 96)
+region = Rect2(0, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="attack_1"]
 atlas = ExtResource("attack")
-region = Rect2(96, 0, 96, 96)
+region = Rect2(56, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="attack_2"]
 atlas = ExtResource("attack")
-region = Rect2(192, 0, 96, 96)
+region = Rect2(112, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="attack_3"]
 atlas = ExtResource("attack")
-region = Rect2(288, 0, 96, 96)
+region = Rect2(168, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="down_0"]
 atlas = ExtResource("down")
-region = Rect2(0, 0, 96, 96)
+region = Rect2(0, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="down_1"]
 atlas = ExtResource("down")
-region = Rect2(96, 0, 96, 96)
+region = Rect2(56, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="down_2"]
 atlas = ExtResource("down")
-region = Rect2(192, 0, 96, 96)
+region = Rect2(112, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="down_3"]
 atlas = ExtResource("down")
-region = Rect2(288, 0, 96, 96)
+region = Rect2(168, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_0"]
 atlas = ExtResource("move")
-region = Rect2(0, 0, 96, 96)
+region = Rect2(0, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_1"]
 atlas = ExtResource("move")
-region = Rect2(96, 0, 96, 96)
+region = Rect2(56, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_2"]
 atlas = ExtResource("move")
-region = Rect2(192, 0, 96, 96)
+region = Rect2(112, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_3"]
 atlas = ExtResource("move")
-region = Rect2(288, 0, 96, 96)
+region = Rect2(168, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_4"]
 atlas = ExtResource("move")
-region = Rect2(384, 0, 96, 96)
+region = Rect2(224, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_5"]
 atlas = ExtResource("move")
-region = Rect2(480, 0, 96, 96)
+region = Rect2(280, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_6"]
 atlas = ExtResource("move")
-region = Rect2(576, 0, 96, 96)
+region = Rect2(336, 0, 56, 56)
 
 [sub_resource type="AtlasTexture" id="move_7"]
 atlas = ExtResource("move")
-region = Rect2(672, 0, 96, 96)
+region = Rect2(392, 0, 56, 56)
 
 [resource]
 animations = [

@@ -5,7 +5,7 @@
 [node name="Texas" type="AnimatedSprite2D"]
 texture_filter = 1
 centered = false
-offset = Vector2(-96, -144)
+offset = Vector2(-44, -66)
 sprite_frames = ExtResource("1")
 animation = &"idle_right"
 autoplay = "idle_right"

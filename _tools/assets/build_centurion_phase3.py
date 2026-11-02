@@ -1,7 +1,9 @@
 """三阶段大剑红化：把百夫长原画里"剑身"像素改成红色（保留原纹理亮度），刀身边缘压成近黑。
 
-- 输入 `resources/texture/floor3/centurion.png`（1024×64，16 帧 64×64）
+- 输入 `resources/texture/floor3/centurion.png`（第 0 行 16 帧原画；第 1 行由
+  `refine_enemy_sprites.py --only centurion` 生成的 4×8 行走 + 8 帧插剑呼吸）
 - 输出 `resources/texture/floor3/centurion_phase3.png`（同布局）+ 帧资源 + 6× 对照预览
+- 第 1 行每帧沿用其来源原画帧的剑位（行走只有 ≤1px 的上下错位，带宽足够覆盖）
 - 剑身位置用 `centurion_visual.gd` 里已实测的剑位表（local = 帧像素 - (32, 52)），
   在轴线周围留一条半宽 6px 的带；带内按亮度映射到红色渐变，避免整只 Boss 变红。
 用法：python _tools/assets/build_centurion_phase3.py
@@ -42,6 +44,23 @@ FRAME_BAND_OVERRIDES = {
     4: ((40.0, 42.0), (0.62, 0.78), 20.0),
     5: ((40.0, 42.0), (0.62, 0.78), 20.0),
 }
+PLANT_FRAME = 9
+
+
+def row1_source(index: int) -> int:
+    """第 1 行帧 → 来源原画帧：前 32 帧为四向各 8 帧行走（取该方向首帧剑位），之后为插剑待机。"""
+    return (index // 8) * 2 if index < 32 else PLANT_FRAME
+
+
+def frame_cells(source: Image.Image) -> list[tuple[int, int, int]]:
+    """(x 起点, y 起点, 剑位来源帧)；第 0 行按帧号，第 1 行按 row1_source。"""
+    cells = [(index * FRAME, 0, index) for index in range(min(16, source.size[0] // FRAME))]
+    if source.size[1] >= FRAME * 2:
+        for index in range(source.size[0] // FRAME):
+            box = source.crop((index * FRAME, FRAME, (index + 1) * FRAME, FRAME * 2))
+            if box.getbbox() is not None:
+                cells.append((index * FRAME, FRAME, row1_source(index)))
+    return cells
 
 
 def red_of(luminance: float) -> tuple[int, int, int, int]:
@@ -84,38 +103,35 @@ def main() -> int:
     source_pixels = source.load()
     result_pixels = result.load()
     recoloured_total = 0
-    for index in range(source.size[0] // FRAME):
+    for left, top, index in frame_cells(source):
         pose = POSE_BY_FRAME[index]
         if pose is None:
-            print("frame #%02d skipped (no sword in this pose)" % index)
+            print("frame (%d,%d) skipped (no sword in this pose)" % (left, top))
             continue
         override = FRAME_BAND_OVERRIDES.get(index)
         touched = 0
         for y in range(FRAME):
             for x in range(FRAME):
-                px = index * FRAME + x
-                r, g, b, a = source_pixels[px, y]
+                r, g, b, a = source_pixels[left + x, top + y]
                 inside = in_frame_band(x, y, override) if override is not None else in_band(x, y, pose)
                 if a == 0 or not inside:
                     continue
                 luminance = (r + g + b) / 3.0
-                result_pixels[px, y] = BLACK if luminance <= DARK_CUTOFF else red_of(luminance)
+                result_pixels[left + x, top + y] = BLACK if luminance <= DARK_CUTOFF else red_of(luminance)
                 touched += 1
         recoloured_total += touched
-        print("frame #%02d recoloured=%d" % (index, touched))
 
     # 带外像素必须逐字节不变
     unchanged = 0
-    for index in range(source.size[0] // FRAME):
+    for left, top, index in frame_cells(source):
         pose = POSE_BY_FRAME[index]
         override = FRAME_BAND_OVERRIDES.get(index)
         for y in range(FRAME):
             for x in range(FRAME):
-                px = index * FRAME + x
                 inside = in_frame_band(x, y, override) if override is not None else (pose is not None and in_band(x, y, pose))
-                if inside and source_pixels[px, y][3] > 0:
+                if inside and source_pixels[left + x, top + y][3] > 0:
                     continue
-                if source_pixels[px, y] == result_pixels[px, y]:
+                if source_pixels[left + x, top + y] == result_pixels[left + x, top + y]:
                     unchanged += 1
     print("band-untouched pixels identical:", unchanged)
 
@@ -127,7 +143,7 @@ def main() -> int:
     key_frames = [4, 9, 11, 12]
     mask_view = source.copy()
     mask_pixels = mask_view.load()
-    for index in range(source.size[0] // FRAME):
+    for index in range(16):
         pose = POSE_BY_FRAME[index]
         override = FRAME_BAND_OVERRIDES.get(index)
         if pose is None and override is None:
@@ -149,17 +165,19 @@ def main() -> int:
     PREVIEW.parent.mkdir(parents=True, exist_ok=True)
     preview.save(PREVIEW)
 
-    ## 帧资源：复制原文件，只把图集换成 phase3（去掉 uid，交给 Godot 重新解析）
+    ## 帧资源：复制原文件，只把图集换成 phase3；已有文件保留自己的资源与纹理 UID
     text = FRAMES.read_text(encoding="utf-8")
-    text = text.replace(
-        '[gd_resource type="SpriteFrames" format=3 uid="uid://dvn2jovtj8vm2"]',
-        '[gd_resource type="SpriteFrames" format=3]')
+    header = '[gd_resource type="SpriteFrames" format=3]'
+    texture = '[ext_resource type="Texture2D" path="res://resources/texture/floor3/centurion_phase3.png" id="1"]'
+    if FRAMES_OUT.exists():
+        old_lines = FRAMES_OUT.read_text(encoding="utf-8").splitlines()
+        header = next(line for line in old_lines if line.startswith("[gd_resource"))
+        texture = next(line for line in old_lines if line.startswith("[ext_resource"))
+    text = text.replace('[gd_resource type="SpriteFrames" format=3 uid="uid://dvn2jovtj8vm2"]', header)
     text = text.replace(
         '[ext_resource type="Texture2D" uid="uid://b4y6nv5rnwy0v" path="res://resources/texture/floor3/centurion.png" id="1"]',
-        '[ext_resource type="Texture2D" path="res://resources/texture/floor3/centurion_phase3.png" id="1"]')
-    # Existing frame resources keep their imported UID and exact action layout.
-    if not FRAMES_OUT.exists():
-        FRAMES_OUT.write_text(text, encoding="utf-8", newline="\n")
+        texture)
+    FRAMES_OUT.write_text(text, encoding="utf-8", newline="\n")
     print("wrote", OUTPUT.relative_to(ROOT), "+", FRAMES_OUT.relative_to(ROOT), "+", PREVIEW)
     print("recoloured_total", recoloured_total)
     return 0 if recoloured_total > 0 else 1

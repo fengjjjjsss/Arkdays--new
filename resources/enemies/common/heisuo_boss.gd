@@ -21,6 +21,7 @@ const CLONE: Script = preload("res://resources/enemies/common/heisuo_clone.gd")
 @export var clone_cooldown: float = 20.0 ## 分身技能冷却。
 @export var clone_wait_seconds: float = 1.0 ## 幻影结束后等待。
 @export var sprite_density: float = 0.65 ## 约36px原画本体缩到24px。
+const BAKED_DENSITY: float = 0.65 ## heisuo帧已按此比例离线烘焙为1:1世界像素（refine_enemy_sprites.py）。
 var battle_started: bool = false
 var action: StringName = &"dormant" ## 动作期间不允许普通隐身。
 var facing: Vector2 = Vector2.DOWN
@@ -49,8 +50,8 @@ func _ready() -> void:
 	_saved_layer = collision_layer
 	collision_mask = 1 | 16
 	touch_damage_area.monitoring = false
-	animated_sprite.scale = Vector2.ONE * sprite_density
-	animated_sprite.position = Vector2(0.0, -21.0 * sprite_density)
+	animated_sprite.scale = Vector2.ONE * sprite_density / BAKED_DENSITY
+	animated_sprite.position = Vector2(0.0, roundf(-21.0 * sprite_density))
 	configure_damage_volume(Vector2(25.0, 26.0), Vector2(0.0, -13.65))
 	_pose(&"move")
 	animated_sprite.pause()

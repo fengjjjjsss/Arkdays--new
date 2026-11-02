@@ -23,5 +23,5 @@ attack_range = 132.0
 ranged = true
 weapon_mode = "laser"
 can_mount = false
-visual_scale = 0.25
+visual_scale = 1.0
 support_health_multiplier = 0.5

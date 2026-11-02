@@ -29,7 +29,7 @@ func _run() -> void:
 		boss.configure_boss(room, 1)
 		boss.finish_arrival()
 		boss._skill_left = {"restore": 999.0, "secondary": 999.0, "effect": 999.0}
-		check(boss.animated_sprite.scale.is_equal_approx(Vector2.ONE * 29.25 / 64.0), role + " 25percent body scale")
+		check(boss.animated_sprite.scale.is_equal_approx(Vector2.ONE), role + " baked 1:1 body scale")
 		for direction: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			boss.facing = direction
 			boss._begin_swing()

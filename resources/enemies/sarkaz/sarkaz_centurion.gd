@@ -11,8 +11,6 @@ const HAZARD: Script = preload("res://scene/effects/centurion_hazard.gd")
 const SUMMON: PackedScene = preload("res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn") ## 二阶段召唤普通术士（用户指定）。
 const PHASE3_FRAMES: SpriteFrames = preload("res://resources/animation/sarkaz/enemy_sarkaz_centurion_phase3_frames.tres") ## 三阶段红化大剑原画。
 const HUD: Script = preload("res://scene/ui/boss_hud.gd")
-const BREATH_AMPLITUDE: float = 1.5 ## 一阶段待机上下呼吸幅度（px，取整到像素）。
-const BREATH_PERIOD: float = 2.2 ## 一阶段呼吸周期（秒）。
 const WAVE_PERIOD_PHASE1: float = 10.0 ## 一阶段指挥台波周期。
 const WAVE_PERIOD_PHASE2: float = 15.0 ## 二阶段台波召唤周期：比一阶段延长 50%（用户指定）。
 const WAVE_EXPAND_DURATION: float = 0.65 ## 冲击波扩散时长：比 0.5 稍慢（用户要求速度稍降）。
@@ -47,7 +45,6 @@ var _dash_sweep: Node2D = null
 var _hud: CanvasLayer = null
 var _visual: Node2D = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _breath_time: float = 0.0 ## 一阶段呼吸相位。
 var _fire_spots: Array[Vector2] = [] ## 合法火柱落点缓存（摧台后清空重扫）。
 
 ## 使用独立像素帧与共享血条，驻场身体没有隐藏碰撞伤害。
@@ -161,7 +158,7 @@ func _physics_process(delta: float) -> void:
 	if phase == 1 and spawner != null and spawner.get_current_wave_index() < 0:
 		return
 	_advance_effect_status(delta)
-	_update_breathing(delta)
+	_hold_sprite_anchor()
 	_update_targeting(delta)
 	_update_external_slow(delta)
 	_update_hit_blink(delta)
@@ -471,31 +468,23 @@ func _spawn_hazard(kind: String, origin: Vector2, direction: Vector2, options: D
 	get_parent().add_child(hazard)
 	return hazard
 
-## 一阶段待机（正面剑插地）叠加上下呼吸；其他动作与阶段回到基准锚点。
-func _update_breathing(delta: float) -> void:
-	if animated_sprite == null:
-		return
-	var idling: bool = phase == 1 and action == "idle" and not is_dead
-	if not idling:
-		_breath_time = 0.0
+## 呼吸已烘焙进 idle 动画（只动头肩，脚与剑不动）；精灵锚点始终固定在脚下。
+func _hold_sprite_anchor() -> void:
+	if animated_sprite != null:
 		animated_sprite.position = Vector2(0, -20)
-		return
-	_breath_time += delta
-	var offset: float = roundf(sin(_breath_time * TAU / BREATH_PERIOD) * BREATH_AMPLITUDE)
-	animated_sprite.position = Vector2(0, -20 + offset)
 
-## 独立原作参考动作帧，移动朝向采用四向显示、战斗方向保持实际瞄准。
+## 独立原作参考动作帧，移动朝向采用四向八帧行走；静止时换成插剑呼吸待机（用户要求）。
 func _pose(pose: String) -> void:
 	var animation: StringName = StringName(pose)
-	if pose in ["idle", "move"]:
+	var frames: SpriteFrames = animated_sprite.sprite_frames
+	if pose == "move" or (pose == "idle" and (frames == null or not frames.has_animation(&"idle"))):
 		var side: String = "front" if facing.y >= 0.0 else "back"
 		if absf(facing.x) > absf(facing.y):
 			side = "left" if facing.x < 0.0 else "right"
 		animation = StringName("move_" + side)
-	if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation(animation):
+	if frames != null and frames.has_animation(animation):
+		## 重复调用同名动画不会重置帧，八帧循环保持连贯。
 		animated_sprite.play(animation)
-		if pose == "idle":
-			animated_sprite.pause()
 	## 挥剑姿态按 1.8 倍速播放；两帧以下的美术看不出差别，真正让动作变快的是 SLASH_* 时间常量。
 	animated_sprite.speed_scale = SLASH_SPEED_SCALE if pose in ["slash", "slash_windup"] else 1.0
 	animated_sprite.flip_h = false

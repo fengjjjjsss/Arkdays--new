@@ -19,7 +19,7 @@ func _initialize() -> void:
 				_check(frames.get_animation_loop(key) == (action != "down"), character + " loop")
 				for index: int in range(8):
 					var texture: Texture2D = frames.get_frame_texture(key, index)
-					_check(texture != null and texture.get_size() == Vector2(192, 192), character + " frame")
+					_check(texture != null and texture.get_size() == Vector2(88, 88), character + " frame")
 					if texture != null:
 						var pixels: Image = texture.get_image()
 						_check(not pixels.is_empty() and pixels.get_used_rect().has_area(), character + " visible")
@@ -27,7 +27,7 @@ func _initialize() -> void:
 		_check(packed != null, character + " scene")
 		if packed != null:
 			var sprite: AnimatedSprite2D = packed.instantiate() as AnimatedSprite2D
-			_check(sprite.offset == Vector2(-96, -144) and not sprite.centered, character + " foot anchor")
+			_check(sprite.offset == Vector2(-44, -66) and not sprite.centered, character + " foot anchor")
 			_check(sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, character + " nearest")
 			sprite.free()
 	print("Operator boss assets: %d checks, %d failures" % [checks, failures])
