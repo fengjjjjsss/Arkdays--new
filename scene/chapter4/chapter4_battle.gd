@@ -31,6 +31,8 @@ var interlude_override: Dictionary = {} ## P4已写入本房 room_waves 副本�
 const ROUTE_NETWORK: Script = preload("res://scene/world/route_network.gd") ## 房间路线网络导航。
 const FREE_ACTOR_TAG: String = "hound" ## 演员ID含此标记（猎犬）的编队保持自由机动，不走路线。
 var _network_routes: RefCounted = null ## 路线单位共用的走廊导航；房间没有 RouteNetwork（黑蓑房等）时为空。
+var crisis_owed: float = 0.0 ## 危机等级本房累计应减的普通成员数（跨编队结转）。
+var _crisis_exempt_next: bool = false ## 下一个派遣的编队是插曲覆盖槽，不参与减员。
 var network_units: int = 0 ## 已接入路线网络的编队数（测试/审计）。
 
 ## 主线管理器会在角色就绪后启动，不能提前出兵。
@@ -185,6 +187,7 @@ func _schedule_hostile_batch(delta: float) -> void:
 		return
 	for entry: Dictionary in deployment:
 		var door: Chapter4Door = entry["door"]
+		_crisis_exempt_next = not interlude_override.is_empty() and int(interlude_override["wave"]) == _current_wave_index and str(interlude_override["gate"]) == door.gate_id and int(interlude_override["slot"]) == int(entry["slot"])
 		var spawned: Chapter4Unit = _spawn_unit(str(entry["template"]), "enemy", door.global_position + door.spawn_offset, door.gate_id, "", entry["roster"], int(entry["seed"]))
 		door.pending_units.clear()
 		if interlude != null and is_instance_valid(interlude) and not interlude_override.is_empty() and int(interlude_override["wave"]) == _current_wave_index and str(interlude_override["gate"]) == door.gate_id and int(interlude_override["slot"]) == int(entry["slot"]):
@@ -311,6 +314,9 @@ func _spawn_unit(template_id: String, team_name: String, point: Vector2, source_
 	unit.setup(template_id, team_name, _rng.randi() if fixed_seed < 0 else fixed_seed)
 	if not fixed_roster.is_empty():
 		unit.set_authored_roster(fixed_roster)
+	if team_name == "enemy" and not _crisis_exempt_next:
+		crisis_owed = unit.crisis_trim(crisis_owed, CrisisLevel.enemy_count_scale())
+	_crisis_exempt_next = false
 	unit.position = point
 	var points: PackedVector2Array = PackedVector2Array()
 	var kind: String = "group" if unit.category.ends_with("group") else "phalanx"

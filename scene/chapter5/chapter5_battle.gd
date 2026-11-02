@@ -313,6 +313,7 @@ func _deploy_wave() -> void:
 	_active_batch.clear()
 	for entry: Dictionary in deployment:
 		var door: Chapter4Door = entry["door"]
+		_crisis_exempt_next = not interlude_override.is_empty() and int(interlude_override["wave"]) == _current_wave_index and str(interlude_override["gate"]) == door.gate_id and int(interlude_override["slot"]) == int(entry["slot"])
 		var unit: Chapter4Unit = _spawn_unit(str(entry["template"]), "enemy", door.global_position + door.spawn_offset, door.gate_id, "", entry["roster"], int(entry["seed"]))
 		_tag(unit, "wave")
 		_active_batch.append(unit)

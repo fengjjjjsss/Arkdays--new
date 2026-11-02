@@ -75,7 +75,7 @@ func _catalog() -> void:
 		if id.begins_with("C") and bool(row["enabled"]):
 			enabled.append(id)
 			_check(bool(row["unique"]), "formal collectible remains unique: " + id)
-	_check(enabled.size() == 62, "62 formal collectibles enabled")
+	_check(enabled.size() == 63, "63 formal collectibles enabled")
 	for id: String in ["C019", "C037"]:
 		_check(not enabled.has(id), "deferred item stays disabled: " + id)
 	for number: int in range(21, 33):
@@ -538,7 +538,8 @@ func _protocol() -> void:
 	var last: Dictionary = effects.back()
 	_check(effects.size() == plain_effects + 1 and str(last.get("source_collectible", "")) == "C031", "full capture adds exactly one extra effect pool")
 	_check(int(last["size"]) == 3 and str(last["pool_type"]) == "build" and not bool(last["lv4_enabled"]), "extra pool is a P5 standard (build) three-choice without Lv4")
-	_check(str(items.back()["id"]) == str(last["id"]), "extra pool ordered after basic and special rewards")
+	var base_items: Array = items.filter(func(entry: Dictionary) -> bool: return str(entry.get("source", "")) != "crisis")
+	_check(str(base_items.back()["id"]) == str(last["id"]), "extra pool ordered after basic and special rewards")
 	_check(not rewards.effect_available("protocol:full", str(last["id"])), "extra pool waits for earlier effects")
 	for effect: Dictionary in effects:
 		var options: Array[String] = rewards.effect_options("protocol:full", str(effect["id"]))
@@ -552,9 +553,11 @@ func _protocol() -> void:
 	var partial_last: Dictionary = rewards.items("protocol:partial").back()
 	_check(str(partial_last.get("source_collectible", "")) != "C031", "partial capture gives no extra pool")
 	for tier: String in ["boss", "hidden"]:
-		rewards.ensure_loot("protocol:" + tier, tier, 3, 3, 41)
+		## 第五层博士关底不发搜刮；隐藏房只比较基础清单（危机额外藏品另计）。
+		rewards.ensure_loot("protocol:" + tier, tier, 3, 3, 41, 5 if tier == "boss" else 4)
 		var special_items: Array[Dictionary] = rewards.items("protocol:" + tier)
-		_check(special_items.size() == (4 if tier == "hidden" else 0), "%s keeps its exclusive reward rule" % tier)
+		var base_count: int = special_items.filter(func(entry: Dictionary) -> bool: return str(entry.get("source", "")) != "crisis").size()
+		_check(base_count == (4 if tier == "hidden" else 0), "%s keeps its exclusive reward rule" % tier)
 		for item: Dictionary in special_items:
 			_check(str(item.get("source_collectible", "")) != "C031", "hidden has no capture protocol bonus")
 

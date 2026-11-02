@@ -20,7 +20,7 @@ static func advance(boss: Node, delta: float) -> void:
 		return
 	boss.set_meta(ELAPSED, float(boss.get_meta(ELAPSED, 0.0)) + maxf(delta, 0.0))
 
-## 越快击败掉率越高，配置也不得越过20%至95%硬边界。
+## 越快击败掉率越高，危机等级另加百分点；配置也不得越过20%至95%硬边界。
 static func chance(boss_id: String, seconds: float) -> float:
 	var rules: Dictionary = CollectibleCatalog.config().get("boss_drops", {})
 	var boss_rules: Dictionary = (rules.get("bosses", {}) as Dictionary).get(boss_id, {})
@@ -28,7 +28,7 @@ static func chance(boss_id: String, seconds: float) -> float:
 	var slow: float = maxf(fast + 0.01, float(boss_rules.get("slow_seconds", rules.get("slow_seconds", 180.0))))
 	var low: float = clampf(float(rules.get("min_chance", 0.20)), 0.20, 0.95)
 	var high: float = clampf(float(rules.get("max_chance", 0.95)), low, 0.95)
-	return clampf(lerpf(high, low, clampf((seconds - fast) / (slow - fast), 0.0, 1.0)), 0.20, 0.95)
+	return clampf(lerpf(high, low, clampf((seconds - fast) / (slow - fast), 0.0, 1.0)) + CrisisLevel.boss_drop_bonus(), 0.20, 0.95)
 
 ## 成功与失败立即冻结；普通queue_free和未致死的开发调用不结算。
 ## 独立随机源不扰动其他奖励；测试可传确定性随机源。
@@ -75,11 +75,15 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 	claims[boss_id] = result
 	return result
 
-## 早层房间由EarlyFloorFlow安装共用搜刮页，清场后统一发放。
+## 早层房间由EarlyFloorFlow安装共用搜刮页；第四层Boss房自带搜刮页，清场后统一发放。
 static func _has_loot_page(boss: Node) -> bool:
 	var room: Node = _room(boss)
-	var flow: Node = room.get_node_or_null("EarlyFloorFlow") if room != null else null
-	return flow != null and flow.get("loot_ui") != null
+	if room == null:
+		return false
+	var flow: Node = room.get_node_or_null("EarlyFloorFlow")
+	if flow != null and flow.get("loot_ui") != null:
+		return true
+	return room.get_node_or_null("Chapter4LootUI") != null and room.get_node_or_null("Chapter4Finale") != null
 
 ## 兼容敌人位于编队子节点中，定位房间。
 static func _room(boss: Node) -> Node:

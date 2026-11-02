@@ -54,6 +54,7 @@ var _collectibles_signature: String = ""
 var _entry_controls: Array[Control] = [] ## 方向键导航的只读效果与藏品条目。
 var _effects_signature: Dictionary = {}
 var _refresh_left: float = 0.0
+var _crisis_label: Label = null ## 面板顶部的本局危机等级。
 
 
 func _ready() -> void:
@@ -184,6 +185,11 @@ func _build() -> void:
 	var body: VBoxContainer = VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	_panel.add_child(body)
+	_crisis_label = Label.new()
+	_crisis_label.name = "CrisisLevel"
+	_crisis_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_crisis_label.add_theme_font_size_override("font_size", 14)
+	body.add_child(_crisis_label)
 	_row = HBoxContainer.new()
 	_row.add_theme_constant_override("separation", 10)
 	body.add_child(_row)
@@ -254,6 +260,7 @@ func _portrait_role(role: String) -> String:
 ## 每次刷新：未入队的列直接隐藏（不留位置），入队的列重算属性与效果名。
 func _refresh() -> void:
 	var shown: int = 0
+	_crisis_label.text = CrisisLevel.label(GameState.crisis_level)
 	for role: String in ROLE_ORDER:
 		var parts: Dictionary = _columns.get(role, {})
 		if parts.is_empty():
@@ -285,7 +292,7 @@ func _center_panel(shown: int = 0) -> void:
 		return
 	var count: int = shown if shown > 0 else _columns.size()
 	var width: float = COLUMN_WIDTH * float(maxi(count, 1)) + 10.0 * float(maxi(count - 1, 0)) + PAPER_PAD_X
-	var height: float = float(AVATAR_SIZE) + EFFECT_LIST_HEIGHT + 270.0 + PAPER_PAD_Y - 24.0
+	var height: float = float(AVATAR_SIZE) + EFFECT_LIST_HEIGHT + 270.0 + PAPER_PAD_Y - 24.0 + 26.0
 	if _collectibles_grid != null:
 		_collectibles_grid.columns = maxi(1, int((width - PAPER_PAD_X) / 44.0))
 	_panel.set_anchors_preset(Control.PRESET_CENTER)

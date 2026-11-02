@@ -282,7 +282,7 @@ static func scout_return() -> String:
 	var effect: Dictionary = (GameState.chapter4_loot[loot_key]["items"] as Array).back()
 	## 不预填候选：首次展开时按当时构筑与该层稀有度上限生成，之后沿用缓存。
 	effect.erase("options")
-	effect["size"] = int(config()["scout"]["effect_choices"])
+	effect["size"] = maxi(int(config()["scout"]["effect_choices"]), int(CrisisLevel.value("scout_effect_choices", 0)))
 	return loot_key
 
 ## 指定层归队搜刮的稳定键。

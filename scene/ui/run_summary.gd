@@ -317,6 +317,12 @@ func _record_column() -> Control:
 	var place: String = ("%s\n%s" % [str(_summary.get("floor_label", "")), str(_summary.get("room_title", ""))]).strip_edges()
 	column.add_child(_field("抵达终点" if _victory() else "止步于", place if not place.is_empty() else "未知区域", INK, 20))
 	column.add_child(_field("本局时间", MenuStyle.format_duration(float(_summary.get("play_seconds", 0.0))), INK, 20))
+	column.add_child(_field("危机等级", str(int(_summary.get("crisis_level", CrisisLevel.default_level()))), INK, 20))
+	var crisis_unlocked: int = int(_summary.get("crisis_unlocked_now", -1))
+	if crisis_unlocked >= 0:
+		var unlock_note: Label = MenuStyle.label("已解锁危机等级 %d" % crisis_unlocked, 16, STAMP_GREEN)
+		unlock_note.name = "CrisisUnlocked"
+		column.add_child(unlock_note)
 	column.add_child(_field("剩余源石锭", str(int(_summary.get("ingots", 0))), INK, 20))
 	var collectibles: Dictionary = _summary.get("collectibles", {}) as Dictionary
 	var owned: Array[String] = []

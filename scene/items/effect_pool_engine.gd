@@ -150,9 +150,10 @@ static func _generate_special5(request: Dictionary, rng: RandomNumberGenerator) 
 	var forced: Array[String] = []
 	var log: Array[String] = []
 	var degraded: int = 0
-	## 隐藏房等明确配置的稀有度保底保留，但不指定核心系列。
-	var guaranteed: int = int(request.get("guaranteed_rarity",0))
-	if guaranteed > 0:
+	## 隐藏房等明确配置的稀有度保底保留，但不指定核心系列；危机等级可再追加一个保底槽。
+	for guaranteed: int in [int(request.get("guaranteed_rarity",0)), int(request.get("extra_guaranteed_rarity",0))]:
+		if guaranteed <= 0:
+			continue
 		var eligible: Array[int] = _available_rarities(candidates,chosen)
 		var guaranteed_rarity: int = 0
 		for rarity: int in eligible:

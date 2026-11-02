@@ -22,6 +22,8 @@ func _run() -> void:
 	friendly.position = Vector2(200,200)
 	room.add_child(friendly)
 	friendly.set_physics_process(false)
+	## 直射命中率固定为1：随机源按实例ID播种，不能让分配顺序决定这条接触判定。
+	friendly.weapon.support_hit_chance = 1.0
 	var boss: Variant = (load(EnemyPaths.scene_path("enemy_exusiai")) as PackedScene).instantiate()
 	boss.position = friendly.position
 	room.add_child(boss)

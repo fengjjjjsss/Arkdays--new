@@ -557,10 +557,11 @@ func _try_auto_spiral_shoot() -> void:
 # =============================================================================
 
 ## 攻击来源作用域：同步转交虚拟受伤入口，保证荆棘只反击本次施害者。
+## 危机等级只放大这里进入的敌方攻击（乘后向上取0.5）；倍率为1时原样转交。
 func receive_attack(amount: float, damage_kind: StringName, attacker: Node = null) -> void:
 	var previous: WeakRef = _incoming_attacker
 	_incoming_attacker = weakref(attacker) if is_instance_valid(attacker) else null
-	take_damage(amount, damage_kind)
+	take_damage(CrisisLevel.enemy_damage(amount), damage_kind)
 	_incoming_attacker = previous
 
 
@@ -599,15 +600,18 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	var broke_shield: bool = had_shield and shield_cells <= 0.0
 	if overflow <= 0.0:
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
+		CollectibleCombat.on_party_damaged(self)
 		_start_invincibility()
 		return
 	# C005：这一次伤害击破护盾时免疫溢出（护盾本来为 0 则不生效）
 	if had_shield and has_guardian():
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
+		CollectibleCombat.on_party_damaged(self)
 		_start_invincibility()
 		return
 	current_hp = maxf(current_hp - overflow, 0.0)
 	PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, overflow, current_hp > 0.0)
+	CollectibleCombat.on_party_damaged(self)
 	hp_changed.emit(current_hp)
 	if current_hp <= 0:
 		player_died.emit()

@@ -192,6 +192,8 @@ func _apply_config() -> void:
 				max_hp = maxi(1, ceili(float(max_hp) * maxf(1.0, float(ancestor.get_meta(&"boss_hp_multiplier")))))
 				break
 			ancestor = ancestor.get_parent()
+	## 危机等级：敌方生命在房间与Boss倍率之后缩放并向上取整；援军与友方支援不变。
+	max_hp = CrisisLevel.enemy_hp(max_hp, get("team"))
 	## 固定环境生命在全部倍率之后只加一次，不改共享资源。
 	max_hp += roundi(_room_enemy_stat_bonus(&"enemy_hp_bonus"))
 	current_hp = max_hp
@@ -1126,7 +1128,7 @@ func _try_drop_pickup(drop_position: Vector2 = Vector2(INF, INF)) -> void:
 		return
 	if config.pickup_drop_configs.is_empty():
 		return
-	var chance: float = clampf(CollectibleCatalog.drop_chance(config.pickup_drop_chance * _room_drop_scale() + _bounty_drop_bonus()), 0.0, 1.0)
+	var chance: float = clampf(CollectibleCatalog.drop_chance(config.pickup_drop_chance * _room_drop_scale() * CrisisLevel.pickup_drop_scale() + _bounty_drop_bonus()), 0.0, 1.0)
 	if randf() > chance:
 		return
 	var chosen_config: PickupConfig = _roll_drop_config()

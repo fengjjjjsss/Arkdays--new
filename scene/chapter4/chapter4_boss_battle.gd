@@ -3,6 +3,7 @@ extends Chapter4Battle
 class_name Chapter4BossBattle
 
 const ESCORT_SLOTS: Array[Vector2] = [Vector2(-26,6), Vector2(-14,26), Vector2(14,26), Vector2(26,6), Vector2(0,-28)]
+const BOSS_DROPS: Script = preload("res://scene/items/collectible_boss_drops.gd") ## 专属藏品独立掉落，原有奖励保持。
 
 var boss_rules: Chapter4BossRules = preload("res://resources/config/chapter4_boss_rules.tres")
 var _intro_requested: bool = false ## 防止队伍初始化与重复调用并发开场。
@@ -18,6 +19,7 @@ var _boss_bar: ProgressBar = null ## 单一Boss或最终共享池的唯一血条
 var _boss_hud: BossHud = null ## 直接复用前三章血条的字体、尺寸、配色和低血闪烁。
 var _platform_watch: RefCounted = preload("res://scene/chapter4/chapter4_platform_watch.gd").new() ## Continuous same-platform camping is timed per friendly actor.
 var _boss_label: Label = null
+var fight_seconds: float = 0.0 ## 陈／星熊整场交战用时（对白与暂停不计），专属藏品掉率按它结算。
 
 ## 复用地图、门与普通编队配置，房间负责终局胜利。
 func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_value: int, id: String = "") -> void:
@@ -80,7 +82,7 @@ func _load_wave() -> void:
 		_spawn_boss("hoshiguma", 1, false)
 	elif _current_wave_index == 6:
 		shared_active = true
-		shared_hp = boss_rules.shared_hp
+		shared_hp = shared_max_hp()
 		for door: Chapter4Door in doors:
 			if door.initial_blue:
 				door.restore_enemy_control()
@@ -120,8 +122,16 @@ func _spawn_boss(role: String, phase_value: int, use_shared: bool) -> void:
 	elif phase_value == 1:
 		_spawn_escort(boss, boss_rules.escort_initial_count, boss.global_position)
 
+## 最终共享血池上限：配置值按危机等级缩放。
+func shared_max_hp() -> float:
+	return CrisisLevel.enemy_hp_pool(boss_rules.shared_hp)
+
 ## 支援和夺门沿用普通房；门锁与Boss技能仅本调度推进。
 func step(delta: float) -> void:
+	if not completed and enabled and _current_wave_index >= 0 and not get_tree().paused:
+		var squad: Node = _room.get_node_or_null("MainlineSquad") if _room != null else null
+		if squad == null or not bool(squad.get("cinematic")):
+			fight_seconds += maxf(delta, 0.0)
 	if completed:
 		return
 	_prune_units()
@@ -356,10 +366,20 @@ func damage_shared_pool(amount: float, _source: Node) -> void:
 			boss.set("current_hp", shared_hp)
 	if shared_hp <= 0.0:
 		final_defeated = true
+		_settle_boss_drop()
 		for boss: Node in bosses.duplicate():
 			if is_instance_valid(boss) and bool(boss.get("shared_pool")):
 				boss.call("die_from_shared_pool")
 	_update_boss_hud()
+
+## 共享池归零、两人倒下前，以整场用时结算一次陈／星熊专属藏品掉落。
+func _settle_boss_drop() -> void:
+	for boss: Node in bosses:
+		if is_instance_valid(boss) and bool(boss.get("shared_pool")) and boss.get("is_dead") != true:
+			boss.set_meta(BOSS_DROPS.STARTED, true)
+			boss.set_meta(BOSS_DROPS.ELAPSED, fight_seconds)
+			BOSS_DROPS.settle(boss, "chen_hoshiguma")
+			return
 
 ## 优先选被占领门，延迟施法保留可见倒计时并可随来源死亡取消。
 func boss_restore_gate(source: Node, delay: float, reinforce: bool, lock_duration: float) -> bool:
@@ -546,7 +566,7 @@ func _update_boss_hud() -> void:
 	_boss_bar.get_parent().visible = live_boss != null and not completed
 	if live_boss == null:
 		return
-	_boss_bar.max_value = boss_rules.shared_hp if shared_active else float((live_boss.get("config") as EnemyConfig).max_hp)
+	_boss_bar.max_value = shared_max_hp() if shared_active else float(live_boss.get("max_hp"))
 	_boss_bar.value = shared_hp if shared_active else float(live_boss.get("current_hp"))
 	var title: String = "陈 & 星熊" if shared_active else "陈" if live_boss.get("boss_role") == "chen" else "星熊"
 	_boss_label.text = "%s   %d / %d" % [title, ceili(_boss_bar.value), ceili(_boss_bar.max_value)]

@@ -370,7 +370,7 @@ func _test_convoy_destroyed() -> void:
 	for item: Dictionary in _rewards.items(key):
 		if str(item.get("source", "")) == "interlude":
 			interlude_items += 1
-			_check(int(item["amount"]) == 10 and str(item["kind"]) == "currency", "floor4 interlude currency amount")
+			_check(int(item["amount"]) == CrisisLevel.scale_interlude_ingots(10) and str(item["kind"]) == "currency", "floor4 interlude currency amount")
 	_check(interlude_items == 1, "single interlude currency entry")
 	await _release(room)
 	_bi.call("set_forced", {})

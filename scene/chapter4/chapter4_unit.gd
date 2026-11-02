@@ -448,6 +448,21 @@ func allows_platform(point: Vector2) -> bool:
 func set_authored_roster(roster: Array) -> void:
 	_roster.assign(roster)
 
+## 危机等级减员：入场前从队尾省略普通成员，精英与Boss保留、编队至少留一人；返回剩余欠数。
+func crisis_trim(owed: float, keep: float) -> float:
+	if keep >= 1.0 or category.contains("boss"):
+		return owed
+	var reducible: Array[int] = []
+	for index: int in range(_roster.size()):
+		var data: Chapter4ActorConfig = Chapter4UnitCatalog.actor_config(_roster[index])
+		if data != null and not data.is_elite and data.enemy_type != EnemyConfig.EnemyType.BOSS:
+			reducible.append(index)
+	var debt: float = owed + float(reducible.size()) * (1.0 - keep)
+	while debt >= 1.0 - 0.0001 and not reducible.is_empty() and _roster.size() > 1:
+		_roster.remove_at(reducible.pop_back())
+		debt -= 1.0
+	return debt
+
 ## 获取仍活着的护卫所属Boss，不让死亡首领拖住移动或清场。
 func escort_boss() -> Node2D:
 	var boss: Node2D = escort_owner.get_ref() as Node2D if escort_owner != null else null

@@ -273,6 +273,8 @@ static func on_run_ended(victory: bool) -> void:
 	if victory:
 		record["clears"] = int(record.get("clears", 0)) + 1
 		unlocks.report_event("campaign_cleared")
+		if state != null:
+			unlocks._unlock_next_crisis(int(state.get("crisis_level")), state)
 	unlocks._profile_dirty = true
 	unlocks.flush()
 
@@ -476,11 +478,11 @@ func flush() -> void:
 	file.close()
 
 
-## 建立一份全新的档案并落盘（新游戏建档、回归测试清空）。
+## 建立一份全新的档案并落盘（新游戏建档、回归测试清空）；新档只开放初始危机等级。
 func reset_profile() -> void:
 	_profile_path = profile_path()
 	profile = {"version": PROFILE_VERSION, "unlocked": {}, "progress": {},
-		"created_at": int(Time.get_unix_time_from_system())}
+		"created_at": int(Time.get_unix_time_from_system()), "crisis_unlocked": CrisisLevel.new_profile_unlocked()}
 	_profile_dirty = true
 	flush()
 
@@ -496,6 +498,36 @@ func forget_profile(path: String) -> void:
 ## 档案累计统计的当前值（开局福利等进度判定用，不要求正式局）。
 func progress_value(stat: String) -> float:
 	return float((_profile().get("progress", {}) as Dictionary).get(stat, 0.0))
+
+
+## 本档已解锁的最高危机等级；没有记录的老档案按配置的老档等级。
+func crisis_unlocked() -> int:
+	return CrisisLevel.clamp_level(int(_profile().get("crisis_unlocked", CrisisLevel.legacy_profile_unlocked())))
+
+
+## 上次开局所选危机等级；没有记录时取已解锁的最高级。
+func crisis_last() -> int:
+	return CrisisLevel.clamp_level(int(_profile().get("crisis_last", crisis_unlocked())))
+
+
+## 记下本次开局所选危机等级并落盘。
+func set_crisis_last(level: int) -> void:
+	var record: Dictionary = _profile()
+	if int(record.get("crisis_last", -1)) == level:
+		return
+	record["crisis_last"] = level
+	_profile_dirty = true
+	flush()
+
+
+## 正式通关：以已解锁的最高级通关才开放下一级，结算页读取本局新解锁的等级。
+func _unlock_next_crisis(level: int, state: Node) -> void:
+	var unlocked: int = crisis_unlocked()
+	if level < unlocked or unlocked >= CrisisLevel.max_level():
+		return
+	_profile()["crisis_unlocked"] = unlocked + 1
+	_profile_dirty = true
+	state.set("crisis_unlocked_this_run", unlocked + 1)
 
 
 ## 档案标记（已播放的操作指引等）。

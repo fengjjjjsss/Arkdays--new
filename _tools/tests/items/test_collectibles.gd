@@ -351,7 +351,7 @@ func _drops() -> void:
 	_check(get_nodes_in_group(&"pickup").size() == before, "support drops nothing even with C003")
 	await _release(room)
 
-## Hidden uses its exclusive loot list; final Boss keeps direct clear bonuses.
+## Hidden uses its exclusive loot list; fourth-floor Boss lists its loot and keeps direct clear bonuses.
 func _special_clears() -> void:
 	state.reset_run()
 	_own(["C001","C006","C015"])
@@ -370,13 +370,14 @@ func _special_clears() -> void:
 		if id == "hidden":
 			_check(int(state.originium_ingots) == before, "hidden clear currency waits for manual claim")
 			var loot_items: Array[Dictionary] = rewards.items(str(room.get("loot_key")))
-			_check(loot_items.size() == 4, "hidden has its exclusive four reward items")
-			var money: Dictionary = loot_items.back()
+			var base_items: Array = loot_items.filter(func(entry: Dictionary) -> bool: return str(entry.get("source", "")) != "crisis")
+			_check(base_items.size() == 4, "hidden has its exclusive four reward items")
+			var money: Dictionary = base_items.back()
 			_check(int(money["amount"]) == 45, "hidden merges C015 into base forty")
 			_check(rewards.claim_item(str(room.get("loot_key")), str(money["id"])), "hidden currency claim")
 			expected = before + 45
 		else:
-			_check(rewards.items(str(room.get("loot_key"))).is_empty(), "final Boss keeps no loot list")
+			_check(not rewards.items(str(room.get("loot_key"))).is_empty(), "fourth-floor Boss lists its loot for the finale")
 		_check(int(state.originium_ingots) == expected, "clear currency credited once")
 		for actor: Node in room.get_node("MainlineSquad").get("members"):
 			_check(actor.get("current_hp") == 2.0, "hidden/Boss clear heals with one C006 bonus: %s %s hp=%s down=%s group=%s" % [id, actor.call("effect_role"), actor.get("current_hp"), actor.get("is_downed"), actor.is_in_group("player")])

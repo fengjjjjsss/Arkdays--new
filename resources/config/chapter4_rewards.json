@@ -34,6 +34,7 @@
     },
     "boss": {
       "base_ingots": 16,
+      "floor4_guaranteed_rarity": 4,
       "effect_sizes": [
         5,
         4,

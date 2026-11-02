@@ -15,6 +15,7 @@
     {"id": "C034", "type": "collectible", "target": "C034", "category": "Boss进度", "title": "不熄余烬", "condition": "首次击败庞贝", "stat": "boss_pompeii", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C035", "type": "collectible", "target": "C035", "category": "Boss进度", "title": "破碎面罩", "condition": "首次击败碎骨", "stat": "boss_skullshatterer", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C036", "type": "collectible", "target": "C036", "category": "Boss进度", "title": "萨卡兹魔剑", "condition": "首次击败百夫长", "stat": "boss_sarkaz_centurion", "goal": 1, "scope": "event", "check": "immediate"},
+    {"id": "C066", "type": "collectible", "target": "C066", "category": "Boss进度", "title": "赤霄·鞘", "condition": "首次击败陈与星熊", "stat": "boss_chen_hoshiguma", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C031", "type": "collectible", "target": "C031", "category": "地图挑战", "title": "危险协议", "condition": "在第四层高难地图中占领全部蓝门并清场", "stat": "extreme_full_capture", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C040", "type": "collectible", "target": "C040", "category": "战斗操作", "title": "怀表", "condition": "单场战斗中切换主控至少8次，且全队未损失生命并清场", "stat": "room_clean_switches", "goal": 8, "scope": "room", "check": "clear"},
     {"id": "C032", "type": "collectible", "target": "C032", "category": "高难挑战", "title": "战争遗物", "condition": "单局在难图或高难地图中累计击败12名精英（需清场）", "stat": "run_hard_elite_kills", "goal": 12, "scope": "run", "check": "immediate"},

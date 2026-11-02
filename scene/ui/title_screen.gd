@@ -24,6 +24,13 @@ var _confirm_panel: PanelContainer = null
 var _confirm_text: Label = null
 var _confirm_action: Callable = Callable()
 var _settings_panel: PanelContainer = null
+var _crisis_panel: PanelContainer = null ## 新游戏危机等级选择：右侧滚轮、左侧逐档描述。
+var _crisis_level: int = 0 ## 滚轮当前选中的等级，只能停在已解锁范围内。
+var _crisis_lines: VBoxContainer = null ## 左侧逐档描述。
+var _crisis_hint: Label = null ## 1级起的奖励提示。
+var _crisis_prev: Button = null ## 滚轮上方：上一级。
+var _crisis_current: Label = null ## 滚轮中间：当前选中等级。
+var _crisis_next: Button = null ## 滚轮下方：下一级（未解锁时只显示不可选）。
 var _actors: Array[Node2D] = [] ## 立绘根节点（呼吸起伏用）。
 var _actor_base_scale: Array[Vector2] = []
 var _clock: float = 0.0
@@ -315,6 +322,68 @@ func _build_overlays() -> void:
 	_settings_panel.name = "SettingsPanel"
 	_center(_settings_panel)
 	_settings_panel.connect("closed", _on_settings_closed)
+	_build_crisis_panel()
+
+
+## 危机等级面板：左侧从1级逐档列出描述，右侧滚轮只露出当前档与上下各一级。
+func _build_crisis_panel() -> void:
+	_crisis_panel = PanelContainer.new()
+	_crisis_panel.name = "CrisisPanel"
+	_crisis_panel.theme = MenuStyle.paper_theme()
+	_crisis_panel.add_theme_stylebox_override("panel", MenuStyle.paper_panel())
+	_crisis_panel.custom_minimum_size = Vector2(760.0, 360.0)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	_crisis_panel.add_child(column)
+	var body: HBoxContainer = HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 24)
+	column.add_child(body)
+	var left: VBoxContainer = VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 6)
+	body.add_child(left)
+	left.add_child(MenuStyle.label("危机等级", 30, MenuStyle.PAPER_INK))
+	_crisis_lines = VBoxContainer.new()
+	_crisis_lines.name = "CrisisLines"
+	_crisis_lines.add_theme_constant_override("separation", 4)
+	left.add_child(_crisis_lines)
+	_crisis_hint = MenuStyle.label("", 15, MenuStyle.PAPER_INK_DIM)
+	_crisis_hint.name = "CrisisRewardHint"
+	left.add_child(_crisis_hint)
+	var wheel: VBoxContainer = VBoxContainer.new()
+	wheel.name = "CrisisWheel"
+	wheel.custom_minimum_size = Vector2(220.0, 0.0)
+	wheel.alignment = BoxContainer.ALIGNMENT_CENTER
+	wheel.add_theme_constant_override("separation", 10)
+	body.add_child(wheel)
+	_crisis_prev = MenuStyle.paper_button("", 20)
+	_crisis_prev.name = "CrisisPrev"
+	_crisis_prev.focus_mode = Control.FOCUS_NONE
+	_crisis_prev.pressed.connect(_step_crisis.bind(-1))
+	wheel.add_child(_crisis_prev)
+	_crisis_current = MenuStyle.label("", 40, MenuStyle.PAPER_INK)
+	_crisis_current.name = "CrisisCurrent"
+	_crisis_current.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wheel.add_child(_crisis_current)
+	_crisis_next = MenuStyle.paper_button("", 20)
+	_crisis_next.name = "CrisisNext"
+	_crisis_next.focus_mode = Control.FOCUS_NONE
+	_crisis_next.pressed.connect(_step_crisis.bind(1))
+	wheel.add_child(_crisis_next)
+	var buttons: HBoxContainer = HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 30)
+	column.add_child(buttons)
+	var start: Button = MenuStyle.paper_button("开始行动", 22)
+	start.name = "CrisisStart"
+	start.pressed.connect(_confirm_crisis)
+	buttons.add_child(start)
+	var back: Button = MenuStyle.paper_button("返回", 22)
+	back.name = "CrisisBack"
+	back.pressed.connect(_close_crisis)
+	buttons.add_child(back)
+	_center(_crisis_panel)
 
 
 ## 面板挂在全屏居中容器里，内容变化自动重新居中。
@@ -404,9 +473,80 @@ func _choose_slot(slot: int) -> void:
 	_close_slots()
 
 
-## 使用现载入档案开始一局新行动，永久进度由存档管理器保留。
+## 新游戏先选危机等级；滚轮从上次所选等级开始。
 func _start_new() -> void:
-	_saves().call("start_new_game")
+	_crisis_level = int(_saves().call("crisis_last"))
+	_return_focus = _menu_buttons[0]
+	_set_main_active(false)
+	_refresh_crisis()
+	_dim.show()
+	_crisis_panel.show()
+	MenuStyle.focus_later(_crisis_panel.find_child("CrisisStart", true, false) as Button)
+
+
+## 滚轮移动一级；越过已解锁上限或0级时不动。
+func _step_crisis(step: int) -> void:
+	var target: int = _crisis_level + step
+	if target < 0 or target > int(_saves().call("crisis_unlocked")):
+		return
+	_crisis_level = target
+	_refresh_crisis()
+
+
+## 刷新滚轮三格与左侧描述；未解锁的下一级只显示不可选，没有上下级时留空占位。
+func _refresh_crisis() -> void:
+	var unlocked: int = int(_saves().call("crisis_unlocked"))
+	_crisis_level = clampi(_crisis_level, 0, unlocked)
+	_crisis_current.text = "危机 %d" % _crisis_level
+	var has_prev: bool = _crisis_level > 0
+	_crisis_prev.text = "危机 %d" % (_crisis_level - 1) if has_prev else ""
+	_crisis_prev.disabled = not has_prev
+	_crisis_prev.modulate.a = 1.0 if has_prev else 0.0
+	var next_level: int = _crisis_level + 1
+	var has_next: bool = next_level <= CrisisLevel.max_level()
+	var next_text: String = "危机 %d" % next_level if next_level <= unlocked else "危机 %d · 未解锁" % next_level
+	_crisis_next.text = next_text if has_next else ""
+	_crisis_next.disabled = not has_next or next_level > unlocked
+	_crisis_next.modulate.a = 1.0 if has_next else 0.0
+	for child: Node in _crisis_lines.get_children():
+		_crisis_lines.remove_child(child)
+		child.queue_free()
+	for line: String in CrisisLevel.description_lines(_crisis_level):
+		_crisis_lines.add_child(MenuStyle.label(line, 18, MenuStyle.PAPER_INK))
+	_crisis_hint.text = CrisisLevel.reward_hint() if _crisis_level > 0 else ""
+	MenuStyle.wear_ink(_crisis_panel)
+
+
+## 以选中的危机等级开始新行动，永久进度由存档管理器保留。
+func _confirm_crisis() -> void:
+	_crisis_panel.hide()
+	_saves().call("start_new_game", -1, _crisis_level)
+
+
+## 取消选择，回到主菜单。
+func _close_crisis() -> void:
+	_crisis_panel.hide()
+	_dim.hide()
+	_set_main_active(true)
+	MenuStyle.focus_later(_menu_buttons[0])
+
+
+## 危机面板打开时，方向键上下与鼠标滚轮转动滚轮。
+func _input(event: InputEvent) -> void:
+	if _crisis_panel == null or not _crisis_panel.visible:
+		return
+	var step: int = 0
+	if event.is_action_pressed("ui_up"):
+		step = -1
+	elif event.is_action_pressed("ui_down"):
+		step = 1
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		var button: MouseButton = (event as InputEventMouseButton).button_index
+		step = -1 if button == MOUSE_BUTTON_WHEEL_UP else 1 if button == MOUSE_BUTTON_WHEEL_DOWN else 0
+	if step == 0:
+		return
+	_step_crisis(step)
+	get_viewport().set_input_as_handled()
 
 
 ## 继续现载入档案最近保存的入房检查点。
@@ -493,6 +633,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_confirm()
 	elif _slot_panel.visible:
 		_close_slots()
+	elif _crisis_panel.visible:
+		_close_crisis()
 	else:
 		return
 	get_viewport().set_input_as_handled()
