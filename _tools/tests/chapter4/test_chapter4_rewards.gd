@@ -65,7 +65,7 @@ func _matrix() -> void:
 	for tier: String in ["normal","hard","extreme"]:
 		for kind: String in ["effect","currency","collectible"]:
 			_check(seen_special.has(tier+":"+kind), "seed coverage reaches " + tier + " special " + kind)
-	rewards.ensure_loot("boss","boss",4,4,4)
+	rewards.ensure_loot("boss","boss",4,4,4,5)
 	_check(rewards.items("boss").is_empty(), "final Boss still grants no ordinary loot")
 
 ## Repeated generation, UI returns and retry never reroll or repeat economic grants.
@@ -337,7 +337,7 @@ func _floor5() -> void:
 				_check(int(effects.back()["size"]) == 4 and str(effects.back()["pool_type"]) == "build", "extra fifth-floor pool is a four-choice build pool")
 			for item: Dictionary in effects:
 				_check(bool(item["lv4_enabled"]), "fifth floor opens Lv4 in every pool: " + tier)
-			var collectibles: int = _kind(rewards.items(key), "collectible").size() - _kind(rewards.items(reference_key), "collectible").size()
+			var collectibles: int = _kind(_without_crisis(rewards.items(key)), "collectible").size() - _kind(_without_crisis(rewards.items(reference_key)), "collectible").size()
 			_check(collectibles == (1 if tier == "extreme" else 0), "extreme alone gains one collectible: " + tier)
 			_check(int(_kind(rewards.items(key), "currency")[0]["amount"]) == int(_kind(rewards.items(reference_key), "currency")[0]["amount"]), "fifth floor keeps fourth-floor ingots: " + tier)
 	rewards.ensure_loot("floor5:boss", "boss", 0, 7, 1, 5, 11)
@@ -359,6 +359,12 @@ func _floor5() -> void:
 	for index: int in range(10000):
 		early[EffectPoolEngine._roll_rarity("final", 0, false, true, rng, available, 5)] += 1
 	_check(absi(early[3] - int(rewards.config()["effect_rarity_rates"]["3"]) * 100) < 200, "early fifth floor reuses the fourth-floor table")
+
+## 危机等级额外藏品单独结算，这里只比较基础清单。
+func _without_crisis(items: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	result.assign(items.filter(func(entry: Dictionary) -> bool: return str(entry.get("source", "")) != "crisis"))
+	return result
 
 ## Own all lower rarities while preserving each Lv4 upgrade's real prerequisites.
 func _lv4_build() -> void:
@@ -429,7 +435,7 @@ func _hidden_rewards() -> void:
 		var key: String = "hidden:%d" % seed_value
 		rewards.ensure_loot(key,"hidden",4,4,seed_value)
 		var loot: Array[Dictionary] = rewards.items(key)
-		_check(loot.size() == 4, "hidden full capture never adds regular point or special reward")
+		_check(loot.filter(func(entry: Dictionary) -> bool: return str(entry.get("source", "")) != "crisis").size() == 4, "hidden full capture never adds regular point or special reward")
 		if loot.size() != 4:
 			continue
 		_check(str(loot[0]["kind"]) == "collectible" and str(loot[1]["kind"]) == "effect" and str(loot[2]["kind"]) == "effect" and str(loot[3]["kind"]) == "currency", "hidden package order is strong collectible, five, four, money")

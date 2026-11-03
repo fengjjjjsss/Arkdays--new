@@ -44,6 +44,8 @@ func _rng(success: bool, probability: float) -> RandomNumberGenerator:
 
 ## 对三个正式Boss验证计时映射、掉率曲线及获取来源。
 func _curves_and_sources() -> void:
+	## 曲线边界按0级（不加危机掉率）校验；危机加成见 test_crisis_levels。
+	state.set("crisis_level", 0)
 	for id: String in ["pompeii", "skullshatterer", "sarkaz_centurion"]:
 		var previous: float = 1.0
 		for second: int in range(0, 1000, 5):
@@ -56,6 +58,7 @@ func _curves_and_sources() -> void:
 		for row: Dictionary in CollectibleCatalog.reward_rows():
 			_check(not str(row.get("collectible_id", "")) in ["C034", "C035", "C036", "C037"], "boss excluded from general")
 	_check(not bool(CollectibleCatalog.row("C037").get("enabled", true)), "unreleased flag stays disabled")
+	state.set("crisis_level", CrisisLevel.default_level())
 
 ## 队伍对白、暂停与百夫长前置保护不得偷跑计时。
 func _timing() -> void:

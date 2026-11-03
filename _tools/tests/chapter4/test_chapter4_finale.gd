@@ -82,6 +82,12 @@ func _run() -> void:
 			await _advance(dialogue)
 	check(await _phase(finale, "gate"), "complete retreat opens central entrance")
 	check(bool(state.get("campaign_dialogue_seen").get("chapter4_boss_outro", false)), "retreat seen recorded by real completion")
+	var loot_ui: Node = room.get_node("Chapter4LootUI")
+	var loot_key: String = str(room.get("loot_key"))
+	var loot_items: Array = (load("res://scene/chapter4/chapter4_rewards.gd") as Script).call("items", loot_key) as Array
+	check(str(loot_ui.get("phase")) == "list" and not loot_items.is_empty(), "Boss loot opens after the retreat dialogue")
+	loot_ui.call("close_loot")
+	await _pump()
 	check(not paused and int(room.get_node("UI").get("_game_state")) != 4, "old VICTORY does not replace finale")
 	var door: Node = finale.get("_gate")
 	check(str(door.get("gate_id")) == "Blue5", "actual central Blue5 selected")
@@ -108,6 +114,8 @@ func _run() -> void:
 	main.global_position = entrance.global_position
 	check(await _phase(finale, "fade"), "controlled actor physically enters ending")
 	check(physical_entries > 0, "real Area2D body_entered callback occurred")
+	var abandoned: Array = (load("res://scene/chapter4/chapter4_rewards.gd") as Script).call("items", loot_key) as Array
+	check(abandoned.all(func(entry: Dictionary) -> bool: return bool(entry["claimed"]) or bool(entry["abandoned"])), "entering the central gate abandons unclaimed Boss loot")
 	var fade_started: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - fade_started < 900:
 		await _pump()

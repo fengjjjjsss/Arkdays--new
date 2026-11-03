@@ -156,6 +156,10 @@ func validate_early_room() -> Array[String]:
 func _matches(wave_index: int, group_index: int, entry_index: int, ordinal: int) -> bool:
 	return active() and wave_index == int(row.get("wave", -1)) and group_index == int(row.get("group", -1)) and entry_index == int(row.get("entry", -1)) and (int(row.get("ordinal", 0)) < 0 or ordinal == int(row.get("ordinal", 0)))
 
+## 危机等级减员前询问：插曲指定的出生槽不能被省略。
+func claims_slot(wave_index: int, group_index: int, entry_index: int, ordinal: int) -> bool:
+	return _matches(wave_index, group_index, entry_index, ordinal)
+
 ## 出生前询问：精英押送只把指定一名替换为本层已有精英原型，不改共享Resource。
 func scene_for_spawn(wave_index: int, group_index: int, entry_index: int, ordinal: int, scene: PackedScene) -> PackedScene:
 	if theme != "elite_escort" or not _matches(wave_index, group_index, entry_index, ordinal):

@@ -9,6 +9,8 @@ const HANDOFF_META: StringName = &"collectible_handoff_damage" ## C023 原主控
 static var _suppressed: int = 0 ## >0 时伤害不算队伍攻击事件（C024 追加伤害、敌方连锁爆炸）。
 static var _basic_source_id: int = 0 ## 正在结算普攻命中的角色实例；C023 令牌只被普攻消耗。
 static var _alarm_cooldown_left: float = 0.0 ## C064 全队共享冷却（队伍物理时间），换房清零。
+static var _sheath: Dictionary = {} ## C066 队员实例 id -> {"window": 剩余出鞘时限, "cooldown": 剩余冷却}；换房清零。
+const SHEATH_TINT: Color = Color(0.60, 0.86, 1.0, 0.90) ## C066 斩光沿用陈的蓝白刀光。
 
 ## 队伍角色归因：只认有效的 Player 来源（W/弑君者/碎骨），支援、敌人与抑制期间返回空。
 static func party_role(source: Object) -> String:
@@ -43,6 +45,7 @@ static func reset_transient() -> void:
 	_suppressed = 0
 	_basic_source_id = 0
 	_alarm_cooldown_left = 0.0
+	_sheath.clear()
 
 ## 队员新倒地：C064 冷却结束时对场上所有存活敌人造成真实伤害（无视防御与法抗，不算队伍攻击）；
 ## 冷却全队共享，同帧多人倒地只触发一次。返回是否触发。
@@ -58,9 +61,50 @@ static func on_party_downed(tree: SceneTree) -> bool:
 	end_suppressed()
 	return true
 
-## 队伍物理帧推进 C064 冷却。
+## 队伍物理帧推进 C064 冷却与 C066 出鞘时限／冷却。
 static func advance_party(delta: float) -> void:
 	_alarm_cooldown_left = maxf(0.0, _alarm_cooldown_left - delta)
+	for key: Variant in _sheath.keys():
+		var entry: Dictionary = _sheath[key]
+		entry["window"] = maxf(0.0, float(entry.get("window", 0.0)) - delta)
+		entry["cooldown"] = maxf(0.0, float(entry.get("cooldown", 0.0)) - delta)
+
+## C066：队员真实受击（生命或护盾减少）后，冷却结束时开启一次出鞘时限。
+static func on_party_damaged(actor: Node) -> void:
+	if not CollectibleCatalog.has_owned("C066") or party_role(actor).is_empty():
+		return
+	var entry: Dictionary = _sheath.get(actor.get_instance_id(), {})
+	if float(entry.get("cooldown", 0.0)) > 0.0:
+		return
+	entry["window"] = float(CollectibleCatalog.parameter("C066", "window_seconds", 4.0))
+	_sheath[actor.get_instance_id()] = entry
+
+## C066：时限内的下一次普攻命中拔刀，以该队员为圆心斩击周围敌人并开始冷却；不算队伍攻击事件。
+static func _try_sheath_slash(target: Node2D, source: Object) -> void:
+	if source == null or not is_instance_valid(source) or not (source is Node2D) or source.get_instance_id() != _basic_source_id:
+		return
+	var entry: Dictionary = _sheath.get(source.get_instance_id(), {})
+	if float(entry.get("window", 0.0)) <= 0.0 or float(entry.get("cooldown", 0.0)) > 0.0:
+		return
+	entry["window"] = 0.0
+	entry["cooldown"] = float(CollectibleCatalog.parameter("C066", "cooldown", 6.0))
+	var actor: Node2D = source as Node2D
+	var radius: float = float(CollectibleCatalog.parameter("C066", "radius", 72.0))
+	var damage: float = float(CollectibleCatalog.parameter("C066", "damage", 2.5))
+	var facing: Vector2 = actor.global_position.direction_to(target.global_position) if target != null and is_instance_valid(target) else Vector2.RIGHT
+	preload("res://scene/chapter4/chapter4_slash_fx.gd").spawn(actor, facing, radius, SHEATH_TINT)
+	begin_suppressed()
+	for node: Node in actor.get_tree().get_nodes_in_group(&"enemy"):
+		var enemy: Node2D = node as Node2D
+		if enemy == null or not is_instance_valid(enemy) or enemy.get("is_dead") == true or not enemy.has_method("_take_damage"):
+			continue
+		if enemy.global_position.distance_to(actor.global_position) > radius:
+			continue
+		var was_broken: bool = enemy.has_method("has_defense_break") and bool(enemy.call("has_defense_break"))
+		enemy.call("_take_damage", damage, actor, &"direct", false)
+		if not was_broken and is_instance_valid(enemy) and enemy.get("is_dead") != true and enemy.has_method("apply_defense_break"):
+			enemy.call("apply_defense_break", 1)
+	end_suppressed()
 
 ## 真实切换主控：C021 新主控技能冷却 -1 秒；C023 原主控获得一次普攻 +1 令牌（不叠加）。
 static func on_control_switch(previous: Node, current: Node) -> void:
@@ -93,6 +137,8 @@ static func modify_hit(enemy: Object, reduced: float, source: Object, role: Stri
 ## 追加伤害为 direct 且无视防御，经 _take_damage 走各Boss自身受伤规则，抑制期间不再递归计数。
 static func after_hit(enemy: Object, source: Object) -> void:
 	_expansion_after_hit(enemy, source)
+	if CollectibleCatalog.has_owned("C066"):
+		_try_sheath_slash(enemy as Node2D, source)
 	if not CollectibleCatalog.has_owned("C024") or enemy.get("is_dead") == true:
 		return
 	if float(enemy.get("_collectible_resonance_left")) > 0.0:

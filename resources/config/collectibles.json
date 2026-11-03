@@ -32,6 +32,13 @@
         ],
         "fast_seconds": 60.0,
         "slow_seconds": 240.0
+      },
+      "chen_hoshiguma": {
+        "collectible_ids": [
+          "C066"
+        ],
+        "fast_seconds": 150.0,
+        "slow_seconds": 420.0
       }
     }
   },
@@ -1026,6 +1033,26 @@
       "icon_path": "res://resources/texture/collectibles/c065.tres",
       "unique": true,
       "phase": 7
+    },
+    {
+      "collectible_id": "C066",
+      "display_name": "赤霄·鞘",
+      "rarity": "特殊",
+      "description": "队员受到伤害后，其下一次攻击附带拔刀斩：对周围敌人造成2.5点物理伤害并使其破防。每名队员冷却6秒。",
+      "effect_type": "sheath_counter",
+      "effect_parameters": {
+        "damage": 2.5,
+        "radius": 72.0,
+        "cooldown": 6.0,
+        "window_seconds": 4.0
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "flavor_text": "有人在前面挡着，剑才拔得出来。",
+      "icon_path": "res://resources/texture/collectibles/c066.tres",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "chen_hoshiguma"
     },
     {
       "collectible_id": "hot_water_kettle",

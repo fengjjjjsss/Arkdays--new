@@ -412,7 +412,7 @@ func _test_convoy_destroyed() -> void:
 	for item: Dictionary in _rewards.call("items", key):
 		if str(item.get("source", "")) == "interlude":
 			items += 1
-			_check(int(item["amount"]) == 12, "floor5 interlude currency 12")
+			_check(int(item["amount"]) == CrisisLevel.scale_interlude_ingots(12), "floor5 interlude currency 12")
 	_check(items == 1, "single interlude currency entry")
 	var first_pickup: Object = pickup.get_ref() if pickup != null else null
 	task.call("_succeed")

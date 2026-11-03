@@ -33,6 +33,11 @@ static func effect_rarity_override(chapter: int, depth: int) -> Dictionary:
 		return {}
 	return floor5.get("late_effect_rarity_rates", {}) as Dictionary
 
+## 搜刮效果稀有度表：危机等级1起替换为逐档上调的表（第五层后段用独立后段表），0级沿用现行表。
+static func crisis_rarity_rates(chapter: int, depth: int) -> Dictionary:
+	var legacy: Dictionary = effect_rarity_override(chapter, depth)
+	return CrisisLevel.rarity_rates(not legacy.is_empty(), legacy)
+
 ## 关内掉落：本层敌方掉率倍率（第四、五层微调），未配置为1。
 static func pickup_drop_scale(chapter: int) -> float:
 	var drops: Dictionary = config().get("pickup_drops", {})
@@ -78,24 +83,36 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		return loot
 	var rules: Dictionary = tiers[tier]
 	if tier == "boss":
-		## 前三层Boss：三池效果、一件通用藏品与基础币，整体强于同层高难；第四层Boss直接接终局，不发搜刮。
-		if chapter >= 4:
+		## 前三层与第四层Boss：三池效果、一件通用藏品与基础币，整体强于同层高难；
+		## 第四层首个五选一开放并保底稀有度4。第五层博士关底直接接终局，不发搜刮。
+		if chapter >= 5:
 			return loot
-		for size: Variant in rules.get("effect_sizes", [5, 4, 4]):
-			_add_effect(loot, int(size), false, false)
+		var boss_sizes: Array = rules.get("effect_sizes", [5, 4, 4])
+		for index: int in range(boss_sizes.size()):
+			var floor4_lead: bool = chapter == 4 and index == 0
+			_add_effect(loot, int(boss_sizes[index]), false, floor4_lead)
+			if floor4_lead:
+				((loot["items"] as Array).back() as Dictionary)["guaranteed_rarity"] = int(rules.get("floor4_guaranteed_rarity", 4))
 		_add_collectible(loot, rng, false)
-		loot["base_ingots"] = CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier)
+		loot["base_ingots"] = CrisisLevel.scale_ingots(CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier))
 		loot["point_ingots"] = 0
 		_add_currency(loot, int(loot["base_ingots"]) + int(loot["clear_bonus_ingots"]), false)
+		_add_crisis_collectibles(loot, tier, chapter, seed)
 		return loot
 	if tier == "hidden":
 		_add_strong_collectible(loot, rng, rules)
 		_add_effect(loot, 5, false, true)
-		((loot["items"] as Array).back() as Dictionary)["guaranteed_rarity"] = int(rules.get("guaranteed_rarity", 4))
+		var hidden_pool: Dictionary = (loot["items"] as Array).back() as Dictionary
+		hidden_pool["guaranteed_rarity"] = int(rules.get("guaranteed_rarity", 4))
+		## 危机等级5：隐藏五选一再保底一个稀有度3以上。
+		var extra_guarantee: int = int(CrisisLevel.value("hidden_extra_guaranteed_rarity", 0))
+		if extra_guarantee > 0:
+			hidden_pool["extra_guaranteed_rarity"] = extra_guarantee
 		_add_effect(loot, 4, false, false)
-		loot["base_ingots"] = CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier)
+		loot["base_ingots"] = CrisisLevel.scale_ingots(CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier))
 		loot["point_ingots"] = 0
 		_add_currency(loot, int(loot["base_ingots"]) + int(loot["clear_bonus_ingots"]), false)
+		_add_crisis_collectibles(loot, tier, chapter, seed)
 		return loot
 	var sizes: Array[int] = []
 	if tier == "extreme":
@@ -116,21 +133,35 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		_add_effect(loot, size, false, tier == "extreme" and size == 5)
 	for _index: int in range(int((floor5.get("extra_collectibles", {}) as Dictionary).get(tier, 0))):
 		_add_collectible(loot, rng, false)
-	var base_ingots: int = CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier)
+	var base_ingots: int = CrisisLevel.scale_ingots(CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier))
 	var point_ingots: int = int(rules.get("point_ingots", 0)) + int(CollectibleCatalog.stat("point_ingots"))
 	loot["base_ingots"] = base_ingots
-	loot["point_ingots"] = int(loot["captured"]) * point_ingots
+	loot["point_ingots"] = CrisisLevel.scale_ingots(int(loot["captured"]) * point_ingots)
 	_add_currency(loot, base_ingots + int(loot["point_ingots"]) + int(loot["clear_bonus_ingots"]), false)
 	var all_captured: bool = total > 0 and int(loot["captured"]) == total
 	loot["all_captured"] = all_captured
 	if not all_captured:
+		_add_crisis_collectibles(loot, tier, chapter, seed)
 		return loot
 	var special: String = "all" if tier == "extreme" else _roll_special(rules, rng)
+	## 危机等级4起普通／难也给完整特殊组合；仍先掷一次，保持既有随机序列。
+	if bool(CrisisLevel.value("special_complete", false)):
+		special = "all"
 	loot["special_type"] = special
 	if special == "effect" or special == "all":
-		_add_effect(loot, int(rules.get("special_size", 5)), true, true)
+		## 危机等级5：特殊效果池至少五选一并保底稀有度3以上；4级起另加一次特殊四选一。
+		var special_guarantee: int = int(CrisisLevel.value("special_guaranteed_rarity", 0))
+		var special_size: int = int(rules.get("special_size", 5))
+		if special_guarantee > 0:
+			special_size = maxi(special_size, 5)
+		_add_effect(loot, special_size, true, true)
+		if special_guarantee > 0:
+			((loot["items"] as Array).back() as Dictionary)["guaranteed_rarity"] = special_guarantee
+		var extra_special_size: int = int(CrisisLevel.value("special_extra_effect_size", 0))
+		if extra_special_size > 0:
+			_add_effect(loot, extra_special_size, true, true)
 	if special == "currency" or special == "all":
-		_add_currency(loot, int(rules.get("special_ingots", 0)), true)
+		_add_currency(loot, int(rules.get("special_ingots", 0)) + int(CrisisLevel.value("special_ingot_bonus", 0)), true)
 	if special == "collectible" or special == "all":
 		_add_collectible(loot, rng, true)
 	## C031：全占领后在基础与特殊效果之后再给一次普通三选一（禁 Lv4），随清单快照冻结
@@ -138,6 +169,7 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	if bonus_size > 0:
 		_add_effect(loot, bonus_size, true, false)
 		((loot["items"] as Array).back() as Dictionary)["source_collectible"] = "C031"
+	_add_crisis_collectibles(loot, tier, chapter, seed)
 	return loot
 
 ## Boss专属藏品掉落挂起后并入本房搜刮，每次掉落只追加一次，领取仍走普通藏品接口。
@@ -211,7 +243,8 @@ static func effect_options(room_key: String, item_id: String) -> Array[String]:
 		EffectCatalog.ensure_loaded()
 		var request: Dictionary = {"chapter": int(loot.get("chapter", CollectibleCatalog.current_chapter())), "stage": "final", "pool_type": entry["pool_type"], "size": entry["size"], "role_effects": GameState.effect_table(), "unlocked": GameState.unlocked_roles(), "lv4_enabled": entry["lv4_enabled"], "protection": counters.get("protection", {}), "lv4_protection": counters.get("lv4_protection", {}), "starvation": counters.get("starvation", {})}
 		request["guaranteed_rarity"] = int(entry.get("guaranteed_rarity", 0))
-		request["rarity_rates"] = effect_rarity_override(int(request["chapter"]), int(loot.get("depth", 0)))
+		request["extra_guaranteed_rarity"] = int(entry.get("extra_guaranteed_rarity", 0))
+		request["rarity_rates"] = crisis_rarity_rates(int(request["chapter"]), int(loot.get("depth", 0)))
 		request["max_rarity"] = floor_max_rarity(int(request["chapter"]), room_key)
 		var generated: Dictionary = EffectPoolEngine.generate(request, rng)
 		var options: Array[String] = []
@@ -365,12 +398,27 @@ static func _add_currency(loot: Dictionary, amount: int, special: bool) -> void:
 	var entry: Dictionary = _add(loot, "currency", special)
 	entry["amount"] = maxi(amount, 0)
 
-## 从未拥有的非重复藏品与可重复藏品中随机选择，池耗尽时回退热水壶。
-static func _add_collectible(loot: Dictionary, rng: RandomNumberGenerator, special: bool) -> void:
+## 危机等级额外藏品：排在清单末尾，独立随机源不扰动既有序列；与同页已列藏品不重复。
+static func _add_crisis_collectibles(loot: Dictionary, tier: String, chapter: int, seed: int) -> void:
+	var crisis_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	crisis_rng.seed = seed ^ 0x43524953
+	for _index: int in range(CrisisLevel.roll_extra_collectibles(chapter, tier, crisis_rng)):
+		_add_collectible(loot, crisis_rng, false, true)
+		((loot["items"] as Array).back() as Dictionary)["source"] = "crisis"
+
+## 从未拥有的非重复藏品与可重复藏品中随机选择，池耗尽时回退热水壶；distinct 时跳过同页已列的藏品。
+static func _add_collectible(loot: Dictionary, rng: RandomNumberGenerator, special: bool, distinct: bool = false) -> void:
+	var listed: Dictionary = {}
+	if distinct:
+		for item: Dictionary in loot.get("items", []):
+			if str(item.get("kind", "")) == "collectible":
+				listed[str(item.get("collectible_id", ""))] = true
 	var candidates: Array[Dictionary] = []
 	var weight_total: float = 0.0
 	for row: Dictionary in CollectibleCatalog.reward_rows("general", int(loot.get("chapter", CollectibleCatalog.current_chapter()))):
 		var weight: float = CollectibleCatalog.reward_weight(row)
+		if listed.has(str(row["collectible_id"])):
+			continue
 		if weight > 0.0:
 			candidates.append(row)
 			weight_total += weight

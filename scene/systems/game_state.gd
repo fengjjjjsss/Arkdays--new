@@ -58,6 +58,8 @@ var run_play_seconds: float = 0.0 ## 本局实际游玩时间（暂停不计）�
 var run_timer_active: bool = false ## 由 SaveManager 在开局/读档时打开；标题与结算界面不计时。
 var unlock_run_progress: Dictionary = {} ## 永久解锁的单局统计（源石锭最高持有、难图精英等）；随槽位存档，新局清零。
 var run_unlocks: Array[String] = [] ## 本局新达成的永久解锁条目 id，结算页"本局解锁"读取。
+var crisis_level: int = 2 ## 本局危机等级（0—5），开局选定、整局固定，随中断局保存；直达试玩沿用默认值。
+var crisis_unlocked_this_run: int = -1 ## 本局通关新解锁的危机等级，结算页提示用；不存档。
 var _challenger_bosses: Dictionary = {} ## 挑战者：已真实结束第一阶段的领袖 instance_id -> WeakRef；房内临时，不存档。
 var suspended_effect_roles: Dictionary = {} ## 倒地角色 -> true：其效果暂时失效，救起恢复；由队伍逐帧同步，房内临时，不存档。
 const OWNED_WHILE_DOWNED: Array[String] = ["rescue_duration_scale"] ## 倒地暂停的例外：作用于倒地状态本身的代价。
@@ -71,6 +73,8 @@ func _process(delta: float) -> void:
 func reset_run() -> void:
 	current_level_index = 0
 	run_play_seconds = 0.0
+	crisis_level = CrisisLevel.default_level()
+	crisis_unlocked_this_run = -1
 	unlock_run_progress.clear()
 	run_unlocks.clear()
 	floor1_parallel_path = ""
@@ -699,7 +703,7 @@ const RUN_SAVE_FIELDS: Array[String] = [
 	"effect_pool_state", "effect_pool_progress", "effect_pool_current", "lv4_pools_enabled",
 	"room_checkpoint", "skullshatterer_unlocked", "kingslayer_unlocked", "squad_member_states",
 	"squad_controlled_role", "squad_formation", "squad_support_order", "run_play_seconds", "unlock_run_progress",
-	"run_unlocks",
+	"run_unlocks", "crisis_level",
 ]
 
 
@@ -714,7 +718,7 @@ func export_run_state() -> Dictionary:
 
 ## 不修改内存的格式验证；拒绝缺少核心字段或类型不匹配的中断局。
 func validate_run_state(data: Dictionary) -> bool:
-	for required: String in ["current_level_index", "room_checkpoint", "run_play_seconds", "claimed_rewards"]:
+	for required: String in ["current_level_index", "room_checkpoint", "run_play_seconds", "claimed_rewards", "crisis_level"]:
 		if not data.has(required):
 			return false
 	for field: String in RUN_SAVE_FIELDS:

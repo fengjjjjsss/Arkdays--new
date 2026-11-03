@@ -275,7 +275,7 @@ static func append_loot(room_key: String) -> bool:
 	if loot.is_empty() or bool(loot.get("abandoned", false)):
 		return false
 	plan["ingots_issued"] = true
-	var amount: int = int(plan.get("ingots", 0))
+	var amount: int = CrisisLevel.scale_interlude_ingots(int(plan.get("ingots", 0)))
 	if amount <= 0:
 		return false
 	var list: Array = loot["items"] as Array

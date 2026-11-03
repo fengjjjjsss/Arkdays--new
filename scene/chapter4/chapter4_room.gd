@@ -207,6 +207,7 @@ func _on_room_completed(reason: String) -> void:
 	var battle: Chapter4Battle = get_node("WaveSpawner") as Chapter4Battle
 	if tier not in ["shop", "event"]:
 		var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, battle.captured_count(), battle.blue_count(), loot_key.hash(), reward_chapter(), _reward_depth())
+		Chapter4Rewards.append_boss_drops(loot_key)
 		BattleInterlude.append_loot(loot_key)
 		PermanentUnlocks.on_battle_cleared(tier, 4, bool(loot.get("all_captured", false)))
 	if tier in ["normal", "hard", "extreme", "hidden", "boss"]:
@@ -214,6 +215,9 @@ func _on_room_completed(reason: String) -> void:
 	if tier in ["normal", "hard", "extreme", "hidden", "reward"]:
 		loot_ui.presentation_busy = true
 		_show_loot_when_ready.call_deferred()
+	elif tier == "boss" and get_node_or_null("Chapter4Finale") != null:
+		## 第四层Boss搜刮由终局在撤退对白后开放。
+		loot_ui.presentation_busy = true
 	for gate: Node in exits:
 		if not str(gate.get("option_id")).is_empty():
 			gate.call("activate")

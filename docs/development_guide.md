@@ -57,6 +57,7 @@ _tools/          — 根目录只保留两个CMD入口
 | 即时道具、敌人掉落池 | `_tools/data/rebuild_items.py` 的配置与生成资源 | 按工具边界生成；生成前确认不会覆盖用户改动或抹掉UID |
 | 商店与搜刮经济 | `chapter4_shop.json`、`chapter4_rewards.json` | 配置读入；已冻结库存和搜刮按原本局账本继续 |
 | 永久解锁条件 | `resources/config/unlocks.json` | 稳定ID匹配资格；不会直接发放条目 |
+| 危机等级倍率与奖励加成 | `resources/config/crisis_levels.json` | 运行时经 `CrisisLevel` 读取；本局等级开局固定，存于中断局 |
 | 剧情与音频 | `resources/dialogue/`、`campaign_music.json` | 按现有呈现接线；剧情原文与运行音乐保持，除非用户明确要求修改 |
 
 效果与藏品表是真正的生成输入，运行时JSON是生成物，禁止反向手改两套。每次改表后先生成，再 `--check` 核对。已有条目优先停用并保留ID；硬删除需同步前置、Boss掉落、解锁及固定池引用。新机制不只是一段文字，仍需实现运行时行为和对应测试。

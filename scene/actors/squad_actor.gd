@@ -533,12 +533,14 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	var broke_shield: bool = had_shield and shield_cells <= 0.0
 	if overflow <= 0.0 or (had_shield and has_guardian()):
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
+		CollectibleCombat.on_party_damaged(self)
 		_start_invincibility()
 		return
 	if overflow >= current_hp and _guard_lethal_hit(shield_before, blood_shield_before):
 		return
 	current_hp = maxf(0.0, current_hp - overflow)
 	PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, overflow, current_hp > 0.0)
+	CollectibleCombat.on_party_damaged(self)
 	hp_changed.emit(current_hp)
 	if current_hp <= 0:
 		if not _begin_last_stand():

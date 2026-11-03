@@ -35,7 +35,17 @@ func battle_finished() -> void:
 	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, "chapter4_boss_outro")
 	if not is_inside_tree() or not is_instance_valid(_room):
 		return
+	_present_loot()
 	_open_central_gate()
+
+## 撤退对白后开放Boss搜刮；关闭后可按Tab重开，进入中央蓝门即放弃未领项目。
+func _present_loot() -> void:
+	var loot_ui: Node = _room.get("loot_ui") as Node
+	if loot_ui == null:
+		return
+	loot_ui.set("presentation_busy", false)
+	if not Chapter4Rewards.items(str(_room.get("loot_key"))).is_empty():
+		loot_ui.call("show_loot")
 
 ## 通过实际Boss规则定位中央门，复用原蓝门视觉并增加战后入口。
 func _open_central_gate() -> void:
@@ -95,6 +105,7 @@ func _on_entered(body: Node) -> void:
 ## 冻结战场并保留碰撞注册；接下来只有叙事和结尾按钮继续运行。
 func _start_fade() -> void:
 	_guide.hide()
+	Chapter4Rewards.abandon(str(_room.get("loot_key")))
 	var squad: Node = _room.get_node("MainlineSquad")
 	squad.call("save_party")
 	squad.set("cinematic", true)

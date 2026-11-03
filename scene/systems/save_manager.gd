@@ -4,7 +4,7 @@
 extends Node
 
 const SLOT_COUNT: int = 5
-const RUN_VERSION: int = 1 ## 中断局数据格式。
+const RUN_VERSION: int = 2 ## 中断局数据格式；2 起记录危机等级，旧版中断局读到即删除。
 var save_dir: String = "user://saves" ## 回归测试改到独立目录，避免碰玩家存档。
 const TITLE_SCENE: String = "res://scene/title_screen.tscn"
 const SUMMARY_SCENE: String = "res://scene/run_summary.tscn"
@@ -76,6 +76,7 @@ func slot_info(slot: int) -> Dictionary:
 		"play_seconds": float(data.get("play_seconds", 0.0)),
 		"saved_at": int(data.get("saved_at", data.get("created_at", 0))),
 		"can_continue": can_continue(slot),
+		"crisis_unlocked": int(data.get("crisis_unlocked", CrisisLevel.legacy_profile_unlocked())),
 		"room_title": str(_read_run(slot).get("room_title", "")),
 	}
 
@@ -137,15 +138,25 @@ func _write_selection() -> void:
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path))
 
 
-## 新游戏沿用当前档的永久进度，自动放弃其中尚未结束的一局。
-func start_new_game(slot: int = -1) -> void:
+## 当前档已解锁的最高危机等级（标题滚轮上限）。
+func crisis_unlocked() -> int:
+	return int(_unlocks().call("crisis_unlocked"))
+
+
+## 当前档上次开局所选的危机等级（标题滚轮初始位置）。
+func crisis_last() -> int:
+	return mini(int(_unlocks().call("crisis_last")), crisis_unlocked())
+
+
+## 新游戏沿用当前档的永久进度，自动放弃其中尚未结束的一局；crisis < 0 时沿用上次所选危机等级。
+func start_new_game(slot: int = -1, crisis: int = -1) -> void:
 	if slot < 0:
 		slot = active_slot
 	if slot < 0 or slot >= SLOT_COUNT:
 		return
 	if not has_slot(slot) and not create_slot(slot):
 		return
-	begin_run(slot)
+	begin_run(slot, crisis)
 
 
 ## 旧读取入口保留为选择档案；继续游戏必须显式调用 continue_game。
@@ -154,7 +165,8 @@ func load_slot(slot: int) -> bool:
 
 
 ## 开新一局：保留永久档案与银行，移除旧本局并立即保存初始房检查点。
-func begin_run(slot: int) -> void:
+## 危机等级限制在本档已解锁范围内，并记为下次开局的默认选择。
+func begin_run(slot: int, crisis: int = -1) -> void:
 	if not has_slot(slot):
 		return
 	_unlocks().call("flush")
@@ -162,6 +174,10 @@ func begin_run(slot: int) -> void:
 	state.set("run_timer_active", false)
 	state.call("reset_run")
 	active_slot = slot
+	var chosen: int = crisis if crisis >= 0 else int(_unlocks().call("crisis_last"))
+	chosen = clampi(chosen, 0, int(_unlocks().call("crisis_unlocked")))
+	state.set("crisis_level", chosen)
+	_unlocks().call("set_crisis_last", chosen)
 	_ending = false
 	pending_summary.clear()
 	_checkpoint_room_id = 0
@@ -251,7 +267,11 @@ func _read_run(slot: int) -> Dictionary:
 		return {}
 	var data: Dictionary = value as Dictionary
 	var path: String = str(data.get("scene_path", ""))
-	if int(data.get("version", 0)) != RUN_VERSION or not data.get("state") is Dictionary:
+	if int(data.get("version", 0)) != RUN_VERSION:
+		## 危机等级之前的旧中断局不能补出可靠的等级，直接作废。
+		_remove_run(slot)
+		return {}
+	if not data.get("state") is Dictionary:
 		return {}
 	if not path.begins_with("res://scene/") or not path.ends_with(".tscn") or path in [TITLE_SCENE, SUMMARY_SCENE] or not ResourceLoader.exists(path):
 		return {}
@@ -380,12 +400,12 @@ func end_run(victory: bool) -> void:
 	preload("res://scene/world/room_transition.gd").go(SUMMARY_SCENE)
 
 
-## 结算画面"再来一局"：沿用本局的存档继续开新局；没有槽位（开发直开）时回标题选档。
+## 结算画面"再来一局"：沿用本局的存档与危机等级继续开新局；没有槽位（开发直开）时回标题选档。
 func restart_after_summary() -> void:
 	if active_slot < 0 or not has_slot(active_slot):
 		return_to_title()
 		return
-	begin_run(active_slot)
+	begin_run(active_slot, int(pending_summary.get("crisis_level", -1)))
 
 
 ## 返回标题：保存可继续的中断局，停止计时并保留当前载入档案。
@@ -419,6 +439,8 @@ func build_summary(state: Node, room: Node, victory: bool) -> Dictionary:
 		"members": members,
 		"collectibles": (state.get("collectibles") as Dictionary).duplicate(true),
 		"ingots": int(state.get("originium_ingots")),
+		"crisis_level": int(state.get("crisis_level")),
+		"crisis_unlocked_now": int(state.get("crisis_unlocked_this_run")),
 		"date": Time.get_date_string_from_system(),
 	}
 

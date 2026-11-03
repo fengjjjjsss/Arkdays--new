@@ -60,6 +60,8 @@ class GroupState:
 	var done: bool = false
 
 var _group_states: Array[GroupState] = []
+var _wave_spawned: int = 0 ## 本波已实际出生的敌人数；危机减员不省略每波首只。
+var _crisis_owed: float = 0.0 ## 危机等级累计应减的普通敌人数，满1省略一个出生槽。
 
 
 # =============================================================================
@@ -132,6 +134,7 @@ func _start_next_wave() -> void:
 func _begin_spawning() -> void:
 	var wave: WaveConfig = level_config.waves[_current_wave_index]
 	_group_states.clear()
+	_wave_spawned = 0
 
 	for group_index: int in range(wave.spawn_groups.size()):
 		var sg: SpawnGroup = wave.spawn_groups[group_index]
@@ -201,7 +204,15 @@ func _spawn_one(gs: GroupState) -> void:
 		gs.done = true
 		enemy.free()
 		return
+	if _crisis_skips(enemy, gs):
+		enemy.free()
+		gs.count_in_entry += 1
+		if gs.count_in_entry >= entry.count:
+			gs.count_in_entry = 0
+			gs.entry_index += 1
+		return
 	scene_root.add_child(enemy)
+	_wave_spawned += 1
 	enemy.global_position = gs.spawn_pos
 	if not gs.door_positions.is_empty():
 		enemy.global_position = gs.door_positions[(gs.count_in_entry + gs.entry_index) % gs.door_positions.size()]
@@ -227,6 +238,22 @@ func _spawn_one(gs: GroupState) -> void:
 	if gs.count_in_entry >= entry.count:
 		gs.count_in_entry = 0
 		gs.entry_index += 1
+
+
+## 危机等级减员：按房间累计比例省略普通敌人的出生槽；精英、Boss、插曲指定槽与每波首只照常出生。
+func _crisis_skips(enemy: Enemy, gs: GroupState) -> bool:
+	var keep: float = CrisisLevel.enemy_count_scale()
+	if keep >= 1.0 or _wave_spawned == 0 or enemy.config == null:
+		return false
+	if enemy.config.is_elite or enemy.config.enemy_type == EnemyConfig.EnemyType.BOSS:
+		return false
+	if interlude != null and is_instance_valid(interlude) and bool(interlude.call("claims_slot", _current_wave_index, gs.group_index, gs.entry_index, gs.count_in_entry)):
+		return false
+	_crisis_owed += 1.0 - keep
+	if _crisis_owed < 1.0 - 0.0001:
+		return false
+	_crisis_owed -= 1.0
+	return true
 
 
 func _on_wave_spawning_done() -> void:
