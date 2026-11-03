@@ -6,8 +6,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 ## 指定持有表的后期合法候选。
-func _ids(owned: Dictionary) -> Array[String]:
-	var request: Dictionary = {"stage":"final", "chapter":4, "size":3, "unlocked":{"w":true,"kingslayer":true,"skull":true}, "role_effects":owned, "lv4_enabled":false}
+func _ids(owned: Dictionary, lv4: bool = false) -> Array[String]:
+	var request: Dictionary = {"stage":"final", "chapter":4, "size":3, "unlocked":{"w":true,"kingslayer":true,"skull":true}, "role_effects":owned, "lv4_enabled":lv4}
 	var result: Array[String] = []
 	for row: Dictionary in EffectPoolEngine.candidate_weights(request):
 		result.append(str(row["effect_id"]))
@@ -35,7 +35,8 @@ func _run() -> void:
 	var with_box: Array[String] = _ids({"w":{"w_surprise":1}})
 	for id: String in ["w_substitute_1","w_shapeshift_1","w_shrapnel_1","w_shelter_1"]:
 		_check(not empty.has(id) and with_box.has(id), id + "必须有盒子才候选")
-	_check(empty.has("w_wacky_gun_1"), "妙妙枪无盒子仍可抽取")
+	## 妙妙枪为稀有度4；第四层起所有候选都开放稀有度4。
+	_check(empty.has("w_wacky_gun_1") and _ids({}, true).has("w_wacky_gun_1"), "妙妙枪无盒子仍可在第四层候选抽取")
 	_check(not _ids({"w":{"w_surprise":1,"w_recycle":1}}).has("w_shapeshift_1"), "持有回收不出换形")
 	_check(not _ids({"w":{"w_surprise":1,"w_shapeshift":1}}).has("w_recycle_1"), "持有换形不出回收")
 	_check(_ids({"w":{"w_surprise":1,"w_substitute":1,"w_shrapnel":1}}).has("w_substitute_2"), "替身II升级资格")

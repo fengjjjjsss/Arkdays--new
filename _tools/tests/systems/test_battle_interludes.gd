@@ -127,8 +127,12 @@ func _test_config_and_plans() -> void:
 	var again: Dictionary = _bi.plan_for(4, "hard_2", "hard", "0:hard_2")
 	_check(first == again and is_same(first, again), "plan frozen per room key")
 	var salt: int = _bi.run_salt()
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	var room_seed: int = int(rewards.call("room_seed", "early:1:floor1_3"))
+	_check(int(rewards.call("room_seed", "early:1:floor1_3")) == room_seed and int(rewards.call("room_seed", "early:1:floor1_4")) != room_seed, "reward seed stable per room within a run")
 	_state.call("reset_run")
 	_check(_bi.run_salt() != salt, "new run draws a new independent salt")
+	_check(int(rewards.call("room_seed", "early:1:floor1_3")) != room_seed, "new run rerolls room reward seed")
 	_check(not (_state.get("chapter4_events") as Dictionary).has(str(_bi.get_script_constant_map()["STATE_PREFIX"]) + "0:hard_2"), "new run does not reuse old plan cache")
 
 ## 四个新模板：精确人数/职业、显式槽位、类别后缀兼容、前排朝向、预算拒绝A2替换。
@@ -853,7 +857,7 @@ func _test_floor1_transport() -> void:
 	room = await _enter_early("floor1_2")
 	spawner = room.get_node("WaveSpawner")
 	task = room.get_node("BattleInterlude")
-	await _advance_to_wave(spawner, 2)
+	await _advance_to_wave(spawner, _row_wave("f1_2_transport"))
 	waited = 0
 	while int(task.get("spawned_count")) == 0 and waited < 600:
 		await physics_frame
@@ -895,7 +899,7 @@ func _test_floor2_elite() -> void:
 	if task == null:
 		_bi.call("set_forced", {})
 		return
-	await _advance_to_wave(spawner, 2)
+	await _advance_to_wave(spawner, _row_wave("f2_yard_elite"))
 	var waited: int = 0
 	while int(task.get("spawned_count")) == 0 and waited < 900:
 		_invincible()

@@ -49,6 +49,19 @@ func _run() -> void:
 	state_node.chapter4_shops.clear()
 	state_node.collectibles.clear()
 	_check(bank.total() == 0, "isolated bank starts empty")
+	## 新档无存钱罐解锁：每店刷新按10×斐波那契递增，换店重置。
+	shop.ensure_shop("new_save_refresh", 5)
+	var new_save_paid: Array[int] = []
+	for step: int in range(5):
+		var wallet: int = state_node.originium_ingots
+		var price: int = shop.refresh_price("new_save_refresh")
+		_check(shop.refresh("new_save_refresh") and state_node.originium_ingots == wallet - price, "new save refresh debit")
+		new_save_paid.append(price)
+	_check(new_save_paid == [10, 10, 20, 30, 50], "new save fibonacci refresh prices")
+	shop.ensure_shop("new_save_other", 6)
+	_check(shop.refresh_price("new_save_other") == 10, "refresh price resets per shop")
+	state_node.originium_ingots = 10000
+	state_node.chapter4_shops.clear()
 	_check(not shop.deposit(10001), "insufficient deposit rejected")
 	_check(not FileAccess.file_exists(temporary), "failed deposit leaves no file")
 	_bank_cases(shop, bank, state_node, temporary)
@@ -65,12 +78,17 @@ func _run() -> void:
 			var key: String = "tier_%d_%d" % [target, seed]
 			var inventory: Dictionary = shop.ensure_shop(key, seed)
 			var generated: Array = shop.goods(key)
-			## 随机商品数按解锁档位，另有一格固定效果栏。
-			_check(generated.size() >= int(features["stock_min"]) + 1 and generated.size() <= int(features["stock_max"]) + 1, "stock matches unlock")
+			## 随机商品数按解锁档位，另有两格固定效果栏，其中一格固定三选一。
+			_check(generated.size() >= int(features["stock_min"]) + 2 and generated.size() <= int(features["stock_max"]) + 2, "stock matches unlock")
 			var fixed_slots: int = 0
+			var fixed_three: int = 0
+			var ids: Array[String] = []
 			for good: Dictionary in generated:
 				fixed_slots += 1 if bool(good.get("fixed_effect", false)) and str(good["kind"]) == "effect" else 0
-			_check(fixed_slots == 1, "fixed effect slot")
+				fixed_three += 1 if bool(good.get("fixed_effect", false)) and int(good["size"]) == 3 else 0
+				_check(not ids.has(str(good["id"])), "goods ids unique")
+				ids.append(str(good["id"]))
+			_check(fixed_slots == 2 and fixed_three >= 1, "fixed effect slots")
 			_check(shop.ensure_shop(key, 999) == inventory, "entry seed cannot reroll")
 			var collectibles: Array[String] = []
 			for good: Dictionary in generated:
@@ -131,11 +149,20 @@ func _run() -> void:
 	state_node.merge_role_effects(state_node.room_checkpoint["role_effects"])
 	_check(state_node.get_effect_level("w", "w_attack") == 0, "retry cannot resurrect wash")
 	before = state_node.originium_ingots
-	_check(shop.refresh("transactions"), "unlocked refresh")
-	_check(state_node.originium_ingots == before - shop.refresh_price(), "refresh debit")
+	## 已达500档：首刷免费，之后按基数5×斐波那契递增，不限次数。
+	_check(shop.refresh_price("transactions") == 0, "first refresh free after unlock")
+	_check(shop.refresh("transactions") and state_node.originium_ingots == before, "free refresh no debit")
 	_check(int(shop.state("transactions")["refresh_count"]) == 1, "refresh count saved")
-	_check(shop.refresh("transactions") and shop.refresh("transactions"), "remaining refreshes")
-	_check(not shop.refresh("transactions"), "refresh cap")
+	var paid: Array[int] = []
+	for step: int in range(4):
+		before = state_node.originium_ingots
+		var price: int = shop.refresh_price("transactions")
+		_check(shop.refresh("transactions") and state_node.originium_ingots == before - price, "refresh debit")
+		paid.append(price)
+	_check(paid == [5, 5, 10, 15], "free refresh is extra; fibonacci restarts on reduced base")
+	state_node.originium_ingots = shop.refresh_price("transactions") - 1
+	_check(not shop.refresh("transactions"), "unaffordable refresh rejected")
+	state_node.originium_ingots = 1000
 	for id: String in ["C013", "C016", "C017"]:
 		catalog.row(id)["enabled"] = true
 		state_node.collectibles[id] = 1

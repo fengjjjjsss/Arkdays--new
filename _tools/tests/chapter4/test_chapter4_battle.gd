@@ -430,8 +430,20 @@ func _test_placeholders() -> void:
 		var battle: Node = room.get_node("WaveSpawner")
 		_check(not bool(battle.get("enabled")) and int(battle.get("_current_wave_index")) == -1, id + " never starts automatic battle")
 		_check(not bool(battle.get("completed")) and bool(room.get("room_cleared")), id + " supplies unlock exits without fake battle completion")
+		var chest: Node2D = room.get_node_or_null("RewardChest") as Node2D
+		_check(chest != null and load("res://scene/chapter4/chapter4_rewards.gd").call("items",str(room.get("loot_key"))).is_empty(), id + " supplies wait in a closed central chest")
+		if chest != null:
+			for attempt: int in range(400):
+				for actor: Node in get_nodes_in_group("player"):
+					(actor as Node2D).global_position = chest.global_position + Vector2(0,14)
+				if bool(chest.call("try_open")):
+					break
+				await process_frame
+			_check(bool(chest.get("is_open")), id + " controlled member opens the chest")
 		var loot: Array[Dictionary] = load("res://scene/chapter4/chapter4_rewards.gd").call("items",str(room.get("loot_key")))
 		_check(loot.size() == 1 and str(loot[0]["kind"]) == "collectible", id + " supplies generate one collectible")
+		if room.get("loot_ui") != null:
+			room.get("loot_ui").call("close_loot")
 		await _release(room)
 
 ## Count literal wave formations, including intentionally idle gates.

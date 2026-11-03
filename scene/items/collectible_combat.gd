@@ -171,7 +171,7 @@ static func _expansion_hit(enemy: Object, source: Object, role: String) -> void:
 	var target: Node2D = enemy as Node2D
 	if target == null:
 		return
-	if CollectibleCatalog.has_owned("C034"):
+	if CollectibleCatalog.has_owned("C034") and randf() < float(CollectibleCatalog.parameter("C034", "chance", 0.3)):
 		apply_burn(target, source, float(CollectibleCatalog.parameter("C034", "seconds", 3.0)))
 	if CollectibleCatalog.has_owned("C041"):
 		var hits: Dictionary = target.get_meta(&"collectible_focus_hits", {})

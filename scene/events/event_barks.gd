@@ -4,7 +4,7 @@ extends Node
 const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres") ## 与 SquadBarks 同一套像素字幕主题。
 const CAUTIOUS_LINES: Array[String] = ["交出补给，少惹麻烦！", "前面全是军警，硬冲就是送命！", "补给没了还能再找，人没了呢？", "别吵了，先保住命再说！"] ## action=blood 一方。
 const RASH_LINES: Array[String] = ["冲过去！哪有给他们的道理！", "怕什么？封锁线就那几个人！", "给了这次，下次只会要得更多！", "要交你去交，我可不当缩头乌龟！"] ## action=danger 一方，与上句一一回嘴。
-const AMBIENT_LINES: Dictionary = {"merchant": ["慢慢挑，不急。", "好东西，要配有眼光的人。"], "wish": ["……微光在轻轻颤动。"], "girl": ["……有人在吗？", "好疼……"]} ## 其他新事件的点缀短句，只按实物外观选取。
+const AMBIENT_LINES: Dictionary = {"merchant": ["慢慢挑，不急。", "好东西，要配有眼光的人。"], "wish": ["……微光在轻轻颤动。"], "girl": ["……有人在吗？", "好疼……"], "centurion": ["那把剑，我认得。", "博士就在前面。"]} ## 其他新事件的点缀短句，只按实物外观选取。
 const SUBTITLE_SECONDS: float = 2.8 ## 每句停留时长，与战斗字幕同级别。
 const REPLY_GAP: float = 1.2 ## 上一句淡出后才回嘴，两句之间留出空白。
 const ROUND_REST: float = 9.0 ## 一来一回之后的长停顿，避免高频刷屏。

@@ -4,7 +4,7 @@
 
 ## 项目与入口
 
-开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式战役五层：第四层终局接第五层十二房路线与博士关底，博士战胜利后以未完待续收尾；第五层战斗图另可独立试玩。
+开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式战役五层：第四层终局接第五层十一房路线与博士关底，博士战胜利后以未完待续收尾；第五层战斗图另可独立试玩。
 
 修改前读根目录 `AGENTS.md`，按[文档索引](README.md)选择本次专题，再核对当前源码与配置。现行规则不从旧执行计划或历史测试数字推断。玩家首页只介绍游戏，不存工程流水。
 

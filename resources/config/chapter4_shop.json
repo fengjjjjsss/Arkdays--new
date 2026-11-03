@@ -8,7 +8,7 @@
     "effect4": 16,
     "effect5": 24,
     "wash": 8,
-    "refresh": 5
+    "refresh": 10
   },
   "weights": {
     "health": 20,
@@ -29,9 +29,9 @@
   "bank_unlocks": [
     {
       "threshold": 50,
-      "label": "解锁刷新",
+      "label": "首次刷新免费",
       "features": {
-        "refreshes": 1
+        "free_first_refresh": true
       }
     },
     {
@@ -51,9 +51,9 @@
     },
     {
       "threshold": 350,
-      "label": "更多刷新",
+      "label": "刷新需要的金额更少",
       "features": {
-        "refreshes": 3
+        "refresh_base": 5
       }
     },
     {

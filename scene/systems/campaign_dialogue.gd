@@ -29,9 +29,9 @@ signal done(completed: bool) ## 本段对白结算：true = 完整播完，false
 ## story_id -> 台词资源；新增旁支剧情只在这里登记。
 const STORY_PATHS: Dictionary = {
 	"floor1_intro": "res://resources/dialogue/floor1_intro.tres",
+	"first_loot_surprise": "res://resources/dialogue/first_loot_surprise.tres",
 	"ch3_intro": "res://resources/dialogue/ch3_intro.tres",
 	"floor2_intro": "res://resources/dialogue/floor2_intro.tres",
-	"first_loot_surprise": "res://resources/dialogue/first_loot_surprise.tres",
 	"chapter3_outro": "res://resources/dialogue/chapter3_outro.tres",
 	"chapter4_intro": "res://resources/dialogue/chapter4_intro.tres",
 	"chapter4_boss_intro": "res://resources/dialogue/chapter4_boss_intro.tres",

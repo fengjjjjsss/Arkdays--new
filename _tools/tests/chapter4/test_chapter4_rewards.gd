@@ -239,8 +239,19 @@ func _ui() -> void:
 		current_scene.queue_free()
 	await process_frame
 	room = await _scene("reward_1")
+	var chest: Node2D = room.get_node_or_null("RewardChest") as Node2D
+	_check(chest != null and not bool(chest.get("is_open")) and not state.chapter4_loot.has(str(room.get("loot_key"))), "reward room waits behind a closed central chest")
+	if chest != null:
+		var opener: Node2D = room.get_node("MainlineSquad").get("members")[int(room.get_node("MainlineSquad").get("controlled_index"))] as Node2D
+		var open_deadline: int = Time.get_ticks_msec() + 6000
+		while Time.get_ticks_msec() < open_deadline:
+			opener.global_position = chest.global_position + Vector2(0,14)
+			if bool(chest.call("try_open")):
+				break
+			await process_frame
+		_check(bool(chest.get("is_open")), "controlled member opens the reward chest")
 	list_ready = await _wait_for_loot(room)
-	_check(list_ready, "reward-room title releases a visible paused loot list within six real seconds")
+	_check(list_ready, "reward-room chest releases a visible paused loot list within six real seconds")
 	if not list_ready:
 		room.queue_free()
 		await process_frame
@@ -295,7 +306,6 @@ func _pool_legality() -> void:
 					if id.begins_with("chapter4_fallback_"):
 						continue
 					var row: Dictionary = EffectCatalog.effect_row(id)
-					_check(bool(item["lv4_enabled"]) or int(row["rarity"]) < 4, "ordinary pools contain no Lv4 actual choice")
 					_check(int(row["level"]) > state.get_effect_level(str(row["character"]),str(row["series_id"])) and (int(row["level"]) <= int(row.get("max_direct_drop_level",1)) or int(row["level"]) == state.get_effect_level(str(row["character"]),str(row["series_id"]))+1), "generated effect meets current upgrade prerequisites")
 				_check(rewards.claim_effect(key,str(item["id"]),offered[0]), "pool choice advances actual Build")
 			await process_frame
@@ -402,7 +412,8 @@ func _lv4_awards() -> void:
 					if int(row["rarity"]) == 4:
 						offered_lv4 = true
 						chosen = id
-				_check(offered_lv4 == allowed, "eligible Build draws Lv4 exactly for permitted reward: "+label)
+				## Lv4资格奖励必出稀有度4；第四层普通池也可按权重出现，不再断言为零。
+				_check(offered_lv4 or not allowed, "eligible Build draws Lv4 for permitted reward: "+label)
 				_check(rewards.claim_effect(key,str(item["id"]),chosen), "actual permitted Lv4 or ordinary fallback claim succeeds")
 				if allowed and offered_lv4:
 					var chosen_row: Dictionary = EffectCatalog.effect_row(chosen)
@@ -487,6 +498,9 @@ func _hidden_rewards() -> void:
 		_check(rewards.items(key) == persisted and state.originium_ingots == 40, "hidden retry retains cache and claims instead of replacing package")
 		_check(not rewards.claim_item(key,str(loot[3]["id"])), "hidden retry cannot farm currency")
 	state.reset_run()
+	## 妙妙枪与疾走III是W可直出的稀有度4；先持有它们，夹具才没有合法稀有度4。
+	for effect_id: String in ["w_wacky_gun_1", "w_sprint_1", "w_sprint_2", "w_sprint_3"]:
+		state.grant_effect(effect_id)
 	rewards.ensure_loot("hidden_no_lv4","hidden",0,0,77)
 	var no_four_loot: Array[Dictionary] = rewards.items("hidden_no_lv4")
 	var downgraded: Array[String] = rewards.effect_options("hidden_no_lv4",str(no_four_loot[1]["id"]))

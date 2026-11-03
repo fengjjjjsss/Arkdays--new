@@ -4,7 +4,7 @@ extends "res://_tools/tests/support/test_harness.gd"
 ## test_campaign_dialogue - 独立剧情旁支 CampaignDialogue.play_once 回归
 ## =============================================================================
 ## 运行：godot --headless --path <项目根> --script res://_tools/tests/ui/test_campaign_dialogue.gd
-## 覆盖：三段台词内容与说话人/头像、冻结与还原、显式 PAUSABLE 面板、ALWAYS 菜单不动、
+## 覆盖：两段台词内容与说话人/头像、冻结与还原、显式 PAUSABLE 面板、ALWAYS 菜单不动、
 ##       主线 cinematic 保存还原、树暂停时不推进且不被解开、完整播放才写 seen、
 ##       重复调用不重播、同房并发排队、中途换房取消不死锁不写 seen、已释放节点不复活、
 ##       重试保留 / reset_run 清零，以及真实 floor1_0 单人房与 chapter3_heart 队伍房烟测。
@@ -123,9 +123,9 @@ func _enter(path: String) -> void:
 		_check(not bool(ui.get("level_intro_playing")), "Actual title completes before real-room dialogue smoke test")
 		await _frames(2)
 
-## 三段台词资源：存在、说话人合法、关键情报与教学点齐全。
+## 两段台词资源：存在、说话人合法、关键情报与教学点齐全。
 func _check_resources() -> void:
-	for story_id: String in ["first_loot_surprise", "chapter3_outro", "chapter4_intro"]:
+	for story_id: String in ["chapter3_outro", "chapter4_intro"]:
 		var path: String = str(CAMPAIGN.STORY_PATHS[story_id])
 		var resource: DialogueScript = load(path) as DialogueScript
 		_check(resource != null and not resource.lines.is_empty(), "台词资源可加载且非空 %s" % story_id)
@@ -139,9 +139,6 @@ func _check_resources() -> void:
 			names.append(line.speaker)
 			joined += line.text
 		match story_id:
-			"first_loot_surprise":
-				_check(names.all(func(n: String) -> bool: return n == "W"), "首次清房只有 W 说话（单人房可播）")
-				_check(joined.contains("惊喜") and joined.contains("E") and joined.contains("三秒"), "惊喜引导含选择、E 键与三秒")
 			"chapter3_outro":
 				_check(names[0] == "百夫长" and joined.contains("认输"), "第三章结尾百夫长先认输")
 				_check(joined.contains("罗德岛") and joined.contains("龙门"), "百夫长给出罗德岛在龙门的情报")
@@ -223,7 +220,7 @@ func _check_fake_room() -> void:
 	var menu: Node = room.get_node("Menu")
 	var doomed: Node = room.get_node("Doomed")
 	var original_body_mode: int = body.disable_mode
-	_launch("first", room, "first_loot_surprise")
+	_launch("first", room, "floor1_intro")
 	await _frames(1)
 	var host: Node = _host(room)
 	_check(host != null, "play_once 在房间下创建宿主")
@@ -252,7 +249,7 @@ func _check_fake_room() -> void:
 	paused = false
 	await _frames(2)
 	_check((panel as CanvasLayer).visible, "退出暂停后对白重新显示")
-	_check((panel.get("_name_label") as Label).text == "W", "首次清房首句说话人为 W")
+	_check((panel.get("_name_label") as Label).text == "W", "W 单人对白首句说话人为 W")
 	var w_portrait: Texture2D = PORTRAITS.for_role("w")
 	_check(w_portrait != null and _portrait_bytes(panel) == w_portrait.get_image().get_data(), "W 头像复用 squad_portraits 现行头像")
 	doomed.queue_free()
@@ -260,7 +257,7 @@ func _check_fake_room() -> void:
 	_finish_lines(host)
 	_check(await _wait_result("first"), "完整播放后 play_once 返回")
 	_check(bool(results.get("first", false)), "完整播放返回 true")
-	_check(bool((game_state.get("campaign_dialogue_seen") as Dictionary).get("first_loot_surprise", false)), "完整播放后写入 seen")
+	_check(bool((game_state.get("campaign_dialogue_seen") as Dictionary).get("floor1_intro", false)), "完整播放后写入 seen")
 	_check(room.process_mode == Node.PROCESS_MODE_INHERIT, "房间根 process_mode 还原")
 	_check(body.can_process() and timer.can_process(), "玩家与 Timer 恢复运行")
 	_check(body.disable_mode == original_body_mode, "碰撞体 disable_mode 还原")
@@ -269,7 +266,7 @@ func _check_fake_room() -> void:
 	_check(not is_instance_valid(doomed), "播放中释放的节点没有被复活")
 	await _frames(2)
 	_check(_host_count(room) == 0, "结算后宿主已释放")
-	_launch("again", room, "first_loot_surprise")
+	_launch("again", room, "floor1_intro")
 	await _frames(1)
 	_check(results.has("again") and not bool(results["again"]) and _host_count(room) == 0, "同一局重复调用不重播")
 	_check(room.process_mode == Node.PROCESS_MODE_INHERIT, "跳过时不冻结房间")
@@ -314,7 +311,7 @@ func _check_run_lifecycle() -> void:
 	game_state.call("capture_room_checkpoint", 3.0, 0.0)
 	game_state.call("restore_room_checkpoint")
 	var seen: Dictionary = game_state.get("campaign_dialogue_seen")
-	_check(seen.has("first_loot_surprise") and seen.has("chapter3_outro"), "重试(restore_room_checkpoint)保留 seen")
+	_check(seen.has("floor1_intro") and seen.has("chapter3_outro"), "重试(restore_room_checkpoint)保留 seen")
 	game_state.call("reset_run")
 	seen = game_state.get("campaign_dialogue_seen")
 	_check(seen.is_empty(), "reset_run 新局清零 seen")
@@ -326,7 +323,7 @@ func _check_real_rooms() -> void:
 	await _enter("res://scene/floor1/floor1_0.tscn")
 	var room: Node = current_scene
 	var player: Node = room.get_node_or_null("Player")
-	_launch("real_floor1", room, "first_loot_surprise")
+	_launch("real_floor1", room, "floor1_intro")
 	await _frames(1)
 	var host: Node = _host(room)
 	_check(host != null and player != null, "floor1_0 单人房可播放")

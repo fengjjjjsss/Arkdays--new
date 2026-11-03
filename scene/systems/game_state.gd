@@ -3,12 +3,11 @@ extends Node
 
 var current_level_index: int = 0 ## Current room in the complete run.
 var floor1_parallel_path: String = "" ## 第一层平行图本局只抽一次，重试不换图。
-var surprise_tutorial_room_key: String = "" ## 首次清房效果教学身份，重试不重分配。
 var campaign_dialogue_seen: Dictionary = {} ## 旁支剧情 story_id -> true：完整播完才写入，重试保留，新局清零。
 var early_floor_route_state: Dictionary = {} ## 第二、三层种子与实际选图，重试回到入房节点。
 var chapter4_route_state: Dictionary = {} ## 第四章固定种子、已选地图与房间深度。
 var chapter5_route_state: Dictionary = {} ## 第五层测试选路：visited 已走图、offered 上房出口候选、plan 显式路径串（随中断局保存，新局清空）。
-var floor5_route_state: Dictionary = {} ## 第五层正式十二房路线：种子、已走房间与深度；重试回到入房节点。
+var floor5_route_state: Dictionary = {} ## 第五层正式十一房路线：种子、已走房间与深度；重试回到入房节点。
 var chapter4_bank_run: Dictionary = {} ## 存钱限额、故障和提款次数只按整局累计，重试不回退。
 var chapter4_events: Dictionary = {} ## room loot_key -> 事件交易与抽奖账本；重试保留，新局清空。
 var chapter4_shops: Dictionary = {} ## 房间商店库存、购买和刷新记录，本局重试保留。
@@ -46,7 +45,7 @@ var claimed_rewards: Array[String] = [] ## Each reward room is consumed once.
 var effect_pool_state: Dictionary = {} ## {"protection":{},"lv4_protection":{},"starvation":{}}
 var effect_pool_progress: Dictionary = {} ## reward_id -> 已完成池数
 var effect_pool_current: Dictionary = {} ## 当前池缓存 {"room","index","effect_ids"}（重试不重摇）
-var lv4_pools_enabled: bool = false ## Lv4 现阶段不投放（数据层 pool_enabled=false，这里再兜一层）
+var lv4_pools_enabled: bool = false ## 早层奖励请求的Lv4资格；前三层禁止稀有度4，保持false
 var room_checkpoint: Dictionary = {} ## State on room entry, used by retry.
 var skullshatterer_unlocked: bool = false ## 碎骨战后招募，跨房与重试保留。
 var kingslayer_unlocked: bool = false ## Only the completed 0-4 story explicitly recruits Kingslayer.
@@ -78,7 +77,6 @@ func reset_run() -> void:
 	unlock_run_progress.clear()
 	run_unlocks.clear()
 	floor1_parallel_path = ""
-	surprise_tutorial_room_key = ""
 	campaign_dialogue_seen.clear()
 	early_floor_route_state.clear()
 	chapter4_route_state.clear()
@@ -217,7 +215,6 @@ func jump_to_level(level_index: int) -> void:
 	var kept_run_ledger: Dictionary = collectible_run_state.duplicate(true)
 	var kept_fallback: Dictionary = chapter4_fallback_counts.duplicate(true)
 	var kept_max_health: Dictionary = role_max_health_bonus.duplicate(true)
-	var kept_surprise_tutorial: String = surprise_tutorial_room_key
 	var kept_play_seconds: float = run_play_seconds
 	reset_run()
 	run_play_seconds = kept_play_seconds
@@ -242,7 +239,6 @@ func jump_to_level(level_index: int) -> void:
 	collectible_run_state = kept_run_ledger
 	chapter4_fallback_counts = kept_fallback
 	role_max_health_bonus = kept_max_health
-	surprise_tutorial_room_key = kept_surprise_tutorial
 	current_level_index = level_index
 	player_hp = -1.0
 	player_shield = 0
@@ -696,7 +692,7 @@ func claim_collectible_entry_shield(room_path: String) -> bool:
 
 ## ===== 中断局持久化：只序列化明确列出的纯数据，不包含节点或资源 =====
 const RUN_SAVE_FIELDS: Array[String] = [
-	"current_level_index", "floor1_parallel_path", "surprise_tutorial_room_key", "campaign_dialogue_seen",
+	"current_level_index", "floor1_parallel_path", "campaign_dialogue_seen",
 	"early_floor_route_state", "chapter4_route_state", "chapter5_route_state", "floor5_route_state", "chapter4_bank_run", "chapter4_events",
 	"chapter4_shops", "chapter4_loot", "originium_ingots", "collectibles",
 	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "collectible_run_state", "chapter4_fallback_counts", "role_max_health_bonus",

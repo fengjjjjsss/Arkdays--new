@@ -95,21 +95,22 @@ func _show_level_intro() -> void:
 		"floor1_2": "0-2 旋转木马",
 		"floor1_3": "0-3 皇后大道",
 		"floor1_4": "0-4 乐此不疲",
-		"floor1_reward": "行军补给 · 奖励房",
+		"floor1_reward": "行军补给",
+		"floor1_tutorial_reward": "初次补给",
 		"floor2_street": "1-1 废城封锁线",
 		"floor2_canal": "1-2 排水暗渠",
 		"floor2_yard": "1-3 货运堆场",
-		"floor2_reward1": "前线补给 · 奖励房",
+		"floor2_reward1": "前线补给",
 		"floor2_depot": "1-4 废弃仓库",
 		"floor2_junction": "1-5 断桥枢纽",
 		"floor2_foundry": "1-6 冶炼车间",
-		"floor2_reward2": "战前整备 · 奖励房",
+		"floor2_reward2": "战前整备",
 		"floor2_arena": "1-7 骨肉何在",
 	}
 	var chapter3_names: Dictionary = {
 		"sandridge": "2-1 沙脊哨道", "quarry": "2-2 碎石矿场", "canyon": "2-3 风蚀峡谷",
-		"reward3a": "峡谷补给 · 奖励房", "wreck": "2-4 坠机残骸", "watchtower": "2-5 白骨哨塔",
-		"pass": "2-6 白石隘口", "reward3b": "战前整备 · 奖励房", "camp": "2-7 空营计", "heart": "2-8 魔剑所指"}
+		"reward3a": "峡谷补给站", "wreck": "2-4 坠机残骸", "watchtower": "2-5 白骨哨塔",
+		"pass": "2-6 白石隘口", "reward3b": "荒原补给站", "camp": "2-7 空营计", "heart": "2-8 魔剑所指"}
 	var scene_key: String = scene.scene_file_path.get_file().get_basename()
 	var intro_text: String = str(names.get(scene_key, names.get(scene.name, "")))
 	if scene_key.begins_with("chapter3_"):

@@ -104,8 +104,8 @@ func _run() -> void:
 	_check(bool(gs.call("grant_effect", "ks_wolf_fang_1")), "授予狼牙I")
 	var vs_break: float = float(gs.call("get_role_series_stat", "kingslayer", "wolf_fang", "crit_chance_vs_break"))
 	_check(vs_break > 0.0, "狼牙I 给对破防目标 +%.2f 暴击率" % vs_break)
-	_check(is_equal_approx(CombatRules.crit_chance("kingslayer", vs_break), 0.4),
-		"基础 5%% + 狼牙I %.2f = 40%%" % vs_break)
+	_check(is_equal_approx(CombatRules.crit_chance("kingslayer", vs_break), 0.3),
+		"基础 5%% + 狼牙I %.2f = 30%%" % vs_break)
 
 	# 3. 狼牙II：暴击命中使目标破防 +1
 	_check(bool(gs.call("grant_effect", "ks_wolf_fang_2")), "授予狼牙II")
@@ -204,13 +204,13 @@ func _run() -> void:
 	ks.set("next_attack_crit_bonus", 0.0)
 	ks.set("next_attack_crit_damage_bonus", 0.0)
 	ks.call("_on_dodge_success")
-	_check(float(ks.get("next_attack_crit_bonus")) >= 0.5, "绕袭I：躲避后下次暴击 +%.2f"
+	_check(float(ks.get("next_attack_crit_bonus")) >= 0.2, "绕袭I：躲避后下次暴击 +%.2f"
 		% float(ks.get("next_attack_crit_bonus")))
 	_check(bool(gs.call("grant_effect", "ks_raid_2")), "授予绕袭II")
 	ks.set("next_attack_crit_bonus", 0.0)
 	ks.set("next_attack_crit_damage_bonus", 0.0)
 	ks.call("_on_dodge_success")
-	_check(float(ks.get("next_attack_crit_damage_bonus")) >= 0.25, "绕袭II：同时提高暴击伤害 +%.2f"
+	_check(float(ks.get("next_attack_crit_damage_bonus")) >= 0.15, "绕袭II：同时提高暴击伤害 +%.2f"
 		% float(ks.get("next_attack_crit_damage_bonus")))
 	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
 	gs.set("crisis_level", CrisisLevel.max_level())
@@ -220,7 +220,7 @@ func _run() -> void:
 	var rolled: Node = _spawn_dummy(ks.global_position + Vector2(8.0, 0.0), 50.0)
 	ks.call("_check_roll_through")
 	_check(bool(rolled.call("is_stunned")), "绕袭III：被翻滚穿过的敌人晕眩")
-	_check(float(ks.get("next_attack_crit_bonus")) >= 0.75, "绕袭III：进一步提高下次暴击 +%.2f"
+	_check(float(ks.get("next_attack_crit_bonus")) >= 0.3, "绕袭III：进一步提高下次暴击 +%.2f"
 		% float(ks.get("next_attack_crit_bonus")))
 
 	# 10. 踏敌：翻滚穿过敌人时轻微击退

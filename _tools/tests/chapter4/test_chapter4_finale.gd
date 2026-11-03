@@ -166,10 +166,10 @@ func _run() -> void:
 		await _pump()
 	check(current_scene != null and current_scene.scene_file_path == first_path and str(current_scene.get("room_id")) == first_choice, "walking into a start exit enters the chosen floor five room")
 	check(current_scene != null and not bool(current_scene.get("standalone_preview")) and int(state.get("current_level_index")) == 37, "first floor five room runs on the formal route")
-	## Boss场地暂为占位：沿当前路线一路走到深度11，进入Boss房后确认说明即播放未完待续。
+	## 沿当前路线一路走到Boss深度，进入博士关底后攻陷全部蓝门，博士败退即播放未完待续。
 	var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
 	check(bool(route.call("restore", state.get("floor5_route_state"))), "saved floor five route restores")
-	while int(route.get("depth")) < 11:
+	while int(route.get("depth")) < int(route.call("room_count")) - 1:
 		var options: Array = route.call("choices")
 		check(not options.is_empty() and bool(route.call("choose", str((options[0] as Dictionary)["id"]))), "route advances by an offered choice")
 		if options.is_empty():
@@ -180,23 +180,34 @@ func _run() -> void:
 	room = current_scene
 	for frame: int in range(30):
 		await _pump()
-	var panel: Node = room.find_child("Chapter4Placeholder", true, false)
-	check(panel != null and not bool(room.get("standalone_preview")), "floor five Boss arena shows its design placeholder on the route")
-	var finish: Button = null
-	if panel != null:
-		for button: Node in panel.find_children("*", "Button", true, false):
-			if (button as Button).text == "结束本次行动":
-				finish = button as Button
-	check(finish != null, "Boss placeholder offers ending the run")
-	if finish != null:
-		finish.pressed.emit()
+	check(room.find_child("Chapter4Placeholder", true, false) == null and not bool(room.get("standalone_preview")), "floor five Boss arena runs the doctor battle on the route")
+	var briefing: Node = room.get_node_or_null("CampaignDialogue")
+	if briefing != null:
+		briefing.call("_on_dialogue_finished")
+	for frame: int in range(4):
+		await _pump()
+	var doctor_battle: Node = room.get_node("WaveSpawner")
+	if int(doctor_battle.get("_current_wave_index")) < 0:
+		doctor_battle.call("_start_next_wave")
+	var guard: int = 0
+	while float(doctor_battle.get("battle_time")) < float(doctor_battle.get("opening_hostile_delay")) + 0.1 and guard < 2000:
+		await _pump()
+		guard += 1
+	for blue_door: Node in room.get("door_list"):
+		var serial: int = 700000 + blue_door.get_instance_id() % 1000 * 100
+		while bool(blue_door.get("initial_blue")) and not bool(blue_door.get("captured")):
+			serial += 1
+			blue_door.call("accept_support", serial)
+	for frame: int in range(6):
+		await _pump()
+	check(bool(doctor_battle.get("completed")) and str(doctor_battle.get("completion_reason")) == "doctor", "capturing every blue gate defeats the doctor")
 	var ending: Node = null
 	for frame: int in range(200):
 		ending = room.get_node_or_null("Chapter4Finale")
 		if ending != null and str(ending.get("phase")) == "continued":
 			break
 		await _pump()
-	check(ending != null and str(ending.get("phase")) == "continued", "ending the floor five Boss placeholder reaches TBC")
+	check(ending != null and str(ending.get("phase")) == "continued", "defeating the doctor reaches TBC")
 	check(room.find_child("ToBeContinued", true, false) != null, "TO BE CONTINUED actually rendered")
 	check(int(room.get_node("UI").get("_game_state")) != 4, "VICTORY state remains unused at TBC")
 	state.call("grant_effect", "w_attack")

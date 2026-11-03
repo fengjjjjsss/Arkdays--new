@@ -269,6 +269,7 @@ func _test_reward_and_route() -> void:
 	await _enter("res://scene/floor1/floor1_reward.tscn")
 	_freeze()
 	_check(bool(_room.get("_reward_done")) and "floor1_reward" in (_gs.get("claimed_rewards") as Array), "奖励房入房即自动结算")
+	_open_reward_chest()
 	var relic_key: String = str((_room.get_node("EarlyFloorFlow").get("loot_ui") as Node).get("room_key"))
 	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
 	var listed: Array[Dictionary] = []
@@ -332,12 +333,25 @@ func _test_autoplay(members: Array) -> void:
 	for index: int in range(2):
 		_check(ais[index].get_instance_id() == ids[index], "托管开关保留原角色AI实例")
 
+## 奖励房中央补给箱：主控站到箱前打开，清单在开箱时生成。
+func _open_reward_chest() -> void:
+	var chest: Node2D = _room.get_node_or_null("RewardChest") as Node2D
+	_check(chest != null, "奖励房中央放置补给箱")
+	if chest == null:
+		return
+	if _manager != null and bool(_manager.get("cinematic")):
+		_finish_dialogue()
+	for actor: Node in get_nodes_in_group("player"):
+		(actor as Node2D).global_position = chest.global_position + Vector2(0, 14)
+	_check(bool(chest.call("try_open")) or bool(chest.get("is_open")), "主控在箱前打开补给箱")
+
 ## 第二层奖励房同样把一件遗物列在搜刮页，重进不重发；W 的实际子弹伤害读取该角色成长。
 func _test_shared_damage_reward(relics_before: int) -> void:
 	if bool(_manager.get("cinematic")):
 		_finish_dialogue()
 	var reward_id: String = str(_room.get("reward_id"))
 	_check(bool(_room.get("_reward_done")) and reward_id in (_gs.get("claimed_rewards") as Array), "第二层奖励房入房自动结算")
+	_open_reward_chest()
 	var relic_key: String = str((_room.get_node("EarlyFloorFlow").get("loot_ui") as Node).get("room_key"))
 	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
 	for item: Dictionary in rewards.call("items", relic_key):

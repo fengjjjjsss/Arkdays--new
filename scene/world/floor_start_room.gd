@@ -141,6 +141,7 @@ func _floor5_route() -> Chapter5Route:
 	var route: Chapter5Route = Chapter5Route.new()
 	if GameState.floor5_route_state.is_empty() or not route.restore(GameState.floor5_route_state) or route.depth != 0:
 		route.start(int(Time.get_unix_time_from_system() * 1000.0))
+		route.open_collectible_gates()
 		GameState.floor5_route_state = route.capture()
 	return route
 

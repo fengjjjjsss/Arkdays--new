@@ -42,7 +42,7 @@ sources/2 = SubResource("DynamicDetail")
 script = ExtResource("6")
 reward_room = true
 reward_id = "reward0"
-room_title = "行军补给 · 初始房"
+room_title = "行军补给"
 start_floor = 3
 initial_guards = Array[Dictionary]([])
 

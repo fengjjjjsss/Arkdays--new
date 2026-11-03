@@ -82,7 +82,7 @@
 | C015 | 地下账本 | 稀有 | 每清空一个战斗房间，额外获得5源石锭。 | clear_ingots | {"clear_ingots":5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c015.tres","unique":true,"phase":1} |
 | C016 | 购物券 | 普通 | 商店角色效果价格降低10%。 | effect_discount | {"discount":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c016.tres","unique":true,"phase":3} |
 | C017 | 罗德岛通行证 | 普通 | 商店藏品价格降低10%。 | collectible_discount | {"discount":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c017.tres","unique":true,"phase":3} |
-| C018 | 旧地图 | 普通 | 每占领一个据点，结算时额外获得2源石锭。 | point_ingots | {"point_ingots":2} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c018.tres","unique":true,"phase":1} |
+| C018 | 旧地图 | 普通 | 每占领一个据点，结算时额外获得1源石锭。 | point_ingots | {"point_ingots":1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c018.tres","unique":true,"phase":1,"min_crisis":3} |
 | C019 | 战利品清单 | 稀有 | 全据点占领奖励出现藏品的概率提高。 | collectible_weight | {"weight_multiplier":1.5} | false | — | — | {"icon_path":"res://resources/texture/collectibles/c019.tres","unique":true,"phase":3} |
 | C020 | 萨卡兹钱币 | 普通 | 清空战斗房间后，有20%概率额外获得10源石锭。 | clear_lottery | {"chance":0.2,"ingots":10} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c020.tres","unique":true,"phase":1} |
 | C021 | 博士终端 | 稀有 | 切换主控后，新主控技能冷却减少1秒。 | switch_cooldown | {"seconds":1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c021.tres","unique":true,"phase":2} |
@@ -98,7 +98,7 @@
 | C031 | 危险协议 | 特殊 | 全据点占领后额外一次三选一角色效果；据点占领速度降低25%。 | dual_capture | {"effect_size":3,"capture_speed_penalty":0.25} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c031.tres","unique":true,"phase":3} |
 | C032 | 战争遗物 | 特殊 | 即时道具掉落概率增加8个百分点；精英敌人生命值提高25%。 | dual_drop | {"drop_chance_bonus":0.08,"elite_health_bonus":0.25} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c032.tres","unique":true,"phase":3} |
 | C033 | 钱袋 | 稀有 | 持有的每枚源石锭使全队攻速+0.4%，最高16%。 | ingot_attack_speed | {"attack_speed_per_ingot":0.004,"attack_speed_cap":0.16} | true | "general" | — | {"icon_path":"res://resources/texture/collectibles/c033.tres","unique":true,"phase":4} |
-| C034 | 不熄余烬 | 特殊 | 全队攻击附加法术燃烧，燃烧随敌人死亡传播给附近敌人。 | spreading_burn | {"seconds":3.0,"tick_seconds":1.0,"damage":0.5,"spread_radius":64.0,"max_seconds":6.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c034.tres","unique":true,"phase":4,"boss_id":"pompeii"} |
+| C034 | 不熄余烬 | 特殊 | 全队攻击有30%概率附加法术燃烧，燃烧随敌人死亡传播给附近敌人。 | spreading_burn | {"chance":0.3,"seconds":3.0,"tick_seconds":1.0,"damage":0.5,"spread_radius":64.0,"max_seconds":6.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c034.tres","unique":true,"phase":4,"boss_id":"pompeii"} |
 | C035 | 破碎面罩 | 特殊 | 碎骨榴弹命中破防敌人时有25%概率留下延时爆炸，W与弑君者攻击可提前引爆。 | secondary_explosion | {"chance":0.25,"fuse_seconds":2.0,"radius":40.0,"damage":1.5} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c035.tres","unique":true,"phase":4,"boss_id":"skullshatterer"} |
 | C036 | 萨卡兹魔剑 | 特殊 | 主控攻击有15%概率生成魔剑；队友攻击同一目标时触发法术追击。 | sarkaz_sword | {"chance":0.15,"seconds":4.0,"damage":1.5,"speed":240.0,"cooldown":1.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c036.tres","unique":true,"phase":4,"boss_id":"sarkaz_centurion"} |
 | C037 | 断旗 | 特殊 | 击杀后有概率留下吸引敌人的战旗，三人合击触发范围冲击。 | battle_standard | {"chance":0.15,"seconds":4.0,"radius":64.0,"damage":1.0,"cooldown":2.0} | false | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c037.tres","unique":true,"phase":4,"boss_id":"unreleased_sarkaz_boss"} |
@@ -137,7 +137,7 @@
 
 - 藏品归本局队伍，跨房及入房检查点继续保留，新局清空；正式全员倒地结束本局。C002随当前主控切换；伤害加成沿用角色既有倍率。唯一藏品不重复获得，热水壶仅池耗尽兜底。
 - 正式存档局的永久解锁资格、奖励/商店/事件来源限制仍由运行时筛选；目录启用不等于无条件发放。Boss首杀解锁及掉落资格走现有流程；开发测试不代表正式资格。
-- 危机门槛 `min_crisis`（0—5，缺省0）：本局危机等级低于门槛时，该藏品不进入奖励、搜刮、商店、事件交换与Boss掉落，`grant` 入账也改发热水壶；只有开发工具直接写入不受限。门槛按本局等级判断，不写永久档案，F1／F6直达沿用默认等级。现行门槛：2级 C041、C047、C053、C061、C063；3级 C030、C042、C051、C054、C057；4级 C058；5级 C027、C028、C059。
+- 危机门槛 `min_crisis`（0—5，缺省0）：本局危机等级低于门槛时，该藏品不进入奖励、搜刮、商店、事件交换与Boss掉落，`grant` 入账也改发热水壶；只有开发工具直接写入不受限。门槛按本局等级判断，不写永久档案，F1／F6直达沿用默认等级。现行门槛：2级 C041、C047、C053、C061、C063；3级 C018、C030、C042、C051、C054、C057；4级 C058；5级 C027、C028、C059。
 - 清场效果仅战斗房结算，队伍救援后合并治疗一次。C006只增强真实治疗事件，不凭空产生治疗；C029按战斗治疗口径减半。C004仅修正基础币并向下取整；C014仅真实精英死亡，按出生身份防重复；C018按结算时我方据点数。C020按房间种子保存结果，不因重开界面或继续而重掷；清场币受房间结算账本保护。
 - C048只减敌方实体弹速、相应延长寿命以保持射程；发射时快照，反射恢复原速，不影响激光、落点轰炸或友弹。C049与现有外部减速取更强者，不改Boss/技能位移。C050只在真实近战伤害受理后对原未破防且仍存活目标施加一次破防。
 - C051仅自然援军请求掷骰，复制本轮一支完整小队，信标不触发且不递归。C052医疗主包只算一次加成，先自疗，再在帧末转交余量给范围内缺血最多的存活队友；广域半包不再次转交，不救倒地、不转护盾。

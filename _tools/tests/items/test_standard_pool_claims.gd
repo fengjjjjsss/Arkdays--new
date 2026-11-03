@@ -132,6 +132,7 @@ func _shop_sizes() -> void:
 		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 		rng.seed = int(shop_state["seed"]) + int(good["ordinal"]) * 104729 + int(shop_state["refresh_count"]) * 1000003
 		var mirror: Dictionary = {"chapter": 4, "stage": "final", "pool_type": rewards.call("pool_type_for_size", size), "size": size, "role_effects": state.call("effect_table"), "unlocked": state.call("unlocked_roles"), "lv4_enabled": size == 5, "starvation": counters.get("starvation", {}), "max_rarity": 0}
+		rewards.call("apply_floor_rates", mirror, 0) ## 商店与搜刮共用楼层稀有度入口。
 		var expected: Array = EffectPoolEngine.generate(mirror, rng)["effect_ids"]
 		var options: Array = shop.call("effect_options", key, str(good["id"]))
 		_check(options == expected and options.size() == size, "商店%d选一入口与引擎%s路径同输入同结果" % [size, EffectPoolEngine.strategy_for_size(size)])
@@ -186,10 +187,8 @@ func _hidden_paths() -> void:
 		_check(five.size() == 5 and has4, "隐藏房五选一稀有度4保底（种子%d）" % seed_value)
 		_check(bool(rewards.call("claim_effect", key, str(effects[0]["id"]), str(five[0]))), "隐藏房五选一领取")
 		var four: Array = rewards.call("effect_options", key, str(effects[1]["id"]))
-		var no4: bool = true
-		for value: Variant in four:
-			no4 = no4 and int(EffectCatalog.effect_row(str(value)).get("rarity", 0)) < 4
-		_check(four.size() == 4 and no4 and str(effects[1]["pool_type"]) == "build", "隐藏房四选一走普通池且不开Lv4")
+		## 第四层普通池也按权重开放稀有度4，这里只核对尺寸与池类型。
+		_check(four.size() == 4 and str(effects[1]["pool_type"]) == "build", "隐藏房四选一走普通池")
 		_check(bool(rewards.call("claim_effect", key, str(effects[1]["id"]), str(four[3]))), "隐藏房四选一领取")
 
 
@@ -207,10 +206,7 @@ func _c031_path() -> void:
 			var options: Array = rewards.call("effect_options", key, str(item["id"]))
 			if str(item.get("source_collectible", "")) == "C031":
 				found = true
-				var low: bool = true
-				for value: Variant in options:
-					low = low and int(EffectCatalog.effect_row(str(value)).get("rarity", 0)) < 4
-				_check(int(item["size"]) == 3 and not bool(item["lv4_enabled"]) and str(item["pool_type"]) == "build" and low, "C031 追加三选一普通池且禁Lv4")
+				_check(int(item["size"]) == 3 and not bool(item["lv4_enabled"]) and str(item["pool_type"]) == "build" and not options.is_empty(), "C031 追加三选一走普通池")
 			_check(bool(rewards.call("claim_effect", key, str(item["id"]), str(options[0]))), "全占领清单效果逐项领取")
 	_check(found, "C031 追加三选一真实生成")
 
@@ -231,7 +227,9 @@ func _event_path_case(attempt: int) -> void:
 	(state.get("effect_pool_state") as Dictionary)["starvation"] = initial.duplicate()
 	var rng: RandomNumberGenerator = events.call("random_for", key, 1)
 	rng.randf() ## 抽奖种类掷骰仍先消费一次，随后才抽效果候选。
-	var expected: Dictionary = EffectPoolEngine.generate({"chapter": 4, "stage": "final", "pool_type": "build", "size": 3, "lv4_enabled": false, "role_effects": state.call("effect_table"), "unlocked": state.call("unlocked_roles"), "starvation": initial}, rng)
+	var lottery_request: Dictionary = {"chapter": 4, "stage": "final", "pool_type": "build", "size": 3, "lv4_enabled": false, "role_effects": state.call("effect_table"), "unlocked": state.call("unlocked_roles"), "starvation": initial}
+	rewards.call("apply_floor_rates", lottery_request, 0) ## 事件与搜刮共用楼层稀有度入口。
+	var expected: Dictionary = EffectPoolEngine.generate(lottery_request, rng)
 	var result: Dictionary = events.call("draw", key, actor, "jackpot")
 	actor.free()
 	_check(str(result.get("kind", "")) == "jackpot", "调试强制大奖")

@@ -23,6 +23,10 @@
     "heal": 1.0,
     "shield": 2.0
   },
+  "centurion": {
+    "chapters": [5],
+    "collectible_id": "C036"
+  },
   "scout": {
     "chapters": [3, 4],
     "effect_choices": 3,

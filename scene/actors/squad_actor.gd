@@ -445,7 +445,7 @@ func apply_pickup(config: PickupConfig) -> bool:
 		if sprint_time_left > 0.0:
 			return false
 		attack_override = AttackOverride.SPIN if config.pickup_type == PickupConfig.PickupType.RAPID else AttackOverride.THRUST
-		attack_override_left = (5.0 if attack_override == AttackOverride.SPIN else 6.0) * float(config.get_meta(&"collectible_duration_scale", 1.0)) * (0.5 if config.has_meta(&"wide_shared") else 1.0)
+		attack_override_left = (5.0 if attack_override == AttackOverride.SPIN else 6.0) * float(config.get_meta(&"collectible_duration_scale", 1.0)) * (float(config.get_meta(&"wide_share_scale", 0.5)) if config.has_meta(&"wide_shared") else 1.0)
 		_spin_hit_left = 0.0
 		_attack_elapsed = -1.0
 		_attack_cooldown = 0.0

@@ -43,6 +43,8 @@ const RADIUS_MAX: float = 128.0 ## 最大视觉半径，防止异常参数铺满
 const BURST_LIFE: Dictionary = {"burn": 0.45, "mine": 0.6, "sword": 0.36} ## 一次性特效时长。
 const FLAME_COLUMNS: Array = [-7, -3, 1, 5] ## 火舌列的横向位置（留 1px 缝，不整片遮敌）。
 const FLAME_HEIGHTS: Array = [5, 9, 11, 7] ## 火舌列的基础高度。
+const FLAME_ROOTS: Array = [1, -2, 0, -3] ## 火舌根部的纵向错位，四列不齐平。
+const FLAME_ALPHA: float = 0.55 ## 燃烧火舌与余烬的整体透明系数，透出敌人本体。
 const GRENADE_ROWS: Array = [
 	"...##...",
 	"..#cc#..",
@@ -280,27 +282,29 @@ func _pixel_disc(center: Vector2, radius: float, color: Color, step: float) -> v
 static func _hash(a: int, b: int) -> int:
 	return absi((a * 73856093) ^ (b * 19349663) ^ 0x5bd1e995) % 9973
 
-## 燃烧：四列分开的像素火舌（外红、中橙、根黄）+ 底部焦痕 + 上升余烬。
+## 燃烧：四列分开、根部高低错落的半透明像素火舌（外红、中橙、根黄）+ 各列焦痕 + 上升余烬。
 func _draw_burn() -> void:
 	var power: float = burn_intensity()
 	var frame: int = int(age * FLICKER_FPS)
-	draw_rect(Rect2(-8.0, -1.0, 16.0, 1.0), Color(FIRE_DARK, 0.45 * power))
 	for i: int in range(FLAME_COLUMNS.size()):
 		var x: float = float(FLAME_COLUMNS[i])
+		## 本列火舌底边的纵坐标。
+		var base: float = -1.0 + float(FLAME_ROOTS[i])
+		draw_rect(Rect2(x - 1.0, base, 3.0, 1.0), Color(FIRE_DARK, 0.35 * power))
 		var height: float = roundf(float(int(FLAME_HEIGHTS[i]) + _hash(frame, i) % 4) * power)
 		if height < 2.0:
 			continue
 		var lean: float = float(_hash(frame, i + 11) % 3 - 1)
-		draw_rect(Rect2(x - 1.0, -1.0 - height, 3.0, height), Color(FIRE_RED, 0.72))
-		_px(Vector2(x + lean, -2.0 - height), 1.0, Color(FIRE_RED, 0.6))
+		draw_rect(Rect2(x - 1.0, base - height, 3.0, height), Color(FIRE_RED, 0.72 * FLAME_ALPHA))
+		_px(Vector2(x + lean, base - 1.0 - height), 1.0, Color(FIRE_RED, 0.6 * FLAME_ALPHA))
 		var mid: float = roundf(height * 0.65)
-		draw_rect(Rect2(x, -1.0 - mid, 1.0, mid), Color(FIRE_ORANGE, 0.85))
+		draw_rect(Rect2(x, base - mid, 1.0, mid), Color(FIRE_ORANGE, 0.85 * FLAME_ALPHA))
 		var core: float = maxf(1.0, roundf(height * 0.3))
-		draw_rect(Rect2(x, -1.0 - core, 1.0, core), Color(FIRE_YELLOW, 0.9))
+		draw_rect(Rect2(x, base - core, 1.0, core), Color(FIRE_YELLOW, 0.9 * FLAME_ALPHA))
 	for ember: Dictionary in embers:
 		var ratio: float = float(ember["t"]) / maxf(float(ember["life"]), 0.01)
 		var tint: Color = FIRE_YELLOW if ratio < 0.35 else (FIRE_ORANGE if ratio < 0.7 else FIRE_DARK)
-		_px(to_local(ember["p"] as Vector2), 2.0 if ratio < 0.25 else 1.0, Color(tint, 1.0 - ratio * 0.6))
+		_px(to_local(ember["p"] as Vector2), 2.0 if ratio < 0.25 else 1.0, Color(tint, (1.0 - ratio * 0.6) * FLAME_ALPHA))
 
 ## 地雷：点线地面预警圈 + 内圈倒计时弧 + 四角刻度 + 小榴弹与闪烁引信。
 func _draw_mine() -> void:
@@ -427,7 +431,7 @@ func _draw_burst_mine(progress: float) -> void:
 ## 燃烧传播/命中：一圈向外扩散的小火舌与中央火团。
 func _draw_burst_burn(progress: float) -> void:
 	var fade: float = 1.0 - progress
-	_pixel_disc(Vector2.ZERO, minf(burst_radius * 0.2, 6.0) * fade, Color(FIRE_ORANGE, 0.6 * fade), 2.0)
+	_pixel_disc(Vector2.ZERO, minf(burst_radius * 0.2, 6.0) * fade, Color(FIRE_ORANGE, 0.6 * fade * FLAME_ALPHA), 2.0)
 	var spread: float = burst_radius * (0.25 + 0.6 * progress)
 	var frame: int = int(age * FLICKER_FPS)
 	for k: int in range(8):
@@ -435,8 +439,8 @@ func _draw_burst_burn(progress: float) -> void:
 		var height: float = roundf((7.0 + float(_hash(frame, k) % 3)) * fade)
 		if height < 1.0:
 			continue
-		draw_rect(Rect2(at.x - 1.0, at.y - height, 3.0, height), Color(FIRE_RED, 0.75 * fade))
-		draw_rect(Rect2(at.x, at.y - roundf(height * 0.5), 1.0, roundf(height * 0.5)), Color(FIRE_YELLOW, 0.9 * fade))
+		draw_rect(Rect2(at.x - 1.0, at.y - height, 3.0, height), Color(FIRE_RED, 0.75 * fade * FLAME_ALPHA))
+		draw_rect(Rect2(at.x, at.y - roundf(height * 0.5), 1.0, roundf(height * 0.5)), Color(FIRE_YELLOW, 0.9 * fade * FLAME_ALPHA))
 
 ## 魔剑命中：交叉紫黑斩痕快速展开后变细，外圈紫色点环。
 func _draw_burst_sword(progress: float) -> void:

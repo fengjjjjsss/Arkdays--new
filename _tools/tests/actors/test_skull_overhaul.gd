@@ -175,6 +175,14 @@ func _run() -> void:
 			form.pickup_type = PickupConfig.PickupType.SPIRAL
 			skull.call("_share_wide_pickup", form)
 			check(is_equal_approx(float(member.get("sprint_time_left")), previous), "广域不共享形态强化")
+			grant("wide", 4)
+			member.set("attack_override_left", 0.0)
+			skull.call("_share_wide_pickup", pierce)
+			check(is_equal_approx(float(member.get("attack_override_left")), 6.0), "广域IV完整共享弑君者突刺6秒")
+			form.duration = 4.0
+			skull.call("_share_wide_pickup", form)
+			check(float(member.get("sprint_time_left")) >= 4.0, "广域IV共享形态强化")
+			grant("wide", 2)
 	grant("high_ground", 2)
 	skull.is_elevated = true
 	skull.high_ground_left = 20.0

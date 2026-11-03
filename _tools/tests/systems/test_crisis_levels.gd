@@ -153,6 +153,9 @@ func _reward_scaling_case() -> void:
 	_check(is_equal_approx(preload("res://scene/items/collectible_boss_drops.gd").chance("pompeii", 9999.0), 0.20), "0级Boss掉率不加")
 	_level(3)
 	_check(int(_rewards().call("crisis_rarity_rates", 4, 1).get("3", 0)) == 25 and int(_rewards().call("crisis_rarity_rates", 5, 6).get("3", 0)) == 37, "3级稀有度表与后段表")
+	var shop_request: Dictionary = {"chapter": 5}
+	_rewards().call("apply_floor_rates", shop_request, 6)
+	_check(shop_request["rarity_rates"] == _rewards().call("crisis_rarity_rates", 5, 6), "商店与事件按所在层与深度取同一稀有度表")
 	_check(CrisisLevel.scale_interlude_ingots(10) == 13, "3级插曲币×1.3")
 	_level(5)
 	_check(is_equal_approx(preload("res://scene/items/collectible_boss_drops.gd").chance("pompeii", 9999.0), 0.32), "5级Boss掉率+12个百分点")

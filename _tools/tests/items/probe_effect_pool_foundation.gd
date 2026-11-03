@@ -62,7 +62,7 @@ func _probe_registry() -> void:
 	_check(is_equal_approx(EffectCatalog.stat("ks_recharge", 2, "recharge"), 1.5), "弑君者充能II −1.5 秒")
 	_check(is_equal_approx(EffectCatalog.stat("w_recharge", 2, "recharge"), 3.0), "W 充能II −3 秒")
 	_check(EffectCatalog.pool_enabled("w_attack", 4), "攻击IV 可进池")
-	_check(not EffectCatalog.pool_enabled("w_attack", 5), "Lv4（攻击V）现阶段不进池")
+	_check(EffectCatalog.pool_enabled("w_attack", 5), "Lv4（攻击V）已开放进池")
 	_check(EffectCatalog.series_row("sk_guardian").is_empty(), "角色守护已迁移为全队C005藏品")
 	_check(EffectCatalog.display_of("w_attack", 3) == "攻击III", "展示名 = 攻击III")
 	## 池子 UI 文案：三个角色的词条混在同一池里，名字前统一加「角色·」

@@ -152,16 +152,12 @@ func show_shop() -> void:
 	_subtitle.hide()
 	for item: Dictionary in _shop().goods(room_key):
 		_goods_button(item)
-	var state: Dictionary = _shop().state(room_key)
-	var features: Dictionary = _progress().features()
-	var maximum_refreshes: int = int(features.get("refreshes", 0))
-	## 刷新未经存钱罐解锁时不显示按钮。
-	if maximum_refreshes > 0:
-		var remaining: int = maxi(0, maximum_refreshes - int(state.get("refresh_count", 0)))
-		var refresh: Button = _button("刷新商品    %d 源石锭 · 剩余%d次" % [int(_shop().refresh_price()), remaining])
-		refresh.pressed.connect(_refresh_goods)
-		DETAILS.attach(_overlay, refresh, "刷新商品", "更换本店商品。", Color("71b8ff"))
-		refresh.disabled = remaining <= 0 or GameState.originium_ingots < int(_shop().refresh_price())
+	## 刷新不限次数，按钮显示本店下一次的递增价格。
+	var refresh_price: int = int(_shop().refresh_price(room_key))
+	var refresh: Button = _button("刷新商品    %s" % ("免费" if refresh_price == 0 else "%d 源石锭" % refresh_price))
+	refresh.pressed.connect(_refresh_goods)
+	DETAILS.attach(_overlay, refresh, "刷新商品", "更换本店商品。同一间商店每次刷新价格递增。", Color("71b8ff"))
+	refresh.disabled = GameState.originium_ingots < refresh_price
 	var wash: Button = _button("移除一个效果    %d 源石锭" % int(_shop().wash_price()))
 	wash.pressed.connect(show_wash)
 	DETAILS.attach(_overlay, wash, "移除一个效果", "移除一个已有效果系列。", Color("c393ff"))
@@ -194,7 +190,7 @@ func _goods_button(item: Dictionary) -> void:
 		texture = load(Chapter4Rewards.collectible_icon(collectible_id)) as Texture2D
 		color = Color("f3ca64")
 	var sold: bool = bool(item.get("sold", false))
-	var button: Button = _button("%s    %d 源石锭%s" % [label, int(item.get("price", 0)), " · 已售出" if sold else ""])
+	var button: Button = _button("%s    %d 源石锭%s" % [label, int(item.get("price", 0)), "    已售出" if sold else ""])
 	button.name = str(item.get("id", ""))
 	button.icon = texture
 	button.add_theme_constant_override("icon_max_width", 32)
@@ -202,7 +198,7 @@ func _goods_button(item: Dictionary) -> void:
 	button.disabled = sold or GameState.originium_ingots < int(item.get("price", 0))
 	if kind in ["health", "shield"] and not sold and not _can_restore(kind):
 		button.disabled = true
-		button.text += " · 当前已满"
+		button.text += "    当前已满"
 		description += "\n当前主控对应数值已满，无法购买。"
 	DETAILS.attach(_overlay, button, label, description, color, flavor)
 	button.pressed.connect(_buy.bind(str(item.get("id", "")), kind))
@@ -318,7 +314,7 @@ func show_bank() -> void:
 	deposit.disabled = GameState.originium_ingots < 1 or bool(status.get("jammed", false)) or int(status.get("remaining", 0)) <= 0
 	deposit.pressed.connect(_deposit.bind(1))
 	var cost: int = int(status.get("current_cost", 1))
-	var withdraw: Button = _button("提取 1 源石锭 · 罐内扣除 %d" % cost)
+	var withdraw: Button = _button("提取 1 源石锭")
 	withdraw.icon = INGOT_ICON
 	withdraw.add_theme_constant_override("icon_max_width", 28)
 	withdraw.disabled = int(status.get("balance", 0)) < cost
@@ -345,7 +341,7 @@ func _deposit(amount: int) -> void:
 	else:
 		_message.text = "无法存入"
 
-## 刷新资格和次数由后端再验证，不依赖按钮可用性。
+## 刷新价格由后端再验证，不依赖按钮可用性。
 func _refresh_goods() -> void:
 	if _shop().refresh(room_key):
 		show_shop()

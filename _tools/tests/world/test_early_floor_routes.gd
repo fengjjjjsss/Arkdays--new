@@ -101,6 +101,12 @@ func _run() -> void:
 	state.call("reset_run")
 	check(change_scene_to_file("res://scene/floor2/floor2_reward1.tscn") == OK, "open relic room")
 	await settle()
+	var chest: Node2D = current_scene.get_node("RewardChest") as Node2D
+	(current_scene.get_node("Player") as Node2D).global_position = chest.global_position + Vector2(0, 14)
+	await physics_frame
+	check(bool(chest.call("try_open")), "relic room chest opens")
+	for frame: int in range(30):
+		await process_frame
 	var relic_ui: Node = current_scene.get_node("EarlyFloorFlow").get("loot_ui") as Node
 	for item: Dictionary in (load("res://scene/chapter4/chapter4_rewards.gd") as Script).call("items", str(relic_ui.get("room_key"))):
 		if str(item["kind"]) == "collectible":
@@ -167,7 +173,7 @@ func _test_centurion_exit(state: Node) -> void:
 	check(current_scene != null and current_scene.get_node_or_null("MainlineSquad") != null and (current_scene.get_node("MainlineSquad").get("members") as Array).size() == 3, "three-person squad continues in chapter four")
 	await settle()
 
-## 第一次清房实际界面推荐惊喜，平行图结果跨重试固定。
+## 第一次清房只发一次普通效果选择（不再引导惊喜），平行图结果跨重试固定。
 func _test_first_floor(state: Node) -> void:
 	state.call("reset_run")
 	check(change_scene_to_file("res://scene/floor1/floor1_0.tscn") == OK, "first floor entry")
@@ -192,19 +198,13 @@ func _test_first_floor(state: Node) -> void:
 	check(currency_count == 1, "floor one retains currency reward")
 	check(int(items.back()["amount"]) == 5, "floor one actual clear gives five ingots")
 	var first: Dictionary = items[0]
-	check(bool(first.get("tutorial_surprise", false)), "first clear teaching marker")
+	check(not first.has("tutorial_surprise"), "first clear carries no surprise teaching marker")
 	var options: Array = backend.call("effect_options", key, str(first["id"]))
-	check(options.has("w_surprise_1"), "surprise guaranteed candidate")
-	check(options == backend.call("effect_options", key, str(first["id"])), "teaching cache stable")
+	check(not options.is_empty() and options == backend.call("effect_options", key, str(first["id"])), "first clear effect cache stable")
 	var ui: Node = flow.get("loot_ui")
 	ui.call("open_effect", str(first["id"]))
-	check(bool((state.get("campaign_dialogue_seen") as Dictionary).get("first_loot_surprise", false)), "surprise taught through completed dialogue")
-	check(not bool(ui.get("_subtitle").visible), "teaching has no redundant subtitle")
-	var recommended: Button = root.gui_get_focus_owner() as Button
-	check(recommended != null and recommended.text.contains("惊喜"), "surprise receives initial focus")
-	if recommended != null:
-		recommended.pressed.emit()
-	check(bool(state.get("w_bomb_unlocked")), "selecting surprise unlocks bomb")
+	check(not (state.get("campaign_dialogue_seen") as Dictionary).has("first_loot_surprise"), "first clear plays no surprise dialogue")
+	check(not bool(ui.get("_subtitle").visible), "effect page has no redundant subtitle")
 	ui.call("close_loot")
 	check(reload_current_scene() == OK, "retry first map")
 	await settle()

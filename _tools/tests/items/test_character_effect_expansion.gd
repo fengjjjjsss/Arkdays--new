@@ -116,8 +116,8 @@ func _kingslayer() -> void:
 	_gs.call("grant_effect", "ks_overcrit_1")
 	_gs.call("grant_effect", "ks_overcrit_2")
 	_gs.call("grant_effect", "ks_overcrit_3")
-	_check(is_equal_approx(CombatRules.crit_chance("kingslayer", float(_gs.call("get_crit_chance_bonus", "kingslayer"))), 0.20), "看破III 最终 20%（覆盖式，不累加各级）")
-	_check(is_equal_approx(CombatRules.crit_damage("kingslayer", float(_gs.call("get_crit_damage_bonus", "kingslayer"))), 1.30), "超会心III 最终 1.30 倍")
+	_check(is_equal_approx(CombatRules.crit_chance("kingslayer", float(_gs.call("get_crit_chance_bonus", "kingslayer"))), 0.25), "看破III 最终 25%（覆盖式，不累加各级）")
+	_check(is_equal_approx(CombatRules.crit_damage("kingslayer", float(_gs.call("get_crit_damage_bonus", "kingslayer"))), 1.35), "超会心III 最终 1.35 倍")
 	_check(is_zero_approx(float(_gs.call("get_crit_chance_bonus", "skull"))), "看破只属于弑君者")
 	_gs.call("grant_effect", "ks_challenger_1")
 	var base_attack: float = float(_ks.call("get_attack_damage"))
@@ -128,7 +128,7 @@ func _kingslayer() -> void:
 	_gs.call("note_leader_phase_one_ended", boss)
 	_gs.call("note_leader_phase_one_ended", boss_two)
 	_check(bool(_gs.call("challenger_active")) and is_equal_approx(float(_ks.call("get_attack_damage")), base_attack + 1.0), "一阶段结束后攻击+1，多次/多Boss只一份")
-	_check(is_equal_approx(CombatRules.crit_chance("kingslayer", float(_gs.call("get_crit_chance_bonus", "kingslayer"))), 0.30), "挑战者暴击率+10个百分点")
+	_check(is_equal_approx(CombatRules.crit_chance("kingslayer", float(_gs.call("get_crit_chance_bonus", "kingslayer"))), 0.35), "挑战者暴击率+10个百分点")
 	boss.free()
 	_check(bool(_gs.call("challenger_active")), "另一登记Boss仍在场时保持")
 	boss_two.set("is_dead", true)
@@ -213,12 +213,12 @@ func _reinforcements() -> void:
 	_check(is_zero_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp")), "未持有奇兵无入场隐匿")
 	_gs.call("grant_effect", "ks_usurp_1")
 	_gs.call("grant_effect", "ks_raiders_1")
-	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 10.0) and is_zero_approx(ReinforcementCatalog.entry_stealth_seconds("support_compatriots")), "奇兵I 夺冕队10秒，其他队伍不获得")
+	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 8.0) and is_zero_approx(ReinforcementCatalog.entry_stealth_seconds("support_compatriots")), "奇兵I 夺冕队8秒，其他队伍不获得")
 	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
 	_gs.set("crisis_level", CrisisLevel.max_level())
 	_gs.call("grant_effect", "ks_raiders_2")
 	_gs.set("crisis_level", CrisisLevel.default_level())
-	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 20.0), "奇兵II 20秒")
+	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 16.0), "奇兵II 16秒")
 
 ## 平衡调参：碎骨基础储存/充能/防御/榴弹、感召覆盖余烬行军、长刃与白色引线。
 func _demo_tuning() -> void:

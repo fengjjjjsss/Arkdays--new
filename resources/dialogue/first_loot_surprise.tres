@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Line_1"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "清干净了~来看看战利品。"
+text = "箱子打开了~来看看战利品。"
 
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
@@ -31,4 +31,4 @@ text = "敌人挤得越紧，惊喜越大~"
 [resource]
 script = ExtResource("1_script")
 lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5")])
-note = "首次清房搜刮：W 单人引导选惊喜I（小丑盒子）"
+note = "新号初次补给奖励房开箱：W 单人引导选惊喜I（小丑盒子）"

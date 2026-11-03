@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Floor 5 route rooms: four normal + four hard + three extreme maps (52 waves), the Boss arena, plus the start, shop, reward and event rooms of the twelve-room route.",
+  "note": "Floor 5 route rooms: four normal + four hard + three extreme maps (52 waves), the Boss arena, plus the start, shop, reward and event rooms of the eleven-room route.",
   "rooms": [
     {
       "id": "c5_normal_1",
@@ -57,7 +57,7 @@
     {
       "id": "c5_hard_1",
       "design_id": "hard_1",
-      "title": "5-NO.05 · 晶脊错阵",
+      "title": "5-NO.05 · 火山学者",
       "tier": "hard",
       "kind": "晶簇分割／侧击",
       "blue_gates": 8,
@@ -70,7 +70,7 @@
     {
       "id": "c5_hard_2",
       "design_id": "hard_2",
-      "title": "5-NO.06 · 双垒争夺",
+      "title": "5-NO.06 · 剑雨连绵",
       "tier": "hard",
       "kind": "拉锯战",
       "blue_gates": 9,
@@ -83,7 +83,7 @@
     {
       "id": "c5_hard_3",
       "design_id": "hard_3",
-      "title": "5-NO.07 · 遮日空域",
+      "title": "5-NO.07 · 酸橙信使",
       "tier": "hard",
       "kind": "重型空地战",
       "blue_gates": 8,
@@ -96,7 +96,7 @@
     {
       "id": "c5_hard_4",
       "design_id": "hard_4",
-      "title": "5-NO.08 · 三线壁垒",
+      "title": "5-NO.08 · 杀戮天使",
       "tier": "hard",
       "kind": "纵深攻坚",
       "blue_gates": 9,
@@ -109,7 +109,7 @@
     {
       "id": "c5_extreme_1",
       "design_id": "extreme_1",
-      "title": "5-NO.09 · 荒原会战",
+      "title": "5-NO.09 · 二番战！龙门近卫局！",
       "tier": "extreme",
       "kind": "大型阵地会战／指挥纵深",
       "blue_gates": 10,
@@ -122,7 +122,7 @@
     {
       "id": "c5_extreme_2",
       "design_id": "extreme_2",
-      "title": "5-NO.10 · 长风追猎",
+      "title": "5-NO.10 · 惊天！企鹅物流大劫案！",
       "tier": "extreme",
       "kind": "高压追逐／连续阻击",
       "blue_gates": 10,
@@ -135,7 +135,7 @@
     {
       "id": "c5_extreme_3",
       "design_id": "extreme_3",
-      "title": "5-NO.11 · 孤垒破围",
+      "title": "5-NO.11 · 揭秘！泰拉大陆奇谭！",
       "tier": "extreme",
       "kind": "围困反击／多向拉锯",
       "blue_gates": 12,
@@ -148,7 +148,7 @@
     {
       "id": "c5_boss",
       "design_id": "boss",
-      "title": "5-NO.12 · 断垒决战",
+      "title": "5-NO.12 · 巴别塔的恶灵",
       "tier": "boss",
       "kind": "Boss场地（博士关底，七波见chapter5_boss.tres）",
       "blue_gates": 7,
@@ -185,7 +185,7 @@
     },
     {
       "id": "c5_reward_1",
-      "title": "5-NO.13 · 沙丘补给点",
+      "title": "5-NO.13 沙丘补给点",
       "tier": "reward",
       "scene_path": "res://scene/chapter5/chapter5_reward_1.tscn",
       "encounter_path": "res://resources/config/chapter5_reward_1.tres",
@@ -194,7 +194,7 @@
     },
     {
       "id": "c5_reward_2",
-      "title": "5-NO.14 · 废站物资库",
+      "title": "5-NO.14 废站物资库",
       "tier": "reward",
       "scene_path": "res://scene/chapter5/chapter5_reward_2.tscn",
       "encounter_path": "res://resources/config/chapter5_reward_2.tres",
@@ -250,11 +250,23 @@
       "encounter_path": "res://resources/config/chapter5_event_workshop.tres",
       "blue_gates": 0,
       "red_gates": 0
+    },
+    {
+      "id": "c5_event_centurion",
+      "title": "萨卡兹百夫长",
+      "tier": "event",
+      "introduced_version": 2,
+      "requires_collectible": "C036",
+      "scene_path": "res://scene/chapter5/chapter5_event_centurion.tscn",
+      "encounter_path": "res://resources/config/chapter5_event_centurion.tres",
+      "blue_gates": 0,
+      "red_gates": 0
     }
   ],
   "route_rules": {
-    "note": "Twelve-room route: depth 0 start, depth 11 Boss; every finished route holds at least the required rooms. Route version 2 fixes the last route room (depth 10) to final_room_tier and honours per-room min_depth / introduced_version.",
-    "room_count": 12,
+    "note": "Eleven-room route since v3: depth 0 start, depth 10 Boss (v1/v2 snapshots replay with legacy_room_count twelve); every finished route holds at least the required rooms. Route version 2 fixes the last route room (Boss minus one) to final_room_tier and honours per-room min_depth / introduced_version.",
+    "room_count": 11,
+    "legacy_room_count": 12,
     "final_room_tier": "shop",
     "options": [
       2,

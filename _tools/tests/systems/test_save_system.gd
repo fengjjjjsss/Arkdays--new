@@ -125,7 +125,7 @@ func _run() -> void:
 	title.call("_refresh_menu")
 	check(bool(root.get_node("CharacterPanel").call("_title_playing")), "B panel blocked on title")
 
-	## 新游戏 → 建立全新进度档案并进入初始房，出口通往小试牛刀。
+	## 新游戏 → 建立全新进度档案并进入初始房，出口通往本局抽到的平行图（小试牛刀已移出路线）。
 	saves.call("start_new_game", 0)
 	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "new game enters tutorial")
 	check(not paused, "tutorial no longer waits on old start screen")
@@ -134,7 +134,8 @@ func _run() -> void:
 	check(bool(saves.call("has_slot", 0)), "new game writes a progress profile")
 	var info: Dictionary = saves.call("slot_info", 0) as Dictionary
 	check(int(info.get("runs", -1)) == 0 and not bool(info.get("veteran", true)), "fresh profile starts from zero: " + str(info))
-	check(str(current_scene.call("_first_battle_path")) == "res://scene/floor1/floor1_0.tscn", "fresh profile exits to 0-0")
+	var fresh_path: String = str(current_scene.call("_first_battle_path"))
+	check(fresh_path in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn"] and str(state.get("floor1_parallel_path")) == fresh_path, "fresh profile exits straight to the run's parallel map: " + fresh_path)
 	check(int(state.get("originium_ingots")) == 0 and not bool(state.call("has_effect", "w", "surprise")), "fresh profile has no starting perks")
 
 	## 操作指引：播完记入档案，下一局（reset_run 后）仍视为已看过；剧情对白不受影响。
@@ -197,7 +198,7 @@ func _run() -> void:
 	check(int(saves.get("active_slot")) == 0, "restart keeps slot")
 	check(bool(saves.call("guide_seen", "tutorial")), "restart keeps seen guides")
 
-	## 首次击败庞贝：之后的开局跳过小试牛刀，W 自带惊喜I与 4 枚源石锭。
+	## 首次击败庞贝：之后的开局 W 自带惊喜I与 4 枚源石锭，出口同样直达平行图。
 	check(not bool(saves.call("veteran_start")), "no veteran start before Pompeii")
 	PermanentUnlocks.on_boss_defeated("pompeii")
 	check(bool(saves.call("veteran_start")), "first Pompeii kill enables veteran start")
@@ -212,8 +213,8 @@ func _run() -> void:
 	check(bool(state.call("has_effect", "w", "surprise")) and bool(state.get("w_bomb_unlocked")), "veteran run starts with 惊喜I")
 	check(int(state.get("originium_ingots")) == 4, "veteran run starts with 4 ingots")
 	var skip_path: String = str(current_scene.call("_first_battle_path"))
-	check(skip_path in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn"], "veteran tutorial exit skips 0-0: " + skip_path)
-	check(str(state.get("floor1_parallel_path")) == skip_path, "skip reuses the run's parallel map roll")
+	check(skip_path in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn"], "veteran tutorial exit leads to a parallel map: " + skip_path)
+	check(str(state.get("floor1_parallel_path")) == skip_path, "the exit reuses the run's parallel map roll")
 
 	## 另一个存档是独立的：从零开始，没有指引记录与开局福利。
 	saves.call("return_to_title")

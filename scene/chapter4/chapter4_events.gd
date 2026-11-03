@@ -36,13 +36,15 @@ static func owned_series() -> Array[Dictionary]:
 ## 给单次交易使用独立种子，不改变战斗暴击或掉落随机序列。
 static func random_for(key: String, ordinal: int) -> RandomNumberGenerator:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = key.hash() + ordinal * 104729
+	rng.seed = Chapter4Rewards.room_seed(key) + ordinal * 104729
 	return rng
 
 ## 事件首次生成效果候选时读取并写回共享计数；冻结候选的浏览和领取不调用此入口。
 static func generate_effect_pool(request: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var counters: Dictionary = GameState.effect_pool_state
 	var shared_request: Dictionary = request.duplicate(true)
+	if not shared_request.has("rarity_rates"):
+		Chapter4Rewards.apply_floor_rates(shared_request)
 	for counter: String in ["protection", "lv4_protection", "starvation"]:
 		shared_request[counter] = counters.get(counter, {})
 	var generated: Dictionary = EffectPoolEngine.generate(shared_request, rng)
@@ -135,8 +137,8 @@ static func restructure(key: String) -> Dictionary:
 	_checkpoint_effects()
 	return pair
 
-## 验证完付款能力才扣钱；大奖未领取时不能继续投币。
-static func draw(key: String, actor: Node, forced_kind: String = "") -> Dictionary:
+## 验证完付款能力才扣钱；大奖未领取时不能继续投币。chapter为抽奖摊所在层，缺省按当前场景识别。
+static func draw(key: String, actor: Node, forced_kind: String = "", chapter: int = 0) -> Dictionary:
 	var record: Dictionary = state(key)
 	var rules: Dictionary = config()["lottery"]
 	var price: int = int(rules["price"])
@@ -160,7 +162,9 @@ static func draw(key: String, actor: Node, forced_kind: String = "") -> Dictiona
 	record["draws"] = int(record["draws"]) + 1
 	var result: Dictionary = {"kind":kind,"ordinal":record["draws"],"cost":price}
 	if kind == "jackpot":
-		var request: Dictionary = {"chapter":4,"stage":"final","pool_type":"build","size":int(rules["choices"]),"lv4_enabled":false,"role_effects":GameState.effect_table(),"unlocked":GameState.unlocked_roles()}
+		## 大奖按抽奖摊所在层取候选与权重。
+		var floor_index: int = chapter if chapter > 0 else maxi(4, CollectibleCatalog.current_chapter())
+		var request: Dictionary = {"chapter":floor_index,"stage":"final","pool_type":"build","size":int(rules["choices"]),"lv4_enabled":false,"role_effects":GameState.effect_table(),"unlocked":GameState.unlocked_roles()}
 		var generated: Dictionary = generate_effect_pool(request,rng)
 		record["pending"] = generated.get("effect_ids",[]).duplicate()
 		if (record["pending"] as Array).is_empty():

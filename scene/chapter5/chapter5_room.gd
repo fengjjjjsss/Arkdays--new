@@ -1,5 +1,5 @@
-## ===== 第五层房间：复用第四层房间流程，独立注册表、十二房正式路线与试玩出口 =====
-## 正式路线（chapter5_route.gd）：初始房→十间选路房→Boss，状态存 GameState.floor5_route_state；
+## ===== 第五层房间：复用第四层房间流程，独立注册表、十一房正式路线与试玩出口 =====
+## 正式路线（chapter5_route.gd）：初始房→九间选路房→Boss，状态存 GameState.floor5_route_state；
 ## 战斗、商店、奖励、事件与Boss房都用本脚本。F6/F1 直达的战斗图仍走独立试玩选路（chapter5_preview_route.gd）。
 ## Boss房是博士关底（Chapter5DoctorBattle）：博士生命归零后播放未完待续并以胜利结算本局；全员倒地按正式规则失败。
 ## Boss房标题后先播开战剧情 chapter5_doctor_intro（每局一次）交代博士的费用、回费单位与情报来源，剧情期间房间冻结。
@@ -63,7 +63,7 @@ func _play_chapter_intro() -> void:
 func registry_path() -> String:
 	return REGISTRY
 
-## 第五层正式路线：十二房选路，状态独立于第四层。
+## 第五层正式路线：十一房选路，状态独立于第四层。
 func _new_route() -> Chapter4Route:
 	return Chapter5Route.new()
 

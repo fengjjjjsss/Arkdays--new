@@ -31,7 +31,7 @@ room_id = "c5_boss"
 encounter = ExtResource("2_81kg7")
 boss_encounter = true
 map_size = Vector2i(72, 50)
-room_title = "5-NO.12 · 断垒决战"
+room_title = "5-NO.12 · 巴别塔的恶灵"
 
 [node name="GroundTileMapLayer" parent="." unique_id=2090266972 instance=ExtResource("3_ju2cl")]
 

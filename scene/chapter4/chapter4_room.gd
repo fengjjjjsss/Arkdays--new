@@ -2,6 +2,7 @@
 extends "res://scene/world/mainline_level.gd"
 class_name Chapter4Room
 
+const REWARD_CHEST: Script = preload("res://scene/world/reward_chest.gd") ## 奖励房中央宝箱，打开后才生成搜刮。
 @export var event_floor: int = 4 ## 共享事件控制器读取所属层。
 @export var room_id: String = "" ## Every saved scene owns one permanent pool ID.
 @export var encounter: Chapter4EncounterConfig = null ## Fixed wave plan and routes for this scene.
@@ -54,7 +55,7 @@ func _enter_tree() -> void:
 func registry_path() -> String:
 	return Chapter4Route.REGISTRY_PATH
 
-## 本层路线规则；第五层房间覆盖为十二房路线。
+## 本层路线规则；第五层房间覆盖为十一房路线。
 func _new_route() -> Chapter4Route:
 	return Chapter4Route.new()
 
@@ -115,7 +116,7 @@ func _ready() -> void:
 		shop_ui.set("room_key", loot_key)
 		shop_ui.set("_room", self)
 		add_child(shop_ui)
-		Chapter4Shop.ensure_shop(loot_key, loot_key.hash())
+		Chapter4Shop.ensure_shop(loot_key, Chapter4Rewards.room_seed(loot_key))
 		loot_ui.get_node("RunEconomy").hide()
 		_on_room_completed("shop")
 	elif tier == "reward":
@@ -205,16 +206,18 @@ func _on_room_completed(reason: String) -> void:
 	_configure_exits()
 	var tier: String = str(descriptor.get("tier", "normal"))
 	var battle: Chapter4Battle = get_node("WaveSpawner") as Chapter4Battle
-	if tier not in ["shop", "event"]:
-		var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, battle.captured_count(), battle.blue_count(), loot_key.hash(), reward_chapter(), _reward_depth())
+	if tier not in ["shop", "event", "reward"]:
+		var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, battle.captured_count(), battle.blue_count(), Chapter4Rewards.room_seed(loot_key), reward_chapter(), _reward_depth())
 		Chapter4Rewards.append_boss_drops(loot_key)
 		BattleInterlude.append_loot(loot_key)
 		PermanentUnlocks.on_battle_cleared(tier, 4, bool(loot.get("all_captured", false)))
 	if tier in ["normal", "hard", "extreme", "hidden", "boss"]:
 		_apply_collectible_clear.call_deferred()
-	if tier in ["normal", "hard", "extreme", "hidden", "reward"]:
+	if tier in ["normal", "hard", "extreme", "hidden"]:
 		loot_ui.presentation_busy = true
 		_show_loot_when_ready.call_deferred()
+	elif tier == "reward":
+		_place_reward_chest()
 	elif tier == "boss" and get_node_or_null("Chapter4Finale") != null:
 		## 第四层Boss搜刮由终局在撤退对白后开放。
 		loot_ui.presentation_busy = true
@@ -224,6 +227,23 @@ func _on_room_completed(reason: String) -> void:
 	var finale: Node = get_node_or_null("Chapter4Finale")
 	if finale != null:
 		finale.call_deferred("battle_finished")
+
+## 奖励房中央放宝箱；已生成清单的房间重进时宝箱保持打开，Tab 仍可重开搜刮。
+func _place_reward_chest() -> void:
+	var fresh: bool = get_node_or_null("RewardChest") == null
+	var chest: Node2D = REWARD_CHEST.place(self, GameState.chapter4_loot.has(loot_key))
+	if fresh:
+		chest.connect("opened", _open_reward_chest)
+
+## 开箱才生成奖励房清单（一件通用藏品），再展开搜刮。
+func _open_reward_chest() -> void:
+	var battle: Chapter4Battle = get_node("WaveSpawner") as Chapter4Battle
+	var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, "reward", battle.captured_count(), battle.blue_count(), Chapter4Rewards.room_seed(loot_key), reward_chapter(), _reward_depth())
+	Chapter4Rewards.append_boss_drops(loot_key)
+	BattleInterlude.append_loot(loot_key)
+	PermanentUnlocks.on_battle_cleared("reward", 4, bool(loot.get("all_captured", false)))
+	loot_ui.presentation_busy = true
+	_show_loot_when_ready()
 
 ## 在清场信号完成队员救援后，按冻结的藏品快照执行一次清房事件。
 func _apply_collectible_clear() -> void:
@@ -236,7 +256,8 @@ func _apply_collectible_clear() -> void:
 		for actor: Node in get_tree().get_nodes_in_group(&"player"):
 			if actor is Player:
 				(actor as Player).receive_healing(amount, false)
-	if str(loot.get("tier", "")) == "boss":
+	## 第四层Boss的清房奖励金已计入搜刮源石锭；只有不发搜刮的第五层关底在这里直接发放。
+	if str(loot.get("tier", "")) == "boss" and int(loot.get("chapter", 4)) >= 5:
 		GameState.originium_ingots += int(loot.get("clear_bonus_ingots", 0))
 	# lint:ignore node_ref — mainline_level动态安装，实际清房回归覆盖。
 	var squad: Node = get_node_or_null("MainlineSquad")

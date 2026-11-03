@@ -5,7 +5,7 @@
       "base_ingots": 8,
       "point_ingots": 2,
       "four_chance": 0.5,
-      "special_ingots": 6,
+      "special_ingots": 5,
       "special_size": 4,
       "special_weights": {
         "currency": 50,
@@ -17,7 +17,7 @@
       "base_ingots": 12,
       "point_ingots": 3,
       "five_chance": 0.15,
-      "special_ingots": 10,
+      "special_ingots": 8,
       "special_size": 5,
       "special_weights": {
         "currency": 40,
@@ -27,9 +27,9 @@
     },
     "extreme": {
       "base_ingots": 15,
-      "point_ingots": 3,
+      "point_ingots": 2,
       "four_chance": 0.5,
-      "special_ingots": 12,
+      "special_ingots": 10,
       "special_size": 5
     },
     "boss": {

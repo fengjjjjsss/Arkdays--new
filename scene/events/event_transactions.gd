@@ -3,6 +3,7 @@ extends RefCounted
 class_name EventTransactions
 
 const CONFIG_PATH: String = "res://resources/config/event_expansion.json" ## 事件概率、类别与投放边界。
+const CENTURION_LEDGER: String = "run:centurion" ## 百夫长事件在chapter4_events中的本局账目：是否交出魔剑。
 static var _config: Dictionary = {} ## 配置缓存不保存单局结果。
 
 ## 读取统一配置，测试可检查分类但不需要写存档。
@@ -19,10 +20,10 @@ static func state(key: String) -> Dictionary:
 		GameState.chapter4_events[key] = {"resolved": false, "last_notice": ""}
 	return GameState.chapter4_events[key]
 
-## 同一房间独立随机流，不消耗战斗随机序列。
+## 同一房间独立随机流（含本局盐，换局重新随机），不消耗战斗随机序列。
 static func _rng(key: String, chapter: int, salt: int) -> RandomNumberGenerator:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = key.hash() + chapter * 104729 + salt
+	random.seed = Chapter4Rewards.room_seed(key) + chapter * 104729 + salt
 	return random
 
 ## 交换分组完全由配置决定，未知稀有度不能参与交换。
@@ -293,6 +294,38 @@ static func scout_loot_key(floor_number: int) -> String:
 static func scout_return_notice() -> String:
 	var record: Dictionary = GameState.chapter4_events.get(GameState.SCOUT_LEDGER, {})
 	return "%s归队，带回了一些东西" % EffectCatalog.character_name(GameState.normalize_role(str(record.get("role", ""))))
+
+## 本局仍持有百夫长认得的萨卡兹魔剑。
+static func centurion_sword_held() -> bool:
+	var sword: String = str(config().get("centurion", {}).get("collectible_id", ""))
+	return not sword.is_empty() and int(GameState.collectibles.get(sword, 0)) > 0
+
+## 百夫长二选一：交出魔剑则失去该藏品、关底百夫长驰援；留下魔剑则站立队员生命回满、关底不驰援。一房一次。
+static func centurion_choose(key: String, pledge: bool, members: Array, chapter: int) -> bool:
+	var record: Dictionary = state(key)
+	if bool(record.get("resolved", false)) or not _chapter_allowed("centurion", chapter) or not centurion_sword_held():
+		return false
+	if pledge:
+		var next: Dictionary = GameState.collectibles.duplicate(true)
+		next.erase(str(config()["centurion"]["collectible_id"]))
+		GameState.collectibles = next
+		record["last_notice"] = "百夫长收下魔剑，会在决战时赶来"
+	else:
+		for member: Node in members:
+			if is_instance_valid(member) and member.get("is_downed") != true and float(member.get("current_hp")) > 0.0:
+				member.set("current_hp", float(member.call("get_max_health")))
+				member.emit_signal("hp_changed", float(member.get("current_hp")))
+		record["last_notice"] = "全队生命已回满"
+	GameState.chapter4_events[CENTURION_LEDGER] = {"pledged": pledge, "from_key": key}
+	record["resolved"] = true
+	record["centurion_pledged"] = pledge
+	_sync_checkpoint()
+	return true
+
+## 本局是否已在百夫长事件中交出魔剑；博士关底据此决定百夫长是否驰援。
+static func centurion_pledged() -> bool:
+	var record: Variant = GameState.chapter4_events.get(CENTURION_LEDGER, {})
+	return record is Dictionary and bool((record as Dictionary).get("pledged", false))
 
 ## 库存不在死亡回滚范围，仍同步检查点显式副本并截断容量，避免未来恢复旧物。
 static func _sync_checkpoint() -> void:

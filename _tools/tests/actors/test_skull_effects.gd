@@ -257,10 +257,10 @@ func _test_data() -> void:
 	_check(is_equal_approx(_data("sk_bone_slash", 4, "grenade_damage_bonus"), 2.0)
 		and is_equal_approx(_data("sk_bone_slash", 4, "chain_grenade_on_break_death"), 1.0),
 		"骨斩IV 数据：榴弹伤害+2 且破防死亡连锁")
-	_check(not EffectCatalog.pool_enabled("sk_bone_slash", 4), "骨斩IV 暂不投放（Lv4 池未开放）")
+	_check(EffectCatalog.pool_enabled("sk_bone_slash", 4), "骨斩IV 已开放投放")
 	_check(EffectCatalog.rarity("sk_mobility_alpha", 2) == 4
-		and not EffectCatalog.pool_enabled("sk_mobility_alpha", 2),
-		"机动阿尔法II 已升为 Lv4（碎骨的 Lv4 之一，现阶段不投放）")
+		and EffectCatalog.pool_enabled("sk_mobility_alpha", 2),
+		"机动阿尔法II 为 Lv4 且已开放投放")
 	_check(is_equal_approx(_data("sk_mobility_alpha", 1, "platform_cd"), 4.0)
 		and is_equal_approx(_data("sk_mobility_alpha", 2, "platform_cd"), 2.0)
 		and is_equal_approx(_data("sk_mobility_alpha", 2, "dismount_dodge_seconds"), 2.0),

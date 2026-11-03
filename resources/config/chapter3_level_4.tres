@@ -4,11 +4,10 @@
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_4_1.tres" id="W1"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_4_3.tres" id="W3"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_4_7.tres" id="W7"]
-[ext_resource type="Resource" path="res://resources/config/chapter3_wave_4_8.tres" id="W8"]
 [ext_resource type="Resource" path="res://resources/config/chapter3_wave_4_9.tres" id="W9"]
 [ext_resource type="Script" path="res://resources/config/wave_config.gd" id="wave"]
 
 [resource]
 script = ExtResource("level")
 level_name = "2-4 坠机残骸"
-waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W3"), ExtResource("W7"), ExtResource("W8"), ExtResource("W9")])
+waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W3"), ExtResource("W7"), ExtResource("W9")])

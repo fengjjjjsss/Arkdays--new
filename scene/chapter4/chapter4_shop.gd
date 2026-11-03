@@ -123,6 +123,7 @@ static func effect_options(room_key: String, id: String) -> Array[String]:
 		var counters: Dictionary = GameState.effect_pool_state
 		var request: Dictionary = {"chapter": CollectibleCatalog.current_chapter(), "stage": "final", "pool_type": Chapter4Rewards.pool_type_for_size(size), "size": size, "role_effects": GameState.effect_table(), "unlocked": GameState.unlocked_roles(), "lv4_enabled": size == 5, "protection": counters.get("protection", {}), "lv4_protection": counters.get("lv4_protection", {}), "starvation": counters.get("starvation", {})}
 		request["max_rarity"] = Chapter4Rewards.floor_max_rarity(int(request["chapter"])) ## 第一层商店同样只卖稀有度1。
+		Chapter4Rewards.apply_floor_rates(request)
 		var generated: Dictionary = EffectPoolEngine.generate(request, rng)
 		var options: Array[String] = []
 		for value: Variant in generated.get("effect_ids", []):
@@ -254,17 +255,33 @@ static func bank_status() -> Dictionary:
 	var deposited: int = int(run.get("deposited", 0))
 	return {"deposited": deposited, "jammed": bool(run.get("jammed", false)), "withdrawals": int(run.get("withdrawals", 0)), "remaining": maxi(0, int(config().get("bank", {}).get("max_deposit", 18)) - deposited), "balance": int(data["balance"]), "lifetime": int(data["lifetime"]), "current_cost": withdrawal_cost()}
 
-## 固定刷新价格，次数随永久进度解锁。
-static func refresh_price() -> int:
-	return maxi(1, int(config().get("prices", {}).get("refresh", 5)))
+## 本店下一次刷新价格：基数×斐波那契(1、1、2、3、5……)，同店递增、换店重置；存钱罐可额外送一次免费首刷、降基数。
+static func refresh_price(room_key: String = "") -> int:
+	var features: Dictionary = ShopProgress.features()
+	var count: int = int(state(room_key).get("refresh_count", 0))
+	if bool(features.get("free_first_refresh", false)):
+		if count == 0:
+			return 0
+		## 免费那次是额外赠送，不占用递增序列。
+		count -= 1
+	var base: int = maxi(1, int(features.get("refresh_base", config().get("prices", {}).get("refresh", 10))))
+	var previous: int = 0
+	var current: int = 1
+	for index: int in range(count):
+		var next: int = previous + current
+		previous = current
+		current = next
+	return base * current
 
-## 刷新会替换未售出商品与候选，每次次数及seed保留在房间状态。
+## 刷新不限次数，会替换未售出商品与候选，每次次数及seed保留在房间状态。
 static func refresh(room_key: String) -> bool:
 	var shop: Dictionary = state(room_key)
-	if shop.is_empty() or int(shop["refresh_count"]) >= int(ShopProgress.features()["refreshes"]) or GameState.originium_ingots < refresh_price():
+	var price: int = refresh_price(room_key)
+	if shop.is_empty() or GameState.originium_ingots < price:
 		return false
-	GameState.originium_ingots -= refresh_price()
-	PermanentUnlocks.on_shop_spent(refresh_price())
+	GameState.originium_ingots -= price
+	if price > 0:
+		PermanentUnlocks.on_shop_spent(price)
 	shop["refresh_count"] = int(shop["refresh_count"]) + 1
 	_stock(shop)
 	return true
@@ -284,10 +301,10 @@ static func _stock(shop: Dictionary) -> void:
 	var reserved: Array[String] = []
 	for index: int in range(count):
 		var extra: bool = index >= base_count
-		## 固定效果栏占据普通商品之后的序号，会员额外槽顺延一位。
-		var ordinal: int = index + 1 if extra else index
+		## 两格固定效果栏占据普通商品之后的序号，会员额外槽顺延两位。
+		var ordinal: int = index + 2 if extra else index
 		if index == base_count:
-			list.append(_fixed_effect_good(shop, weights, bool(features["effect5"]), base_count))
+			list.append_array(_fixed_effect_goods(shop, weights, bool(features["effect5"]), base_count))
 		var slot_weights: Dictionary = membership.get("weights", weights) if extra else weights
 		var keys: Array[String] = ["health", "shield", "collectible", "effect3", "effect4"]
 		if extra:
@@ -313,10 +330,17 @@ static func _stock(shop: Dictionary) -> void:
 			reserved.append(str(good["collectible_id"]))
 		list.append(good)
 	if count == base_count:
-		list.append(_fixed_effect_good(shop, weights, bool(features["effect5"]), base_count))
+		list.append_array(_fixed_effect_goods(shop, weights, bool(features["effect5"]), base_count))
 	shop["goods"] = list
 
-## 固定效果栏：普通商品之外再给一格效果，候选数按本店现行权重在效果档中抽取；独立随机源，不扰动其余商品。
+## 两格固定效果栏：第一格候选数按权重抽取，第二格固定为效果三选一，序号依次占用ordinal与ordinal+1。
+static func _fixed_effect_goods(shop: Dictionary, weights: Dictionary, effect5: bool, ordinal: int) -> Array[Dictionary]:
+	var weighted: Dictionary = _fixed_effect_good(shop, weights, effect5, ordinal)
+	var three: Dictionary = {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal + 1], "ordinal": ordinal + 1, "kind": "effect", "sold": false, "size": 3, "collectible_id": "", "base_price": int(config().get("prices", {}).get("effect3", 1)), "fixed_effect": true}
+	var result: Array[Dictionary] = [weighted, three]
+	return result
+
+## 权重效果栏：普通商品之外再给一格效果，候选数按本店现行权重在效果档中抽取；独立随机源，不扰动其余商品。
 static func _fixed_effect_good(shop: Dictionary, weights: Dictionary, effect5: bool, ordinal: int) -> Dictionary:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (int(shop["seed"]) ^ 0x45464658) + int(shop["refresh_count"]) * 1000003

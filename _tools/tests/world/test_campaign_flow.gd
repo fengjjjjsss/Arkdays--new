@@ -144,8 +144,24 @@ func _clear_combat(room: Node) -> void:
 				await _pump()
 			check(bool(room.get("_completion_sent")), "centurion and post-death supplies complete through room controller")
 
+## 奖励房先走到中央宝箱前按交互打开，搜刮清单才生成。
+func _open_chest(room: Node) -> void:
+	var chest: Node2D = room.get_node_or_null("RewardChest") as Node2D
+	if chest == null or bool(chest.get("is_open")):
+		return
+	check(not (state.get("chapter4_loot") as Dictionary).has(str(room.get("loot_key")) if _fourth(room) else str(room.get_node("EarlyFloorFlow").get("loot_key"))), "reward chest holds loot until opened")
+	for frame: int in range(400):
+		var walker: Node2D = _main(room) as Node2D
+		if walker != null:
+			walker.global_position = chest.global_position + Vector2(0, 14)
+		if bool(chest.call("try_open")):
+			break
+		await _pump()
+	check(bool(chest.get("is_open")), "reward chest opens from its front: " + room.scene_file_path)
+
 ## Wait for presentation, then claim using the real UI with duplicate-claim guards.
 func _take_loot(room: Node) -> void:
+	await _open_chest(room)
 	var flow: Node = room.get_node_or_null("EarlyFloorFlow")
 	var loot: Node = room.get("loot_ui") if _fourth(room) else flow.get("loot_ui") if flow != null else null
 	if loot == null:
@@ -220,7 +236,11 @@ func _exit(room: Node, branch: int = 0) -> bool:
 		while is_instance_valid(room) and current_scene == room and Time.get_ticks_msec() < deadline:
 			await physics_frame
 	else:
-		gate.call("_try_transition", _main(room))
+		## 真实玩家要走到出口才会离开：先把主控放到出口上，避免停在事件选项旁被二次确认拦下。
+		var walker: Node2D = _main(room) as Node2D
+		if walker != null:
+			walker.global_position = (gate as Node2D).global_position
+		gate.call("_try_transition", walker)
 	await _settle()
 	check(current_scene != room, "real gate changes scene: " + destination)
 	if current_scene == room:
@@ -300,21 +320,34 @@ func _finish_floor5() -> void:
 	check(not bool(current_scene.get("standalone_preview")) and int((state.get("floor5_route_state") as Dictionary).get("depth", -1)) == 1, "first floor five room runs on the formal route")
 	var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
 	check(bool(route.call("restore", state.get("floor5_route_state"))), "floor five route snapshot restores")
-	while int(route.get("depth")) < 11:
+	while int(route.get("depth")) < int(route.call("room_count")) - 1:
 		route.call("choose", str((route.call("choices") as Array)[0]["id"]))
 	state.set("floor5_route_state", route.call("capture"))
 	check(change_scene_to_file("res://scene/chapter5/chapter5_boss.tscn") == OK, "floor five Boss arena loads")
 	await scene_changed
 	await _settle()
-	var panel: Node = current_scene.find_child("Chapter4Placeholder", true, false)
-	var finish: Button = null
-	if panel != null:
-		for button: Node in panel.find_children("*", "Button", true, false):
-			if (button as Button).text == "结束本次行动":
-				finish = button as Button
-	check(finish != null, "floor five Boss placeholder offers ending the run")
-	if finish != null:
-		finish.pressed.emit()
+	## 博士关底：确认开战剧情后攻陷全部蓝门，博士生命归零即结束本局。
+	var boss: Node = current_scene
+	var briefing: Node = boss.get_node_or_null("CampaignDialogue")
+	if briefing != null:
+		briefing.call("_on_dialogue_finished")
+	for frame: int in range(4):
+		await _pump()
+	var battle: Node = boss.get_node("WaveSpawner")
+	if int(battle.get("_current_wave_index")) < 0:
+		battle.call("_start_next_wave")
+	var guard: int = 0
+	while float(battle.get("battle_time")) < float(battle.get("opening_hostile_delay")) + 0.1 and guard < 2000:
+		await _pump()
+		guard += 1
+	for door: Node in boss.get("door_list"):
+		var serial: int = 700000 + door.get_instance_id() % 1000 * 100
+		while bool(door.get("initial_blue")) and not bool(door.get("captured")):
+			serial += 1
+			door.call("accept_support", serial)
+	for frame: int in range(6):
+		await _pump()
+	check(bool(battle.get("completed")) and str(battle.get("completion_reason")) == "doctor", "capturing every blue gate defeats the doctor")
 	deadline = Time.get_ticks_msec() + 6000
 	var ending: Node = current_scene.get_node_or_null("Chapter4Finale")
 	while (ending == null or str(ending.get("phase")) != "continued") and Time.get_ticks_msec() < deadline:
@@ -392,10 +425,24 @@ func _start_tutorial() -> void:
 	(current_scene.get_node("Player") as Node2D).global_position = current_scene.get("EXIT_POS")
 	for frame: int in range(150):
 		await _pump()
-		if current_scene != null and current_scene.scene_file_path.ends_with("floor1_0.tscn"):
+		if current_scene != null and current_scene.scene_file_path.ends_with("floor1_tutorial_reward.tscn"):
 			break
-	check(current_scene.scene_file_path.ends_with("floor1_0.tscn"), "first initial room connects to actual first battle")
+	check(current_scene.scene_file_path.ends_with("floor1_tutorial_reward.tscn"), "new profile leaves the initial room into the newcomer reward room")
 	await _settle()
+	var gate: Node = current_scene.get_node("LevelGate")
+	check(str(gate.get("next_level_path")).ends_with("floor1_1.tscn") or str(gate.get("next_level_path")).ends_with("floor1_2.tscn"), "newcomer reward room leads to the parallel first battle")
+	var flow: Node = current_scene.get_node("EarlyFloorFlow")
+	var key: String = str(flow.get("loot_key"))
+	await _open_chest(current_scene)
+	for frame: int in range(400):
+		if not bool(flow.get("loot_ui").get("presentation_busy")):
+			break
+		await _pump()
+	check(bool(state.get("campaign_dialogue_seen").get("first_loot_surprise", false)), "W surprise guidance plays when the newcomer chest opens")
+	var items: Array = load("res://scene/chapter4/chapter4_rewards.gd").call("items", key)
+	check(items.size() == 1 and str(items[0]["kind"]) == "effect", "newcomer chest holds one effect pick")
+	var options: Array = load("res://scene/chapter4/chapter4_rewards.gd").call("effect_options", key, str(items[0]["id"]))
+	check(options.size() == 3 and options.has("w_surprise_1"), "newcomer effect pick always offers Surprise I")
 
 ## Dispose previous acceptance fixtures before another authored navigation map enters the tree.
 func _cleanup_scene() -> void:
@@ -430,7 +477,7 @@ func _run() -> void:
 	await _cleanup_scene()
 	state.call("reset_run")
 	await _start_tutorial()
-	if paused:
+	if paused and current_scene.get_node_or_null("EarlyFloorFlow") == null:
 		current_scene.get_node("UI").call("_start_game")
 	await _settle()
 	for step: int in range(40):
@@ -476,7 +523,7 @@ func _run() -> void:
 	check(rooms_seen.has("res://scene/pompeii_reward.tscn"), "Pompeii preparation reward traversed")
 	check(rooms_seen.has("res://scene/chapter3/chapter3_heart.tscn"), "centurion finale traversed")
 	check(bool(state.get("kingslayer_unlocked")) and bool(state.get("skullshatterer_unlocked")), "story recruitment persists")
-	for story: String in ["floor1_intro", "floor2_intro", "first_loot_surprise", "chapter3_outro", "chapter4_intro"]:
+	for story: String in ["floor1_intro", "floor2_intro", "chapter3_outro", "chapter4_intro"]:
 		check(bool(state.get("campaign_dialogue_seen").get(story, false)), "actual dialogue completed: " + story)
 	for tier: String in (["normal", "hard", "extreme", "reward", "shop", "hidden", "boss"] if branch_mode < 0 else ["normal", "hard", "reward", "shop", "boss"]):
 		check(tiers_seen.has(tier), "fourth-floor route covered " + tier)

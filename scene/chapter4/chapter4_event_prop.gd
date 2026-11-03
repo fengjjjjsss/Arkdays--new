@@ -28,7 +28,7 @@ func _ready() -> void:
 	_build_art()
 	label = Label.new()
 	label.text = caption
-	label.position = Vector2(-27,-53 if kind == "merchant" else -44)
+	label.position = Vector2(-27,-60 if kind == "centurion" else (-53 if kind == "merchant" else -44))
 	label.size = Vector2(108,48)
 	label.scale = Vector2(0.5,0.5)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -53,6 +53,19 @@ func _build_art() -> void:
 		sprite.speed_scale = 0.45
 		sprite.play()
 		add_child(sprite)
+		has_npc_art = true
+	elif kind == "centurion":
+		## 复用百夫长插剑呼吸帧，按首帧实际轮廓把脚底对齐实物原点。
+		var idle: AnimatedSprite2D = AnimatedSprite2D.new()
+		idle.sprite_frames = preload("res://resources/animation/sarkaz/enemy_sarkaz_centurion_frames.tres")
+		idle.animation = &"idle"
+		var bounds: Rect2i = idle.sprite_frames.get_frame_texture(&"idle",0).get_image().get_used_rect()
+		idle.centered = false
+		idle.offset = Vector2(-float(bounds.get_center().x),-float(bounds.end.y))
+		idle.scale = Vector2.ONE * (38.0/maxf(1.0,float(bounds.size.y)))
+		idle.speed_scale = 0.6
+		idle.play()
+		add_child(idle)
 		has_npc_art = true
 	elif kind == "girl":
 		var frames: SpriteFrames = preload("res://resources/animation/floor4/rhodes_reserve_caster_hair_pink_frames.tres")
@@ -119,6 +132,8 @@ func _trim(texture: Texture2D) -> Texture2D:
 func _foot_size() -> Vector2:
 	if kind in ["npc","girl"]:
 		return Vector2(10,8)
+	if kind == "centurion":
+		return Vector2(16,10)
 	if kind == "merchant":
 		return Vector2(30,10)
 	if kind == "cage":

@@ -267,7 +267,7 @@ func _execute(action: String) -> void:
 		if EVENTS.has_unclaimed(key):
 			_present_rewards.call_deferred()
 			return
-		success = not (EVENTS.draw(key,controlled_actor()) as Dictionary).is_empty()
+		success = not (EVENTS.draw(key,controlled_actor(),"",chapter) as Dictionary).is_empty()
 		if success:
 			busy_left = 0.6
 			_build()
@@ -334,7 +334,7 @@ func combat_is_active() -> bool:
 
 ## 新事件的实物选择，交换三个选项样式相同，不显示稀有度提示。
 func _build_expansion() -> bool:
-	if kind not in ["exchange","wish","duel","infighting","ambush","drink","scout"]:
+	if kind not in ["exchange","wish","duel","infighting","ambush","drink","scout","centurion"]:
 		return false
 	var record: Dictionary = EVENTS.state(key)
 	var resolved: bool = bool(record["resolved"])
@@ -386,6 +386,16 @@ func _build_expansion() -> bool:
 				## 牌面只放队员头像与名字，按E后才说明先行与归队规则。
 				_prop("crate",Vector2(144.0+(float(index)-(slots-1.0)/2.0)*64.0,119),EffectCatalog.character_name(GameState.normalize_role(roles[index])),"scout:"+roles[index])
 			_prop("crate",Vector2(144.0+(slots-1.0)/2.0*64.0,119),"一起走","scout_stay")
+	elif kind == "centurion":
+		_prop("centurion",Vector2(144,62),"萨卡兹百夫长","")
+		if not resolved:
+			if EventTransactions.centurion_sword_held():
+				_prop("crate",Vector2(96,119),"交出魔剑","centurion:pledge")
+				_prop("crate",Vector2(192,119),"留下魔剑","centurion:keep")
+			else:
+				## 进房前魔剑已经换走：百夫长无话可说，房间直接结案开门。
+				record["resolved"] = true
+				record["last_notice"] = "你们手里已没有那把剑，百夫长不再理会你们"
 	return true
 
 ## 已入队且仍在队中的角色都能先行；实际站立校验在队伍确认时进行。
@@ -437,6 +447,10 @@ func _expansion_description(action: String) -> String:
 		return text
 	if action == "scout_stay":
 		return "大家一起走，谁也不落下。"
+	if action == "centurion:pledge":
+		return "把萨卡兹魔剑交给他。（失去该藏品；博士战中百夫长率部驰援）"
+	if action == "centurion:keep":
+		return "握紧魔剑，不交给他。（全队生命回满；博士战中百夫长不参战）"
 	return ""
 
 ## 选择原子提交，参与战斗后不再保留其他选项。
@@ -481,6 +495,8 @@ func _execute_expansion(action: String) -> bool:
 		record["resolved"] = true
 		record["last_notice"] = "全队一同前进"
 		success = true
+	elif action.begins_with("centurion:"):
+		success = EventTransactions.centurion_choose(key,action == "centurion:pledge",get_tree().get_nodes_in_group(&"player"),chapter)
 	else:
 		return false
 	notice_left = 2.5
@@ -651,6 +667,10 @@ func _decorate_choice(object: Node2D, action: String) -> void:
 			textures.append(shield.icon_texture)
 	elif action.begins_with("scout:"):
 		textures.append((preload("res://scene/ui/squad_portraits.gd") as Script).call("for_role",action.get_slice(":",1)) as Texture2D)
+	elif action == "centurion:pledge":
+		textures.append(preload("res://resources/texture/collectibles/c036.tres"))
+	elif action == "centurion:keep":
+		textures.append(preload("res://resources/texture/heart.png"))
 	if not textures.is_empty():
 		object.call("set_display_items",textures)
 

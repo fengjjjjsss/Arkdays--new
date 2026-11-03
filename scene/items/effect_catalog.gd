@@ -189,7 +189,7 @@ static func rarity(series_id: String, level: int) -> int:
 	return int(level_row(series_id, level).get("rarity", 0))
 
 
-## 某一等级是否允许进入效果池（Lv4 现阶段"做出来但不投放"）。
+## 某一等级是否允许进入效果池（效果表的启用开关）。
 static func pool_enabled(series_id: String, level: int) -> bool:
 	return bool(level_row(series_id, level).get("pool_enabled", true))
 

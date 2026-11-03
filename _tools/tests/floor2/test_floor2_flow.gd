@@ -293,8 +293,8 @@ func _test_hound_corridor(room: Dictionary) -> void:
 
 ## Resource routes must resolve to actual markers; count unique enemy types dynamically.
 func _check_wave_markers(waves: Array, room_id: String) -> void:
-	## 非Boss图各删去第二波；竞技场（碎骨Boss）保持6波。
-	var expected_counts: Dictionary = {"street": 5, "canal": 5, "yard": 5, "depot": 5, "junction": 6, "foundry": 6, "arena": 6}
+	## 非Boss图各删去第二波后再统一减一波；竞技场（碎骨Boss）同样减一波为5波。
+	var expected_counts: Dictionary = {"street": 4, "canal": 4, "yard": 4, "depot": 4, "junction": 5, "foundry": 5, "arena": 5}
 	_expect(waves.size() == int(expected_counts[room_id]), room_id + " doubled wave count")
 	var boss_total: int = 0
 	var insects: bool = false
@@ -468,10 +468,21 @@ func _stop_audio() -> void:
 	await create_timer(0.1).timeout
 
 ## 全队遗物（藏品）总件数。
-## 奖励房遗物列在搜刮页：等搜刮展开后经真实界面领取全部未领藏品并关闭。
+## 奖励房遗物列在搜刮页：先走到中央宝箱前打开，等搜刮展开后经真实界面领取全部未领藏品并关闭。
 func _claim_relic() -> void:
 	for index: int in range(20):
 		await process_frame
+	var chest: Node2D = current_scene.get_node_or_null("RewardChest") as Node2D
+	if chest != null and not bool(chest.get("is_open")):
+		for attempt: int in range(240):
+			for actor: Node in get_nodes_in_group("player"):
+				(actor as Node2D).global_position = chest.global_position + Vector2(0, 14)
+			if bool(chest.call("try_open")):
+				break
+			await process_frame
+		_expect(bool(chest.get("is_open")), "reward chest opens from its front")
+		for index: int in range(20):
+			await process_frame
 	var flow: Node = current_scene.get_node_or_null("EarlyFloorFlow")
 	var loot_ui: Node = flow.get("loot_ui") as Node if flow != null else null
 	if loot_ui == null:

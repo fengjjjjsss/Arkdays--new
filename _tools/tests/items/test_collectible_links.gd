@@ -421,7 +421,7 @@ func _contract() -> void:
 			money = int(item["amount"])
 		elif item["kind"] == "currency":
 			special_money = int(item["amount"])
-	_check(int(loot["base_ingots"]) == 0 and money == 2 * (int(rules["point_ingots"]) + 2) + int(loot["clear_bonus_ingots"]), "normal map keeps point, C018 and clear money with zero base")
+	_check(int(loot["base_ingots"]) == 0 and money == 2 * (int(rules["point_ingots"]) + 1) + int(loot["clear_bonus_ingots"]), "normal map keeps point, C018 and clear money with zero base")
 	if str(loot.get("special_type", "")) == "currency":
 		_check(special_money == int(rules["special_ingots"]), "special money unaffected")
 	var extreme: Dictionary = rewards.ensure_loot("contract:extreme", "extreme", 0, 3, 5)

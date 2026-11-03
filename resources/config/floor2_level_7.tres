@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://resources/config/level_config.gd" id="level"]
 [ext_resource type="Resource" path="res://resources/config/floor2_wave_7_1.tres" id="W1"]
 [ext_resource type="Resource" path="res://resources/config/floor2_wave_7_3.tres" id="W3"]
-[ext_resource type="Resource" path="res://resources/config/floor2_wave_7_4.tres" id="W4"]
 [ext_resource type="Resource" path="res://resources/config/floor2_wave_7_5.tres" id="W5"]
 [ext_resource type="Resource" path="res://resources/config/floor2_wave_7_7.tres" id="W7"]
 [ext_resource type="Resource" path="res://resources/config/floor2_wave_7_8.tres" id="W8"]
@@ -12,4 +11,4 @@
 [resource]
 script = ExtResource("level")
 level_name = "1-6 冶炼车间"
-waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W3"), ExtResource("W4"), ExtResource("W5"), ExtResource("W7"), ExtResource("W8")])
+waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W3"), ExtResource("W5"), ExtResource("W7"), ExtResource("W8")])

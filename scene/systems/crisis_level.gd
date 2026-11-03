@@ -119,6 +119,10 @@ static func scale_interlude_ingots(amount: int) -> int:
 static func boss_drop_bonus() -> float:
 	return maxf(0.0, float(value("boss_drop_bonus", 0.0)))
 
+## 第四层候选的稀有度4权重；未配置为1。
+static func floor4_rarity4_weight(level: int = -1) -> float:
+	return maxf(0.0, float(value("floor4_rarity4_weight", 1.0, level)))
+
 ## 效果稀有度表：late 为第五层后段；本级表为空时返回 legacy（沿用现行表）。
 static func rarity_rates(late: bool, legacy: Dictionary) -> Dictionary:
 	var rates: Variant = value("late_rarity_rates" if late else "rarity_rates", {})

@@ -1,15 +1,18 @@
-## ===== 第五层正式路线：十二房（初始房→十间选路房→Boss），每次出口给2—3个候选 =====
-## 深度0是初始房、深度11是Boss；中间十房按 chapter5_rooms.json 的 route_rules 保底：
+## ===== 第五层正式路线：十一房（初始房→九间选路房→Boss），每次出口给2—3个候选 =====
+## 深度0是初始房、深度10是Boss；中间九房按 chapter5_rooms.json 的 route_rules 保底：
 ## 至少1商店、1奖励、2事件、1普通、1高难，其余类型随机。候选可以同类型，但战斗与事件房不重复
 ## （同组候选也不重复），商店与奖励这类安全房可在不同深度再次出现，同组至多两个安全房。
-## 路线v2起最后一间选路房（深度10）固定为 final_room_tier（商店），只给这一个出口；房间可配最早深度
-## min_depth，introduced_version 高于路线版本的房间不进候选。旧v1快照按原规则重放，候选不变。
+## 路线v2起最后一间选路房（Boss前一房）固定为 final_room_tier（商店），只给这一个出口；房间可配最早深度
+## min_depth，introduced_version 高于路线版本的房间不进候选。v3 起总房数由十二减为十一（legacy_room_count 保留旧值），
+## 旧v1/v2快照按原规则与原房数重放，候选不变。
 ## 候选由种子与已走房间决定，重试、读档重放结果不变；只要按候选前进，任何一条路线都满足保底。
+## 注册表 requires_collectible 标注的专属事件房（萨卡兹魔剑→百夫长）只在开局时持有该藏品的路线出现，
+## 且在同类型中优先抽取；开局持有清单 held_gates 随快照保存，中途得失藏品不改变重放候选。
 class_name Chapter5Route
 extends Chapter4Route
 
 const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
-const ROUTE_VERSION: int = 2 ## 第五层路线快照版本，独立于第四层；v2 起最后一房固定商店、事件房有最早深度。
+const ROUTE_VERSION: int = 3 ## 第五层路线快照版本，独立于第四层；v2 起最后一房固定商店、事件房有最早深度；v3 起少一间选路房。
 const START_ID: String = "c5_start"
 const BOSS_ID: String = "c5_boss"
 const LEVEL_BASE: int = 36 ## 全局房间序号：第四层终局（27+8）之后的第五层初始房，选路房按深度递增。
@@ -17,6 +20,7 @@ const SAFE_TIERS: Array[String] = ["shop", "reward"]
 const ROUTE_TIERS: Array[String] = ["normal", "hard", "extreme", "event", "shop", "reward"]
 var rules: Dictionary = {} ## 注册表 route_rules：房数、候选数、保底、上限、权重与最早深度。
 var rules_version: int = ROUTE_VERSION ## 本路线遵循的规则版本；旧快照重放时沿用快照版本。
+var held_gates: Array[String] = [] ## 开局时持有、能开启专属事件房的藏品ID（已排序）。
 
 ## 父类构造先读第四层注册表，这里换成第五层房间与路线规则。
 func _init() -> void:
@@ -36,6 +40,7 @@ func start(p_seed_value: int, legacy: bool = false, events_enabled: bool = true,
 	seed_value = p_seed_value
 	rules_version = ROUTE_VERSION
 	visited.clear()
+	held_gates.clear()
 	consumed_events.clear()
 	occupation_clears.clear()
 	_pools.clear()
@@ -43,9 +48,22 @@ func start(p_seed_value: int, legacy: bool = false, events_enabled: bool = true,
 	visited.append(START_ID)
 	depth = 0
 
+## 新路线开局时按实际持有的藏品开启专属事件房；之后只随快照重放，不再读取当前库存。
+func open_collectible_gates() -> void:
+	held_gates.clear()
+	for room_id: String in _rooms:
+		var gate: String = str((_rooms[room_id] as Dictionary).get("requires_collectible", ""))
+		if not gate.is_empty() and not held_gates.has(gate) and GameState.has_collectible(gate):
+			held_gates.append(gate)
+	held_gates.sort()
+
 ## 含初始房与Boss的总房数。
 func room_count() -> int:
-	return int(rules.get("room_count", 12))
+	return room_count_for(rules_version)
+
+## 指定规则版本的总房数：v3 起读 room_count，旧版本读 legacy_room_count。
+func room_count_for(version: int) -> int:
+	return int(rules.get("room_count", 11)) if version >= 3 else int(rules.get("legacy_room_count", 12))
 
 ## 第五层没有“争执换高难”事件，事件槽不被替换。
 func replace_current_event_with_extreme() -> Dictionary:
@@ -176,15 +194,25 @@ func _pick_room(tier: String, picked: Array[String], slot: int, rng: RandomNumbe
 			continue
 		if tier not in SAFE_TIERS and visited.has(room_id):
 			continue
+		var gate: String = str(room.get("requires_collectible", ""))
+		if not gate.is_empty() and not held_gates.has(gate):
+			continue
 		pool.append(room_id)
 	if pool.is_empty():
 		return ""
+	## 已开启的专属事件房在同类型中优先：开局持有对应藏品就能在首个事件候选里遇到。
+	var gated: Array[String] = []
+	for room_id: String in pool:
+		if not str((_rooms[room_id] as Dictionary).get("requires_collectible", "")).is_empty():
+			gated.append(room_id)
+	if not gated.is_empty():
+		pool = gated
 	pool.sort()
 	return pool[rng.randi_range(0, pool.size() - 1)]
 
 ## 只保存可重放的路线身份；候选由种子与已走房间重新推导。
 func capture() -> Dictionary:
-	return {"version": rules_version, "floor": 5, "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate()}
+	return {"version": rules_version, "floor": 5, "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate(), "held_gates": held_gates.duplicate()}
 
 ## 校验并按候选逐房重放；任何一步不是当时的合法候选都拒绝，失败不污染当前状态。
 func restore(data: Dictionary) -> bool:
@@ -195,14 +223,19 @@ func restore(data: Dictionary) -> bool:
 	var saved_depth: Variant = data.get("depth", null)
 	var saved_visited: Variant = data.get("visited", null)
 	var saved_clears: Variant = data.get("occupation_clears", [])
-	if not _is_integer(saved_seed) or not _is_integer(saved_depth) or not saved_visited is Array or not saved_clears is Array:
+	var saved_gates: Variant = data.get("held_gates", [])
+	if not _is_integer(saved_seed) or not _is_integer(saved_depth) or not saved_visited is Array or not saved_clears is Array or not saved_gates is Array:
 		return false
 	var ids: Array = saved_visited as Array
-	if int(saved_depth) < 0 or int(saved_depth) >= room_count() or ids.size() != int(saved_depth) + 1 or ids.is_empty() or str(ids[0]) != START_ID:
+	if int(saved_depth) < 0 or int(saved_depth) >= room_count_for(saved_version) or ids.size() != int(saved_depth) + 1 or ids.is_empty() or str(ids[0]) != START_ID:
 		return false
 	var candidate: Chapter5Route = (get_script() as Script).new() as Chapter5Route
 	candidate.start(int(saved_seed))
 	candidate.rules_version = saved_version
+	for gate: Variant in saved_gates:
+		if not gate is String:
+			return false
+		candidate.held_gates.append(str(gate))
 	for index: int in range(1, ids.size()):
 		if not ids[index] is String or not candidate.choose(str(ids[index])):
 			return false
@@ -212,6 +245,7 @@ func restore(data: Dictionary) -> bool:
 		candidate.occupation_clears.append(str(clear_id))
 	seed_value = candidate.seed_value
 	rules_version = candidate.rules_version
+	held_gates.assign(candidate.held_gates)
 	depth = candidate.depth
 	visited.assign(candidate.visited)
 	occupation_clears.assign(candidate.occupation_clears)

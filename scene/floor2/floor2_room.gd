@@ -13,6 +13,8 @@ extends "res://scene/world/mainline_level.gd"
 ## 第二层专属基础生命（按敌人配置文件名），在房间倍率前替换共享配置；
 ## 第三层房间复用本脚本且共用猎狗资源，所以只对 scene/floor2 下的场景生效。
 const FLOOR2_BASE_HP_OVERRIDES: Dictionary = {"enemy_reunion_hound": 4}
+const REWARD_CHEST: Script = preload("res://scene/world/reward_chest.gd") ## 奖励房中央宝箱，打开后才展开搜刮。
+const TUTORIAL_REWARD_ID: String = "floor1_tutorial_reward" ## 新号开局奖励房：宝箱里是必含惊喜I的效果三选一。
 var _panel: PanelContainer ## Reward choices are an overlay in the shared HUD.
 var _reward_done: bool = false ## Immediate double-input protection.
 var _pool_index: int = 0 ## 当前是本房的第几个池（0 基）。
@@ -54,7 +56,7 @@ func _setup() -> void:
 	if ui != null:
 		var wave_label: Variant = ui.get("_wave_label")
 		if wave_label is Label:
-			(wave_label as Label).text = "安全房 · 获得一件遗物"
+			(wave_label as Label).text = "打开补给箱，挑选一个效果" if reward_id == TUTORIAL_REWARD_ID else "打开补给箱，获得一件遗物"
 	if reward_id.is_empty():
 		push_warning("Reward room has no reward_id; leaving the exit open so the run can continue")
 		_reward_done = true
@@ -63,6 +65,9 @@ func _setup() -> void:
 	if reward_id in GameState.claimed_rewards:
 		_reward_done = true
 		_activate_exit()
+		var restored_ui: Chapter4LootUI = _shared_loot_ui()
+		if restored_ui != null:
+			_place_chest(restored_ui)
 		return
 	## 备战房：先让 W 把话说完（`mainline_squad` 的剧情回调会来叫 `open_pool_panel()`），
 	## 没有队伍/剧情时立刻开池，绝不把玩家困在房里。
@@ -80,30 +85,66 @@ func open_pool_panel() -> void:
 		push_warning("Reward room has no UI layer; opening the exit so the run can continue")
 		_finish_reward_room()
 		return
-	var chapter: int = 3 if scene_file_path.contains("/chapter3/") else 2 if scene_file_path.contains("/floor2/") else 1
-	var room_key: String = "early:%d:%s" % [chapter, scene_file_path.get_file().get_basename()]
-	Chapter4Rewards.ensure_loot(room_key, "reward", 0, 0, room_key.hash(), chapter)
-	## 有共用搜刮页时遗物放进搜刮由玩家领取，出口同时开放；没有搜刮页的旧场景才直接入手。
-	var flow: Node = get_node_or_null("EarlyFloorFlow")
-	var loot_ui: Chapter4LootUI = flow.get("loot_ui") as Chapter4LootUI if flow != null else null
-	if loot_ui != null and loot_ui.room_key == room_key:
+	## 有共用搜刮页时房间中央放宝箱，出口同时开放，开箱后才生成清单；没有搜刮页的旧场景才直接入手。
+	var loot_ui: Chapter4LootUI = _shared_loot_ui()
+	if loot_ui != null:
 		_finish_reward_room()
-		_present_reward_loot.call_deferred(loot_ui)
+		_place_chest(loot_ui)
 		return
+	var room_key: String = _reward_key()
+	Chapter4Rewards.ensure_loot(room_key, _loot_tier(), 0, 0, Chapter4Rewards.room_seed(room_key), _chapter())
 	for item: Dictionary in Chapter4Rewards.items(room_key):
 		if str(item["kind"]) == "collectible" and Chapter4Rewards.claim_item(room_key, str(item["id"])):
-			_show_notice("获得遗物 · " + Chapter4Rewards.collectible_label(str(item["collectible_id"])))
+			_show_notice("获得遗物：" + Chapter4Rewards.collectible_label(str(item["collectible_id"])))
 	_finish_reward_room()
 
 
+## 本房所在层：按场景目录判断。
+func _chapter() -> int:
+	return 3 if scene_file_path.contains("/chapter3/") else 2 if scene_file_path.contains("/floor2/") else 1
+
+
+## 本房奖励身份，与早层流程的搜刮身份一致。
+func _reward_key() -> String:
+	return "early:%d:%s" % [_chapter(), scene_file_path.get_file().get_basename()]
+
+
+## 新号开局奖励房发效果教学池，其余奖励房发一件全队藏品。
+func _loot_tier() -> String:
+	return "tutorial" if reward_id == TUTORIAL_REWARD_ID else "reward"
+
+
+## 早层流程安装的共用搜刮页；身份不一致（旧场景或直达）时返回空。
+func _shared_loot_ui() -> Chapter4LootUI:
+	var flow: Node = get_node_or_null("EarlyFloorFlow")
+	var loot_ui: Chapter4LootUI = flow.get("loot_ui") as Chapter4LootUI if flow != null else null
+	return loot_ui if loot_ui != null and loot_ui.room_key == _reward_key() else null
+
+
+## 房间中央放宝箱；已生成清单的房间重进时宝箱保持打开，Tab 仍可重开搜刮。
+func _place_chest(loot_ui: Chapter4LootUI) -> void:
+	var fresh: bool = get_node_or_null("RewardChest") == null
+	var chest: Node2D = REWARD_CHEST.place(self, GameState.chapter4_loot.has(loot_ui.room_key))
+	if fresh:
+		chest.connect("opened", _open_chest.bind(loot_ui))
+
+
+## 开箱才生成本房清单，再按剧情顺序展开搜刮。
+func _open_chest(loot_ui: Chapter4LootUI) -> void:
+	Chapter4Rewards.ensure_loot(loot_ui.room_key, _loot_tier(), 0, 0, Chapter4Rewards.room_seed(loot_ui.room_key), _chapter())
+	_present_reward_loot(loot_ui)
+
+
 ## 等标题与剧情结束再展开搜刮页：搜刮会暂停场景树，提前打开会冻结标题。
+## 新号开局奖励房在搜刮前由 W 引导挑选惊喜I（已有惊喜时不再引导）。
 func _present_reward_loot(loot_ui: Chapter4LootUI) -> void:
 	var ui: Node = get_node_or_null("UI")
 	var squad: Node = get_node_or_null("MainlineSquad")
 	while is_inside_tree() and ((ui != null and bool(ui.get("level_intro_playing"))) or (squad != null and bool(squad.get("cinematic")))):
 		await get_tree().process_frame
 	if is_inside_tree() and is_instance_valid(loot_ui):
-		await loot_ui.present_after_clear("", false)
+		var story_id: String = "first_loot_surprise" if reward_id == TUTORIAL_REWARD_ID and not GameState.has_effect("w", "surprise") else ""
+		await loot_ui.present_after_clear(story_id, false)
 
 ## Open the existing red-door exit; missing node must not strand the player here.
 func _activate_exit() -> void:

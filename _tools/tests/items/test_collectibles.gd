@@ -241,7 +241,7 @@ func _settlement() -> void:
 		var key: String = "money:%d" % seed_value
 		var loot: Dictionary = rewards.ensure_loot(key,"hard",2,4,seed_value)
 		var rules: Dictionary = rewards.config()["tiers"]["hard"]
-		var expected: int = CollectibleCatalog.base_ingots(int(rules["base_ingots"]),"hard")+2*(int(rules["point_ingots"])+2)+int(loot["clear_bonus_ingots"])
+		var expected: int = CollectibleCatalog.base_ingots(int(rules["base_ingots"]),"hard")+2*(int(rules["point_ingots"])+1)+int(loot["clear_bonus_ingots"])
 		var money: Dictionary = {}
 		for item: Dictionary in rewards.items(key):
 			if item["kind"] == "currency" and not bool(item["special"]):
@@ -351,7 +351,7 @@ func _drops() -> void:
 	_check(get_nodes_in_group(&"pickup").size() == before, "support drops nothing even with C003")
 	await _release(room)
 
-## Hidden uses its exclusive loot list; fourth-floor Boss lists its loot and keeps direct clear bonuses.
+## Hidden and fourth-floor Boss both pay the clear bonus only through their loot currency, never twice.
 func _special_clears() -> void:
 	state.reset_run()
 	_own(["C001","C006","C015"])
@@ -366,7 +366,7 @@ func _special_clears() -> void:
 		room.call("_on_room_completed","clear")
 		for frame: int in range(3):
 			await process_frame
-		var expected: int = before + 5
+		var expected: int = before
 		if id == "hidden":
 			_check(int(state.originium_ingots) == before, "hidden clear currency waits for manual claim")
 			var loot_items: Array[Dictionary] = rewards.items(str(room.get("loot_key")))
@@ -377,7 +377,14 @@ func _special_clears() -> void:
 			_check(rewards.claim_item(str(room.get("loot_key")), str(money["id"])), "hidden currency claim")
 			expected = before + 45
 		else:
-			_check(not rewards.items(str(room.get("loot_key"))).is_empty(), "fourth-floor Boss lists its loot for the finale")
+			var boss_items: Array[Dictionary] = rewards.items(str(room.get("loot_key")))
+			_check(not boss_items.is_empty(), "fourth-floor Boss lists its loot for the finale")
+			_check(int(state.originium_ingots) == before, "fourth-floor Boss clear bonus waits in loot instead of the wallet")
+			for entry: Dictionary in boss_items:
+				if str(entry["kind"]) == "currency" and str(entry.get("source", "")) != "interlude":
+					_check(int(entry["amount"]) == 21, "fourth-floor Boss currency merges C015 into base sixteen")
+					_check(rewards.claim_item(str(room.get("loot_key")), str(entry["id"])), "Boss currency claim")
+					expected = before + 21
 		_check(int(state.originium_ingots) == expected, "clear currency credited once")
 		for actor: Node in room.get_node("MainlineSquad").get("members"):
 			_check(actor.get("current_hp") == 2.0, "hidden/Boss clear heals with one C006 bonus: %s %s hp=%s down=%s group=%s" % [id, actor.call("effect_role"), actor.get("current_hp"), actor.get("is_downed"), actor.is_in_group("player")])

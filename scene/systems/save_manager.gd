@@ -10,7 +10,7 @@ const TITLE_SCENE: String = "res://scene/title_screen.tscn"
 const SUMMARY_SCENE: String = "res://scene/run_summary.tscn"
 const FIRST_ROOM: String = "res://scene/tutorial.tscn"
 const FLOOR_NAMES: Array[String] = ["第一层", "第二层", "第三层"]
-## 首次击败庞贝后的开局福利：跳过小试牛刀，W 自带惊喜I与 4 枚源石锭。
+## 首次击败庞贝后的开局福利：W 自带惊喜I与 4 枚源石锭。
 const VETERAN_PROGRESS: String = "boss_pompeii"
 const VETERAN_EFFECT: String = "w_surprise_1"
 const VETERAN_INGOTS: int = 4
@@ -348,7 +348,7 @@ func _notification(what: int) -> void:
 
 ## ===== 档案进度 =====
 
-## 本档是否已首次击败庞贝：开局跳过小试牛刀并自带惊喜I与 4 枚源石锭。
+## 本档是否已首次击败庞贝：开局自带惊喜I与 4 枚源石锭。
 func veteran_start() -> bool:
 	return active_slot >= 0 and float(_unlocks().call("progress_value", VETERAN_PROGRESS)) >= 1.0
 
@@ -463,13 +463,13 @@ static func room_title(room: Node) -> String:
 	var key: String = room.scene_file_path.get_file().get_basename()
 	var names: Dictionary = {
 		"tutorial": "初始房", "floor1_0": "小试牛刀", "floor1_1": "虫虫游乐场", "floor1_2": "旋转木马",
-		"floor1_3": "皇后大道", "floor1_4": "乐此不疲", "floor1_reward": "行军补给", "pompeii_reward": "战前整备",
+		"floor1_3": "皇后大道", "floor1_4": "乐此不疲", "floor1_reward": "行军补给", "floor1_tutorial_reward": "初次补给", "pompeii_reward": "备战补给",
 		"floor2_street": "废城封锁线", "floor2_canal": "排水暗渠", "floor2_yard": "货运堆场",
 		"floor2_reward1": "前线补给", "floor2_depot": "废弃仓库", "floor2_junction": "断桥枢纽",
 		"floor2_foundry": "冶炼车间", "floor2_reward2": "战前整备", "floor2_arena": "骨肉何在",
 		"chapter3_sandridge": "沙脊哨道", "chapter3_quarry": "碎石矿场", "chapter3_canyon": "风蚀峡谷",
-		"chapter3_reward3a": "峡谷补给", "chapter3_wreck": "坠机残骸", "chapter3_watchtower": "白骨哨塔",
-		"chapter3_pass": "白石隘口", "chapter3_reward3b": "战前整备", "chapter3_camp": "空营计",
+		"chapter3_reward3a": "峡谷补给站", "chapter3_wreck": "坠机残骸", "chapter3_watchtower": "白骨哨塔",
+		"chapter3_pass": "白石隘口", "chapter3_reward3b": "荒原补给站", "chapter3_camp": "空营计",
 		"chapter3_heart": "魔剑所指", "chapter4_boss": "挚彼之手",
 	}
 	var title: String = str(names.get(key, ""))

@@ -61,7 +61,7 @@ func prepare() -> void:
 		gate.set("next_level_path", _floor1_safety_path())
 		if str(gate.get("next_level_path")).contains("/events/"):
 			_label_gate(gate, "未知的区域")
-	if id == "floor1_0" and gate != null:
+	if id in ["floor1_0", "floor1_tutorial_reward"] and gate != null:
 		if GameState.floor1_parallel_path.is_empty():
 			GameState.floor1_parallel_path = "res://scene/floor1/floor1_%d.tscn" % randi_range(1, 2)
 		gate.set("next_level_path", GameState.floor1_parallel_path)
@@ -191,7 +191,7 @@ func complete_combat() -> void:
 		tier = "boss" ## 庞贝房不在选路注册表，按Boss搜刮结算。
 	if tier not in ["normal", "hard", "extreme", "boss"]:
 		tier = "normal"
-	var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, 0, 0, loot_key.hash(), chapter)
+	var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, 0, 0, Chapter4Rewards.room_seed(loot_key), chapter)
 	BattleInterlude.append_loot(loot_key)
 	Chapter4Rewards.append_boss_drops(loot_key)
 	PermanentUnlocks.on_battle_cleared(tier, chapter, false)
@@ -205,13 +205,6 @@ func complete_combat() -> void:
 				effect_seen = true
 			kept.append(item)
 		loot["items"] = kept
-	if GameState.surprise_tutorial_room_key.is_empty():
-		GameState.surprise_tutorial_room_key = loot_key
-		if not GameState.has_effect("w", "surprise"):
-			for item: Dictionary in loot.get("items", []):
-				if str(item["kind"]) == "effect":
-					item["tutorial_surprise"] = true
-					break
 	_apply_clear()
 	_open_loot.call_deferred()
 
@@ -237,15 +230,8 @@ func _open_loot() -> void:
 			break
 		await get_tree().process_frame
 	if is_inside_tree() and not transitioning and loot_ui != null:
-		var story_id: String = "chapter3_outro" if room.scene_file_path.ends_with("chapter3_heart.tscn") else "first_loot_surprise" if GameState.surprise_tutorial_room_key == loot_key and _has_surprise_tutorial() else ""
+		var story_id: String = "chapter3_outro" if room.scene_file_path.ends_with("chapter3_heart.tscn") else ""
 		await loot_ui.present_after_clear(story_id)
-
-## 本房清单里有惊喜教学候选才讲解（开局已自带惊喜I时不再引导去挑它）。
-func _has_surprise_tutorial() -> bool:
-	for item: Dictionary in (GameState.chapter4_loot.get(loot_key, {}) as Dictionary).get("items", []):
-		if bool(item.get("tutorial_surprise", false)):
-			return true
-	return false
 
 ## 第一层单人商店和两层路线商店共用库存与永久银行。
 func _setup_shop() -> void:
@@ -253,7 +239,7 @@ func _setup_shop() -> void:
 	if spawner != null:
 		spawner.set("enabled", false)
 		spawner.set_process(false)
-	Chapter4Shop.ensure_shop(loot_key, loot_key.hash())
+	Chapter4Shop.ensure_shop(loot_key, Chapter4Rewards.room_seed(loot_key))
 	shop_ui = Chapter4ShopUI.new()
 	shop_ui.room_key = loot_key
 	shop_ui._room = room

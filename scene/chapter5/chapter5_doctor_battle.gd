@@ -496,15 +496,21 @@ func _uses_route_network(unit: Chapter4Unit) -> bool:
 
 ## ===== 百夫长 =====
 
-## 两门首次攻陷或第3波实际开始，任一先满足时请求一次（账本幂等）。
+## 两门首次攻陷或第3波实际开始，任一先满足时请求一次（账本幂等）；正式路线须在百夫长事件中交出魔剑。
 func request_centurion(reason: String) -> void:
-	if completed or doctor == null or doctor.ledger.roster == null:
+	if completed or doctor == null or doctor.ledger.roster == null or not centurion_allowed():
 		return
 	if doctor.ledger.request_centurion(reason):
 		centurion_pending = true
 		var ui: Node = _room.get_node_or_null("UI")
 		if ui != null and ui.has_method(&"show_pickup_notice"):
 			ui.call("show_pickup_notice", "百夫长率萨卡兹部队自中央红门驰援")
+
+## 正式路线只有交出魔剑才驰援；F6/F1直达试玩没有事件，保留驰援以便观察。
+func centurion_allowed() -> bool:
+	if _room != null and bool(_room.get("standalone_preview")):
+		return true
+	return EventTransactions.centurion_pledged()
 
 ## 百夫长整批9人在支援预算允许时从中央红门入场；不足则排队，不丢弃、不截断。
 func _flush_centurion() -> void:

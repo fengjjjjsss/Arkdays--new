@@ -152,13 +152,13 @@ func show_loot() -> void:
 		if kind == "effect":
 			text = "效果"
 		elif kind in ["event_heal","event_shield"]:
-			text = ("医疗补给" if kind == "event_heal" else "护盾补给") + " · %.1f" % float(item["amount"])
+			text = ("医疗补给" if kind == "event_heal" else "护盾补给") + " %.1f" % float(item["amount"])
 		elif kind == "currency":
 			text = "%d 源石锭" % int(item["amount"])
 			if not str(item.get("label", "")).is_empty():
-				text = "%s · %s" % [str(item["label"]), text] ## P4插曲额外锭单列，避免与基础锭混为一项
+				text = "%s    %s" % [str(item["label"]), text] ## P4插曲额外锭单列，避免与基础锭混为一项
 		else:
-			text = "藏品 · " + Chapter4Rewards.collectible_label(str(item["collectible_id"]))
+			text = Chapter4Rewards.collectible_label(str(item["collectible_id"]))
 		var button: Button = _button(text)
 		button.name = str(item["id"])
 		if kind == "effect":
@@ -200,7 +200,6 @@ func open_effect(item_id: String) -> void:
 		if str(item["id"]) == item_id:
 			tutorial = bool(item.get("tutorial_surprise", false)) and options.has("w_surprise_1")
 	var recommended: Button = null
-
 	for index: int in range(options.size()):
 		var effect_id: String = options[index]
 		var button: Button = _button("%d  %s" % [index + 1, Chapter4Rewards.effect_label(effect_id)])

@@ -284,15 +284,16 @@
       "collectible_id": "C018",
       "display_name": "旧地图",
       "rarity": "普通",
-      "description": "每占领一个据点，结算时额外获得2源石锭。",
+      "description": "每占领一个据点，结算时额外获得1源石锭。",
       "effect_type": "point_ingots",
       "effect_parameters": {
-        "point_ingots": 2
+        "point_ingots": 1
       },
       "enabled": true,
       "icon_path": "res://resources/texture/collectibles/c018.tres",
       "unique": true,
-      "phase": 1
+      "phase": 1,
+      "min_crisis": 3
     },
     {
       "collectible_id": "C019",
@@ -525,9 +526,10 @@
       "collectible_id": "C034",
       "display_name": "不熄余烬",
       "rarity": "特殊",
-      "description": "全队攻击附加法术燃烧，燃烧随敌人死亡传播给附近敌人。",
+      "description": "全队攻击有30%概率附加法术燃烧，燃烧随敌人死亡传播给附近敌人。",
       "effect_type": "spreading_burn",
       "effect_parameters": {
+        "chance": 0.3,
         "seconds": 3.0,
         "tick_seconds": 1.0,
         "damage": 0.5,

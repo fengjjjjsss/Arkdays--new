@@ -38,6 +38,21 @@ static func crisis_rarity_rates(chapter: int, depth: int) -> Dictionary:
 	var legacy: Dictionary = effect_rarity_override(chapter, depth)
 	return CrisisLevel.rarity_rates(not legacy.is_empty(), legacy)
 
+## 房间奖励种子：本局随机盐+房间结算名；同局重试结果不变，换局才重新随机。
+static func room_seed(room_key: String) -> int:
+	return hash("%d|%s|reward" % [BattleInterlude.run_salt(), room_key])
+
+## 当前房间在本层路线中的深度；非路线房与直达试玩为0。
+static func current_depth() -> int:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null or tree.current_scene == null or not tree.current_scene.has_method("_reward_depth"):
+		return 0
+	return int(tree.current_scene.call("_reward_depth"))
+
+## 效果候选的唯一稀有度入口：搜刮、商店与事件都按请求的实际层与路线深度取表（depth<0取当前房间深度）。
+static func apply_floor_rates(request: Dictionary, depth: int = -1) -> void:
+	request["rarity_rates"] = crisis_rarity_rates(int(request.get("chapter", 0)), current_depth() if depth < 0 else depth)
+
 ## 关内掉落：本层敌方掉率倍率（第四、五层微调），未配置为1。
 static func pickup_drop_scale(chapter: int) -> float:
 	var drops: Dictionary = config().get("pickup_drops", {})
@@ -77,6 +92,11 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		loot["clear_bonus_ingots"] = bonus
 	if tier == "reward":
 		_add_collectible(loot, rng, false)
+		return loot
+	if tier == "tutorial":
+		## 新号开局奖励房：一次效果三选一，惊喜I由效果池教学例外补入。
+		_add_effect(loot, 3, false, false)
+		((loot["items"] as Array).back() as Dictionary)["tutorial_surprise"] = true
 		return loot
 	var tiers: Dictionary = config().get("tiers", {})
 	if not tiers.has(tier):
@@ -244,13 +264,13 @@ static func effect_options(room_key: String, item_id: String) -> Array[String]:
 		var request: Dictionary = {"chapter": int(loot.get("chapter", CollectibleCatalog.current_chapter())), "stage": "final", "pool_type": entry["pool_type"], "size": entry["size"], "role_effects": GameState.effect_table(), "unlocked": GameState.unlocked_roles(), "lv4_enabled": entry["lv4_enabled"], "protection": counters.get("protection", {}), "lv4_protection": counters.get("lv4_protection", {}), "starvation": counters.get("starvation", {})}
 		request["guaranteed_rarity"] = int(entry.get("guaranteed_rarity", 0))
 		request["extra_guaranteed_rarity"] = int(entry.get("extra_guaranteed_rarity", 0))
-		request["rarity_rates"] = crisis_rarity_rates(int(request["chapter"]), int(loot.get("depth", 0)))
+		apply_floor_rates(request, int(loot.get("depth", 0)))
 		request["max_rarity"] = floor_max_rarity(int(request["chapter"]), room_key)
 		var generated: Dictionary = EffectPoolEngine.generate(request, rng)
 		var options: Array[String] = []
 		for value: Variant in generated.get("effect_ids", []):
 			options.append(str(value))
-		## 新手教学例外（用户口径）：首次清房的教学池必有惊喜I，替换末位，独立于普通抽池算法与楼层稀有度上限；
+		## 新手教学例外（用户口径）：新号开局奖励房的教学池必有惊喜I，替换末位，独立于普通抽池算法与楼层稀有度上限；
 		## 饿死计数仍按引擎原始结果更新。已有惊喜I时不再插入。
 		if bool(entry.get("tutorial_surprise", false)) and not GameState.has_effect("w", "surprise"):
 			options.erase("w_surprise_1")

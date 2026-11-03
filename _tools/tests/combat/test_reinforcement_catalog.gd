@@ -40,8 +40,11 @@ func _effects() -> void:
 	request["chapter"] = 4
 	request["role_effects"] = {"w": {"w_compatriots": 2}, "kingslayer": {"ks_usurp": 2}, "skull": {"sk_reunion": 2}}
 	request["lv4_enabled"] = false
+	## 第四层起所有候选都开放稀有度4，不需要请求自带Lv4资格。
+	var open_ids: Array = []
 	for candidate: Dictionary in engine.call("candidate_weights", request):
-		_check(not str(candidate["effect_id"]) in ["w_compatriots_3", "ks_usurp_3", "sk_reunion_3"], "Lv4 gate still applies to III")
+		open_ids.append(str(candidate["effect_id"]))
+	_check(open_ids.has("w_compatriots_3") and open_ids.has("ks_usurp_3") and open_ids.has("sk_reunion_3"), "floor four opens III without lv4 flag")
 	request["lv4_enabled"] = true
 	for chapter: int in [1, 2, 3, 4]:
 		request["chapter"] = chapter

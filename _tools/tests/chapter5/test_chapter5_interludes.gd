@@ -726,7 +726,7 @@ func _test_breach_column() -> void:
 	_check(not bool((task.get("plan") as Dictionary)["supply_issued"]), "cancelled column grants nothing")
 	await _release(room)
 
-## 指挥清剿（高难M槽）：走荒原会战第7波 Blue9 的真实白名单候选，只击败指定精英重装即成功，HP不另乘倍率；
+## 指挥清剿（高难M槽）：走二番战！龙门近卫局！第7波 Blue9 的真实白名单候选，只击败指定精英重装即成功，HP不另乘倍率；
 ## 两支原K驻军不被插曲改动。
 func _test_command_sweep() -> void:
 	_bi.call("set_forced", {"candidate": "f5_extreme_1_sweep_w7"})

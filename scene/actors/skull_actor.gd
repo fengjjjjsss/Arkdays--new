@@ -892,6 +892,7 @@ func apply_pickup(config: PickupConfig) -> bool:
 		_sync_grenade_mode()
 		_on_pickup_collected()
 		_publish_pickup_notice(config, "三连榴弹／台上自动五枚炮击（%.1f秒）" % form_buff_time_left)
+		_share_wide_pickup(config)
 		return true
 	return super.apply_pickup(config)
 
@@ -1314,38 +1315,46 @@ func _spawn_dud() -> void:
 	get_parent().add_child(dud)
 	dud.global_position = global_position
 
-## 广域只传递减半数值的副本，形态不共享且不递归。
+## 广域按共享比例传递副本（II／III减半，IV完整）；形态强化仅IV共享，副本不递归。
 func _share_wide_pickup(config: PickupConfig) -> void:
-	if config == null or config.has_meta(&"wide_shared") or config.pickup_type == PickupConfig.PickupType.SPIRAL or config.player_form_mode != PickupConfig.PlayFormMode.NORMAL or config.shot_pattern != PickupConfig.ShotPattern.NORMAL or config.pickup_type >= PickupConfig.PickupType.ALLY_SHIELD:
+	if config == null or config.has_meta(&"wide_shared") or config.pickup_type >= PickupConfig.PickupType.ALLY_SHIELD:
+		return
+	## 广域IV允许共享形态强化。
+	var share_forms: bool = _ks_stat("wide", "pickup_share_forms") > 0.0
+	if not share_forms and (config.pickup_type == PickupConfig.PickupType.SPIRAL or config.player_form_mode != PickupConfig.PlayFormMode.NORMAL or config.shot_pattern != PickupConfig.ShotPattern.NORMAL):
 		return
 	var radius: float = _ks_stat("wide", "pickup_share_radius")
 	if radius <= 0.0:
 		return
-	var shared: PickupConfig = make_shared_pickup(config)
+	var scale: float = _ks_stat("wide", "pickup_share_scale")
+	if scale <= 0.0:
+		scale = 0.5
+	var shared: PickupConfig = make_shared_pickup(config, scale)
 	for node: Node in get_tree().get_nodes_in_group(&"squad_member"):
 		var ally: Player = node as Player
 		if ally != null and ally != self and ally.get("is_downed") != true and global_position.distance_to(ally.global_position) <= radius:
 			var ally_config: PickupConfig = shared
 			if GameState.role_of(ally) == "kingslayer" and config.pickup_type in [PickupConfig.PickupType.RAPID, PickupConfig.PickupType.PIERCE]:
 				ally_config = shared.duplicate() as PickupConfig
-				ally_config.duration *= 0.5
+				ally_config.duration *= scale
 			ally.apply_pickup(ally_config)
 
-## 整数收益向上取整；倍率减半增量；开关效果仅减半持续时间。
-func make_shared_pickup(config: PickupConfig) -> PickupConfig:
+## 按scale缩放共享副本：整数收益向上取整，倍率缩放增量；开关效果仅缩放持续时间。
+func make_shared_pickup(config: PickupConfig, scale: float = 0.5) -> PickupConfig:
 	config = CollectibleCatalog.enhance_pickup(config)
 	var shared: PickupConfig = config.duplicate() as PickupConfig
 	shared.set_meta(&"wide_shared", true)
-	shared.move_speed_multiplier = 1.0 + (config.move_speed_multiplier - 1.0) * 0.5
-	shared.fire_rate_multiplier = DEFAULT_FIRE_RATE_MULTIPULIER + (config.fire_rate_multiplier - DEFAULT_FIRE_RATE_MULTIPULIER) * 0.5
-	shared.heal_amount = config.heal_amount * 0.5
-	shared.shield_cells = config.shield_cells * 0.5
-	shared.temp_damage_bonus = config.temp_damage_bonus * 0.5
-	shared.shockwave_radius *= 0.5
-	shared.slow_field_radius *= 0.5
-	shared.shockwave_damage = config.shockwave_damage * 0.5
-	shared.slow_field_multiplier = 1.0 + (config.slow_field_multiplier - 1.0) * 0.5
+	shared.set_meta(&"wide_share_scale", scale)
+	shared.move_speed_multiplier = 1.0 + (config.move_speed_multiplier - 1.0) * scale
+	shared.fire_rate_multiplier = DEFAULT_FIRE_RATE_MULTIPULIER + (config.fire_rate_multiplier - DEFAULT_FIRE_RATE_MULTIPULIER) * scale
+	shared.heal_amount = config.heal_amount * scale
+	shared.shield_cells = config.shield_cells * scale
+	shared.temp_damage_bonus = config.temp_damage_bonus * scale
+	shared.shockwave_radius *= scale
+	shared.slow_field_radius *= scale
+	shared.shockwave_damage = config.shockwave_damage * scale
+	shared.slow_field_multiplier = 1.0 + (config.slow_field_multiplier - 1.0) * scale
 	if config.pierce_count > 0:
-		shared.pierce_count = int(ceilf(float(config.pierce_count) * 0.5))
+		shared.pierce_count = int(ceilf(float(config.pierce_count) * scale))
 
 	return shared

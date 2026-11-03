@@ -45,6 +45,11 @@ static func strategy_of(request: Dictionary) -> String:
 	return strategy_for_size(maxi(int(request.get("size",3)),1))
 
 
+## 第四层起所有候选都有Lv4资格；更早楼层只认请求自带的开关，前三层仍由章节过滤排除。
+static func lv4_open(request: Dictionary) -> bool:
+	return bool(request.get("lv4_enabled",false)) or int(request.get("chapter",0)) >= 4
+
+
 ## 资格过滤使用的池类型：普通路径统一为 build，旧五选一沿用请求的 pool_type。
 static func eligibility_pool(request: Dictionary) -> String:
 	if strategy_of(request) == STRATEGY_STANDARD:
@@ -98,7 +103,7 @@ static func default_slots(stage: String, pool_type: String, size: int) -> Array:
 
 ## 生成一池候选。request 键：
 ##   stage, chapter(实际章节，缺省0), pool_type, size, role_effects, unlocked, starvation,
-##   lv4_enabled(可选，仍受章节上限约束), max_rarity(可选楼层上限), rarity_rates(可选稀有度表覆盖，第五层后段)；
+##   lv4_enabled(可选，仍受章节上限约束；第四层起恒视为开启), max_rarity(可选楼层上限), rarity_rates(可选稀有度表覆盖，第五层后段)；
 ##   仅旧五选一读取 slots / guaranteed_rarity；旧 protection/tag_profile/核心保护参数一律忽略。
 ## 返回：effect_ids / forced / degraded / log / candidate_count 以及更新后的计数表。
 static func generate(request: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
@@ -113,7 +118,7 @@ static func _generate_standard(request: Dictionary, rng: RandomNumberGenerator) 
 	var stage: String = str(request.get("stage","chapter1"))
 	var size: int = maxi(int(request.get("size",3)),1)
 	var chapter: int = int(request.get("chapter",0))
-	var enabled4: bool = bool(request.get("lv4_enabled",false))
+	var enabled4: bool = lv4_open(request)
 	var unlocked: Dictionary = request.get("unlocked",{})
 	var starvation: Dictionary = _copy(request.get("starvation",{}))
 	var candidates: Array[Dictionary] = _build_candidates(stage,POOL_BUILD,unlocked,request.get("role_effects",{}),enabled4,chapter,int(request.get("max_rarity",0)))
@@ -142,7 +147,7 @@ static func _generate_special5(request: Dictionary, rng: RandomNumberGenerator) 
 	var size: int = maxi(int(request.get("size",3)),1)
 	var unlocked: Dictionary = request.get("unlocked",{})
 	var starvation: Dictionary = _copy(request.get("starvation",{}))
-	var candidates: Array[Dictionary] = _build_candidates(stage,pool_type,unlocked,request.get("role_effects",{}),bool(request.get("lv4_enabled",false)),int(request.get("chapter",0)),int(request.get("max_rarity",0)))
+	var candidates: Array[Dictionary] = _build_candidates(stage,pool_type,unlocked,request.get("role_effects",{}),lv4_open(request),int(request.get("chapter",0)),int(request.get("max_rarity",0)))
 	var slots: Array = request.get("slots",[])
 	if slots.is_empty():
 		slots = default_slots(stage,pool_type,size)
@@ -171,10 +176,10 @@ static func _generate_special5(request: Dictionary, rng: RandomNumberGenerator) 
 		if available.is_empty():
 			break
 		var spec: Dictionary = slots[slot_index]
-		var rarity: int = _roll_rarity(stage,int(spec.get("min",0)),bool(spec.get("high",false)),bool(request.get("lv4_enabled",false)),rng,available,int(request.get("chapter",0)),request.get("rarity_rates",{}))
+		var rarity: int = _roll_rarity(stage,int(spec.get("min",0)),bool(spec.get("high",false)),lv4_open(request),rng,available,int(request.get("chapter",0)),request.get("rarity_rates",{}))
 		if rarity <= 0:
 			degraded += 1
-			rarity = _roll_rarity(stage,0,false,bool(request.get("lv4_enabled",false)),rng,available,int(request.get("chapter",0)),request.get("rarity_rates",{}))
+			rarity = _roll_rarity(stage,0,false,lv4_open(request),rng,available,int(request.get("chapter",0)),request.get("rarity_rates",{}))
 		if rarity <= 0:
 			break
 		var pick: String = _pick(candidates,chosen,rarity,rng,starvation)
@@ -187,7 +192,7 @@ static func _generate_special5(request: Dictionary, rng: RandomNumberGenerator) 
 
 ## 列出合法候选（领取资格检查与预览用）；按请求 size 选同一路径的资格池，缺 size 视为普通三选一。
 static func candidate_weights(request: Dictionary) -> Array:
-	var candidates: Array[Dictionary] = _build_candidates(str(request.get("stage","chapter1")),eligibility_pool(request),request.get("unlocked",{}),request.get("role_effects",{}),bool(request.get("lv4_enabled",false)),int(request.get("chapter",0)),int(request.get("max_rarity",0)))
+	var candidates: Array[Dictionary] = _build_candidates(str(request.get("stage","chapter1")),eligibility_pool(request),request.get("unlocked",{}),request.get("role_effects",{}),lv4_open(request),int(request.get("chapter",0)),int(request.get("max_rarity",0)))
 	var result: Array = []
 	for row: Dictionary in candidates:
 		result.append({"effect_id":row["effect_id"],"label":EffectCatalog.effect_label(str(row["effect_id"])),"rarity":row["rarity"],"weight":1.0})
@@ -311,6 +316,10 @@ static func _roll_rarity(stage: String, minimum: int, high: bool, enabled4: bool
 			rates = _floor4_rates
 	if not override.is_empty():
 		rates = override
+	## 第四层稀有度4按危机等级取独立权重，其余档沿用当前表。
+	if chapter == 4:
+		rates = rates.duplicate()
+		rates["4"] = CrisisLevel.floor4_rarity4_weight()
 	var total: float = 0.0
 	var weights: Dictionary = {}
 	for rarity: int in available:

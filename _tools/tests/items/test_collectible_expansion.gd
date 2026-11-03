@@ -41,9 +41,15 @@ func clear_targets() -> void:
 ## 普通命中产生燃烧，定时法伤不递归，死亡传播只保留剩余时间。
 func burn_cases() -> void:
 	own(["C034"])
+	var params: Dictionary = catalog.call("row", "C034")["effect_parameters"]
+	var original: float = float(params["chance"])
 	var enemy: Node2D = dummy(Vector2(400, 400))
 	var neighbor: Node2D = dummy(Vector2(430, 400))
 	var far: Node2D = dummy(Vector2(500, 400))
+	params["chance"] = 0.0
+	hit(enemy, members[0])
+	check(combat.call("_effect", enemy, &"collectible_burn") == null, "failed chance roll applies no burn")
+	params["chance"] = 1.0
 	hit(enemy, members[0])
 	var burn: Node = combat.call("_effect", enemy, &"collectible_burn")
 	check(burn != null, "real attack applies burn")
@@ -67,6 +73,7 @@ func burn_cases() -> void:
 	victim_burn.call("_physics_process", 1.0)
 	check(victim.get("is_dead") == true, "burn kill uses real death lifecycle")
 	check((victim.get("last_damage_source") as WeakRef).get_ref() == members[0], "burn kill preserves original actor attribution")
+	params["chance"] = original
 	await clear_targets()
 
 ## 真榴弹仅对已破防目标留雷；W/弑君者均能提前引爆，限时自动爆炸。

@@ -56,7 +56,7 @@ static func take(cost: int) -> bool:
 
 ## 解锁始终按历史累计计算。
 static func features() -> Dictionary:
-	var result: Dictionary = {"stock_min": 4, "stock_max": 5, "refreshes": 0, "effect5": false, "better": false}
+	var result: Dictionary = {"stock_min": 4, "stock_max": 5, "free_first_refresh": false, "effect5": false, "better": false}
 	var progress: int = total()
 	for stage: Dictionary in Chapter4Shop.config().get("bank_unlocks", []):
 		if progress >= int(stage.get("threshold", 0)):

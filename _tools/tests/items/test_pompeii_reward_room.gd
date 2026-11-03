@@ -26,6 +26,14 @@ func _run() -> void:
 	for index: int in range(30):
 		await process_frame
 	var loot_ui: Node = current_scene.get_node("EarlyFloorFlow").get("loot_ui") as Node
+	var chest: Node2D = current_scene.get_node_or_null("RewardChest") as Node2D
+	check(chest != null and not (state.get("chapter4_loot") as Dictionary).has(str(loot_ui.get("room_key"))), "relic waits in the closed chest after the story")
+	if chest != null:
+		((squad.get("members") as Array)[0] as Node2D).global_position = chest.global_position + Vector2(0, 14)
+		await physics_frame
+		check(bool(chest.call("try_open")), "W opens the chest")
+	for index: int in range(30):
+		await process_frame
 	var backend: Script = load("res://scene/chapter4/chapter4_rewards.gd")
 	var relics: Array[Dictionary] = []
 	for item: Dictionary in backend.call("items", str(loot_ui.get("room_key"))):

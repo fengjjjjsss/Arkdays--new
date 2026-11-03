@@ -159,6 +159,7 @@
       "move_speed_bonus",
       "multi_hit_threshold",
       "pickup_radius_bonus",
+      "pickup_share_forms",
       "pickup_share_radius",
       "pickup_share_scale",
       "pilfer_radius",
@@ -233,7 +234,7 @@
       "withdrawal_grenade_window",
       "withdrawal_interval"
     ],
-    "notes": "覆盖式等级：同一系列只保留最高等级。Lv4 现阶段 pool_enabled=false，不设任何投放上限。池子是三个角色的词条混在一起（不是一人一池），UI 文案统一用 character_names + label_separator 组成『角色·效果』。"
+    "notes": "覆盖式等级：同一系列只保留最高等级。Lv4 只在候选请求带Lv4资格时出现，不设任何投放上限。池子是三个角色的词条混在一起（不是一人一池），UI 文案统一用 character_names + label_separator 组成『角色·效果』。"
   },
   "characters": [
     "w",
@@ -406,7 +407,7 @@
           "description": "伤害+3",
           "short_description": "伤害+3",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -485,11 +486,11 @@
         },
         {
           "level": 4,
-          "rarity": 2,
+          "rarity": 3,
           "display": "防御IV",
           "description": "防御+2",
           "short_description": "防御+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -572,7 +573,7 @@
           "description": "法术抗性+2.5",
           "short_description": "法术抗性+2.5",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -619,11 +620,11 @@
         },
         {
           "level": 2,
-          "rarity": 2,
+          "rarity": 3,
           "display": "扩容II",
           "description": "技能储存+2",
           "short_description": "技能储存+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -719,11 +720,11 @@
         },
         {
           "level": 2,
-          "rarity": 2,
+          "rarity": 3,
           "display": "厚盾II",
           "description": "护盾上限+2",
           "short_description": "护盾上限+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -816,7 +817,7 @@
           "description": "小丑盒子伤害再+1，连续造成3次伤害；盒子存在时W无法发射子弹",
           "short_description": "小丑盒子伤害再+1，连续造成3次伤害",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -1043,7 +1044,7 @@
           "description": "W免疫爆炸伤害",
           "short_description": "W免疫爆炸伤害",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -1175,7 +1176,7 @@
           "description": "进一步提高爆炸击杀的掉落概率，并有概率掉落双份道具",
           "short_description": "进一步提高爆炸击杀的掉落概率，并有概率掉落双份道具",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -1581,7 +1582,7 @@
           "description": "5秒后消耗目标全部破防，按破防层数造成法术伤害",
           "short_description": "5秒后消耗目标全部破防，按破防层数造成法术伤害",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -1720,7 +1721,7 @@
           "description": "支援再额外召来术士1名",
           "short_description": "支援再额外召来术士1名",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -2025,7 +2026,7 @@
           "description": "伤害+3",
           "short_description": "伤害+3",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -2104,11 +2105,11 @@
         },
         {
           "level": 4,
-          "rarity": 2,
+          "rarity": 3,
           "display": "防御IV",
           "description": "防御+2",
           "short_description": "防御+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -2191,7 +2192,7 @@
           "description": "法术抗性+2.5",
           "short_description": "法术抗性+2.5",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -2238,11 +2239,11 @@
         },
         {
           "level": 2,
-          "rarity": 2,
+          "rarity": 3,
           "display": "扩容II",
           "description": "技能储存+2",
           "short_description": "技能储存+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -2338,11 +2339,11 @@
         },
         {
           "level": 2,
-          "rarity": 2,
+          "rarity": 3,
           "display": "厚盾II",
           "description": "护盾上限+2",
           "short_description": "护盾上限+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -2385,7 +2386,7 @@
             "high_build"
           ],
           "stats": {
-            "crit_chance_vs_break": 0.35
+            "crit_chance_vs_break": 0.25
           }
         },
         {
@@ -2402,7 +2403,7 @@
             "high_build"
           ],
           "stats": {
-            "crit_chance_vs_break": 0.35,
+            "crit_chance_vs_break": 0.25,
             "crit_hit_break_up": 1.0,
             "self_break_up": 1.0
           }
@@ -2421,11 +2422,11 @@
             "high_build"
           ],
           "stats": {
-            "crit_chance_vs_break": 0.35,
+            "crit_chance_vs_break": 0.25,
             "crit_hit_break_up": 1.0,
             "execution_threshold": 4.0,
             "self_break_up": 1.0,
-            "execution_crit_penalty": 0.2,
+            "execution_crit_penalty": 0.15,
             "execution_crit_penalty_seconds": 2.0
           }
         },
@@ -2436,19 +2437,19 @@
           "description": "处决击杀后，瞬移至最近敌人继续处决，每次伤害降为上次的75%",
           "short_description": "处决击杀后，瞬移至最近敌人继续处决，每次伤害降为上次的75%",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
             "high_build"
           ],
           "stats": {
-            "crit_chance_vs_break": 0.35,
+            "crit_chance_vs_break": 0.25,
             "crit_hit_break_up": 1.0,
             "execution_threshold": 4.0,
             "execution_chain": 1.0,
             "self_break_up": 1.0,
-            "execution_crit_penalty": 0.2,
+            "execution_crit_penalty": 0.15,
             "execution_crit_penalty_seconds": 2.0,
             "execution_chain_scale": 0.75
           }
@@ -2487,7 +2488,7 @@
             "high_build"
           ],
           "stats": {
-            "dodge_crit_chance": 0.5
+            "dodge_crit_chance": 0.2
           }
         },
         {
@@ -2504,8 +2505,8 @@
             "high_build"
           ],
           "stats": {
-            "dodge_crit_chance": 0.5,
-            "dodge_crit_damage": 0.25
+            "dodge_crit_chance": 0.2,
+            "dodge_crit_damage": 0.15
           }
         },
         {
@@ -2522,8 +2523,8 @@
             "high_build"
           ],
           "stats": {
-            "dodge_crit_chance": 0.75,
-            "dodge_crit_damage": 0.25,
+            "dodge_crit_chance": 0.3,
+            "dodge_crit_damage": 0.15,
             "dodge_stun_seconds": 2.0
           },
           "min_crisis": 2
@@ -2648,7 +2649,7 @@
           "description": "隐匿状态下进一步提高暴击率和暴击伤害",
           "short_description": "隐匿状态下进一步提高暴击率和暴击伤害",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -2656,7 +2657,7 @@
           ],
           "stats": {
             "stealth_damage": 1.0,
-            "stealth_crit_chance": 0.3,
+            "stealth_crit_chance": 0.25,
             "stealth_crit_damage": 0.25
           }
         }
@@ -2760,7 +2761,7 @@
           "description": "反射弹命中后转向最近敌人；若周围不存在敌人，则向弑君者发射",
           "short_description": "反射弹命中后转向最近敌人",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -2895,7 +2896,7 @@
           "description": "生命归零后继续行动4秒，每次击杀延长1秒；期间无法获得护盾和治疗，最终倒地，救援时长翻倍",
           "short_description": "生命归零后继续行动4秒，每次击杀延长1秒",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -3081,7 +3082,7 @@
       "levels": [
         {
           "level": 1,
-          "rarity": 2,
+          "rarity": 1,
           "display": "踏敌",
           "description": "翻滚穿过敌人时，将其轻微击退",
           "short_description": "翻滚穿过敌人时，将其轻微击退",
@@ -3293,7 +3294,7 @@
           "description": "近战引爆并刷新流血，对同一目标冷却2秒。",
           "short_description": "近战引爆并刷新流血，对同一目标冷却2秒。",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -3369,7 +3370,7 @@
           "description": "支援再额外召来精锐突袭兵1名",
           "short_description": "支援再额外召来精锐突袭兵1名",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -3437,8 +3438,8 @@
           "level": 3,
           "rarity": 3,
           "display": "看破III",
-          "description": "暴击率+15%",
-          "short_description": "暴击率+15%",
+          "description": "暴击率+20%",
+          "short_description": "暴击率+20%",
           "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -3447,7 +3448,7 @@
             "high_build"
           ],
           "stats": {
-            "crit_chance_bonus": 0.15
+            "crit_chance_bonus": 0.2
           },
           "min_crisis": 3
         }
@@ -3506,11 +3507,11 @@
         },
         {
           "level": 3,
-          "rarity": 3,
+          "rarity": 4,
           "display": "超会心III",
-          "description": "暴击倍率+0.15",
-          "short_description": "暴击倍率+0.15",
-          "min_stage": 4,
+          "description": "暴击倍率+0.20",
+          "short_description": "暴击倍率+0.20",
+          "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -3518,7 +3519,7 @@
             "high_build"
           ],
           "stats": {
-            "crit_damage_bonus": 0.15
+            "crit_damage_bonus": 0.2
           }
         }
       ],
@@ -3546,8 +3547,8 @@
           "level": 1,
           "rarity": 2,
           "display": "奇兵I",
-          "description": "夺冕支援小队成员入场后获得10秒隐匿。",
-          "short_description": "夺冕支援小队成员入场后获得10秒隐匿。",
+          "description": "夺冕支援小队成员入场后获得8秒隐匿。",
+          "short_description": "夺冕支援小队成员入场后获得8秒隐匿。",
           "min_stage": 1,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -3556,7 +3557,7 @@
             "high_build"
           ],
           "stats": {
-            "squad_stealth_seconds": 10.0
+            "squad_stealth_seconds": 8.0
           },
           "min_chapter": 4
         },
@@ -3564,8 +3565,8 @@
           "level": 2,
           "rarity": 3,
           "display": "奇兵II",
-          "description": "夺冕支援小队成员入场后获得20秒隐匿。",
-          "short_description": "夺冕支援小队成员入场后获得20秒隐匿。",
+          "description": "夺冕支援小队成员入场后获得16秒隐匿。",
+          "short_description": "夺冕支援小队成员入场后获得16秒隐匿。",
           "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -3574,7 +3575,7 @@
             "high_build"
           ],
           "stats": {
-            "squad_stealth_seconds": 20.0
+            "squad_stealth_seconds": 16.0
           },
           "min_chapter": 4,
           "min_crisis": 4
@@ -3714,7 +3715,7 @@
           "description": "伤害倍率+0.5，并额外伤害+0.5",
           "short_description": "伤害倍率+0.5，并额外伤害+0.5",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -3794,11 +3795,11 @@
         },
         {
           "level": 4,
-          "rarity": 2,
+          "rarity": 3,
           "display": "防御IV",
           "description": "防御+2",
           "short_description": "防御+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -3881,7 +3882,7 @@
           "description": "法术抗性+2.5",
           "short_description": "法术抗性+2.5",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -3928,11 +3929,11 @@
         },
         {
           "level": 2,
-          "rarity": 2,
+          "rarity": 3,
           "display": "扩容II",
           "description": "技能储存+2",
           "short_description": "技能储存+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -4028,11 +4029,11 @@
         },
         {
           "level": 2,
-          "rarity": 2,
+          "rarity": 3,
           "display": "厚盾II",
           "description": "护盾上限+2",
           "short_description": "护盾上限+2",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -4124,7 +4125,7 @@
           "description": "榴弹伤害+2；破防敌人死亡时向最多3名附近破防敌人发射榴弹；充能时间+1秒",
           "short_description": "榴弹伤害+2",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -4202,7 +4203,7 @@
           "description": "受到攻击而解除隐匿状态时，抵消该次攻击造成的伤害",
           "short_description": "受到攻击而解除隐匿状态时，抵消该次攻击造成的伤害",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -4275,7 +4276,7 @@
           "description": "高台闪避概率提高至75%，但在高台上时防御-1、法抗-1",
           "short_description": "高台闪避概率提高至75%，但在高台上时防御-1、法抗-1",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -4387,7 +4388,7 @@
           "description": "上下台冷却降至2秒，下台后2秒内闪避所有攻击",
           "short_description": "上下台冷却降至2秒，下台后2秒内闪避所有攻击",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -4546,6 +4547,27 @@
             "pickup_radius_bonus": 48.0,
             "pickup_share_radius": 160.0,
             "pickup_share_scale": 0.5
+          },
+          "min_crisis": 2
+        },
+        {
+          "level": 4,
+          "rarity": 4,
+          "display": "广域IV",
+          "description": "附近队友共享全部拾取效果，形态强化也可共享",
+          "short_description": "附近队友共享全部拾取效果，形态强化也可共享",
+          "min_stage": 5,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "pickup_radius_bonus": 48.0,
+            "pickup_share_radius": 160.0,
+            "pickup_share_scale": 1.0,
+            "pickup_share_forms": 1
           },
           "min_crisis": 2
         }
@@ -4963,7 +4985,7 @@
           "description": "刺刀击杀后留下2秒灼烧区，敌人进入后离开会使其蔓延；灼烧区存在时碎骨无法登上高台",
           "short_description": "刺刀击杀后留下2秒灼烧区，敌人进入后离开会使其蔓延",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -5267,7 +5289,7 @@
           "description": "支援再额外召来术士1名",
           "short_description": "支援再额外召来术士1名",
           "min_stage": 5,
-          "pool_enabled": false,
+          "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
             "build",
@@ -5702,7 +5724,7 @@
       "levels": [
         {
           "level": 1,
-          "rarity": 2,
+          "rarity": 1,
           "display": "破片I",
           "description": "小丑盒子爆炸时向四周发射一圈子弹",
           "short_description": "小丑盒子爆炸时向四周发射一圈子弹",
@@ -5719,11 +5741,11 @@
         },
         {
           "level": 2,
-          "rarity": 3,
+          "rarity": 2,
           "display": "破片II",
           "description": "小丑盒子爆炸时向四周发射更多子弹",
           "short_description": "小丑盒子爆炸时向四周发射更多子弹",
-          "min_stage": 4,
+          "min_stage": 1,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -5795,11 +5817,11 @@
       "levels": [
         {
           "level": 1,
-          "rarity": 3,
+          "rarity": 4,
           "display": "妙妙枪",
           "description": "W随机发射游戏中任一种投射物，但小丑盒子存在上限变为1",
           "short_description": "W随机发射游戏中任一种投射物，但小丑盒子存在上限变为1",
-          "min_stage": 4,
+          "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -5864,15 +5886,16 @@
         },
         {
           "level": 3,
-          "rarity": 2,
+          "rarity": 4,
           "display": "疾走III",
           "description": "移动速度+20%",
           "short_description": "移动速度+20%",
-          "min_stage": 1,
+          "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
-            "build"
+            "build",
+            "high_build"
           ],
           "stats": {
             "move_speed_bonus": 0.2
@@ -5881,7 +5904,8 @@
       ],
       "allowed_pool_types": [
         "build",
-        "growth"
+        "growth",
+        "high_build"
       ]
     },
     {
@@ -5930,15 +5954,16 @@
         },
         {
           "level": 3,
-          "rarity": 2,
+          "rarity": 4,
           "display": "疾走III",
           "description": "移动速度+20%",
           "short_description": "移动速度+20%",
-          "min_stage": 1,
+          "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
-            "build"
+            "build",
+            "high_build"
           ],
           "stats": {
             "move_speed_bonus": 0.2
@@ -5947,7 +5972,8 @@
       ],
       "allowed_pool_types": [
         "build",
-        "growth"
+        "growth",
+        "high_build"
       ]
     },
     {
@@ -5996,15 +6022,16 @@
         },
         {
           "level": 3,
-          "rarity": 2,
+          "rarity": 4,
           "display": "疾走III",
           "description": "移动速度+20%",
           "short_description": "移动速度+20%",
-          "min_stage": 1,
+          "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
-            "build"
+            "build",
+            "high_build"
           ],
           "stats": {
             "move_speed_bonus": 0.2
@@ -6013,7 +6040,8 @@
       ],
       "allowed_pool_types": [
         "build",
-        "growth"
+        "growth",
+        "high_build"
       ]
     },
     {
@@ -6029,11 +6057,11 @@
       "levels": [
         {
           "level": 1,
-          "rarity": 2,
+          "rarity": 3,
           "display": "荆棘I",
           "description": "免疫低于防御力的物理伤害，并向攻击者反弹0.5法术伤害",
           "short_description": "免疫低于防御力的物理伤害，并向攻击者反弹0.5法术伤害",
-          "min_stage": 1,
+          "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
@@ -6047,11 +6075,11 @@
         },
         {
           "level": 2,
-          "rarity": 3,
+          "rarity": 4,
           "display": "荆棘II",
           "description": "低于防御力的法术伤害也可免疫，反弹伤害提高至1",
           "short_description": "低于防御力的法术伤害也可免疫，反弹伤害提高至1",
-          "min_stage": 4,
+          "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
             "growth",
