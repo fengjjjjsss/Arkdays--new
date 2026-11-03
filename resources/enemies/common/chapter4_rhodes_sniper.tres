@@ -32,10 +32,10 @@ ranged = true
 flying = false
 can_mount = true
 attacks_enabled = true
-visual_scale = 1.0
-visual_offset = Vector2(0, -12)
+visual_scale = 0.25
+visual_offset = Vector2(0, -47)
 hair_variants = Array[SpriteFrames]([ExtResource("hair_dark_gray"), ExtResource("hair_dark_blue"), ExtResource("hair_pale_yellow"), ExtResource("hair_pink"), ExtResource("hair_dark_brown")])
-projectile_anchor = Vector2(67.8406, 54.9781)
+projectile_anchor = Vector2(271, 219)
 
 pickup_drop_chance = 0.10
 pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1")])

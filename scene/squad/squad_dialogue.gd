@@ -101,11 +101,7 @@ func _set_portrait(speaker: Node2D, override_frames: SpriteFrames = null) -> voi
 	var animation: StringName = &"normal_down"
 	var frame_index: int = 0
 	var crop_ratio: float = 0.65
-	if frames.has_animation(&"portrait"):
-		## 陈与星熊：动作帧已烘焙为世界像素，头像改用保留原画细节的专属上半身帧。
-		animation = &"portrait"
-		crop_ratio = 1.0
-	elif frames.has_animation(&"plant"):
+	if frames.has_animation(&"plant"):
 		## 百夫长的动作表没有正面头像帧：用 plant（插剑）第 2 帧，只取上半身。
 		animation = &"plant"
 		frame_index = mini(1, maxi(0, frames.get_frame_count(&"plant") - 1))

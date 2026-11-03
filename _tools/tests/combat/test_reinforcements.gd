@@ -109,7 +109,7 @@ func defender_case() -> void:
 			defenders += 1
 			var data: Resource = member.get("actor_data") as Resource
 			check(data.get("enemy_frames") == expected_frames, "重装位共用第三层黑甲大盾动画")
-			check(str(data.get("display_name")) == "重装防御者" and is_equal_approx(float(data.get("visual_scale")),1.0), "重装名称与烘焙后32px素材1:1显示")
+			check(str(data.get("display_name")) == "重装防御者" and is_equal_approx(float(data.get("visual_scale")),0.25), "重装名称与128px素材缩放正确")
 			check(expected_frames.has_animation(&"move") and expected_frames.has_animation(&"attack") and expected_frames.has_animation(&"death"), "重装有完整行走攻击倒地动作")
 			check(member.is_in_group(&"chapter4_support") and not member.is_in_group(&"enemy") and float(member.get("current_hp")) > 0.0, "重装以存活友军身份落地")
 		check(rioters == 3, "余烬行军各级保留三名暴徒")

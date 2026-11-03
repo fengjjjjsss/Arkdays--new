@@ -27,9 +27,9 @@ ranged = true
 flying = false
 can_mount = false
 attacks_enabled = true
-visual_scale = 1.0
-visual_offset = Vector2(0, -12)
-projectile_anchor = Vector2(61.9906, 47.3)
+visual_scale = 0.25
+visual_offset = Vector2(0, -47)
+projectile_anchor = Vector2(248, 188)
 
 attack_release_advance = 0.035
 

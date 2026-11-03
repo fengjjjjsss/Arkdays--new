@@ -45,6 +45,7 @@ FORTRESS_ACTIONS = ['idle', 'fire', 'door', 'damage']
 MORTAR_ACTIONS = ['move', 'attack_full', 'idle', 'down']
 GATE_TEXTURE_ORIGIN_Y = 8 ## 16x32 door leaf sits on the cell below the leaf centre: positive origin draws it 8 px higher.
 POLICE_BODY_HEIGHT = 26 ## Same packed walking height as the two existing police sheets.
+POLICE_DENSITY = 3.6 ## texel multiplier for 4 texels per world px (old 64px pack was shown at 0.9).
 
 
 def sha(path):
@@ -593,9 +594,10 @@ def mortar(report):
     data = binary_alpha(Image.open(path))
     groups = row_groups(data[:, :, 3] > 0, 4, 8, minimum=30)
     walk, _ = frame_image(data, groups[0][0])
-    scale = POLICE_BODY_HEIGHT / walk.shape[0]
-    size = (64, 64)
-    anchor = (32, 45)
+    # 4 texels per world px like the Floor 4 police: the 64px pack (shown at 0.9) times 3.6.
+    scale = POLICE_BODY_HEIGHT / walk.shape[0] * POLICE_DENSITY
+    size = (232, 232)
+    anchor = (116, 163)
     raw = {}
     crops = {}
     for row, action in enumerate(MORTAR_ACTIONS):
@@ -605,7 +607,7 @@ def mortar(report):
             raw[action].append(frame)
             crops.setdefault(action, []).append(list(box))
     actions = {action: [place(frame, scale, size, anchor) for frame in frames] for action, frames in raw.items()}
-    palette = palette_for([frame for frames in actions.values() for frame in frames], 32)
+    palette = palette_for([frame for frames in actions.values() for frame in frames], 96)
     actions = {action: [drop_isolated(apply_palette(frame, palette)) for frame in frames] for action, frames in actions.items()}
     # Runtime attack is deploy -> load -> fire (frames 0..5): release happens on the
     # muzzle-flash frame. Smoke/recovery frames stay available as "recover".

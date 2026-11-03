@@ -3,8 +3,8 @@ extends Node2D
 var source_ref: WeakRef = null ## 施放者死亡立即取消，受击位置不保留目标引用。
 var kind: StringName = &"execution" ## 斩杀刀线或荆棘反伤。
 const CHEN_FRAMES: SpriteFrames = preload("res://resources/animation/floor4/boss_chen_frames.tres")
-var _ghost_scale: Vector2 = Vector2.ONE ## 预览默认值（陈帧已烘焙为1:1），实战捕获实际陈精灵缩放。
-var _ghost_offset: Vector2 = Vector2(0, -15)
+var _ghost_scale: Vector2 = Vector2.ONE * (23.4 * 1.25 / 117.0) ## 预览默认值，实战捕获实际陈精灵缩放。
+var _ghost_offset: Vector2 = Vector2(0, -58)
 var _ghost_position: Vector2 = Vector2.ZERO
 var target_facings: Array[Vector2] = [] ## 命中瞬间目标朝向，决定背后位置。
 var endpoints: Array[Vector2] = [] ## 技能命中瞬间固定的局部目标位置。

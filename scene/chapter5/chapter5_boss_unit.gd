@@ -6,7 +6,9 @@ var boss: Enemy = null ## 真实Boss实体，独立生命不与护卫共享。
 var orbit_angle: float = 0.0 ## 十二猎犬持续环绕德克萨斯的相位。
 var _hound_slots: Dictionary = {} ## 稳定猎犬槽位，不因伤亡重排。
 var _owned_effects: Array[Node2D] = [] ## 放在房间世界空间的来源技能。
+var _guard_base_speeds: Dictionary = {} ## 护卫实例ID -> 原始移速；配置已复制为实例独有，首领阵亡后恢复。
 const NEAR_SEARCH: float = 192.0 ## 成员落位先在此半径内的连通格中找最近净空点。
+const GUARD_SPEED_MARGIN: float = 1.15 ## 护卫至少比首领当前移速快15%，掉队后能追上收拢。
 
 ## 父类目录已透明委托第五层；保留所有固定名册与种子行为。
 func setup(id: String, faction: String, rng_seed: int) -> void:
@@ -50,6 +52,12 @@ func _ready() -> void:
 		if actor != null and actor.actor_data.actor_id == "c5_hound_elite":
 			_hound_slots[member.get_instance_id()] = hound_index
 			hound_index += 1
+		if actor != null:
+			## 只改本实例的配置副本，护卫提速不污染共享兵种资源。
+			var data: Chapter4ActorConfig = actor.actor_data.duplicate() as Chapter4ActorConfig
+			_guard_base_speeds[member.get_instance_id()] = data.move_speed
+			actor.config = data
+			actor.actor_data = data
 	_place_members_clear()
 
 ## 外部检查阵型也不会解析Boss为Chapter4ActorConfig；Boss槽恒为编队中心。
@@ -73,9 +81,37 @@ func formation_offsets() -> Array[Vector2]:
 	return result
 
 ## 原调度维护检查点、全灭计数与编队中心；猎犬环绕时钟只在真实战斗帧推进。
+## 首领自行索敌走位，编队锚点每帧贴住首领，护卫按各自槽位随首领移动而不是沿原路线走散。
 func _physics_process(delta: float) -> void:
 	orbit_angle = fposmod(orbit_angle + delta * 0.9, TAU)
 	super._physics_process(delta)
+	if _boss_alive():
+		anchor_position = boss.global_position
+		_sync_guard_speed()
+	elif not _guard_base_speeds.is_empty():
+		_restore_guard_speed()
+
+## 首领仍在场且未阵亡。
+func _boss_alive() -> bool:
+	return is_instance_valid(boss) and not boss.is_dead and not boss.is_queued_for_deletion()
+
+## 护卫移速不低于首领当前移速的1.15倍，只抬不降。
+func _sync_guard_speed() -> void:
+	var boss_speed: float = float(boss.call("_get_speed")) if boss.has_method("_get_speed") else boss.config.move_speed
+	var wanted: float = boss_speed * GUARD_SPEED_MARGIN
+	for member: Enemy in alive_members():
+		var key: int = member.get_instance_id()
+		if member == boss or not _guard_base_speeds.has(key):
+			continue
+		member.config.move_speed = maxf(float(_guard_base_speeds[key]), wanted)
+
+## 首领阵亡后护卫恢复原速，回到普通编队战斗。
+func _restore_guard_speed() -> void:
+	for member: Enemy in alive_members():
+		var key: int = member.get_instance_id()
+		if _guard_base_speeds.has(key):
+			member.config.move_speed = float(_guard_base_speeds[key])
+	_guard_base_speeds.clear()
 
 ## 活着的德克萨斯身边猎犬使用独立移动目标，攻击仍保留原生近身自卫。
 func is_mission_actor(actor: Node) -> bool:
@@ -90,7 +126,7 @@ func mission_goal(actor: Node) -> Vector2:
 
 ## 首领死亡后猎犬立即恢复普通编队战斗，不阻塞最终清场。
 func _orbiting_hound(actor: Node) -> bool:
-	return is_instance_valid(boss) and not boss.is_dead and not boss.is_queued_for_deletion() and actor != null and _hound_slots.has(actor.get_instance_id())
+	return _boss_alive() and actor != null and _hound_slots.has(actor.get_instance_id())
 
 ## 剑气与旋盾保留第五层减半点，再实时读取同房陈光环。
 func boss_damage_bonus(source: Node) -> float:

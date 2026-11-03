@@ -39,7 +39,7 @@ func _ready() -> void:
 		actor.animation = StringName(animations[0])
 		actor.play()
 		actor.position = ROOM_SIZE * 0.5 + Vector2(-70.0 + 140.0 * float(index), 10.0)
-		actor.scale = Vector2.ONE * (0.365625 if index == 0 else 0.9) ## 与 chapter4_*.tres 的 visual_scale 一致
+		actor.scale = Vector2.ONE * 0.25 ## 与 chapter4_*.tres 的 visual_scale 一致（4纹素/世界像素）
 		add_child(actor)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)

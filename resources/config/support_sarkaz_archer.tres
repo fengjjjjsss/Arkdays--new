@@ -22,5 +22,5 @@ attack_interval = 1.8
 attack_range = 128.0
 ranged = true
 can_mount = false
-visual_scale = 1.0
+visual_scale = 0.25
 support_health_multiplier = 0.5

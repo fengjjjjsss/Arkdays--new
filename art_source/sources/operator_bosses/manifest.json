@@ -1,10 +1,10 @@
 {
-  "frame_size": 192,
+  "frame_size": 352,
   "anchor_px": [
-    96,
-    144
+    176,
+    263
   ],
-  "body_height_px": 64,
+  "body_height_px": 117,
   "leg_scale": 0.8,
   "head_scale": 1.25,
   "sharpen_sigma": 0.35,
@@ -13,7 +13,7 @@
   "characters": {
     "exusiai": {
       "label": "能天使",
-      "scale": 0.16576421372204334,
+      "scale": 0.30303770321061047,
       "source_box": {
         "x": -199,
         "y": -58,
@@ -73,7 +73,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "21cd9c44b6771ee15e0f7b7389d8f7b083e1e5b4c17a5514e188631b6235cc32"
+          "sha256": "32c469f8a820d5a4884c0568880bef49c475967a9b61375697e1dc8a3c36a1ae"
         },
         "move": {
           "samples": [
@@ -135,7 +135,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "2696f8c9e2e2e1529e0d9cc9f9cb55c01520108b74c51272e9ed2f522db83719",
+          "sha256": "e7926ed648c59dce1a2d3b5f3748fac9d216011e5946fe717074f7166f33e068",
           "movement": "narrow alternating step with crossing feet and planted stance",
           "kinematics": [
             {
@@ -339,7 +339,7 @@
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "d4a9d2a67c7044d10514c4f71e2acf185a88b2080466f1143d6b8724784b5cb7"
+          "sha256": "3d899d6c3ac17d3278bb7edb621d94e4d8d25b09bd9b00b916d425eb002bd905"
         },
         "skill": {
           "samples": [
@@ -409,7 +409,7 @@
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "47eb7d2c67684bd16487587b9f70d4b669541a957bf14ddbb917c4d1d6df009f"
+          "sha256": "d1bade0dbd8c0a6e7d8ea43af7e9dd0782594554b6747b483c188fe0755434c7"
         },
         "down": {
           "samples": [
@@ -463,7 +463,7 @@
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "7dab9ff22ff85e5510d9fe904336dcdb71c40e0b721dd131b08316357c8abdd2"
+          "sha256": "31a762b2a5eb625bae9c020de32ae81e5dede682af97e119ee21b19d70c364ac"
         }
       },
       "source_sha256": {
@@ -474,7 +474,7 @@
     },
     "eyjafjalla": {
       "label": "艾雅法拉",
-      "scale": 0.15241532269580765,
+      "scale": 0.2786342618032734,
       "source_box": {
         "x": -283,
         "y": -106,
@@ -534,7 +534,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "5512cfa9946306a440f2d628163258df3efaa67aded0d56bf5fa8d329537decd"
+          "sha256": "e7891c901c0e1b494d60abc6f46792aaaad7d7a5bf9bb10c81c36940c6abc505"
         },
         "move": {
           "samples": [
@@ -596,7 +596,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "5d39dbe04113cf3e7596ad8d4d4bb502ac58868fa700b25c51609e4e0fc98cbd",
+          "sha256": "216ce992a9cfcf87a7a7a1e4a242a0d523fcf7a991bc7513202e33095741b698",
           "movement": "narrow alternating step with crossing feet and planted stance",
           "kinematics": [
             {
@@ -797,7 +797,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "6c3f8281bc13f4e9fec4c32094a548be275831f56d89799465930730a8a22a06"
+          "sha256": "5a6aca97fba5ae540df09d661d90f366ca402dc9ae93976d05d2766ebbe7de2b"
         },
         "skill": {
           "samples": [
@@ -851,7 +851,7 @@
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "19c5ba9577fffa789d39f9a164e4488a708e8866dbac3151900e97b1c8910d2d"
+          "sha256": "14cbfe16da5781e80e1fe1bdc690758f3a4061604f83fec69dbe7d194c0b4ff4"
         },
         "down": {
           "samples": [
@@ -905,7 +905,7 @@
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "aadc750a46106bfaef8541897ce6607200666a7f1948fcff5e732f5635ef0f08"
+          "sha256": "c4a970cdb0d502433e5ef68ac3256c9cac8bd4c07730f2e08d2b74942168b2c3"
         }
       },
       "source_sha256": {
@@ -916,7 +916,7 @@
     },
     "texas": {
       "label": "德克萨斯",
-      "scale": 0.1544221934728957,
+      "scale": 0.28230307244263747,
       "source_box": {
         "x": -229,
         "y": -240,
@@ -976,7 +976,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "d6019a8a7efe45c9abe5832bc03117991dabf01925840013c27f2b10f844abe7"
+          "sha256": "1caaecb4a29077a9946dc694ec18f4c71633c679bfa003bc168f2402b679f123"
         },
         "move": {
           "samples": [
@@ -1038,7 +1038,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "d8a916f13c0df0b2aea745613edb23fcdcebf2aea7d93e34282fdf9467a20391",
+          "sha256": "5f9b42ba24f4a8586e80054d0fa3621b5ffc7b99a85715b1a3d166262a6e9647",
           "movement": "narrow alternating step with crossing feet and planted stance",
           "kinematics": [
             {
@@ -1239,7 +1239,7 @@
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "1a8680a1ed6b0d06e203a7e2671602f8f9e8c054b470dd6f3e91b9e07a22df50"
+          "sha256": "e8393df299d83575b69225b436631c835341047c65726c82d2bd15afe6c92ba5"
         },
         "skill": {
           "samples": [
@@ -1293,7 +1293,7 @@
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "5a0a5e0ec39ad86e8ef431deb3880959c974fb860f5d55cd2b219155fbca7350"
+          "sha256": "82d934c4b875eb65d6fbe7692800147c2ae22fd3c59c4248f363ed1c278d0152"
         },
         "down": {
           "samples": [
@@ -1347,7 +1347,7 @@
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "7d7d23cffdbed6974920b15d1fd42d356cedce365366ca85122e57b5a7d35b38"
+          "sha256": "8cf13aa6265326e12c80c6dc1dd6b96754797f0a15c12fd6c8dc2df66382c9fb"
         }
       },
       "source_sha256": {
@@ -1358,7 +1358,7 @@
     },
     "angelina": {
       "label": "安洁莉娜",
-      "scale": 0.15100227522569998,
+      "scale": 0.27605103439698275,
       "source_box": {
         "x": -273,
         "y": -52,
@@ -1418,7 +1418,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "b3fe24440afa7a7b872ffe4d1e72fe9c9a5389059c9432a5068a7ef670d35ad2"
+          "sha256": "dc7b59035d48be3c3cb998b63743cb34f20aae683515f97debcf6eeb75b0ed50"
         },
         "move": {
           "samples": [
@@ -1480,7 +1480,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "c7f6dbf48cddea5a40ee2a1ebdd616645af12bf40711e1eb971fd7efb35e7898",
+          "sha256": "005aaa23221d3763ff949d6383e3a97197df75a7bbae1903b652b101449adee4",
           "movement": "sidesaddle staff flight",
           "kinematics": [
             {
@@ -1745,7 +1745,7 @@
           "frames": 8,
           "unique": 8,
           "loop": true,
-          "sha256": "3c8e23783a4a345926f421d6082aea4009ca07c7c0f6c3295925959fbadcac98"
+          "sha256": "aef3ada6b5a0066fcd39a4ea1a17a77a74f90e6b3c5bc2ecc964359d9bb0997c"
         },
         "skill": {
           "samples": [
@@ -1799,7 +1799,7 @@
           "frames": 8,
           "unique": 7,
           "loop": true,
-          "sha256": "ffdabeefa3106520024280816b91b49916403e052b3532e309c05dd6586d9519"
+          "sha256": "62eeec8469e173fc4513e46a45c99dbe254704dc2da2ff05ab9318f0eccbd251"
         },
         "down": {
           "samples": [
@@ -1853,7 +1853,7 @@
           "frames": 8,
           "unique": 8,
           "loop": false,
-          "sha256": "0bfaaba083c0765c6a4802b15f3450119fdd5e741c7637fa8263be7108ccafdb"
+          "sha256": "ba622e526bedd37bc959671aa9114c450ec43bae86cf9d9d5a960761e4ab7132"
         }
       },
       "source_sha256": {

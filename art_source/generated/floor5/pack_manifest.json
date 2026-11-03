@@ -1031,14 +1031,14 @@
  "lungmen_police_mortar": {
   "source": "art_source/generated/floor5/enemies/lungmen_police_mortar.png",
   "source_sha256": "13cfc4abd8853375242c761183d96dd314089d13aef06a43fe4f13cbff9c31f0",
-  "scale": 0.13471502590673576,
+  "scale": 0.48497409326424873,
   "frame_px": [
-   64,
-   64
+   232,
+   232
   ],
   "anchor_px": [
-   32,
-   45
+   116,
+   163
   ],
   "body_height_px": 26,
   "source_crops_px": {
@@ -1244,11 +1244,11 @@
    ]
   },
   "sha256": {
-   "move": "a83a6d356580089dfbdcc2a61f0a5493e143acfbbdbf6c5614a8f03c19513ce4",
-   "attack": "379713e483ec9f22070471f0aff91cd61b69b3dd31b845844e503b3a49480da0",
-   "recover": "fd769daf55f8dbeb485442b2967f2bf9b5019becf712cb6e01a0ffb9cecab2f9",
-   "idle": "5e1f39ad98afb3e1e3f151e6f311c139b76210d1280ec6e08470d60c5e95b7fc",
-   "down": "f3bda2e97178da639cf97e9a85489565b41f9ac02912d9421899daf6401b410e"
+   "move": "663996ff86c36d94da35c606f2bdfaaca6f31049dbdc369bd9aec93c7dfb6fcd",
+   "attack": "62b42070abf24389cef48b59796f30ba03d0e502bc6f134a755a330d678fb7e6",
+   "recover": "dee6a76c42721d17249cb1a4ccb77d4278d70df7aa3d561ee3f32d45175b56a6",
+   "idle": "41e524512e72b22db50d7c7f648459b19c1224f7ecfe38d624f00a5ec14d826d",
+   "down": "4015ca643b9c6b88549a561d7fa553135979c7677ea1d103d1d827d93ccc6a9c"
   },
   "attack": "frames 0..5 at 6.67fps = 0.9s warned windup; release on muzzle-flash frame"
  },

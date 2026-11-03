@@ -64,9 +64,8 @@ func _build_art() -> void:
 		body.modulate = Color(0.88,0.86,0.85)
 		has_npc_art = true
 	elif kind == "merchant":
-		## 萨卡兹术士图集已烘焙为32px格；斗篷裁切按1:1坐标，整数2倍显示保持像素网格。
-		var cloak: Texture2D = _crop(preload("res://resources/texture/floor3/sarkaz_caster.png"),Rect2(12,9,13,20))
-		var trader: Node2D = _part("Trader",cloak,Rect2(-13,-44,26,40))
+		var cloak: Texture2D = _crop(preload("res://resources/texture/floor3/sarkaz_caster.png"),Rect2(51,38,47,76))
+		var trader: Node2D = _part("Trader",cloak,Rect2(-14,-49,28,45))
 		var fabric: ShaderMaterial = trader.material as ShaderMaterial
 		fabric.set_shader_parameter("concealed_cloak",true)
 		has_npc_art = true

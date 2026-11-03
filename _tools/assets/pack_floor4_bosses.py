@@ -20,11 +20,19 @@ GENERATED=ROOT/'art_source/generated/floor4/bosses'
 TEXTURE=ROOT/'resources/texture/floor4/bosses'
 ANIMATION=ROOT/'resources/animation/floor4'
 OUTPUT=ROOT.parent/'_artifacts/floor4_bosses'
-BODY=64
-FRAME=256
+# 4 texels per world px: the reviewed 256px layout (shown at 0.457) scaled to a 468px cell
+# shown at 0.25. Coordinates reviewed on the 256px cells below go through k().
+HD=468/256
+BODY=117
+FRAME=468
 ANCHOR=(FRAME//2,FRAME//2+BODY//2)
 PALETTE=96
 PREVIEW_SCALE=2
+
+
+def k(value):
+    """A coordinate reviewed on the 256px cell, in the current cell."""
+    return round(value*HD)
 
 
 def rects(xs,top,bottom):
@@ -162,7 +170,7 @@ def repair_chen_front(sheet):
     }
     pixels=np.array(sheet)
     for index,polygon in masks.items():
-        mask=Image.new('1',(FRAME,FRAME));ImageDraw.Draw(mask).polygon(polygon,fill=1)
+        mask=Image.new('1',(FRAME,FRAME));ImageDraw.Draw(mask).polygon([(k(x),k(y)) for x,y in polygon],fill=1)
         frame=pixels[:,index*FRAME:(index+1)*FRAME]
         rgb=frame[:,:,:3].astype('int16')
         # Bright red/white effects crossing the tail are still authored attacks.
@@ -171,7 +179,7 @@ def repair_chen_front(sheet):
         blue_hair=(rgb[:,:,2]>=rgb[:,:,0]+12)&(rgb[:,:,2]>=rgb[:,:,1]+12)
         # Restore neutral clothing/black glove pixels at the silhouette boundary;
         # only blue hair may be cut where a tail root approaches the body.
-        body_right={2:143,4:142,5:145,6:146}[index]
+        body_right=k({2:143,4:142,5:145,6:146}[index])
         body=(xx<=body_right)&~blue_hair
         skin=(rgb[:,:,0]>65)&(rgb[:,:,0]>rgb[:,:,2]+8)&(rgb[:,:,0]>rgb[:,:,1]+5)
         frame[np.array(mask)&~attack&~body&~skin]=0
@@ -207,26 +215,26 @@ def trim_chen_right_loop(sheet):
     for f in range(8):
         ox=f*FRAME; px=lambda x,y: im.getpixel((ox+x,y))
         top=next(y for y in range(FRAME) if any(_chen_class(px(x,y))=='h' for x in range(FRAME)))
-        ear_right=max(x for y in range(top-3,top+14) for x in range(128,200) if _chen_class(px(x,y)) in 'ke')
-        chin=max(y for y in range(top,top+45) for x in range(110,150) if _chen_class(px(x,y))=='s')
-        for y in range(top+8,chin+3):
+        ear_right=max(x for y in range(top-k(3),top+k(14)) for x in range(k(128),k(200)) if _chen_class(px(x,y)) in 'ke')
+        chin=max(y for y in range(top,top+k(45)) for x in range(k(110),k(150)) if _chen_class(px(x,y))=='s')
+        for y in range(top+k(8),chin+k(3)):
             removed=False
-            for x in range(ear_right+1,200):
+            for x in range(ear_right+1,k(200)):
                 p=px(x,y); c=_chen_class(p)
                 near_slash=any(_chen_class(px(x+dx,y+dy))=='R' for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)))
                 if c in 'hkx' and (p[2]>=p[0] or not near_slash):
                     im.putpixel((ox+x,y),(0,0,0,0)); removed=True
             if removed:
-                for x in range(ear_right,100,-1):
+                for x in range(ear_right,k(100),-1):
                     c=_chen_class(px(x,y))
                     if c=='.': continue
                     if c=='h': im.putpixel((ox+x,y),outline)
                     break
-    for y in range(124,146):
-        for x in range(94,116):
+    for y in range(k(124),k(146)):
+        for x in range(k(94),k(116)):
             src=before.getpixel((7*FRAME+x,y))
-            if _chen_class(src) in 'hkx' and im.getpixel((6*FRAME+x,y-1))[3]<128:
-                im.putpixel((6*FRAME+x,y-1),src)
+            if _chen_class(src) in 'hkx' and im.getpixel((6*FRAME+x,y-k(1)))[3]<128:
+                im.putpixel((6*FRAME+x,y-k(1)),src)
     for y in range(FRAME):
         for x in range(sheet.width):
             if _chen_class(before.getpixel((x,y))) in 'sRe':

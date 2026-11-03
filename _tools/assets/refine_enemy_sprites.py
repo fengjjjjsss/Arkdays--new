@@ -1,18 +1,16 @@
-"""Bake enemy sprite sheets to one texel per world pixel and rebuild jittery cycles.
+"""Rebuild jittery enemy cycles at full texture density (4 texels per world pixel).
 
-python _tools/assets/refine_enemy_sprites.py [--only bake heli car rhodes centurion arts]
+python _tools/assets/refine_enemy_sprites.py [--only heli car rhodes centurion]
        [--preview-dir D:/myproject/_artifacts/enemy_refine]
 
-High-density originals are snapshotted once into art_source/sources/enemy_hd/ and
-every run rebuilds from that snapshot, so the tool is idempotent. After rerunning an
-older pack_* tool that writes HD sheets into resources/, delete the matching
-snapshot and rerun this tool to bake again.
+Every sheet this tool writes keeps the sharpest density already used by the
+floor-3 Sarkaz and the helicopter (DENSITY texels per world pixel, drawn at
+visual_scale 1/DENSITY), so rebuilt units read as crisp as their neighbours.
 
-Baking: each output pixel covers its exact source footprint (anchor-preserving
-mapping, so world placement is unchanged); coverage >= 40% keeps the pixel, edge
-blocks favour the dark outline, interiors use the median colour, then the sheet's
-own palette locks colours. Configs that scaled the HD art at runtime switch to
-visual_scale 1.0 with the offset converted into world pixels.
+Sources: the helicopter and the Centurion are snapshotted once into
+art_source/sources/enemy_hd/ and every run rebuilds from that snapshot (the tool
+is idempotent). The armored car and Rhodes melee/heavy are cut straight from the
+transparent generated references through pack_floor4_enemies.
 """
 from pathlib import Path
 import argparse
@@ -26,39 +24,11 @@ TEX = ROOT / 'resources/texture'
 HD = ROOT / 'art_source/sources/enemy_hd'
 ANIM = ROOT / 'resources/animation'
 PREVIEW = ROOT.parent / '_artifacts/enemy_refine'
-
-RHODES_HAIR = ['', '_hair_dark_blue', '_hair_dark_brown', '_hair_dark_gray', '_hair_pale_yellow', '_hair_pink']
-## (texture relative to resources/texture, HD cell px, runtime scale the HD art used)
-BAKE = [('floor3/%s.png' % n, 128, 0.25) for n in (
-    'sarkaz_archer', 'sarkaz_blade', 'sarkaz_caster', 'sarkaz_greatsword', 'sarkaz_mortar',
-    'sarkaz_shieldman', 'drone_baoling', 'drone_weilong', 'drone_yaoguai')]
-BAKE += [('floor2/reunion_mortar.png', 128, 0.25)]
-BAKE += [('floor4/enemies/rhodes_reserve_%s%s_%s.png' % (unit, hair, action), 256, 0.365625)
-         for unit in ('caster', 'sniper') for hair in RHODES_HAIR for action in ('move', 'attack', 'down')]
-BAKE += [('floor4/enemies/lungmen_police_%s_%s.png' % (unit, action), 64, 0.9)
-         for unit in ('melee', 'ranged') for action in ('move', 'attack', 'down')]
-BAKE += [('floor5/enemies/lungmen_police_mortar_%s.png' % action, 64, 0.9)
-         for action in ('move', 'attack', 'recover', 'idle', 'down')]
-BOSS_SCALE = 23.4 * 1.25 / 64.0 ## Chen / Hoshiguma / operator bosses: 29.25 px visible body from 64 px art.
-BAKE += [('floor4/bosses/boss_%s_%s.png' % (boss, action), 256, BOSS_SCALE)
-         for boss, actions in (('chen', ('attack_back', 'attack_front', 'attack_left', 'attack_right', 'down', 'move_back',
-                                         'move_front', 'move_front_left', 'move_left', 'move_right')),
-                               ('hoshiguma', ('attack_back', 'attack_front', 'attack_left', 'attack_right', 'down',
-                                              'move_back', 'move_front', 'move_left', 'move_right')))
-         for action in actions]
-BAKE += [('floor4/enemies/heisuo_%s_%s.png' % (action, side), 160, 0.65)
-         for action in ('down', 'move', 'slash', 'thrust') for side in ('back', 'front', 'side')]
-## Uncentred operator sheets: HD offset (-96, -144) becomes OPERATOR_OFFSET world px.
-OPERATOR_OFFSET = (-44, -66)
-OPERATOR_BAKE = [('operator_bosses/%s/%s_%s.png' % (boss, action, side), 192, BOSS_SCALE)
-                 for boss in ('angelina', 'exusiai', 'eyjafjalla', 'texas')
-                 for action in ('idle', 'move', 'attack', 'skill', 'down') for side in ('right', 'left')]
-## Configs drawing a baked sheet at a different scale than it was baked at: new world offset.
-BAKE_CONFIG_EXCEPTIONS = {'chapter4_heisuo': 'Vector2(0, -13)'}
+DENSITY = 4 ## texels per world pixel for every sheet written here.
 
 
 # ============================================================================
-# Snapshot and generic baking
+# Shared helpers
 # ============================================================================
 
 def save_png(array, path):
@@ -75,279 +45,96 @@ def save_png(array, path):
 
 
 def hd_source(rel, cell):
-    """Return the preserved HD sheet; first run snapshots the runtime original."""
+    """Return the preserved source sheet; first run snapshots the runtime original."""
     target = HD / rel
     if not target.exists():
         runtime = TEX / rel
         image = Image.open(runtime)
         if image.height % cell or image.width % cell:
-            raise ValueError('Runtime sheet is not an HD %dpx grid: %s' % (cell, runtime))
+            raise ValueError('Runtime sheet is not a %dpx grid: %s' % (cell, runtime))
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(runtime, target)
     return Image.open(target).convert('RGBA')
 
 
-def baked_cell(cell, scale):
-    """Even output cell so the centred sprite keeps an integer pixel grid."""
-    size = int(round(cell * scale))
-    return size + (size % 2)
+def quantize_frames(frames, colors=96):
+    """One shared palette per unit, binary alpha, transparent RGB cleared."""
+    live = [f[f[:, :, 3] > 0, :3] for f in frames]
+    pixels = np.concatenate(live)
+    swatch = Image.fromarray(pixels.reshape(1, -1, 3))
+    palette = swatch.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    result = []
+    for frame in frames:
+        rgb = Image.fromarray(np.ascontiguousarray(frame[:, :, :3]))
+        mapped = np.array(rgb.quantize(palette=palette, dither=Image.Dither.NONE).convert('RGB'))
+        out = np.zeros_like(frame)
+        alive = frame[:, :, 3] > 0
+        out[alive, :3] = mapped[alive]
+        out[alive, 3] = 255
+        result.append(out)
+    return result
 
 
-def sheet_palette(image, colors=48):
-    data = np.array(image)
-    rgb = np.where(data[:, :, 3:4] >= 128, data[:, :, :3], 0).astype(np.uint8)
-    used = data[:, :, 3] >= 128
-    if not used.any():
-        return None
-    swatch = Image.fromarray(rgb[used].reshape(1, -1, 3))
-    quant = swatch.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    count = len(set(np.array(quant).ravel().tolist()))
-    return np.array(quant.getpalette()[:count * 3], np.float32).reshape(-1, 3)
-
-
-def lock_palette(frame, palette):
-    if palette is None:
-        return frame
-    live = frame[:, :, 3] > 0
-    if not live.any():
-        return frame
-    pixels = frame[live, :3].astype(np.float32)
-    nearest = ((pixels[:, None, :] - palette[None]) ** 2).sum(2).argmin(1)
-    frame[live, :3] = palette[nearest].astype(np.uint8)
+def place(image, scale, cell, anchor, target, resample=Image.Resampling.NEAREST):
+    """Resize a cutout and drop it into a cell so the source `anchor` lands on `target`."""
+    resized = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), resample)
+    data = np.array(resized)
+    data[:, :, 3] = np.where(data[:, :, 3] >= 128, 255, 0)
+    data[data[:, :, 3] == 0, :3] = 0
+    left = round(target[0] - anchor[0] * scale)
+    top = round(target[1] - anchor[1] * scale)
+    ys, xs = np.nonzero(data[:, :, 3])
+    if xs.size and not (0 <= left + xs.min() and left + xs.max() < cell and 0 <= top + ys.min() and top + ys.max() < cell):
+        raise ValueError('Cutout clips its %dpx cell (left %d, top %d)' % (cell, left, top))
+    frame = np.zeros((cell, cell, 4), np.uint8)
+    frame[top + ys, left + xs] = data[ys, xs]
     return frame
 
 
-def bake_frame(source, scale, out_size, offset=(0.0, 0.0), new_offset=(0, 0), palette=None):
-    """Area-sample one centred HD cell into out_size world pixels.
-
-    Output pixel i covers world [i - out/2 + new_off, i + 1 - out/2 + new_off];
-    in HD texels that is world / scale + cell/2 - old_off.
-    """
-    height, width = source.shape[:2]
-    return area_sample(source, scale, (out_size, out_size),
-                       (width / 2 - offset[0], height / 2 - offset[1]),
-                       (out_size / 2 - new_offset[0], out_size / 2 - new_offset[1]), palette)
-
-
-def area_sample(source, scale, out_wh, src_origin, dst_origin, palette=None):
-    """Output pixel i spans source [(i - dst)/scale + src, (i + 1 - dst)/scale + src]."""
-    height, width = source.shape[:2]
-    alpha = source[:, :, 3] >= 128
-    rgb = source[:, :, :3].astype(np.float32)
-    luma = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
-    out_w, out_h = out_wh
-    result = np.zeros((out_h, out_w, 4), np.uint8)
-    xs = (np.arange(out_w + 1) - dst_origin[0]) / scale + src_origin[0]
-    ys = (np.arange(out_h + 1) - dst_origin[1]) / scale + src_origin[1]
-    for j in range(out_h):
-        y0, y1 = int(np.floor(ys[j])), int(np.ceil(ys[j + 1]))
-        y0, y1 = max(0, y0), min(height, max(y1, y0 + 1))
-        if y0 >= y1:
-            continue
-        for i in range(out_w):
-            x0, x1 = int(np.floor(xs[i])), int(np.ceil(xs[i + 1]))
-            x0, x1 = max(0, x0), min(width, max(x1, x0 + 1))
-            if x0 >= x1:
-                continue
-            mask = alpha[y0:y1, x0:x1]
-            coverage = mask.mean()
-            if coverage < 0.4:
-                continue
-            colors = rgb[y0:y1, x0:x1][mask]
-            lights = luma[y0:y1, x0:x1][mask]
-            keep = max(1, len(lights) // 3)
-            if coverage < 0.95:
-                # Silhouette blocks keep the authored dark outline.
-                chosen = colors[np.argsort(lights)[:keep]].mean(0)
-            elif lights.max() - lights.min() > 90:
-                chosen = colors[np.argsort(np.abs(lights - np.median(lights)))[:keep]].mean(0)
-            else:
-                chosen = np.median(colors, 0)
-            result[j, i, :3] = chosen
-            result[j, i, 3] = 255
-    return lock_palette(result, palette)
-
-
-def drop_orphans(frame):
-    """Remove single pixels with no 8-neighbour; they flicker between frames."""
+def drop_specks(frame, size=4):
+    """Remove detached components of at most `size` pixels (label remnants, dust flecks)."""
     live = frame[:, :, 3] > 0
-    padded = np.pad(live, 1)
-    count = sum(padded[1 + dy:1 + dy + live.shape[0], 1 + dx:1 + dx + live.shape[1]]
-                for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
-    frame[live & (count == 0)] = 0
+    seen = np.zeros_like(live)
+    h, w = live.shape
+    for y, x in zip(*np.nonzero(live)):
+        if seen[y, x]:
+            continue
+        stack, part = [(y, x)], []
+        seen[y, x] = True
+        while stack:
+            cy, cx = stack.pop()
+            part.append((cy, cx))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ny, nx = cy + dy, cx + dx
+                    if 0 <= ny < h and 0 <= nx < w and live[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+        if len(part) <= size:
+            for cy, cx in part:
+                frame[cy, cx] = 0
     return frame
 
 
-def bake_sheet(rel, cell, scale, offset=(0.0, 0.0)):
-    source = hd_source(rel, cell)
-    data = np.array(source)
-    out = baked_cell(cell, scale)
-    new_offset = (int(round(offset[0] * scale)), int(round(offset[1] * scale)))
-    palette = sheet_palette(source)
-    cols, rows = source.width // cell, source.height // cell
-    sheet = np.zeros((rows * out, cols * out, 4), np.uint8)
-    for row in range(rows):
-        for col in range(cols):
-            frame = bake_frame(data[row * cell:(row + 1) * cell, col * cell:(col + 1) * cell],
-                               scale, out, offset, new_offset, palette)
-            sheet[row * out:(row + 1) * out, col * out:(col + 1) * out] = drop_orphans(frame)
-    save_png(sheet, TEX / rel)
+def shifted(mask, dy, dx):
+    out = np.zeros_like(mask)
+    h, w = mask.shape
+    out[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = mask[max(0, -dy):h + min(0, -dy), max(0, -dx):w + min(0, -dx)]
     return out
 
 
-def bake_uncentred(rel, cell, scale, hd_offset_px, world_offset):
-    """centered=false sheets: texel u draws at (u + hd_offset) * scale; baked at u' + world_offset."""
-    source = hd_source(rel, cell)
-    data = np.array(source)
-    out = baked_cell(cell, scale)
-    palette = sheet_palette(source)
-    cols, rows = source.width // cell, source.height // cell
-    sheet = np.zeros((rows * out, cols * out, 4), np.uint8)
-    src_origin = (-hd_offset_px[0], -hd_offset_px[1])
-    dst_origin = (-world_offset[0], -world_offset[1])
-    for row in range(rows):
-        for col in range(cols):
-            frame = area_sample(data[row * cell:(row + 1) * cell, col * cell:(col + 1) * cell],
-                                scale, (out, out), src_origin, dst_origin, palette)
-            sheet[row * out:(row + 1) * out, col * out:(col + 1) * out] = drop_orphans(frame)
-    save_png(sheet, TEX / rel)
-    return out
+def opened(mask, radius):
+    """Morphological opening with a square: strokes thinner than 2r+1 vanish."""
+    core = mask.copy()
+    for dy in range(-radius, radius + 1):
+        for dx in range(-radius, radius + 1):
+            core &= shifted(mask, dy, dx)
+    grown = core.copy()
+    for dy in range(-radius, radius + 1):
+        for dx in range(-radius, radius + 1):
+            grown |= shifted(core, dy, dx)
+    return grown & mask
 
-
-# ============================================================================
-# Resource rewrites
-# ============================================================================
-
-def texture_ids(text):
-    return {m.group(2): m.group(1) for m in re.finditer(
-        r'\[ext_resource type="Texture2D"[^\]]*path="res://resources/texture/([^"]+)" id="([^"]+)"\]', text)}
-
-
-def rewrite_regions(frames_path, cells):
-    """Map grid-aligned AtlasTexture regions of baked textures to the new grid."""
-    text = frames_path.read_text(encoding='utf-8')
-    ids = texture_ids(text)
-
-    def repl(match):
-        rel = ids.get(match.group(1))
-        if rel not in cells:
-            return match.group(0)
-        old, new = cells[rel]
-        x, y, w, h = [float(v) for v in match.group(2).split(',')]
-        if w == new and h == new:
-            return match.group(0)
-        if w != old or h != old or x % old or y % old:
-            raise ValueError('Region off the %d grid in %s' % (old, frames_path))
-        return 'atlas = ExtResource("%s")\nregion = Rect2(%d, %d, %d, %d)' % (
-            match.group(1), x / old * new, y / old * new, new, new)
-
-    updated = re.sub(r'atlas = ExtResource\("([^"]+)"\)\s*region = Rect2\(([^)]+)\)', repl, text)
-    if updated != text:
-        frames_path.write_text(updated, encoding='utf-8', newline='\n')
-    return set(ids.values())
-
-
-def frames_textures(frames_res):
-    path = ROOT / frames_res.replace('res://', '')
-    return set(texture_ids(path.read_text(encoding='utf-8')).values())
-
-
-def configs():
-    for path in sorted(list((ROOT / 'resources/enemies').rglob('*.tres')) + list((ROOT / 'resources/config').glob('*.tres'))):
-        text = path.read_text(encoding='utf-8')
-        match = re.search(r'type="SpriteFrames" path="(res://[^"]+)"', text)
-        if match and 'visual_scale' in text:
-            yield path, text, match.group(1)
-
-
-def normalize_configs(scales, overrides=None):
-    """visual_scale -> 1.0 for configs whose frames were baked; offsets to world px."""
-    overrides = overrides or {}
-    changed = []
-    for path, text, frames in configs():
-        textures = frames_textures(frames)
-        hits = {scales[t] for t in textures if t in scales}
-        if not hits:
-            continue
-        if len(hits) != 1:
-            raise ValueError('Mixed bake scales in ' + str(path))
-        bake = hits.pop()
-        current = float(re.search(r'visual_scale = ([\d.]+)', text).group(1))
-        if current == 1.0:
-            continue
-        if path.stem in BAKE_CONFIG_EXCEPTIONS:
-            text = re.sub(r'visual_scale = [\d.]+', 'visual_scale = 1.0', text)
-            text = re.sub(r'visual_offset = Vector2\([^)]*\)', 'visual_offset = ' + BAKE_CONFIG_EXCEPTIONS[path.stem], text)
-            path.write_text(text, encoding='utf-8', newline='\n')
-            changed.append(path.name)
-            continue
-        if abs(current - bake) > 1e-6:
-            raise ValueError('%s uses visual_scale %s but sheet baked at %s' % (path.name, current, bake))
-        text = re.sub(r'visual_scale = [\d.]+', 'visual_scale = 1.0', text)
-        offset = re.search(r'visual_offset = Vector2\(([-\d.]+), ([-\d.]+)\)', text)
-        if offset:
-            ox, oy = (int(round(float(v) * bake)) for v in offset.groups())
-            text = text.replace(offset.group(0), 'visual_offset = Vector2(%d, %d)' % (ox, oy))
-        for key, value in overrides.get(path.stem, {}).items():
-            text = re.sub(r'%s = [^\n]+' % key, '%s = %s' % (key, value), text)
-        path.write_text(text, encoding='utf-8', newline='\n')
-        changed.append(path.name)
-    return changed
-
-
-def hd_offset(rel):
-    """HD-texel visual_offset the configs used with this sheet (base Enemy sheets: none)."""
-    if '/rhodes_reserve_' in rel:
-        return (0.0, -32.0)
-    if '/lungmen_police_' in rel:
-        return (0.0, -13.0)
-    if rel.startswith('floor4/bosses/'):
-        return (0.0, -32.0)
-    return (0.0, 0.0)
-
-
-def run_bake():
-    cells, scales = {}, {}
-    for rel, cell, scale in BAKE:
-        cells[rel] = (cell, bake_sheet(rel, cell, scale, hd_offset(rel)))
-        scales[rel] = scale
-    for rel, cell, scale in OPERATOR_BAKE:
-        cells[rel] = (cell, bake_uncentred(rel, cell, scale, (-96.0, -144.0), OPERATOR_OFFSET))
-        scales[rel] = scale
-    touched = []
-    for frames_path in sorted(ANIM.rglob('*.tres')):
-        text = frames_path.read_text(encoding='utf-8')
-        if any(('res://resources/texture/' + rel) in text for rel in cells):
-            rewrite_regions(frames_path, cells)
-            touched.append(frames_path.name)
-    changed = normalize_configs(scales)
-    add_boss_portraits()
-    print('BAKED', len(cells), 'sheets;', len(touched), 'frame resources;', 'configs:', ', '.join(changed) or 'none')
-
-
-def add_boss_portraits():
-    """Dialogue portraits keep HD detail: upper 55% of the HD front frame as a `portrait` animation."""
-    for boss in ('chen', 'hoshiguma'):
-        hd = hd_source('floor4/bosses/boss_%s_move_front.png' % boss, 256).crop((0, 0, 256, 256))
-        box = hd.getbbox()
-        top = (box[0], box[1], box[2], box[1] + int(np.ceil((box[3] - box[1]) * 0.55)))
-        save_png(np.array(hd.crop(top)), TEX / ('floor4/bosses/boss_%s_portrait.png' % boss))
-        path = ANIM / ('floor4/boss_%s_frames.tres' % boss)
-        text = path.read_text(encoding='utf-8')
-        if '&"portrait"' in text:
-            continue
-        ext = '[ext_resource type="Texture2D" path="res://resources/texture/floor4/bosses/boss_%s_portrait.png" id="portrait"]\n' % boss
-        first_sub = text.index('[sub_resource')
-        text = text[:first_sub] + ext + '\n' + text[first_sub:]
-        entry = '{"frames": [{"duration": 1.0, "texture": ExtResource("portrait")}], "loop": false, "name": &"portrait", "speed": 1.0}'
-        closing = text.rstrip().rindex(']')
-        text = text[:closing].rstrip() + ', ' + entry + ']\n'
-        path.write_text(text, encoding='utf-8', newline='\n')
-
-
-# ============================================================================
-# Shared frame-sheet writing
-# ============================================================================
 
 def floor4_packer():
     import sys
@@ -395,7 +182,7 @@ def set_config(stem, values):
     path.write_text(text, encoding='utf-8', newline='\n')
 
 
-def preview(name, actions, zoom=4):
+def preview(name, actions, zoom=1):
     PREVIEW.mkdir(parents=True, exist_ok=True)
     rows = list(actions.values())
     cell = rows[0][0].shape[0]
@@ -407,58 +194,47 @@ def preview(name, actions, zoom=4):
     canvas.resize((canvas.width * zoom, canvas.height * zoom), Image.NEAREST).save(PREVIEW / (name + '.png'))
 
 
+def put(frame, x, y, color, alpha=255):
+    x, y = int(round(x)), int(round(y))
+    if 0 <= y < frame.shape[0] and 0 <= x < frame.shape[1]:
+        if frame[y, x, 3] and alpha < 255:
+            return
+        frame[y, x, :3] = color
+        frame[y, x, 3] = alpha
+
+
+def line(frame, x0, y0, x1, y1, color, alpha=255, width=1):
+    steps = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+    for t in np.linspace(0.0, 1.0, steps + 1):
+        for k in range(width):
+            put(frame, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + k, color, alpha)
+
+
 # ============================================================================
-# Rhodes melee / heavy: restore the cropped legs, one uniform scale
+# Rhodes melee / heavy: one steady pose, swinging legs, distinct shields
 # ============================================================================
 
-RHODES_CELL = 56
-RHODES_FOOT = 14 ## foot row sits RHODES_FOOT px below the cell centre; config offset is its negative.
-RHODES_HEIGHT = 25 ## standing world height after the legs are restored.
-## per unit: (fraction of the HD crouch height where the thighs begin, leg stretch)
-RHODES_LEGS = {'rhodes_reserve_melee': (0.64, 1.6), 'rhodes_reserve_defender': (0.6, 1.95)}
-
-
-def drop_specks(frame, size=4):
-    """Remove detached components of at most `size` pixels (label remnants, dust flecks)."""
-    live = frame[:, :, 3] > 0
-    seen = np.zeros_like(live)
-    h, w = live.shape
-    for y, x in zip(*np.nonzero(live)):
-        if seen[y, x]:
-            continue
-        stack, part = [(y, x)], []
-        seen[y, x] = True
-        while stack:
-            cy, cx = stack.pop()
-            part.append((cy, cx))
-            for dy in (-1, 0, 1):
-                for dx in (-1, 0, 1):
-                    ny, nx = cy + dy, cx + dx
-                    if 0 <= ny < h and 0 <= nx < w and live[ny, nx] and not seen[ny, nx]:
-                        seen[ny, nx] = True
-                        stack.append((ny, nx))
-        if len(part) <= size:
-            for cy, cx in part:
-                frame[cy, cx] = 0
-    return frame
+RHODES_CELL = 80 * DENSITY
+RHODES_FOOT = 14 ## world px from the cell centre down to the foot row; config offset is its negative.
+RHODES_HIP = 0.8 ## fraction of the figure height where the legs begin.
+RHODES_LEG_STRETCH = 1.2 ## modest leg extension; the chibi source draws almost no legs.
+RHODES_WALK = (5, 5, 3) ## texels: leg swing, foot lift, body bob.
+## per unit: (standing world height, shield scale x, shield scale y)
+RHODES_UNITS = {'rhodes_reserve_melee': (25.0, 0.6, 0.6), 'rhodes_reserve_defender': (27.5, 1.3, 1.15)}
+RHODES_WALK_FPS = 10.0
+RHODES_BEHIND_SHIELD = 0.3 ## fraction of the old plate width that hid the torso; refilled when it shrinks.
 
 
 def rhodes_hd_frames(packer, name):
     definition = packer.specs()[name]
     actions = {}
     for action, specs in definition.items():
-        frames = []
-        for number, box, checker in specs:
-            if name == 'rhodes_reserve_defender' and action == 'move':
-                # The authored walk row ended at the knees; its boots end four px lower.
-                box = (box[0], box[1], box[2], box[3] + 4)
-            frames.append(packer.clean_rhodes_labels(packer.cutout(number, box, checker)))
-        actions[action] = frames
+        actions[action] = [packer.clean_rhodes_labels(packer.cutout(number, box, checker)) for number, box, checker in specs]
     return actions
 
 
 def stretch_legs(frame, hip_ratio, factor):
-    """Nearest-stretch the HD rows below the hip; head, torso and shield top stay authored."""
+    """Nearest-stretch the source rows below the hip; head, torso and shield top stay authored."""
     box = frame.getbbox()
     hip = box[1] + int(round((box[3] - box[1]) * hip_ratio))
     upper = frame.crop((0, 0, frame.width, hip))
@@ -470,38 +246,157 @@ def stretch_legs(frame, hip_ratio, factor):
     return result
 
 
+def components(mask):
+    """Connected 4-neighbour regions of a mask, largest first, as (ys, xs) index arrays."""
+    seen = np.zeros_like(mask)
+    h, w = mask.shape
+    parts = []
+    for y, x in zip(*np.nonzero(mask)):
+        if seen[y, x]:
+            continue
+        stack, ys, xs = [(y, x)], [], []
+        seen[y, x] = True
+        while stack:
+            cy, cx = stack.pop()
+            ys.append(cy)
+            xs.append(cx)
+            for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                    seen[ny, nx] = True
+                    stack.append((ny, nx))
+        parts.append((np.array(ys), np.array(xs)))
+    return sorted(parts, key=lambda part: -len(part[0]))
+
+
+def shield_rect(data, reference=None):
+    """Front shield: the largest neutral-grey plate (armour is darker and bluish) right of the body centre.
+
+    With reference=(width, height) of an upright plate seen elsewhere, a plate partly hidden by an
+    effect is accepted from its visible top-left corner and given the reference size."""
+    live = data[:, :, 3] > 0
+    rgb = data[:, :, :3].astype(int)
+    plate = live & (rgb.mean(2) >= 42) & (rgb.mean(2) <= 90) & (rgb.max(2) - rgb.min(2) <= 9)
+    xs_live = np.nonzero(live)[1]
+    middle = (xs_live.min() + xs_live.max()) / 2.0
+    for ys, xs in components(opened(plate, 2)):
+        if len(ys) < live.sum() * 0.05:
+            return None
+        height, width = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
+        figure = np.flatnonzero(live.any(1))
+        # An upright plate: tall against its width and against the figure (lying poses or a slash hide it).
+        upright = height >= 1.2 * width and height >= 0.45 * (figure[-1] - figure[0] + 1)
+        if xs.mean() > middle and not upright and reference is not None:
+            return xs.min() - 2, ys.min() - 2, xs.min() - 2 + reference[0], ys.min() - 2 + reference[1]
+        if xs.mean() > middle and upright:
+            pad = 2 ## the plate's dark rim sits just outside the grey face
+            return (max(0, xs.min() - pad), max(0, ys.min() - pad),
+                    min(data.shape[1], xs.max() + 1 + pad), min(data.shape[0], ys.max() + 1 + pad))
+    return None
+
+
+def resize_shield(frame, rect, sx, sy):
+    """Rescale the shield plate: shrinking anchors its grip (left, middle), growing anchors left-bottom."""
+    data = np.array(frame)
+    left, top, right, bottom = rect
+    plate = Image.fromarray(data[top:bottom, left:right])
+    width, height = max(2, round(plate.width * sx)), max(2, round(plate.height * sy))
+    plate = np.array(plate.resize((width, height), Image.NEAREST))
+    if sx < 1.0:
+        # The body continues a little behind the old plate: fill that strip with the adjacent armour tone.
+        beside = data[top:bottom, max(0, left - 6):left]
+        armour = beside[beside[:, :, 3] > 0]
+        data[top:bottom, left:right] = 0
+        if len(armour):
+            data[top:bottom, left:left + int((right - left) * RHODES_BEHIND_SHIELD)] = np.append(np.median(armour[:, :3], 0).astype(np.uint8), 255)
+        nx, ny = left, top + (bottom - top - height) // 2
+    else:
+        nx, ny = left, bottom - height
+    pad_l, pad_t = max(0, -nx), max(0, -ny)
+    pad_r = max(0, nx + width - data.shape[1])
+    if pad_l or pad_t or pad_r:
+        data = np.pad(data, ((pad_t, 0), (pad_l, pad_r), (0, 0)))
+        nx, ny = nx + pad_l, ny + pad_t
+    region = data[ny:ny + height, nx:nx + width]
+    mask = plate[:, :, 3] > 0
+    region[mask] = plate[mask]
+    return Image.fromarray(data)
+
+
+def walk_cycle(frame, rect):
+    """8 frames from one pose: legs (below the hip, left of the shield) swing and lift, the body bobs."""
+    data = np.array(frame)
+    live = data[:, :, 3] > 0
+    ys = np.flatnonzero(live.any(1))
+    top, foot = ys[0], ys[-1]
+    hip = top + int((foot - top) * RHODES_HIP)
+    yy, xx = np.indices(live.shape)
+    # Pale pixels (the blade held across the hips) stay with the body instead of swinging.
+    pale = data[:, :, :3].astype(int).mean(2) > 100
+    legs = live & (yy >= hip) & (xx < rect[0]) & ~pale
+    body = live & ~legs
+    lx = np.nonzero(legs)[1]
+    split = (lx.min() + lx.max()) / 2.0
+    swing, lift, bob = RHODES_WALK
+    frames = []
+    for k in range(8):
+        phi = 2 * np.pi * k / 8
+        out = np.zeros_like(data)
+        for side, sign in ((xx < split, 1), (xx >= split, -1)):
+            ly, lx2 = np.nonzero(legs & side)
+            t = (ly - hip) / max(1.0, foot - hip)
+            dx = np.round(sign * swing * np.cos(phi) * t).astype(int)
+            raise_by = lift * max(0.0, sign * np.sin(phi))
+            dy = np.round(-raise_by * t).astype(int)
+            ny, nx = ly + dy, np.clip(lx2 + dx, 0, data.shape[1] - 1)
+            out[ny, nx] = data[ly, lx2]
+        # The body dips onto the legs at contact; it never lifts off them, so no gap opens at the hips.
+        down = int(round(bob * abs(np.cos(phi))))
+        by, bx = np.nonzero(body)
+        out[np.minimum(by + down, data.shape[0] - 1), bx] = data[by, bx]
+        frames.append(Image.fromarray(out))
+    return frames
+
+
 def build_rhodes():
     packer = floor4_packer()
+    foot = RHODES_CELL // 2 + RHODES_FOOT * DENSITY
     for name in ('rhodes_reserve_melee', 'rhodes_reserve_defender'):
+        height, sx, sy = RHODES_UNITS[name]
         hd = rhodes_hd_frames(packer, name)
-        hip, stretch = RHODES_LEGS[name]
-        # Only the walk row was drawn as a deep crouch; attack rows already stand on visible legs.
-        hd['move'] = [stretch_legs(f, hip, stretch) for f in hd['move']]
-        # The authored sheet draws every row at one scale, so heads match across actions.
-        basis = hd['move'][0].getbbox()
-        scales = dict.fromkeys(hd, RHODES_HEIGHT / (basis[3] - basis[1]))
-        swatch = Image.new('RGBA', (sum(f.width for fs in hd.values() for f in fs), max(f.height for fs in hd.values() for f in fs)))
-        x = 0
-        for frames in hd.values():
-            for f in frames:
-                swatch.paste(f, (x, 0))
-                x += f.width
-        palette = sheet_palette(swatch, 32)
-        actions = {}
-        for action, frames in hd.items():
-            baked = []
-            for frame in frames:
-                cx, foot = packer.anchor(frame)
-                data = np.array(frame)
-                out = area_sample(data, scales[action], (RHODES_CELL, RHODES_CELL), (cx, foot),
-                                  (RHODES_CELL / 2, RHODES_CELL / 2 + RHODES_FOOT), palette)
-                baked.append(drop_specks(drop_orphans(out), 6))
-            actions[action] = baked
+        frames = {'attack': [stretch_legs(f, RHODES_HIP, RHODES_LEG_STRETCH) for f in hd['attack']], 'down': hd['down']}
+        # The stance plate's size completes a plate that a slash effect partly hides.
+        stance_plate = shield_rect(np.array(frames['attack'][0]))
+        reference = (stance_plate[2] - stance_plate[0], stance_plate[3] - stance_plate[1])
+        resized = []
+        for f in frames['attack']:
+            rect = shield_rect(np.array(f), reference)
+            resized.append((resize_shield(f, rect, sx, sy) if rect is not None else f, rect))
+        frames['attack'] = [f for f, _ in resized]
+        # Hurt poses still hold the plate upright; lying poses keep the authored shield.
+        hurt = []
+        for f in frames['down']:
+            rect = shield_rect(np.array(f))
+            hurt.append(resize_shield(f, rect, sx, sy) if rect is not None else f)
+        frames['down'] = hurt
+        # Legs stop at the plate's left edge, which resizing keeps in place.
+        stance, stance_rect = resized[0]
+        frames['move'] = walk_cycle(stance, stance_rect)
+        basis = frames['move'][0].getbbox()
+        scale = height * DENSITY / (basis[3] - basis[1])
+        order = ('move', 'attack', 'down')
+        placed = {action: [place(f, scale, RHODES_CELL, packer.anchor(f), (RHODES_CELL / 2, foot)) for f in frames[action]]
+                  for action in order}
+        flat = quantize_frames([f for action in order for f in placed[action]])
+        actions, start = {}, 0
+        for action in order:
+            actions[action] = [drop_specks(f, 24) for f in flat[start:start + len(placed[action])]]
+            start += len(placed[action])
         write_frames('resources/animation/floor4/%s_frames.tres' % name, 'floor4/enemies', name, actions,
-                     RHODES_CELL, {'move': 10.0, 'attack': 10.0, 'down': 10.0}, {'move': True})
+                     RHODES_CELL, {'move': RHODES_WALK_FPS, 'attack': 10.0, 'down': 10.0}, {'move': True})
         preview(name, actions)
     for stem in ('chapter4_rhodes_melee', 'chapter4_rhodes_defender', 'chapter4_rhodes_elite_placeholder'):
-        set_config(stem, {'visual_scale': '1.0', 'visual_width': None, 'visual_offset': 'Vector2(0, %d)' % -RHODES_FOOT})
+        set_config(stem, {'visual_scale': str(1.0 / DENSITY), 'visual_width': None,
+                          'visual_offset': 'Vector2(0, %d)' % (-RHODES_FOOT * DENSITY)})
     print('RHODES melee/defender rebuilt at %dpx cells' % RHODES_CELL)
 
 
@@ -509,51 +404,45 @@ def build_rhodes():
 # Helicopter: one side-view airframe, procedural high-speed rotors
 # ============================================================================
 
-HELI_CELL = 96
-HELI_HUB = (52.5, 40.0) ## main rotor hub in the baked idle frame.
-HELI_ROTOR = (20.5, 2.6) ## projected rotor disc radii; the disc spans the reviewed 52px silhouette.
-HELI_TAIL = (80.0, 45.0) ## tail rotor centre on the fin.
+HELI_CELL = 384
+HELI_ROTOR = (82.0, 10.0) ## projected main-rotor disc radii in texels.
+HELI_TAIL = (316.0, 205.0) ## tail rotor centre on the fin's authored fan.
+HELI_TAIL_RADII = (10.0, 14.0)
+HELI_ROTOR_ZONE = (186, 300) ## rows above / columns left of these hold the authored rotor blur.
 HELI_FPS = 16.0
 HELI_SETS = {'lungmen_helicopter': ('floor4/enemies', 'resources/animation/floor4/lungmen_helicopter_frames.tres'),
              'lungmen_helicopter_elite': ('floor5/enemies', 'resources/animation/floor5/lungmen_helicopter_elite_frames.tres')}
 
 
-def baked_strip(rel, cell, scale):
-    source = hd_source(rel, cell)
-    data = np.array(source)
-    out = baked_cell(cell, scale)
-    palette = sheet_palette(source)
-    return [bake_frame(data[:, k * cell:(k + 1) * cell], scale, out, palette=palette)
-            for k in range(source.width // cell)], palette
+def source_strip(rel, cell):
+    data = np.array(hd_source(rel, cell))
+    return [data[:, k * cell:(k + 1) * cell].copy() for k in range(data.shape[1] // cell)]
 
 
 def heli_airframe(frame):
-    """Strip the authored (inconsistent) rotor blur; keep mast hub and tail fin."""
+    """Strip the authored (inconsistent) rotor blur: thin strokes above the cabin; mast and fin stay."""
+    live = frame[:, :, 3] > 0
+    yy, xx = np.indices(live.shape)
+    zone = (yy <= HELI_ROTOR_ZONE[0]) & (xx < HELI_ROTOR_ZONE[1])
     body = frame.copy()
-    yy, xx = np.indices(body.shape[:2])
-    rotor = (yy <= 44) & (xx < 74) & ~((xx >= 48) & (xx <= 57) & (yy >= 41))
-    body[rotor] = 0
-    return drop_specks(body, 12)
+    body[live & ~opened(live, 3) & zone] = 0
+    return drop_specks(body, 40)
 
 
-def put(frame, x, y, color, alpha=255):
-    x, y = int(round(x)), int(round(y))
-    if 0 <= y < frame.shape[0] and 0 <= x < frame.shape[1]:
-        if frame[y, x, 3] and alpha < 255:
-            return
-        frame[y, x, :3] = color
-        frame[y, x, 3] = alpha
+def heli_hub(base):
+    """Mast top: the highest airframe pixels near the cabin centre."""
+    live = base[:, :, 3] > 0
+    ys, xs = np.nonzero(live)
+    body_x = (xs.min() + xs.max()) / 2.0
+    near = np.abs(xs - (body_x - 20)) < 40
+    top = ys[near].min()
+    cols = xs[near & (ys <= top + 2)]
+    return float(cols.mean()), float(top + 2)
 
 
-def line(frame, x0, y0, x1, y1, color, alpha=255):
-    steps = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
-    for t in np.linspace(0.0, 1.0, steps + 1):
-        put(frame, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, color, alpha)
-
-
-def draw_rotor(frame, index, blur, blade, spin=33.75):
+def draw_rotor(frame, hub, index, blur, blade, spin=33.75):
     """Translucent disc plus four strobed blades; 8 x 33.75 deg = 3/4 turn loops on 4-fold symmetry."""
-    cx, cy = HELI_HUB
+    cx, cy = hub
     rx, ry = HELI_ROTOR
     overlay = np.zeros_like(frame)
     for y in range(int(cy - ry - 1), int(cy + ry + 2)):
@@ -564,21 +453,24 @@ def draw_rotor(frame, index, blur, blade, spin=33.75):
     for k in range(4):
         angle = base + k * np.pi / 2
         ghost = angle - np.radians(14)
-        line(overlay, cx, cy, cx + rx * np.cos(ghost), cy + ry * np.sin(ghost), blur, 150)
-        line(overlay, cx, cy, cx + rx * np.cos(angle), cy + ry * np.sin(angle), blade, 255)
-    line(overlay, cx - 1, cy, cx + 1, cy, blade, 255)
-    line(overlay, cx, cy, cx, 43, blade, 255)
+        line(overlay, cx, cy, cx + rx * np.cos(ghost), cy + ry * np.sin(ghost), blur, 150, 2)
+        line(overlay, cx, cy, cx + rx * np.cos(angle), cy + ry * np.sin(angle), blade, 255, 3)
+    for dx in range(-4, 5):
+        line(overlay, cx + dx, cy - 1, cx + dx, cy + 8, blade, 255)
     # Tail rotor faces the viewer: a small vertical disc with a turning blade.
     tx, ty = HELI_TAIL
-    for y in range(int(ty) - 3, int(ty) + 4):
-        for x in range(int(tx) - 2, int(tx) + 3):
-            if ((x - tx) / 2.5) ** 2 + ((y - ty) / 3.5) ** 2 <= 1.0:
+    trx, try_ = HELI_TAIL_RADII
+    for y in range(int(ty - try_), int(ty + try_) + 1):
+        for x in range(int(tx - trx), int(tx + trx) + 1):
+            if ((x - tx) / trx) ** 2 + ((y - ty) / try_) ** 2 <= 1.0:
                 put(overlay, x, y, blur, 60)
     tail = np.radians(index * 67.5)
-    line(overlay, tx - 2.5 * np.cos(tail), ty - 3.5 * np.sin(tail), tx + 2.5 * np.cos(tail), ty + 3.5 * np.sin(tail), blade, 255)
+    for off in (-1, 0, 1):
+        line(overlay, tx - trx * np.cos(tail) + off, ty - try_ * np.sin(tail),
+             tx + trx * np.cos(tail) + off, ty + try_ * np.sin(tail), blur, 255)
     # Blades pass behind the cabin roof only where the body is opaque below the hub.
     under = frame[:, :, 3] > 0
-    paint = (overlay[:, :, 3] > 0) & ~(under & (np.indices(under.shape)[0] > cy + 1))
+    paint = (overlay[:, :, 3] > 0) & ~(under & (np.indices(under.shape)[0] > cy + 4))
     result = frame.copy()
     solid = paint & (overlay[:, :, 3] == 255)
     result[solid] = overlay[solid]
@@ -591,7 +483,7 @@ def muzzle_layers(attack_frames, base):
     """Bright warm muzzle pixels from the authored attack row, aligned to the base airframe."""
     def anchor(frame):
         live = frame[:, :, 3] > 0
-        live[:45] = False
+        live[:HELI_ROTOR_ZONE[0]] = False
         ys, xs = np.nonzero(live)
         return xs.max(), ys.max()
     bx, by = anchor(base)
@@ -600,7 +492,7 @@ def muzzle_layers(attack_frames, base):
         ax, ay = anchor(frame)
         rgb = frame[:, :, :3].astype(int)
         warm = (frame[:, :, 3] > 0) & (rgb.mean(2) > 105) & (rgb[:, :, 0] >= rgb[:, :, 2])
-        warm[:, 40:] = False
+        warm[:, 160:] = False
         layer = np.zeros_like(frame)
         ys, xs = np.nonzero(warm)
         for y, x in zip(ys, xs):
@@ -611,84 +503,108 @@ def muzzle_layers(attack_frames, base):
 
 def build_helicopters():
     for name, (tex_dir, frames_res) in HELI_SETS.items():
-        strips = {}
-        for action in ('idle', 'attack', 'down'):
-            strips[action], palette = baked_strip('%s/%s_%s.png' % (tex_dir, name, action), 384, 0.25)
-        hd_source('%s/%s_move.png' % (tex_dir, name), 384)
+        strips = {action: source_strip('%s/%s_%s.png' % (tex_dir, name, action), HELI_CELL)
+                  for action in ('idle', 'attack', 'down')}
+        hd_source('%s/%s_move.png' % (tex_dir, name), HELI_CELL)
         base = heli_airframe(strips['idle'][0])
+        hub = heli_hub(base)
         live = base[:, :, 3] > 0
         rgb = base[live, :3].astype(int)
         blade = tuple(int(v) for v in rgb[rgb.sum(1).argmin()])
         blur = (168, 174, 186)
         flashes = muzzle_layers(strips['attack'], base)
-        actions = {'idle': [], 'attack': [], 'move': [], 'down': []}
+        actions = {'idle': [], 'attack': [], 'move': [], 'down': strips['down']}
         for index in range(8):
-            frame = draw_rotor(base, index, blur, blade)
+            frame = draw_rotor(base, hub, index, blur, blade)
             actions['idle'].append(frame)
             actions['move'].append(frame)
             shot = frame.copy()
             mask = flashes[index][:, :, 3] > 0
             shot[mask] = flashes[index][mask]
             actions['attack'].append(shot)
-        actions['down'] = [drop_specks(drop_orphans(f), 3) for f in strips['down']]
         write_frames(frames_res, tex_dir, name, actions, HELI_CELL,
                      {'idle': HELI_FPS, 'move': HELI_FPS, 'attack': 10.0, 'down': 10.0},
                      {'idle': True, 'move': True})
         preview(name, actions)
-    set_config('chapter4_helicopter', {'visual_scale': '1.0', 'visual_offset': 'Vector2(0, -15)'})
     print('HELICOPTER airframes rebuilt with procedural rotors')
 
 
 # ============================================================================
-# Armored car: one chassis, turning wheels, suspension, dust and recoil
+# Armored car: one chassis, turning hubs, suspension, dust and recoil
 # ============================================================================
 
-CAR_SETS = {'lungmen_armored_car': ('floor4/enemies', 'resources/animation/floor4/lungmen_armored_car_frames.tres'),
-            'lungmen_armored_car_elite': ('floor5/enemies', 'resources/animation/floor5/lungmen_armored_car_elite_frames.tres')}
-CAR_WHEEL_TOP = 54 ## rows from here down are wheels and never bob.
+CAR_CELL = 96 * DENSITY
+CAR_FOOT = CAR_CELL // 2 + 15 * DENSITY ## foot row; config offset (0, -15) world px.
+CAR_WIDTH = 50 ## world px body width, as the Floor 4 packer sized it.
+CAR_WHEEL_TOP = 204 ## rows from here down are tyres and never bob.
+CAR_TURRET = (100, 140, 140, 240) ## top, bottom, left, right of the turret slab that recoils.
+CAR_BARREL_BAND = (104, 134) ## rows that hold the gun barrel (the cab roof starts below).
+CAR_REAR_BAND = (150, 200) ## chassis rows whose rear edge anchors the dust.
+CAR_SPOKE = (22, 24, 30) ## spoke colour over the grey hub centres.
+CAR_BOB = {'idle': (0, 0, 1, 2, 2, 2, 1, 0), 'move': (0, 2, 4, 2, 0, 2, 4, 2)}
+CAR_SETS = {'lungmen_armored_car': ('floor4/enemies', 'resources/animation/floor4/lungmen_armored_car_frames.tres', None),
+            'lungmen_armored_car_elite': ('floor5/enemies', 'resources/animation/floor5/lungmen_armored_car_elite_frames.tres',
+                                          'art_source/generated/floor5/enemies/lungmen_armored_car_elite.png')}
 
 
-def strip(rel, cell):
-    data = np.array(hd_source(rel, cell))
-    return [data[:, k * cell:(k + 1) * cell].copy() for k in range(data.shape[1] // cell)]
+def car_cutouts(packer):
+    definition = packer.specs()['lungmen_armored_car']
+    actions = {action: [packer.cutout(*spec) for spec in frames] for action, frames in definition.items()}
+    actions['move'] = [packer.primary_body(frame, index) for index, frame in enumerate(actions['move'])]
+    for action in ('idle', 'attack'):
+        actions[action] = [packer.isolated_vehicle_body(frame) for frame in actions[action]]
+    return actions
 
 
-def body_anchor(frame):
-    """Rear-most and lowest dark chassis pixel; dust and smoke stay attached to it."""
+def rear_wall(frame):
+    """Rear-most chassis column at body height, above the low dust cloud."""
+    live = frame[:, :, 3] > 0
+    live[:CAR_REAR_BAND[0]] = False
+    live[CAR_REAR_BAND[1]:] = False
+    return int(np.nonzero(live)[1].max())
+
+
+def barrel_tip(frame, effects=None):
+    """Left-most chassis pixel in the barrel band (effects excluded) and its row."""
+    live = frame[:, :, 3] > 0
+    if effects is not None:
+        live &= ~effects
+    band = np.zeros_like(live)
+    band[CAR_BARREL_BAND[0]:CAR_BARREL_BAND[1]] = True
+    ys, xs = np.nonzero(live & band & opened(live, 2))
+    x = xs.min()
+    return x, float(ys[xs <= x + 2].mean())
+
+
+def hubs(frame):
+    """Blue hub rings below the chassis: centre and projected radii per wheel."""
     rgb = frame[:, :, :3].astype(int)
-    dark = (frame[:, :, 3] > 0) & (rgb.mean(2) < 60)
-    ys, xs = np.nonzero(dark)
-    return xs.max(), ys.max()
+    blue = (frame[:, :, 3] > 0) & (rgb[:, :, 2] > rgb[:, :, 0] + 25) & (rgb[:, :, 2] > 70)
+    blue[:CAR_WHEEL_TOP + 8] = False
+    cols = np.flatnonzero(blue.any(0))
+    groups, start = [], cols[0]
+    for a, b in zip(cols, cols[1:]):
+        if b - a > 3:
+            groups.append((start, a))
+            start = b
+    groups.append((start, cols[-1]))
+    result = []
+    for left, right in groups:
+        ys = np.flatnonzero(blue[:, left:right + 1].any(1))
+        result.append(((left + right) / 2.0, (ys[0] + ys[-1]) / 2.0, (right - left) / 2.0, (ys[-1] - ys[0]) / 2.0))
+    return result
 
 
-def wheel_hubs(frame):
-    rgb = frame[:, :, :3].astype(int)
-    bright = (frame[:, :, 3] > 0) & (rgb.mean(2) > 62)
-    bright[:CAR_WHEEL_TOP] = False
-    hubs = []
-    for y, x in zip(*np.nonzero(bright)):
-        for hub in hubs:
-            if abs(hub[0] / hub[2] - x) <= 3 and abs(hub[1] / hub[2] - y) <= 3:
-                hub[0] += x
-                hub[1] += y
-                hub[2] += 1
-                break
-        else:
-            hubs.append([x, y, 1])
-    return [(int(round(hx / n)), int(round(hy / n))) for hx, hy, n in hubs]
-
-
-def turn_wheels(frame, hubs, quarter):
-    """Rotate each 5x5 hub patch by quarter turns (exact on the pixel grid)."""
+def spin_hubs(frame, wheels, color, index):
+    """Three dark spokes per hub, 45 deg per frame (3-fold symmetry loops in 8 frames)."""
     result = frame.copy()
-    for cx, cy in hubs:
-        patch = frame[cy - 2:cy + 3, cx - 2:cx + 3]
-        if patch.shape[:2] != (5, 5):
-            continue
-        turned = np.rot90(patch, -quarter)
-        keep = (patch[:, :, 3] > 0) & (turned[:, :, 3] > 0)
-        region = result[cy - 2:cy + 3, cx - 2:cx + 3]
-        region[keep] = turned[keep]
+    for cx, cy, rx, ry in wheels:
+        for k in range(3):
+            angle = np.radians(index * 45 + k * 120)
+            for t in np.linspace(0.15, 0.85, 16):
+                x, y = cx + rx * t * np.cos(angle), cy + ry * t * np.sin(angle)
+                put(result, x, y, color)
+                put(result, x + 1, y, color)
     return result
 
 
@@ -699,25 +615,10 @@ def shift_rows(frame, top, bottom, dx, dy, left=0, right=None):
     result = frame.copy()
     result[top:bottom, left:right][slab[:, :, 3] > 0] = 0
     ys, xs = np.nonzero(slab[:, :, 3] > 0)
-    for y, x in zip(ys, xs):
-        ny, nx = top + y + dy, left + x + dx
-        if 0 <= ny < frame.shape[0] and 0 <= nx < frame.shape[1]:
-            result[ny, nx] = slab[y, x]
+    ny, nx = ys + top + dy, xs + left + dx
+    ok = (ny >= 0) & (ny < frame.shape[0]) & (nx >= 0) & (nx < frame.shape[1])
+    result[ny[ok], nx[ok]] = slab[ys[ok], xs[ok]]
     return result
-
-
-def lifted(frames, base, select):
-    """Copy selected authored pixels (dust, flash, smoke) into base-frame coordinates."""
-    bx, by = body_anchor(base)
-    layers = []
-    for frame in frames:
-        ax, ay = body_anchor(frame)
-        mask = select(frame)
-        layer = np.zeros_like(frame)
-        for y, x in zip(*np.nonzero(mask)):
-            put(layer, x + bx - ax, y + by - ay, frame[y, x, :3])
-        layers.append(layer)
-    return layers
 
 
 def over(frame, layer, behind=False):
@@ -729,43 +630,97 @@ def over(frame, layer, behind=False):
     return result
 
 
+def moved_layer(frame, mask, dx, dy):
+    layer = np.zeros_like(frame)
+    ys, xs = np.nonzero(mask)
+    ny, nx = ys + dy, xs + dx
+    ok = (ny >= 0) & (ny < frame.shape[0]) & (nx >= 0) & (nx < frame.shape[1])
+    layer[ny[ok], nx[ok]] = frame[ys[ok], xs[ok]]
+    return layer
+
+
+def dust_layers(frames, base):
+    """Neutral dust behind the rear wheel, re-anchored to the base chassis rear wall."""
+    bx = rear_wall(base)
+    layers = []
+    for frame in frames:
+        ax = rear_wall(frame)
+        rgb = frame[:, :, :3].astype(int)
+        dust = (rgb.max(2) - rgb.min(2) <= 48) & (rgb.mean(2) >= 70) & (frame[:, :, 3] > 0)
+        dust[:CAR_REAR_BAND[1]] = False
+        dust[:, :ax - 24] = False
+        layers.append(moved_layer(frame, dust, bx - ax, 0))
+    return layers
+
+
+def muzzle_layers_car(frames, base):
+    """Flash and smoke left of each authored barrel, moved onto the base barrel tip."""
+    tx, ty = barrel_tip(base)
+    layers = []
+    for frame in frames:
+        live = frame[:, :, 3] > 0
+        rgb = frame[:, :, :3].astype(int)
+        effect = live & ((rgb.mean(2) >= 80) | (rgb[:, :, 0] > rgb[:, :, 2] + 40))
+        effect[CAR_BARREL_BAND[1] + 10:] = False
+        fx, fy = barrel_tip(frame, effect)
+        # Grey smoke is dark too: anything ahead of the authored barrel belongs to the effect.
+        ahead = live.copy()
+        ahead[:, fx - 1:] = False
+        ahead[CAR_BARREL_BAND[1] + 10:] = False
+        effect |= ahead
+        effect[:, fx + 4:] = False
+        if not effect.any():
+            layers.append(np.zeros_like(frame))
+            continue
+        # The authored flash overlaps its own barrel; butt its trailing edge onto the base tip.
+        ex = np.nonzero(effect)[1].max()
+        layers.append(moved_layer(frame, effect, int(tx + 2 - ex), int(round(ty - fy))))
+    return layers
+
+
 def build_cars():
-    for name, (tex_dir, frames_res) in CAR_SETS.items():
-        source = {action: strip('%s/%s_%s.png' % (tex_dir, name, action), 96) for action in ('idle', 'attack', 'move')}
-        base = drop_specks(source['idle'][0].copy(), 6)
-        hubs = wheel_hubs(base)
-        bx, _ = body_anchor(base)
-
-        def dust(frame):
-            rgb = frame[:, :, :3].astype(int)
-            neutral = (rgb.max(2) - rgb.min(2) <= 40) & (rgb.mean(2) >= 65) & (frame[:, :, 3] > 0)
-            neutral[:45] = False
-            neutral[:, :body_anchor(frame)[0] - 8] = False
-            return neutral
-
-        def muzzle(frame):
-            rgb = frame[:, :, :3].astype(int)
-            pale = (frame[:, :, 3] > 0) & (rgb.mean(2) >= 80)
-            pale[34:] = False
-            pale[:, 37:] = False
-            return pale
-
-        dusts = lifted(source['move'], base, dust)
-        flashes = lifted(source['attack'], base, muzzle)
+    packer = floor4_packer()
+    regular = car_cutouts(packer)
+    box = regular['move'][0].getbbox()
+    scale = CAR_WIDTH * DENSITY / (box[2] - box[0])
+    for name, (tex_dir, frames_res, elite_source) in CAR_SETS.items():
+        source = regular
+        if elite_source:
+            staging = PREVIEW / 'elite_staging'
+            staging.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / elite_source, staging / 'reference_02.png')
+            original, packer.GENERATED = packer.GENERATED, staging
+            source = car_cutouts(packer)
+            packer.GENERATED = original
+        placed = {action: [place(f, scale, CAR_CELL, packer.anchor(f), (CAR_CELL / 2, CAR_FOOT)) for f in frames]
+                  for action, frames in source.items()}
+        flat = quantize_frames([f for frames in placed.values() for f in frames])
+        start = 0
+        for action, frames in placed.items():
+            placed[action] = flat[start:start + len(frames)]
+            start += len(frames)
+        base = drop_specks(placed['idle'][0].copy(), 24)
+        wheels = hubs(base)
+        dusts = dust_layers(placed['move'], base)
+        flashes = muzzle_layers_car(placed['attack'], base)
         actions = {'idle': [], 'attack': [], 'move': []}
         for index in range(8):
-            idle = base if index not in (4, 5) else shift_rows(base, 0, CAR_WHEEL_TOP, 0, 1)
-            actions['idle'].append(idle)
-            moving = turn_wheels(base, hubs, index % 4)
-            if index % 4 in (1, 2):
-                moving = shift_rows(moving, 0, CAR_WHEEL_TOP, 0, 1)
+            actions['idle'].append(shift_rows(base, 0, CAR_WHEEL_TOP, 0, CAR_BOB['idle'][index]))
+            moving = shift_rows(spin_hubs(base, wheels, CAR_SPOKE, index), 0, CAR_WHEEL_TOP, 0, CAR_BOB['move'][index])
             actions['move'].append(over(moving, dusts[index], behind=True))
-            firing = base if index > 1 else shift_rows(base, 24, 32, 1, 0, 36, 60)
+            top, bottom, left, right = CAR_TURRET
+            recoil = {0: 4, 1: 2}.get(index, 0)
+            firing = shift_rows(base, top, bottom, recoil, 0, left, right) if recoil else base
             actions['attack'].append(over(firing, flashes[index], behind=True))
-        write_frames(frames_res, tex_dir, name, actions, 96,
+        write_frames(frames_res, tex_dir, name, actions, CAR_CELL,
                      {'idle': 8.0, 'attack': 10.0, 'move': 10.0}, {'idle': True, 'move': True})
         preview(name, actions)
-    print('ARMORED CAR rebuilt from one chassis')
+        if not elite_source:
+            tip = barrel_tip(base)
+            set_config('chapter4_armored_car', {'visual_scale': str(1.0 / DENSITY),
+                                                'visual_offset': 'Vector2(0, %d)' % (-15 * DENSITY),
+                                                'projectile_anchor': 'Vector2(%d, %d)' % (tip[0], round(tip[1]))})
+    print('ARMORED CAR rebuilt from one chassis at %dpx cells' % CAR_CELL)
 
 
 # ============================================================================
@@ -876,7 +831,7 @@ def build_centurion():
         '[gd_resource type="SpriteFrames" format=3]', texture, support), encoding='utf-8', newline='\n')
     actions = {d: row1[i * 8:(i + 1) * 8] for i, d in enumerate(CENT_DIRS)}
     actions['idle'] = row1[32:]
-    preview('centurion', actions)
+    preview('centurion', actions, 4)
     print('CENTURION row 1: 4 x 8 walk + 8 idle; rerun build_centurion_phase3.py next')
 
 
@@ -884,8 +839,7 @@ def build_centurion():
 # Entry
 # ============================================================================
 
-STEPS = {'bake': run_bake, 'rhodes': build_rhodes, 'heli': build_helicopters, 'car': build_cars,
-         'centurion': build_centurion}
+STEPS = {'rhodes': build_rhodes, 'heli': build_helicopters, 'car': build_cars, 'centurion': build_centurion}
 
 
 def main():

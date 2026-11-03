@@ -27,8 +27,8 @@ ranged = false
 flying = false
 can_mount = false
 attacks_enabled = true
-visual_scale = 1.0
-visual_offset = Vector2(0, -13)
+visual_scale = 0.2307692
+visual_offset = Vector2(0, -52)
 
 pickup_drop_chance = 0.16
 pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])

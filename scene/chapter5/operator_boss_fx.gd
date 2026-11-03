@@ -32,7 +32,7 @@ const MAX_BURSTS: int = 48 ## 同时存在的一次性短闪上限；超出时�
 static var _live_bursts: int = 0 ## 当前仍在场的一次性短闪数量。
 static var _blade_texture: ImageTexture = null ## 剑雨下落光剑剑身，预绘一次后共用。
 
-var kind: StringName = &"" ## wings / whirlwind / sword_field / wind_field / muzzle_* / hit_*
+var kind: StringName = &"" ## wings / whirlwind / sword_field / wind_field / sword_fill / wind_fill / muzzle_* / hit_*
 var host_ref: WeakRef = null ## 持续型跟随的宿主（Boss）。
 var source_ref: WeakRef = null ## 领域型读取的判定节点（落剑列表、受影响单位）。
 var host_offset: Vector2 = Vector2.ZERO
@@ -129,6 +129,10 @@ func _draw() -> void:
 			_draw_sword_field()
 		&"wind_field":
 			_draw_wind_field()
+		&"sword_fill":
+			_draw_field_fill(SWORD_MID)
+		&"wind_fill":
+			_draw_field_fill(WIND_MID)
 		&"muzzle_sniper", &"hit_sniper":
 			_draw_spark(GOLD_CORE, GOLD_LIGHT, 3 if kind == &"muzzle_sniper" else 4)
 		&"muzzle_fire", &"hit_fire":
@@ -242,6 +246,18 @@ func _draw_sword_field() -> void:
 			if flash > 0.4:
 				_px(land + Vector2(-arm, -2), SWORD_DEEP)
 				_px(land + Vector2(arm, -2), SWORD_DEEP)
+
+## 领域地面底色：整圈实心像素圆，由 ground 特效层统一压到30%不透明，范围与判定半径一致。
+func _draw_field_fill(color: Color) -> void:
+	var field: Node = source_ref.get_ref() as Node if source_ref != null else null
+	if field == null or not is_instance_valid(field):
+		return
+	var radius: float = float(field.get("radius")) * _open_amount()
+	var rows: int = int(floorf(radius))
+	for y: int in range(-rows, rows + 1):
+		## 每行按圆方程取半宽，逐行实心矩形，边缘是整像素台阶。
+		var half: int = int(floorf(sqrt(maxf(radius * radius - float(y * y), 0.0))))
+		draw_rect(Rect2(float(-half), float(y), float(half * 2 + 1), 1.0), color)
 
 ## 剑身纹理：5×18，像素(x + 2, 17 - row)对应原逐像素绘制的(tip.x + x, tip.y - row)。
 static func _sword_blade() -> ImageTexture:

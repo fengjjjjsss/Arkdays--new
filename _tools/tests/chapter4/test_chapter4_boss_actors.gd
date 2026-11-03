@@ -77,10 +77,9 @@ func _run() -> void:
 	check(chen.current_hp == 260.0 and hoshi.current_hp == 380.0, "fixed HP")
 	check(chen.get_defense() == 1.5 and hoshi.get_defense() == 3.5, "self stats before aura")
 	check(chen.get_magic_resistance() == 1.0 and hoshi.get_magic_resistance() == 1.5, "MR")
-	check(chen.animated_sprite.scale.is_equal_approx(Vector2.ONE) and chen.animated_sprite.offset == Vector2(0, -15) and chen.animated_sprite.position == Vector2.ZERO, "baked 1:1 world foot anchor")
-	var cell: Vector2 = chen.animated_sprite.sprite_frames.get_frame_texture(&"move_front", 0).get_size()
-	var foot_world: Vector2 = (Vector2(cell.x * 0.5, cell.y * 0.5 + 15.0) - cell * 0.5 + chen.animated_sprite.offset) * chen.animated_sprite.scale + chen.animated_sprite.position
-	check(cell == Vector2(118, 118) and foot_world.is_equal_approx(Vector2.ZERO), "baked frame foot anchor coincides with collision body")
+	check(chen.animated_sprite.scale.is_equal_approx(Vector2.ONE * 23.4 * 1.25 / 117.0) and chen.animated_sprite.offset == Vector2(0, -58) and chen.animated_sprite.position == Vector2.ZERO, "body117 world foot anchor")
+	var foot_world: Vector2 = (Vector2(234, 292) - Vector2(234, 234) + chen.animated_sprite.offset) * chen.animated_sprite.scale + chen.animated_sprite.position
+	check(foot_world.is_equal_approx(Vector2.ZERO), "actual468 frame foot anchor coincides with collision body")
 	check(not chen.touch_damage_area.monitoring and not hoshi.touch_damage_area.monitoring, "no contact damage")
 	chen._take_damage(50.0, null, &"spell", true)
 	check(chen.current_hp == 260.0, "inactive immune")

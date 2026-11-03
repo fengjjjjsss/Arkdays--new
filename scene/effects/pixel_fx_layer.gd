@@ -26,10 +26,12 @@ const FX_Z_INDEX: int = 8 ## 与原爆炸/刀光同层：高于角色与出口�
 ## 半透明档数 0 = Bayer 抖动淡出（粒子、刀光尾迹）；>0 = 保留分级半透明（大面积底色不出网点）。
 ## soft = 整层 75% 不透明（百夫长三阶段火柱，用户先定 60%、后要求再实一点），叠在一起也不会越叠越实；
 ## over = 压在普通特效之上（危险预警、Boss 护罩等需要最后读到的信息），预警底色保持半透明。
+## ground = 地面底色（干员Boss领域）：整层30%不透明，插在房间瓦片层之后、道具与单位之前。
 const VARIANTS: Dictionary = {
 	&"": [1.0, 8, 0],
 	&"soft": [0.75, 9, 0],
 	&"over": [1.0, 10, 4],
+	&"ground": [0.3, 0, 0],
 }
 
 var viewport: SubViewport = null ## 低分辨率渲染目标。
@@ -61,6 +63,13 @@ static func for_context(context: Node, layer_variant: StringName = &"") -> Pixel
 	layer.name = layer_name
 	layer.apply_variant(layer_variant)
 	room.add_child(layer)
+	if layer.variant == &"ground":
+		## 同为z=0时按树序绘制：紧跟最后一层瓦片，盖住地面而不盖住其后的道具与单位。
+		var after_tiles: int = 0
+		for child: Node in room.get_children():
+			if child is TileMapLayer:
+				after_tiles = child.get_index() + 1
+		room.move_child(layer, after_tiles)
 	return layer
 
 ## 套用一组合成参数：整层不透明度与层级。

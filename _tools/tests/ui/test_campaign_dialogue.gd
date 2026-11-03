@@ -149,10 +149,12 @@ func _check_resources() -> void:
 				for word: String in ["罗德岛", "龙门", "整合运动", "红门", "蓝门", "支援", "占下", "夺回", "全占下"]:
 					_check(joined.contains(word), "第四章开场教学含 %s" % word)
 
-## Expected Boss portrait bytes come from each character's HD upper-body portrait frame.
+## Expected Boss portrait bytes come directly from each character's real front frames.
 func _boss_portrait(frames: SpriteFrames) -> PackedByteArray:
-	var image: Image = frames.get_frame_texture(&"portrait", 0).get_image()
-	return image.get_region(image.get_used_rect()).get_data()
+	var image: Image = frames.get_frame_texture(&"move_front", 0).get_image()
+	var bounds: Rect2i = image.get_used_rect()
+	bounds.size.y = maxi(1, int(ceil(float(bounds.size.y) * 0.55)))
+	return image.get_region(bounds).get_data()
 
 ## Exact new dialogue, real Chen/Hoshiguma portraits, portraitless Misha and seen lifecycle.
 func _check_boss_stories() -> void:

@@ -26,7 +26,7 @@ ranged = false
 flying = true
 can_mount = false
 attacks_enabled = false
-visual_scale = 1.0
+visual_scale = 0.25
 
 pickup_drop_chance = 0.03
 pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1")])

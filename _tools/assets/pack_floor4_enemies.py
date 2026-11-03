@@ -25,6 +25,12 @@ TEXTURE = ROOT / 'resources/texture/floor4/enemies'
 ANIMATION = ROOT / 'resources/animation/floor4'
 PREVIEW = ROOT.parent / '_artifacts/floor4_enemies'
 HELICOPTER_DENSITY = 4
+# Sharp sheets: 4 texels per world px. name -> (texel multiplier over the original
+# pack = old runtime scale x 4, atlas px, foot offset px below the cell centre).
+HD_ASSETS = {'lungmen_police_melee': (3.6, 232, 47), 'lungmen_police_ranged': (3.6, 232, 47),
+             'heisuo': (2.6, 416, 52), 'rhodes_reserve_sniper': (1.4625, 376, 47),
+             'rhodes_reserve_caster': (1.4625, 376, 47)}
+ATLAS = 256 # current Rhodes atlas cell; reviewed hair/face windows below are in 256px space.
 HEISUO_WALK = GENERATED / 'heisuo_move_side.png'
 
 
@@ -259,8 +265,10 @@ def hair_mask(name, action, sheet):
     data = np.array(sheet).astype(int)
     red,green,blue = data[:,:,:3].transpose(2,0,1)
     yy,xx = np.indices(red.shape)
-    xx %= 256
-    index = np.indices(red.shape)[1] // 256
+    # Reviewed windows are written in 256px atlas space; compare in that space.
+    yy = yy*256/ATLAS
+    xx = (xx % ATLAS)*256/ATLAS
+    index = np.indices(red.shape)[1] // ATLAS
     if name.endswith('sniper'):
         mask = (red > blue) & (blue >= green-3) & (red > green*1.24) & (red > 50)
         if action == 'move':
@@ -281,8 +289,8 @@ def hair_mask(name, action, sheet):
     mask &= region & (data[:,:,3] == 255)
     # Death particles and source label flecks may share the hair hue. Keep only
     # the principal connected character silhouette, never detached decorations.
-    for frame in range(sheet.width//256):
-        occupied = data[:,frame*256:(frame+1)*256,3] == 255
+    for frame in range(sheet.width//ATLAS):
+        occupied = data[:,frame*ATLAS:(frame+1)*ATLAS,3] == 255
         seen = np.zeros_like(occupied)
         largest = []
         for y,x in zip(*np.nonzero(occupied)):
@@ -293,12 +301,12 @@ def hair_mask(name, action, sheet):
                 for dy in (-1,0,1):
                     for dx in (-1,0,1):
                         nx,ny = px+dx,py+dy
-                        if 0<=nx<256 and 0<=ny<sheet.height and occupied[ny,nx] and not seen[ny,nx]:
+                        if 0<=nx<ATLAS and 0<=ny<sheet.height and occupied[ny,nx] and not seen[ny,nx]:
                             seen[ny,nx] = True; pending.append((nx,ny))
             if len(component)>len(largest): largest=component
         silhouette = np.zeros_like(occupied)
         for x,y in largest: silhouette[y,x] = True
-        mask[:,frame*256:(frame+1)*256] &= silhouette
+        mask[:,frame*ATLAS:(frame+1)*ATLAS] &= silhouette
     return mask
 
 
@@ -329,12 +337,15 @@ def align_rhodes_attack_face(name, sheet, walk):
     else:
         source_box=(119,119,145,139)
         shifts=[(7,5),(7,5),(6,5),(7,4)]
+    k=ATLAS/256
+    source_box=tuple(round(v*k) for v in source_box)
+    shifts=[(round(dx*k),round(dy*k)) for dx,dy in shifts]
     face=walk.crop(source_box)
     result=sheet.copy()
     windows=[]
     for index,(dx,dy) in enumerate(shifts):
         x0,y0,x1,y1=source_box
-        destination=(index*256+x0+dx,y0+dy)
+        destination=(index*ATLAS+x0+dx,y0+dy)
         result.paste(face,destination)
         windows.append([x0+dx,y0+dy,x1+dx,y1+dy])
     return result, {'source_action':'move','source_frame':0,
@@ -561,7 +572,7 @@ def resource(name, actions, size):
 
 
 def main():
-    global GENERATED_MODE, PREVIEW
+    global GENERATED_MODE, PREVIEW, ATLAS
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-dir',type=Path)
     parser.add_argument('--validate-generated',action='store_true',help='Check transparent source layouts without rebuilding resources')
@@ -596,6 +607,9 @@ def main():
         if name in RHODES_REPAIRED: size=256
         if name=='heisuo': size=160
         if name=='lungmen_helicopter': size=96*HELICOPTER_DENSITY
+        hd=HD_ASSETS.get(name)
+        if hd: size=hd[1]
+        ATLAS=size
         actions={action:[cutout(*spec) for spec in frames] for action,frames in definition.items()}
         helicopter_crops=None;helicopter_body_width=None
         if name=='lungmen_helicopter' and GENERATED_MODE:
@@ -615,7 +629,7 @@ def main():
         basis=palette_actions[base_action][0]
         body_box=basis.getchannel('A').getbbox()
         body_height=64 if name in RHODES_REPAIRED else (40 if name=='heisuo' else 26)
-        color_limit=96 if name in ('heisuo','lungmen_helicopter') or name in RHODES_REPAIRED else 32
+        color_limit=96 if hd or name in ('heisuo','lungmen_helicopter') or name in RHODES_REPAIRED else 32
         density=HELICOPTER_DENSITY if name=='lungmen_helicopter' else 1
         scale=(50*density/(body_box[2]-body_box[0])) if vehicle else (body_height/(body_box[3]-body_box[1]))
         if helicopter_body_width is not None:scale=50*density/helicopter_body_width
@@ -640,6 +654,7 @@ def main():
         palette=swatch.quantize(colors=color_limit,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
         offset=32 if name in RHODES_REPAIRED else (20 if name=='heisuo' else (13 if size==64 else 15))
         if name=='lungmen_helicopter': offset=15*HELICOPTER_DENSITY
+        if hd: offset=hd[2]
         asset={'frame_px':[size,size],'anchor_px':[size//2,size//2+offset],'scale':scale,
                'body_height_px':body_height,'palette_limit':color_limit,'actions':{}}
         asset['source_scales']={str(number):value for number,value in source_scales.items() if any(spec[0]==number for specs in definition.values() for spec in specs)}
@@ -682,6 +697,7 @@ def main():
                 scale=source_scales[definition[action][index][0]]
                 if name.startswith('rhodes_'): scale=action_scales[action]
                 if name=='heisuo' and action=='move_side': scale=action_scales[action]
+                if hd: scale*=hd[0]
                 cx,foot=anchor(frame)
                 resized=frame.resize((round(frame.width*scale),round(frame.height*scale)),Image.Resampling.NEAREST)
                 rgba=resized.convert('RGB').quantize(palette=palette,dither=Image.Dither.NONE).convert('RGBA')

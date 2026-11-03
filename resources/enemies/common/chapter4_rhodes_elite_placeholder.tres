@@ -27,8 +27,8 @@ ranged = false
 flying = false
 can_mount = false
 attacks_enabled = true
-visual_scale = 1.0
-visual_offset = Vector2(0, -14)
+visual_scale = 0.25
+visual_offset = Vector2(0, -56)
 
 is_elite = true
 elite_hp_multiplier = 1.25

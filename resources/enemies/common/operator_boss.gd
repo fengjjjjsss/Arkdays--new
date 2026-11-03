@@ -17,8 +17,7 @@ const BOSS_AURAS: Script = preload("res://scene/chapter5/chapter5_boss_auras.gd"
 const PROJECTILE: Script = preload("res://scene/chapter5/operator_boss_projectile.gd")
 const FIELD_SCRIPT: Script = preload("res://scene/chapter5/operator_boss_field.gd")
 const SLASH_FX: Script = preload("res://scene/chapter4/chapter4_slash_fx.gd")
-const SOURCE_BODY_HEIGHT: float = 29.25 ## 八帧图集内待机可见身高（已离线烘焙为1:1世界像素，88格内）。
-const SPRITE_OFFSET: Vector2 = Vector2(-44.0, -66.0) ## 非居中帧的脚锚（原192格 (-96,-144) 按烘焙比例换算）。
+const SOURCE_BODY_HEIGHT: float = 117.0 ## 八帧图集内待机可见身高（352格内，约4纹素/世界像素）。
 const SCAN_INTERVAL: float = 0.2 ## 索敌刷新间隔。
 const ELEVATED_PENALTY: float = 48.0 ## 远程对高台目标按额外距离评分（同第四章）。
 const SCHEDULE_EPSILON: float = 0.0001 ## 轮次边界容差：只吸收帧时间浮点误差。
@@ -54,6 +53,7 @@ var _pose_name: StringName = &"idle" ## 当前一次性动作（attack/skill）�
 var _pose_lock: float = 0.0 ## 一次性动作剩余显示时间。
 var _windmill_base: float = 0.0 ## 风车初相位（技能生效时朝向目标）。
 var _state_fx: OperatorBossFx = null ## 光翼/旋风/领域显示。
+var _fill_fx: OperatorBossFx = null ## 领域地面底色（整圈30%不透明，画在单位下方）。
 var field: Node = null ## 剑雨或减速易伤领域判定节点（Boss子节点）。
 var _swing_elapsed: float = -1.0 ## 德克萨斯挥砍进度；<0 表示未在挥砍。
 var _swing_resolved: bool = false ## 每次挥砍只结算一次。
@@ -76,7 +76,7 @@ func _ready() -> void:
 	collision_mask = 1 | 16 | 128
 	touch_damage_area.monitoring = false
 	animated_sprite.centered = false
-	animated_sprite.offset = SPRITE_OFFSET
+	animated_sprite.offset = Vector2(-176.0, -263.0)
 	animated_sprite.position = Vector2.ZERO
 	animated_sprite.scale = Vector2.ONE * data.display_height / SOURCE_BODY_HEIGHT
 	animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -177,9 +177,11 @@ func _activate_skill() -> void:
 		"texas":
 			field = _make_field(&"sword_rain")
 			_state_fx = OperatorBossFx.attach(self, &"sword_field", Vector2.ZERO, &"over", field)
+			_fill_fx = OperatorBossFx.attach(self, &"sword_fill", Vector2.ZERO, &"ground", field)
 		"angelina":
 			field = _make_field(&"wind_domain")
 			_state_fx = OperatorBossFx.attach(self, &"wind_field", Vector2.ZERO, &"over", field)
+			_fill_fx = OperatorBossFx.attach(self, &"wind_fill", Vector2.ZERO, &"ground", field)
 	_log("skill_start")
 	skill_started.emit(self)
 	_step_skill_rounds()
@@ -201,6 +203,9 @@ func _shutdown_skill_state() -> void:
 	if _state_fx != null and is_instance_valid(_state_fx):
 		_state_fx.finish()
 	_state_fx = null
+	if _fill_fx != null and is_instance_valid(_fill_fx):
+		_fill_fx.finish()
+	_fill_fx = null
 
 ## 按轮次序号调度：第 i 轮在 i×间隔 到点，且必须早于持续结束（半开区间）。
 func _step_skill_rounds() -> void:
