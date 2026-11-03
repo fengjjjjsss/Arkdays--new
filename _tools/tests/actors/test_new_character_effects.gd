@@ -119,7 +119,10 @@ func _swap() -> void:
 	box.free()
 	stand.free()
 	gs.reset_run()
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	gs.grant_effect("w_recycle_1")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	_check(not gs.grant_effect("w_shapeshift_1"), "回收先获得后拒绝换形")
 
 ## 破片数量以及妙妙枪盒上限，拒绝部署不耗格。
@@ -200,7 +203,10 @@ func _shelter() -> void:
 	gs.reset_run()
 	gs.grant_effect("w_surprise_1")
 	gs.grant_effect("w_shelter_1")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	gs.grant_effect("w_support_alpha_1")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	var support: Variant = load("res://resources/enemies/common/chapter4_actor.gd").new()
 	var config: Variant = load("res://resources/config/support_soldier.tres")
 	support.configure(config, "support", null, Vector2.ZERO)

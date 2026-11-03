@@ -19,7 +19,8 @@
       "pool_enabled",
       "allowed_pool_types",
       "stats",
-      "min_chapter"
+      "min_chapter",
+      "min_crisis"
     ],
     "series_fields": [
       "series_id",
@@ -900,7 +901,8 @@
           ],
           "stats": {
             "stun_seconds": 3.0
-          }
+          },
+          "min_crisis": 2
         }
       ],
       "allowed_pool_types": [
@@ -937,7 +939,8 @@
           "stats": {
             "stealth_seconds": 5.0,
             "support_center_stun_seconds": 0.5
-          }
+          },
+          "min_crisis": 3
         }
       ],
       "allowed_pool_types": [
@@ -974,7 +977,8 @@
           "stats": {
             "stealth_seconds": 5.0,
             "support_center_stun_seconds": 0.5
-          }
+          },
+          "min_crisis": 3
         }
       ],
       "allowed_pool_types": [
@@ -1318,7 +1322,8 @@
           ],
           "stats": {
             "recycle_radius": 200.0
-          }
+          },
+          "min_crisis": 4
         }
       ],
       "allowed_pool_types": [
@@ -1356,7 +1361,8 @@
           "stats": {
             "field_seconds": 3.0,
             "slow_multiplier": 0.6
-          }
+          },
+          "min_crisis": 3
         },
         {
           "level": 2,
@@ -1508,7 +1514,8 @@
           "stats": {
             "multi_hit_threshold": 2.0,
             "stealth_seconds": 3.0
-          }
+          },
+          "min_crisis": 5
         }
       ],
       "allowed_pool_types": [
@@ -1644,7 +1651,8 @@
             "relay_skull": 1.0,
             "relay_protection_seconds": 1.0,
             "relay_recharge_scale": 0.5
-          }
+          },
+          "min_crisis": 4
         }
       ],
       "requires": {
@@ -1776,7 +1784,8 @@
           "stats": {
             "rooftop_platform_cd": 8.0,
             "elevated_dodge_chance": 0.25
-          }
+          },
+          "min_crisis": 4
         },
         {
           "level": 3,
@@ -1796,7 +1805,8 @@
             "elevated_dodge_chance": 0.25,
             "rooftop_stealth_radius": 96.0,
             "rooftop_stealth_cooldown": 5.0
-          }
+          },
+          "min_crisis": 5
         }
       ],
       "requires": {
@@ -2515,7 +2525,8 @@
             "dodge_crit_chance": 0.75,
             "dodge_crit_damage": 0.25,
             "dodge_stun_seconds": 2.0
-          }
+          },
+          "min_crisis": 2
         }
       ],
       "allowed_pool_types": [
@@ -2553,7 +2564,8 @@
           "stats": {
             "stun_refresh_radius": 120.0,
             "stun_end_chance": 0.5
-          }
+          },
+          "min_crisis": 3
         }
       ],
       "allowed_pool_types": [
@@ -2684,7 +2696,8 @@
           "stats": {
             "shield_on_crit_kill": 1.0,
             "temporary_shield_seconds": 5.0
-          }
+          },
+          "min_crisis": 4
         }
       ],
       "allowed_pool_types": [
@@ -3043,7 +3056,8 @@
           ],
           "stats": {
             "crit_kill_dodge_scale": 1.35
-          }
+          },
+          "min_crisis": 5
         }
       ],
       "allowed_pool_types": [
@@ -3192,7 +3206,8 @@
             "intercept_cooldown": 4.0,
             "intercept_damage_bonus": 1.0,
             "intercept_bonus_seconds": 3.0
-          }
+          },
+          "min_crisis": 3
         },
         {
           "level": 3,
@@ -3212,7 +3227,8 @@
             "intercept_damage_bonus": 1.0,
             "intercept_bonus_seconds": 3.0,
             "intercept_windup_delay": 1.0
-          }
+          },
+          "min_crisis": 5
         }
       ],
       "allowed_pool_types": [
@@ -3432,7 +3448,8 @@
           ],
           "stats": {
             "crit_chance_bonus": 0.15
-          }
+          },
+          "min_crisis": 3
         }
       ],
       "allowed_pool_types": [
@@ -3559,7 +3576,8 @@
           "stats": {
             "squad_stealth_seconds": 20.0
           },
-          "min_chapter": 4
+          "min_chapter": 4,
+          "min_crisis": 4
         }
       ],
       "requires": {
@@ -4528,7 +4546,8 @@
             "pickup_radius_bonus": 48.0,
             "pickup_share_radius": 160.0,
             "pickup_share_scale": 0.5
-          }
+          },
+          "min_crisis": 2
         }
       ],
       "allowed_pool_types": [
@@ -4589,7 +4608,8 @@
             "hunt_ground_pull": 120.0,
             "hunt_ground_auto_collect": 1.0,
             "enemy_move_bonus": 0.15
-          }
+          },
+          "min_crisis": 3
         }
       ],
       "allowed_pool_types": [
@@ -4628,7 +4648,8 @@
             "high_ground_delay": 1.5,
             "high_ground_radius": 96.0,
             "weaken_seconds": 1.5
-          }
+          },
+          "min_crisis": 4
         },
         {
           "level": 2,
@@ -4725,7 +4746,8 @@
           ],
           "stats": {
             "landing_knockback": 28.0
-          }
+          },
+          "min_crisis": 3
         }
       ],
       "allowed_pool_types": [
@@ -4762,7 +4784,8 @@
           ],
           "stats": {
             "grenade_bounce": 1.0
-          }
+          },
+          "min_crisis": 5
         }
       ],
       "allowed_pool_types": [
@@ -4853,7 +4876,8 @@
           "stats": {
             "stab_radius_bonus": 0.2,
             "stab_damage_bonus": 1.0
-          }
+          },
+          "min_crisis": 3
         },
         {
           "level": 3,
@@ -4873,7 +4897,8 @@
             "stab_damage_bonus": 1.0,
             "stab_kill_charge": 1.0,
             "stab_kill_cd": 3.0
-          }
+          },
+          "min_crisis": 5
         }
       ],
       "allowed_pool_types": [
@@ -5098,7 +5123,8 @@
           "stats": {
             "dud_drop_chance": 0.2,
             "dud_bayonet_push": 1.0
-          }
+          },
+          "min_crisis": 4
         }
       ],
       "allowed_pool_types": [
@@ -5175,7 +5201,8 @@
             "redeploy_fire_seconds": 4.0,
             "redeploy_grenade_radius_scale": 1.25,
             "redeploy_grenade_refund": 1.0
-          }
+          },
+          "min_crisis": 3
         }
       ],
       "allowed_pool_types": [

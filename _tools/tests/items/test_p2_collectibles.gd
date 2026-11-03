@@ -102,9 +102,12 @@ func _data() -> void:
 		_check(icon != null and icon.region == Rect2(REGIONS[id] as Vector2, Vector2(64, 64)), "%s 行优先格序正确" % id)
 		_check(bool(unlocks.call("collectible_available", id)), "%s 不被永久解锁意外锁定" % id)
 	_check(CollectibleCatalog.flavor_text("C005").is_empty() and CollectibleCatalog.flavor_text("C046").is_empty(), "旧藏品无背景字段时为空")
+	## 楼层与来源资格按最高危机等级校验，危机门槛另见 test_permanent_unlocks。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	var early: Array[String] = _row_ids(CollectibleCatalog.reward_rows("general", 3))
 	var floor4: Array[String] = _row_ids(CollectibleCatalog.reward_rows("general", 4))
 	var shop4: Array[String] = _row_ids(CollectibleCatalog.reward_rows("shop", 4))
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	for id: String in FLAVORS:
 		_check(floor4.has(id) and shop4.has(id), "%s 第四层通用池与商店均可出现" % id)
 		_check(early.has(id) == (id != "C051"), "%s 前三层资格（仅C051排除）" % id)

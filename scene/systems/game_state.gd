@@ -394,7 +394,7 @@ func role_effects_suspended(role: String) -> bool:
 
 ## 授予效果：target_effect_id 可以是 effect_id（如 `w_attack_3`），也可以是系列 id
 ## （如 `w_attack`，自动取"当前合法等级"：追赶区取最高直出，投资区取下一级）。
-## 覆盖式等级只升不降；返回是否真的发生了变化。需要注册表可用。
+## 覆盖式等级只升不降，未达本局危机门槛的等级拒绝授予；返回是否真的发生了变化。需要注册表可用。
 func grant_effect(target_effect_id: String) -> bool:
 	if not EffectCatalog.ensure_loaded():
 		return false
@@ -415,6 +415,9 @@ func grant_effect(target_effect_id: String) -> bool:
 	var series_key: String = str(row.get("series_id", ""))
 	var level: int = int(row.get("level", 0))
 	if role.is_empty() or series_key.is_empty() or level <= 0:
+		return false
+	## 危机门槛：本局等级未达到的效果等级不能以任何途径授予（开发面板直接写表不受限）。
+	if not EffectCatalog.crisis_allowed(series_key, level):
 		return false
 	var definition: Dictionary = EffectCatalog.series_row(series_key)
 	for excluded: String in definition.get("excludes", []):

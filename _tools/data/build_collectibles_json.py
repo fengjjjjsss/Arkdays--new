@@ -61,6 +61,8 @@ def parse_document(text):
             raise ValueError(f"invalid enabled/parameters: {identity}")
         if item["rarity"] not in result["rarity_weights"]:
             raise ValueError(f"unknown rarity: {identity}")
+        if "min_crisis" in item and (type(item["min_crisis"]) is not int or not 0 <= item["min_crisis"] <= 5):
+            raise ValueError(f"min_crisis must be an integer 0-5: {identity}")
         ids.add(identity)
         entries.append(item)
     if not entries:

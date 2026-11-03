@@ -79,8 +79,11 @@ func _spawn_enemy(point: Vector2) -> Node2D:
 ## 目录、图标与投放资格。
 func _catalog_case() -> void:
 	var general_ids: Array[String] = []
+	## 投放资格按最高危机等级校验，C058/C059 的危机门槛另见 test_permanent_unlocks。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	for row: Dictionary in CollectibleCatalog.reward_rows("general", 1):
 		general_ids.append(str(row["collectible_id"]))
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	for id: String in NEW_IDS:
 		var row: Dictionary = CollectibleCatalog.row(id)
 		_check(bool(row.get("enabled", false)) and bool(row.get("unique", false)), id + " 启用且唯一")
@@ -223,10 +226,15 @@ func _copy_case() -> void:
 	_check(CollectibleCatalog.status_text("C065") == "已复制：医疗补给。", "C065 详情显示复制对象")
 	_check(not CollectibleCatalog.acquisition_order().has("hot_water_kettle"), "热水壶不进入获得顺序")
 	_reset([])
+	## C058 危机门槛4级：低于门槛统一入账改发热水壶，达到后正常入账。
+	_check(CollectibleCatalog.grant("C058") == "hot_water_kettle", "C058 低于危机门槛改发热水壶")
+	_reset([])
+	_gs.set("crisis_level", 4)
 	CollectibleCatalog.grant("C058")
 	_gs.get("collectible_run_state")["used"] = {"C058": 1}
 	CollectibleCatalog.grant("C065")
 	_check(CollectibleCatalog.team_revive_charges() == 1, "C065 复制已损坏的 C058 得到一次新次数")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 
 ## 主流程。
 func _run() -> void:

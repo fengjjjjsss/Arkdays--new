@@ -5,6 +5,17 @@ extends "res://_tools/tests/support/test_harness.gd"
 
 const TEST_DIR: String = "user://test_unlocks"
 const DROPS: Script = preload("res://scene/items/collectible_boss_drops.gd")
+## 效果危机门槛样本：[角色, 系列, 等级, 已有效果, 门槛]。
+const EFFECT_GATES: Array = [
+	["w", "w_shock", 3, {"w_shock": 2}, 2],
+	["skull", "sk_hunting_ground", 2, {"sk_hunting_ground": 1}, 3],
+	["kingslayer", "ks_raiders", 2, {"ks_raiders": 1, "ks_usurp": 1}, 4],
+	["skull", "sk_bayonet", 3, {"sk_bayonet": 2}, 5],
+	["skull", "sk_bayonet", 2, {"sk_bayonet": 1}, 3],
+	["skull", "sk_landing", 1, {}, 3],
+	["kingslayer", "ks_blood_shield", 1, {}, 4],
+	["w", "w_smoke", 1, {}, 5],
+]
 
 
 
@@ -40,7 +51,8 @@ func _run() -> void:
 	for id: String in ["C005", "C021", "C024", "C033", "C031", "C032", "C045"]:
 		check(not general.has(id), "locked collectible absent from general pool: " + id)
 	check(not shop.has("C040"), "locked C040 absent from shop pool")
-	check(general.has("C001") and shop.has("C038"), "open collectibles stay in pools")
+	check(not shop.has("C038"), "locked C038 absent from shop pool")
+	check(general.has("C001") and shop.has("C039"), "open collectibles stay in pools")
 	check(_has_candidate("kingslayer", "ks_counter", 3, {"ks_counter": 2}) == false, "ks_counter III locked out of high pool")
 	check(_has_candidate("kingslayer", "ks_counter", 2, {"ks_counter": 1}), "ks_counter II stays open")
 	check(not _has_candidate("kingslayer", "ks_hunt", 1, {}), "ks_hunt series locked")
@@ -70,6 +82,24 @@ func _run() -> void:
 	check(unlocks.is_unlocked("C033"), "holding 40 ingots unlocks C033")
 	state.set("originium_ingots", 0)
 
+	## 复写纸：单局持有真实藏品达到8份（热水壶不计）；黑市会员卡：单局商店累计花费100。
+	state.set("collectibles", {})
+	for id: String in ["C001", "C002", "C003", "C004", "C006", "C007", "C008"]:
+		CollectibleCatalog.grant(id)
+	CollectibleCatalog.grant("C001")
+	check(not unlocks.is_unlocked("C065"), "7 collectibles + kettle not enough for C065")
+	CollectibleCatalog.grant("C009")
+	check(unlocks.is_unlocked("C065"), "holding 8 collectibles unlocks C065")
+	state.set("collectibles", {})
+	state.set("collectible_run_state", {})
+	PermanentUnlocks.on_shop_spent(99)
+	check(not unlocks.is_unlocked("C038"), "99 shop spending not enough for C038")
+	PermanentUnlocks.on_shop_spent(1)
+	check(unlocks.is_unlocked("C038"), "100 shop spending unlocks C038")
+	check(not unlocks.is_unlocked("C064"), "C064 locked before Heisuo")
+	PermanentUnlocks.on_heisuo_defeated()
+	check(unlocks.is_unlocked("C064") and unlocks.is_unlocked("ks_usurp"), "Heisuo first kill unlocks C064 and ks_usurp")
+
 	## 单场条件：怀表要求切人8次且未掉血，只在清场时判定。
 	_reset_room(unlocks)
 	for _switch: int in range(8):
@@ -92,6 +122,42 @@ func _run() -> void:
 	_reset_room(unlocks)
 	PermanentUnlocks.on_battle_cleared("extreme", 4, true)
 	check(unlocks.is_unlocked("C031") and unlocks.is_unlocked("C045"), "extreme full capture unlocks C031 and C045")
+
+	## 危机门槛：按本局等级判断，与永久解锁无关；低于门槛时统一入账改发热水壶。
+	unlocks.force_tracking = false
+	var gates: Dictionary = {"C063": 2, "C057": 3, "C058": 4, "C059": 5, "C027": 5, "C028": 5}
+	for level: int in range(0, 6):
+		state.set("crisis_level", level)
+		var pool: Array[String] = _reward_ids("general", 4)
+		var store: Array[String] = _reward_ids("shop", 4)
+		for id: String in gates:
+			check(pool.has(id) == (level >= int(gates[id])), "crisis %d gate for %s" % [level, id])
+		check(store.has("C042") == (level >= 3), "crisis %d shop gate for C042" % level)
+		check(pool.size() >= 10, "crisis %d general pool not starved: %d" % [level, pool.size()])
+		for gate: Array in EFFECT_GATES:
+			check(_has_candidate(str(gate[0]), str(gate[1]), int(gate[2]), gate[3] as Dictionary) == (level >= int(gate[4])), "crisis %d effect gate for %s %d" % [level, gate[1], gate[2]])
+		check(_has_candidate("w", "w_shock", 2, {"w_shock": 1}), "crisis %d keeps ungated lower level" % level)
+		var floor1: int = _floor1_candidates()
+		print("crisis %d floor-1 W candidates: %d" % [level, floor1])
+		check(floor1 >= 6, "crisis %d floor-1 W pool not starved: %d" % [level, floor1])
+	state.set("crisis_level", 4)
+	state.set("collectibles", {})
+	check(CollectibleCatalog.grant("C059") == "hot_water_kettle", "grant below gate gives kettle")
+	check(CollectibleCatalog.grant("C058") == "C058", "grant at gate keeps collectible")
+	## 效果：授予与工坊重构同样受门槛约束。
+	state.set("crisis_level", 2)
+	state.set("role_effect_levels", {"w": {"w_shock": 2, "w_attack": 1}})
+	check(not bool(state.call("grant_effect", "w_support_alpha_1")), "grant_effect refuses level below crisis gate")
+	state.set("crisis_level", 1)
+	check(not _restructure_ups().has("w_shock"), "restructure skips gated next level")
+	state.set("crisis_level", 3)
+	check(_restructure_ups().has("w_shock"), "restructure allows next level at gate")
+	check(bool(state.call("grant_effect", "w_support_alpha_1")), "grant_effect allows level at crisis gate")
+	state.set("role_effect_levels", {})
+	state.set("collectibles", {})
+	state.set("collectible_run_state", {})
+	state.set("crisis_level", CrisisLevel.default_level())
+	unlocks.force_tracking = true
 
 	## Boss 首杀：解锁专属藏品，并按统一配置当局参与掉落判定。
 	check(not unlocks.is_unlocked("C034"), "C034 locked before Pompeii")
@@ -139,6 +205,13 @@ func _run() -> void:
 	var pending: Node = dossier.find_child("ProgressList", true, false)
 	var locked_left: int = PermanentUnlocks.entries().size() - _unlocked_count(unlocks)
 	check(pending != null and pending.get_child_count() == locked_left, "progress list shows remaining locks: %d" % locked_left)
+	if pending != null and pending.get_child_count() > 0:
+		var first: Control = pending.get_child(0) as Control
+		var hidden_name: Label = first.find_children("*", "Label", true, false)[0] as Label
+		check(hidden_name.text == "？？？", "locked row hides the name: " + hidden_name.text)
+		var shadow: TextureRect = first.find_child("Silhouette", true, false) as TextureRect
+		check(shadow != null and shadow.modulate == Color(0.0, 0.0, 0.0, 1.0), "locked row icon is a black silhouette")
+		check(first.tooltip_text.is_empty(), "locked row has no spoiler tooltip")
 	check(dossier.find_child("Summary_再来一局", true, false) is Button, "restart button kept")
 	toggle.emit_signal("pressed")
 	check(record_page.visible, "button flips back to dossier")
@@ -196,6 +269,24 @@ func _check_registry() -> void:
 	var effect_ratio: float = float(locked_levels) / float(total_levels)
 	check(collectible_ratio >= 0.2 and collectible_ratio <= 0.3, "collectible lock ratio ~25%%: %.3f" % collectible_ratio)
 	check(effect_ratio >= 0.2 and effect_ratio <= 0.3, "effect lock ratio ~25%%: %.3f" % effect_ratio)
+
+
+## 第一层（只有W、只投稀有度1）普通池的候选数。
+func _floor1_candidates() -> int:
+	var request: Dictionary = {
+		"stage": "chapter1", "chapter": 1, "pool_type": EffectPoolEngine.POOL_BUILD, "max_rarity": 1,
+		"unlocked": {"w": true, "kingslayer": false, "skull": false}, "role_effects": {"w": {}},
+	}
+	return EffectPoolEngine.candidate_weights(request).size()
+
+
+## 工坊重构当前可升级的系列；运行时加载，避免测试脚本编译期依赖 GameState 单例。
+func _restructure_ups() -> Array[String]:
+	var result: Array[String] = []
+	var events: Script = load("res://scene/chapter4/chapter4_events.gd") as Script
+	for pair: Dictionary in events.call("restructure_pairs"):
+		result.append(str((pair["up"] as Dictionary)["series"]))
+	return result
 
 
 func _reward_ids(source: String, chapter: int = 4) -> Array[String]:

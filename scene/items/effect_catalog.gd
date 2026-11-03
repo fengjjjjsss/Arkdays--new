@@ -179,6 +179,11 @@ static func next_level(series_id: String, current_level: int) -> int:
 	return 0
 
 
+## 危机门槛：本局危机等级达到该级 min_crisis（缺省0）才允许进入候选、升级或授予。
+static func crisis_allowed(series_id: String, level: int) -> bool:
+	return int(level_row(series_id, level).get("min_crisis", 0)) <= CrisisLevel.current()
+
+
 ## 某一等级的稀有度（Lv1~Lv4）；未知返回 0。
 static func rarity(series_id: String, level: int) -> int:
 	return int(level_row(series_id, level).get("rarity", 0))

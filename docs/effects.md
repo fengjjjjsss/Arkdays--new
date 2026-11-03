@@ -4,14 +4,14 @@
 
 效果ID为系列ID加下划线和等级（如 `w_surprise_1`），角色见系列表。保持已有ID；停用推荐改启用为 `false`，保留旧存档识别。删除等级行会移除其后续候选资格，但有前置引用时构建拒绝；不要删除已有存档使用的ID。等级允许空缺但不自动重编号。系列已无效果时同时删除系列行。
 
-等级状态为完整覆盖，参数不是逐级增量。名称、说明、稀有度、参数和启用均只改效果表；系列名、角色、前置、标签、权重与章节改系列表。稀有度修改会自动重算阶段与候选池；启用仍是独立开关。`扩展`为JSON对象，通常留空对象；可覆盖短说明、阶段、章节和候选池。新增机制或新参数仍需游戏代码支持，不能只填表。
+等级状态为完整覆盖，参数不是逐级增量。名称、说明、稀有度、参数和启用均只改效果表；系列名、角色、前置、标签、权重与章节改系列表。稀有度修改会自动重算阶段与候选池；启用仍是独立开关。`扩展`为JSON对象，通常留空对象；可覆盖短说明、阶段、章节、危机门槛（`min_crisis`，0—5，本局等级未达到时该级不进入任何候选、升级或授予）和候选池。新增机制或新参数仍需游戏代码支持，不能只填表。
 
 系列表扩展保存kind、max_direct_drop_level、tags、base_weight等实际配置；requires是系列ID到最低等级的映射；excludes列出本局互斥系列。元数据保留概率表、角色名称、参数白名单等全局配置；_schema.note记录当前维护表的生成来源。JSON单元格不能含裸竖线；文字中的竖线写`&#124;`。
 
 ## 全局元数据
 
 ```json
-{"_schema":{"note":"由 _tools/data/build_effects_json.py 从 docs/effects.md 的表格生成；描述与稀有度为文档原文，禁止手改本文件，改文档后重跑脚本。","stage_index":{"chapter1":1,"chapter2":2,"trio_joined":3,"trio_mid":4,"late":5,"final":6},"level_fields":["level","rarity","display","description","short_description","min_stage","pool_enabled","allowed_pool_types","stats","min_chapter"],"series_fields":["series_id","character","name","kind","max_direct_drop_level","tags","base_weight","allowed_pool_types","levels","min_chapter","requires","excludes"],"stat_keys":["ambush_dismount_stealth_seconds","ambush_negate_damage","ambush_stealth_seconds","blade_attack_penalty","blade_range_bonus","blast_break_levels","blast_center_stealth_seconds","blast_damage","blast_hits","blast_radius_scale","bleed_harvest_cooldown","bleed_melee_bonus","bleed_seconds","bleed_tick_damage","box_blocks_gun","box_limit","box_recharge_penalty","break_clears_platform_cd","break_levels","break_platform_reset_interval","break_slow_multiplier","break_slow_seconds","break_spell_burst","buff_melee_spell","buff_roll_recharge_penalty","burn_kill_field_seconds","capacity","chain_grenade_on_break_death","challenger_crit_chance","challenger_damage","crit_blast_radius_scale","crit_break_stun","crit_chance_bonus","crit_chance_vs_break","crit_damage_bonus","crit_hit_break_up","crit_kill_dodge_scale","crit_magic_penetration","crit_stab_knockback","crit_stab_stun_seconds","damage","damage_flat","damage_scale","decoy_damageable","decoy_hit_interval","decoy_radius","decoy_seconds","defense","deflect_level","detonation_delay","dismount_dodge_seconds","dismount_recharge_bonus","dismount_recharge_seconds","dismount_suppression_seconds","dodge_cd_discount","dodge_crit_chance","dodge_crit_damage","dodge_stun_seconds","double_drop_chance","drop_chance_bonus","dud_bayonet_push","dud_drop_chance","elevated_bullet_ignores_obstacles","elevated_defense_penalty","elevated_dodge_chance","elevated_fire_bonus","elevated_magic_resistance_penalty","elevated_recharge_penalty","enemy_move_bonus","execution_chain","execution_chain_scale","execution_crit_penalty","execution_crit_penalty_seconds","execution_threshold","explosion_cap","explosive_target_bias","field_attack_speed_scale","field_seconds","fuse_bullet_radius","fuse_hits_required","fuse_time_reduction","grenade_bayonet_crit_chance","grenade_bayonet_crit_damage","grenade_bounce","grenade_break_up","grenade_damage_bonus","grenade_radius_penalty","grenade_recharge_penalty","handoff","high_ground_delay","high_ground_radius","hook_range","hunt_ground_auto_collect","hunt_ground_pull","hunt_ground_radius","hunt_ground_seconds","intercept_bonus_seconds","intercept_cooldown","intercept_damage_bonus","intercept_windup_delay","jackpot_elite_chance","jackpot_elite_drop_count","jackpot_pool_size","kill_extend_seconds","kill_speed_bonus","kill_speed_seconds","landing_knockback","last_stand_seconds","low_hp_dodge_scale","low_hp_protection_scale","magic_ignore","magic_resistance","magic_shred_per_second","magic_shred_seconds","melee_attack_penalty","mercenary_hp_cap","mercenary_hp_per_ingot","mercenary_speed_cap","mercenary_speed_per_ingot","move_speed_bonus","multi_hit_threshold","pickup_radius_bonus","pickup_share_radius","pickup_share_scale","pilfer_radius","platform_cd","prey_chain","prey_enrage","prey_on_roll","prey_stealth_seconds","rally_extra_members","rally_hp_bonus","rally_speed_bonus","random_projectiles","recharge","recycle_radius","redeploy_fire_bonus","redeploy_fire_seconds","redeploy_grenade_radius_scale","redeploy_grenade_refund","relay_kingslayer","relay_protection_seconds","relay_recharge_scale","relay_skull","rescue_duration_scale","roll_knockback","rooftop_platform_cd","rooftop_stealth_cooldown","rooftop_stealth_radius","scavenge_radius_bonus","scavenge_seconds","self_break_up","shield_max","shield_on_crit_kill","shrapnel_count","slow_multiplier","sneak_shot_chance","sneak_shot_damage","sneak_shot_radius","spell_damage","spell_grenade","spell_melee","squad_stealth_seconds","stab_damage_bonus","stab_kill_cd","stab_kill_charge","stab_radius_bonus","stealth_crit_chance","stealth_crit_damage","stealth_damage","stealth_extend_seconds","stealth_fire_rate_scale","stealth_seconds","stun_end_chance","stun_refresh_radius","stun_seconds","substitute_chance","substitute_lethal","substitute_share","support_allies","support_center_stun_seconds","support_proc_chance","suppress_enrage_seconds","suppression_blocks_gun","swap_cooldown","taunt_radius","taunt_seconds","temporary_shield_seconds","thorns_damage","thorns_spell","weaken_freezes_break","weaken_seconds","withdrawal_grenade_refund","withdrawal_grenade_window","withdrawal_interval"],"notes":"覆盖式等级：同一系列只保留最高等级。Lv4 现阶段 pool_enabled=false，不设任何投放上限。池子是三个角色的词条混在一起（不是一人一池），UI 文案统一用 character_names + label_separator 组成『角色·效果』。"},"characters":["w","kingslayer","skull"],"character_names":{"w":"W","kingslayer":"弑君者","skull":"碎骨"},"label_separator":"·","rarity_rates":{"chapter1":{"1":85,"2":15,"3":0,"4":0},"chapter2":{"1":65,"2":33,"3":2,"4":0},"trio_joined":{"1":45,"2":50,"3":5,"4":0},"trio_mid":{"1":30,"2":62,"3":8,"4":0},"late":{"1":18,"2":72,"3":10,"4":0},"final":{"1":10,"2":72,"3":18,"4":0}},"rarity_rates_design_reference":{"chapter1":{"1":75,"2":25,"3":0,"4":0},"chapter2":{"1":55,"2":35,"3":10,"4":0},"trio_joined":{"1":35,"2":45,"3":20,"4":0},"trio_mid":{"1":20,"2":45,"3":35,"4":0},"late":{"1":10,"2":35,"3":45,"4":10},"final":{"1":5,"2":25,"3":50,"4":20}}}
+{"_schema":{"note":"由 _tools/data/build_effects_json.py 从 docs/effects.md 的表格生成；描述与稀有度为文档原文，禁止手改本文件，改文档后重跑脚本。","stage_index":{"chapter1":1,"chapter2":2,"trio_joined":3,"trio_mid":4,"late":5,"final":6},"level_fields":["level","rarity","display","description","short_description","min_stage","pool_enabled","allowed_pool_types","stats","min_chapter","min_crisis"],"series_fields":["series_id","character","name","kind","max_direct_drop_level","tags","base_weight","allowed_pool_types","levels","min_chapter","requires","excludes"],"stat_keys":["ambush_dismount_stealth_seconds","ambush_negate_damage","ambush_stealth_seconds","blade_attack_penalty","blade_range_bonus","blast_break_levels","blast_center_stealth_seconds","blast_damage","blast_hits","blast_radius_scale","bleed_harvest_cooldown","bleed_melee_bonus","bleed_seconds","bleed_tick_damage","box_blocks_gun","box_limit","box_recharge_penalty","break_clears_platform_cd","break_levels","break_platform_reset_interval","break_slow_multiplier","break_slow_seconds","break_spell_burst","buff_melee_spell","buff_roll_recharge_penalty","burn_kill_field_seconds","capacity","chain_grenade_on_break_death","challenger_crit_chance","challenger_damage","crit_blast_radius_scale","crit_break_stun","crit_chance_bonus","crit_chance_vs_break","crit_damage_bonus","crit_hit_break_up","crit_kill_dodge_scale","crit_magic_penetration","crit_stab_knockback","crit_stab_stun_seconds","damage","damage_flat","damage_scale","decoy_damageable","decoy_hit_interval","decoy_radius","decoy_seconds","defense","deflect_level","detonation_delay","dismount_dodge_seconds","dismount_recharge_bonus","dismount_recharge_seconds","dismount_suppression_seconds","dodge_cd_discount","dodge_crit_chance","dodge_crit_damage","dodge_stun_seconds","double_drop_chance","drop_chance_bonus","dud_bayonet_push","dud_drop_chance","elevated_bullet_ignores_obstacles","elevated_defense_penalty","elevated_dodge_chance","elevated_fire_bonus","elevated_magic_resistance_penalty","elevated_recharge_penalty","enemy_move_bonus","execution_chain","execution_chain_scale","execution_crit_penalty","execution_crit_penalty_seconds","execution_threshold","explosion_cap","explosive_target_bias","field_attack_speed_scale","field_seconds","fuse_bullet_radius","fuse_hits_required","fuse_time_reduction","grenade_bayonet_crit_chance","grenade_bayonet_crit_damage","grenade_bounce","grenade_break_up","grenade_damage_bonus","grenade_radius_penalty","grenade_recharge_penalty","handoff","high_ground_delay","high_ground_radius","hook_range","hunt_ground_auto_collect","hunt_ground_pull","hunt_ground_radius","hunt_ground_seconds","intercept_bonus_seconds","intercept_cooldown","intercept_damage_bonus","intercept_windup_delay","jackpot_elite_chance","jackpot_elite_drop_count","jackpot_pool_size","kill_extend_seconds","kill_speed_bonus","kill_speed_seconds","landing_knockback","last_stand_seconds","low_hp_dodge_scale","low_hp_protection_scale","magic_ignore","magic_resistance","magic_shred_per_second","magic_shred_seconds","melee_attack_penalty","mercenary_hp_cap","mercenary_hp_per_ingot","mercenary_speed_cap","mercenary_speed_per_ingot","move_speed_bonus","multi_hit_threshold","pickup_radius_bonus","pickup_share_radius","pickup_share_scale","pilfer_radius","platform_cd","prey_chain","prey_enrage","prey_on_roll","prey_stealth_seconds","rally_extra_members","rally_hp_bonus","rally_speed_bonus","random_projectiles","recharge","recycle_radius","redeploy_fire_bonus","redeploy_fire_seconds","redeploy_grenade_radius_scale","redeploy_grenade_refund","relay_kingslayer","relay_protection_seconds","relay_recharge_scale","relay_skull","rescue_duration_scale","roll_knockback","rooftop_platform_cd","rooftop_stealth_cooldown","rooftop_stealth_radius","scavenge_radius_bonus","scavenge_seconds","self_break_up","shield_max","shield_on_crit_kill","shrapnel_count","slow_multiplier","sneak_shot_chance","sneak_shot_damage","sneak_shot_radius","spell_damage","spell_grenade","spell_melee","squad_stealth_seconds","stab_damage_bonus","stab_kill_cd","stab_kill_charge","stab_radius_bonus","stealth_crit_chance","stealth_crit_damage","stealth_damage","stealth_extend_seconds","stealth_fire_rate_scale","stealth_seconds","stun_end_chance","stun_refresh_radius","stun_seconds","substitute_chance","substitute_lethal","substitute_share","support_allies","support_center_stun_seconds","support_proc_chance","suppress_enrage_seconds","suppression_blocks_gun","swap_cooldown","taunt_radius","taunt_seconds","temporary_shield_seconds","thorns_damage","thorns_spell","weaken_freezes_break","weaken_seconds","withdrawal_grenade_refund","withdrawal_grenade_window","withdrawal_interval"],"notes":"覆盖式等级：同一系列只保留最高等级。Lv4 现阶段 pool_enabled=false，不设任何投放上限。池子是三个角色的词条混在一起（不是一人一池），UI 文案统一用 character_names + label_separator 组成『角色·效果』。"},"characters":["w","kingslayer","skull"],"character_names":{"w":"W","kingslayer":"弑君者","skull":"碎骨"},"label_separator":"·","rarity_rates":{"chapter1":{"1":85,"2":15,"3":0,"4":0},"chapter2":{"1":65,"2":33,"3":2,"4":0},"trio_joined":{"1":45,"2":50,"3":5,"4":0},"trio_mid":{"1":30,"2":62,"3":8,"4":0},"late":{"1":18,"2":72,"3":10,"4":0},"final":{"1":10,"2":72,"3":18,"4":0}},"rarity_rates_design_reference":{"chapter1":{"1":75,"2":25,"3":0,"4":0},"chapter2":{"1":55,"2":35,"3":10,"4":0},"trio_joined":{"1":35,"2":45,"3":20,"4":0},"trio_mid":{"1":20,"2":45,"3":35,"4":0},"late":{"1":10,"2":35,"3":45,"4":10},"final":{"1":5,"2":25,"3":50,"4":20}}}
 ```
 
 ## 系列表
@@ -146,9 +146,9 @@
 | w_surprise | 4 | 惊喜IV | 4 | 小丑盒子伤害再+1，连续造成3次伤害；盒子存在时W无法发射子弹 | {"blast_radius_scale":1.3,"blast_damage":2.0,"blast_break_levels":1.0,"blast_hits":3.0,"box_recharge_penalty":1.0,"blast_center_stealth_seconds":2.0,"box_blocks_gun":1.0} | false | {} |
 | w_shock | 1 | 震荡I | 1 | W的爆炸使敌人晕眩0.5秒 | {"stun_seconds":0.5} | true | {} |
 | w_shock | 2 | 震荡II | 2 | W的爆炸使敌人晕眩1.5秒 | {"stun_seconds":1.5} | true | {} |
-| w_shock | 3 | 震荡III | 3 | W的爆炸使敌人晕眩3秒 | {"stun_seconds":3.0} | true | {} |
-| w_support_alpha | 1 | 支援阿尔法 | 3 | 爆炸范围内W和弑君者获得5秒隐匿，但中心队友晕眩0.5秒 | {"stealth_seconds":5.0,"support_center_stun_seconds":0.5} | true | {} |
-| w_support_beta | 1 | 支援贝塔 | 3 | 爆炸范围内W和碎骨获得5秒隐匿，但中心队友晕眩0.5秒 | {"stealth_seconds":5.0,"support_center_stun_seconds":0.5} | true | {} |
+| w_shock | 3 | 震荡III | 3 | W的爆炸使敌人晕眩3秒 | {"stun_seconds":3.0} | true | {"min_crisis":2} |
+| w_support_alpha | 1 | 支援阿尔法 | 3 | 爆炸范围内W和弑君者获得5秒隐匿，但中心队友晕眩0.5秒 | {"stealth_seconds":5.0,"support_center_stun_seconds":0.5} | true | {"min_crisis":3} |
+| w_support_beta | 1 | 支援贝塔 | 3 | 爆炸范围内W和碎骨获得5秒隐匿，但中心队友晕眩0.5秒 | {"stealth_seconds":5.0,"support_center_stun_seconds":0.5} | true | {"min_crisis":3} |
 | w_expert | 1 | 专家I | 1 | 受到的爆炸伤害最高为1，但敌人的爆炸攻击更容易锁定W | {"explosion_cap":1.0,"explosive_target_bias":1.0} | true | {} |
 | w_expert | 2 | 专家II | 2 | W受到的爆炸伤害最高为0.5 | {"explosion_cap":0.5,"explosive_target_bias":1.0} | true | {} |
 | w_expert | 3 | 专家III | 4 | W免疫爆炸伤害 | {"explosion_cap":0.0,"explosive_target_bias":1.0} | false | {} |
@@ -160,24 +160,24 @@
 | w_jackpot | 1 | 大奖 | 3 | 小丑盒子爆炸后，随机掉落一件道具或…… | {"jackpot_pool_size":6.0,"jackpot_elite_chance":0.5,"jackpot_elite_drop_count":2.0} | true | {} |
 | w_decoy | 1 | 诱饵I | 2 | 小丑盒子吸引附近敌人的注意，但可能被敌人拆除 | {"decoy_radius":160.0,"decoy_seconds":3.0,"decoy_damageable":1.0,"decoy_hit_interval":0.75} | true | {} |
 | w_decoy | 2 | 诱饵II | 3 | 扩大吸引范围，但敌人能更快地拆除盒子 | {"decoy_radius":240.0,"decoy_seconds":3.0,"decoy_damageable":1.0,"decoy_hit_interval":0.375} | true | {} |
-| w_recycle | 1 | 回收 | 2 | 回收未触发的小丑盒子，返还技能储存 | {"recycle_radius":200.0} | true | {} |
-| w_aftermath | 1 | 余波I | 1 | 爆炸结束后留下短暂冲击区域，使经过的敌人减速 | {"field_seconds":3.0,"slow_multiplier":0.6} | true | {} |
+| w_recycle | 1 | 回收 | 2 | 回收未触发的小丑盒子，返还技能储存 | {"recycle_radius":200.0} | true | {"min_crisis":4} |
+| w_aftermath | 1 | 余波I | 1 | 爆炸结束后留下短暂冲击区域，使经过的敌人减速 | {"field_seconds":3.0,"slow_multiplier":0.6} | true | {"min_crisis":3} |
 | w_aftermath | 2 | 余波II | 2 | 冲击区域内敌人的攻击速度降低 | {"field_seconds":3.0,"slow_multiplier":0.6,"field_attack_speed_scale":0.75} | true | {} |
 | w_lightfoot | 1 | 轻装 | 1 | 技能储存未满时，移动速度小幅提高 | {"move_speed_bonus":0.12} | true | {} |
 | w_fuse | 1 | 引信I | 1 | 子弹命中小丑盒子5次可提前引爆 | {"fuse_bullet_radius":10.0,"fuse_hits_required":5.0} | true | {} |
 | w_fuse | 2 | 引信II | 2 | 提前引爆所需的命中次数降为2次 | {"fuse_bullet_radius":10.0,"fuse_hits_required":2.0} | true | {} |
-| w_smoke | 1 | 烟尘 | 2 | 一次爆炸命中多个敌人时，W获得短暂隐匿 | {"multi_hit_threshold":2.0,"stealth_seconds":3.0} | true | {} |
+| w_smoke | 1 | 烟尘 | 2 | 一次爆炸命中多个敌人时，W获得短暂隐匿 | {"multi_hit_threshold":2.0,"stealth_seconds":3.0} | true | {"min_crisis":5} |
 | w_arts_infusion | 1 | 技艺灌注I | 2 | 小丑盒子爆炸改为法术伤害，但引爆时间增加1秒 | {"spell_damage":1.0,"detonation_delay":1.0} | true | {} |
 | w_arts_infusion | 2 | 技艺灌注II | 3 | 命中后每秒降低目标0.5法抗，持续5秒 | {"spell_damage":1.0,"detonation_delay":1.0,"magic_shred_per_second":0.5,"magic_shred_seconds":5.0} | true | {} |
 | w_arts_infusion | 3 | 技艺灌注III | 4 | 5秒后消耗目标全部破防，按破防层数造成法术伤害 | {"spell_damage":1.0,"detonation_delay":1.0,"magic_shred_per_second":0.5,"magic_shred_seconds":5.0,"break_spell_burst":1.0} | false | {} |
 | w_relay | 1 | 接力I | 2 | 主控弑君者可定向近战引爆盒子，并获得1秒无敌。 | {"relay_kingslayer":1.0,"relay_protection_seconds":1.0} | true | {} |
-| w_relay | 2 | 接力II | 3 | 主控碎骨刺刀也可引爆盒子；引爆者当前技能剩余充能时间减半。 | {"relay_kingslayer":1.0,"relay_skull":1.0,"relay_protection_seconds":1.0,"relay_recharge_scale":0.5} | true | {} |
+| w_relay | 2 | 接力II | 3 | 主控碎骨刺刀也可引爆盒子；引爆者当前技能剩余充能时间减半。 | {"relay_kingslayer":1.0,"relay_skull":1.0,"relay_protection_seconds":1.0,"relay_recharge_scale":0.5} | true | {"min_crisis":4} |
 | w_compatriots | 1 | 同胞I | 2 | 支援时有33%概率召来3名刀兵 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
 | w_compatriots | 2 | 同胞II | 3 | 支援额外召来大剑士1名与弩手1名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
 | w_compatriots | 3 | 同胞III | 4 | 支援再额外召来术士1名 | {"support_proc_chance":0.33} | false | {"min_chapter":4} |
 | w_rooftop | 1 | 揭瓦I | 1 | 可登上高台并远程投放小丑盒子，上下台冷却8秒。 | {"rooftop_platform_cd":8.0} | true | {} |
-| w_rooftop | 2 | 揭瓦II | 2 | 站在高台上时有25%概率闪避敌人的攻击。 | {"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25} | true | {} |
-| w_rooftop | 3 | 揭瓦III | 3 | 两名队友都在附近时，台上W获得隐匿。 | {"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25,"rooftop_stealth_radius":96.0,"rooftop_stealth_cooldown":5.0} | true | {} |
+| w_rooftop | 2 | 揭瓦II | 2 | 站在高台上时有25%概率闪避敌人的攻击。 | {"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25} | true | {"min_crisis":4} |
+| w_rooftop | 3 | 揭瓦III | 3 | 两名队友都在附近时，台上W获得隐匿。 | {"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25,"rooftop_stealth_radius":96.0,"rooftop_stealth_cooldown":5.0} | true | {"min_crisis":5} |
 | w_handoff | 1 | 交接 | 2 | 主控W可与碎骨交换高台位置，消耗W的上下台冷却。 | {"handoff":1.0} | true | {} |
 | w_mercenary | 1 | 佣兵 | 2 | 持有源石锭越多，我方萨卡兹援军越强，最多生命+10、移速+25%。 | {"mercenary_hp_per_ingot":0.1,"mercenary_hp_cap":10.0,"mercenary_speed_per_ingot":0.0025,"mercenary_speed_cap":0.25} | true | {"min_chapter":4} |
 | w_white_fuse | 1 | 白色引线 | 2 | 小丑盒子爆炸时间-1秒 | {"fuse_time_reduction":1.0} | true | {} |
@@ -206,12 +206,12 @@
 | ks_wolf_fang | 4 | 狼牙IV | 4 | 处决击杀后，瞬移至最近敌人继续处决，每次伤害降为上次的75% | {"crit_chance_vs_break":0.35,"crit_hit_break_up":1.0,"execution_threshold":4.0,"execution_chain":1.0,"self_break_up":1.0,"execution_crit_penalty":0.2,"execution_crit_penalty_seconds":2.0,"execution_chain_scale":0.75} | false | {} |
 | ks_raid | 1 | 绕袭I | 1 | 翻滚穿过敌人或成功躲避弹幕后，提高下一次攻击的暴击率 | {"dodge_crit_chance":0.5} | true | {} |
 | ks_raid | 2 | 绕袭II | 2 | 同时提高下一次攻击的暴击伤害 | {"dodge_crit_chance":0.5,"dodge_crit_damage":0.25} | true | {} |
-| ks_raid | 3 | 绕袭III | 3 | 被翻滚穿过的敌人晕眩2秒，并进一步提高暴击率 | {"dodge_crit_chance":0.75,"dodge_crit_damage":0.25,"dodge_stun_seconds":2.0} | true | {} |
-| ks_exploit_alpha | 1 | 乘危阿尔法 | 2 | 暴击击杀晕眩敌人时，刷新或立即结束附近其他敌人的晕眩 | {"stun_refresh_radius":120.0,"stun_end_chance":0.5} | true | {} |
+| ks_raid | 3 | 绕袭III | 3 | 被翻滚穿过的敌人晕眩2秒，并进一步提高暴击率 | {"dodge_crit_chance":0.75,"dodge_crit_damage":0.25,"dodge_stun_seconds":2.0} | true | {"min_crisis":2} |
+| ks_exploit_alpha | 1 | 乘危阿尔法 | 2 | 暴击击杀晕眩敌人时，刷新或立即结束附近其他敌人的晕眩 | {"stun_refresh_radius":120.0,"stun_end_chance":0.5} | true | {"min_crisis":3} |
 | ks_exploit_beta | 1 | 乘危贝塔 | 2 | 暴击破防敌人时，使其晕眩0.5秒 | {"crit_break_stun":0.5} | true | {} |
 | ks_assassin | 1 | 暗杀I | 2 | 隐匿状态下攻击+1 | {"stealth_damage":1.0} | true | {} |
 | ks_assassin | 2 | 暗杀II | 4 | 隐匿状态下进一步提高暴击率和暴击伤害 | {"stealth_damage":1.0,"stealth_crit_chance":0.3,"stealth_crit_damage":0.25} | false | {} |
-| ks_blood_shield | 1 | 血盾 | 2 | 暴击击杀敌人时获得1点临时护盾，持续5秒 | {"shield_on_crit_kill":1.0,"temporary_shield_seconds":5.0} | true | {} |
+| ks_blood_shield | 1 | 血盾 | 2 | 暴击击杀敌人时获得1点临时护盾，持续5秒 | {"shield_on_crit_kill":1.0,"temporary_shield_seconds":5.0} | true | {"min_crisis":4} |
 | ks_counter | 1 | 防反I | 1 | 斩击可以抵消敌方子弹 | {"deflect_level":1.0} | true | {} |
 | ks_counter | 2 | 防反II | 2 | 被斩击抵消的敌方子弹改为反射 | {"deflect_level":2.0} | true | {} |
 | ks_counter | 3 | 防反III | 4 | 反射弹命中后转向最近敌人；若周围不存在敌人，则向弑君者发射 | {"deflect_level":3.0} | false | {} |
@@ -223,13 +223,13 @@
 | ks_grace | 1 | 擦弹 | 1 | 翻滚成功躲避弹幕后，小幅减少下一次翻滚冷却 | {"dodge_cd_discount":0.5} | true | {} |
 | ks_sheath | 1 | 收刀 | 1 | 击杀敌人后，短时间内移动速度提高 | {"kill_speed_bonus":0.2,"kill_speed_seconds":3.0} | true | {} |
 | ks_provoke | 1 | 挑衅 | 2 | 抵消、反射子弹或翻滚躲避攻击时，使攻击来源短时间内优先攻击弑君者 | {"taunt_radius":160.0,"taunt_seconds":2.5} | true | {} |
-| ks_momentum | 1 | 余势 | 2 | 暴击击杀敌人后，下一次翻滚距离增加 | {"crit_kill_dodge_scale":1.35} | true | {} |
+| ks_momentum | 1 | 余势 | 2 | 暴击击杀敌人后，下一次翻滚距离增加 | {"crit_kill_dodge_scale":1.35} | true | {"min_crisis":5} |
 | ks_tread | 1 | 踏敌 | 2 | 翻滚穿过敌人时，将其轻微击退 | {"roll_knockback":28.0} | true | {} |
 | ks_blood_blade | 1 | 血刃I | 2 | 扳机过载、穿甲弹或形态强化期间，近战改为法术伤害；翻滚充能时间增加0.5秒 | {"buff_melee_spell":1.0,"buff_roll_recharge_penalty":0.5} | true | {} |
 | ks_blood_blade | 2 | 血刃II | 3 | 暴击时无视1点法术抗性 | {"buff_melee_spell":1.0,"buff_roll_recharge_penalty":0.5,"crit_magic_penetration":1.0} | true | {} |
 | ks_intercept | 1 | 截击I | 1 | 翻滚穿敌可打断普通攻击蓄力，对同一目标冷却4秒。 | {"intercept_cooldown":4.0} | true | {} |
-| ks_intercept | 2 | 截击II | 2 | 成功打断后，下一次近战伤害+1，持续3秒。 | {"intercept_cooldown":4.0,"intercept_damage_bonus":1.0,"intercept_bonus_seconds":3.0} | true | {} |
-| ks_intercept | 3 | 截击III | 3 | 成功打断后，目标下次普通攻击蓄力延长1秒。 | {"intercept_cooldown":4.0,"intercept_damage_bonus":1.0,"intercept_bonus_seconds":3.0,"intercept_windup_delay":1.0} | true | {} |
+| ks_intercept | 2 | 截击II | 2 | 成功打断后，下一次近战伤害+1，持续3秒。 | {"intercept_cooldown":4.0,"intercept_damage_bonus":1.0,"intercept_bonus_seconds":3.0} | true | {"min_crisis":3} |
+| ks_intercept | 3 | 截击III | 3 | 成功打断后，目标下次普通攻击蓄力延长1秒。 | {"intercept_cooldown":4.0,"intercept_damage_bonus":1.0,"intercept_bonus_seconds":3.0,"intercept_windup_delay":1.0} | true | {"min_crisis":5} |
 | ks_laceration | 1 | 裂伤I | 1 | 近战使敌人流血3秒，每秒损失0.5生命。 | {"bleed_seconds":3.0,"bleed_tick_damage":0.5} | true | {} |
 | ks_laceration | 2 | 裂伤II | 2 | 流血延长至5秒，对流血敌人的近战伤害+0.5。 | {"bleed_seconds":5.0,"bleed_tick_damage":0.5,"bleed_melee_bonus":0.5} | true | {} |
 | ks_laceration | 3 | 裂伤III | 4 | 近战引爆并刷新流血，对同一目标冷却2秒。 | {"bleed_seconds":5.0,"bleed_tick_damage":0.5,"bleed_melee_bonus":0.5,"bleed_harvest_cooldown":2.0} | false | {} |
@@ -238,12 +238,12 @@
 | ks_usurp | 3 | 夺冕III | 4 | 支援再额外召来精锐突袭兵1名 | {"support_proc_chance":0.33} | false | {"min_chapter":4} |
 | ks_insight | 1 | 看破I | 1 | 暴击率+5% | {"crit_chance_bonus":0.05} | true | {} |
 | ks_insight | 2 | 看破II | 2 | 暴击率+10% | {"crit_chance_bonus":0.1} | true | {} |
-| ks_insight | 3 | 看破III | 3 | 暴击率+15% | {"crit_chance_bonus":0.15} | true | {} |
+| ks_insight | 3 | 看破III | 3 | 暴击率+15% | {"crit_chance_bonus":0.15} | true | {"min_crisis":3} |
 | ks_overcrit | 1 | 超会心I | 1 | 暴击倍率+0.05 | {"crit_damage_bonus":0.05} | true | {} |
 | ks_overcrit | 2 | 超会心II | 2 | 暴击倍率+0.10 | {"crit_damage_bonus":0.1} | true | {} |
 | ks_overcrit | 3 | 超会心III | 3 | 暴击倍率+0.15 | {"crit_damage_bonus":0.15} | true | {} |
 | ks_raiders | 1 | 奇兵I | 2 | 夺冕支援小队成员入场后获得10秒隐匿。 | {"squad_stealth_seconds":10.0} | true | {"min_chapter":4} |
-| ks_raiders | 2 | 奇兵II | 3 | 夺冕支援小队成员入场后获得20秒隐匿。 | {"squad_stealth_seconds":20.0} | true | {"min_chapter":4} |
+| ks_raiders | 2 | 奇兵II | 3 | 夺冕支援小队成员入场后获得20秒隐匿。 | {"squad_stealth_seconds":20.0} | true | {"min_chapter":4,"min_crisis":4} |
 | ks_challenger | 1 | 挑战者 | 2 | Boss第一阶段结束后，弑君者攻击+1、暴击率+10%，持续至该Boss离场。 | {"challenger_damage":1.0,"challenger_crit_chance":0.1} | true | {} |
 | sk_attack | 1 | 攻击I | 1 | 伤害倍率+0.1，并额外伤害+0.5 | {"damage_scale":0.1,"damage_flat":0.5} | true | {} |
 | sk_attack | 2 | 攻击II | 2 | 伤害倍率+0.2，并额外伤害+0.5 | {"damage_scale":0.2,"damage_flat":0.5} | true | {} |
@@ -282,18 +282,18 @@
 | sk_mobility_gamma | 1 | 机动伽马 | 3 | 施加破防时重置上下台冷却，冷却2秒 | {"break_clears_platform_cd":1.0,"break_platform_reset_interval":2.0} | true | {} |
 | sk_wide | 1 | 广域I | 1 | 扩大拾取范围 | {"pickup_radius_bonus":24.0} | true | {} |
 | sk_wide | 2 | 广域II | 2 | 附近队友共享50%的拾取效果，形态强化不共享 | {"pickup_radius_bonus":24.0,"pickup_share_radius":96.0,"pickup_share_scale":0.5} | true | {} |
-| sk_wide | 3 | 广域III | 3 | 扩大拾取与共享范围；队友共享50%效果，形态强化不共享 | {"pickup_radius_bonus":48.0,"pickup_share_radius":160.0,"pickup_share_scale":0.5} | true | {} |
+| sk_wide | 3 | 广域III | 3 | 扩大拾取与共享范围；队友共享50%效果，形态强化不共享 | {"pickup_radius_bonus":48.0,"pickup_share_radius":160.0,"pickup_share_scale":0.5} | true | {"min_crisis":2} |
 | sk_hunting_ground | 1 | 猎场I | 2 | 高台击杀形成短暂猎场吸引掉落物；其中敌人移动速度提高15% | {"hunt_ground_radius":64.0,"hunt_ground_seconds":3.0,"hunt_ground_pull":90.0,"enemy_move_bonus":0.15} | true | {} |
-| sk_hunting_ground | 2 | 猎场II | 3 | 扩大猎场范围和持续时间；结束时自动拾取剩余道具，其中敌人移动速度提高15% | {"hunt_ground_radius":96.0,"hunt_ground_seconds":5.0,"hunt_ground_pull":120.0,"hunt_ground_auto_collect":1.0,"enemy_move_bonus":0.15} | true | {} |
-| sk_high_ground | 1 | 制高I | 2 | 高台停留后，使附近敌人持续虚弱 | {"high_ground_delay":1.5,"high_ground_radius":96.0,"weaken_seconds":1.5} | true | {} |
+| sk_hunting_ground | 2 | 猎场II | 3 | 扩大猎场范围和持续时间；结束时自动拾取剩余道具，其中敌人移动速度提高15% | {"hunt_ground_radius":96.0,"hunt_ground_seconds":5.0,"hunt_ground_pull":120.0,"hunt_ground_auto_collect":1.0,"enemy_move_bonus":0.15} | true | {"min_crisis":3} |
+| sk_high_ground | 1 | 制高I | 2 | 高台停留后，使附近敌人持续虚弱 | {"high_ground_delay":1.5,"high_ground_radius":96.0,"weaken_seconds":1.5} | true | {"min_crisis":4} |
 | sk_high_ground | 2 | 制高II | 3 | 扩大制高范围并暂停虚弱敌人的破防计时；压制期间无法普通射击，下落后压制保留2秒 | {"high_ground_delay":1.5,"high_ground_radius":144.0,"weaken_seconds":1.5,"weaken_freezes_break":1.0,"suppression_blocks_gun":1.0,"dismount_suppression_seconds":2.0} | true | {} |
 | sk_scavenge | 1 | 搜刮 | 1 | 拾取道具后，短时间扩大拾取范围 | {"scavenge_radius_bonus":32.0,"scavenge_seconds":4.0} | true | {} |
-| sk_landing | 1 | 落地 | 1 | 从高台落地时，对附近敌人造成轻微击退 | {"landing_knockback":28.0} | true | {} |
-| sk_ricochet | 1 | 抛物 | 2 | 榴弹可在障碍物表面弹开 | {"grenade_bounce":1.0} | true | {} |
+| sk_landing | 1 | 落地 | 1 | 从高台落地时，对附近敌人造成轻微击退 | {"landing_knockback":28.0} | true | {"min_crisis":3} |
+| sk_ricochet | 1 | 抛物 | 2 | 榴弹可在障碍物表面弹开 | {"grenade_bounce":1.0} | true | {"min_crisis":5} |
 | sk_pilfer | 1 | 顺手牵羊 | 2 | 从高台转移或下落时，自动拾取移动路径附近的道具 | {"pilfer_radius":40.0} | true | {} |
 | sk_bayonet | 1 | 刺阵I | 1 | 地面刺刀攻击范围增加20% | {"stab_radius_bonus":0.2} | true | {} |
-| sk_bayonet | 2 | 刺阵II | 2 | 刺刀伤害+1，但刺刀攻击时无法同时普通射击 | {"stab_radius_bonus":0.2,"stab_damage_bonus":1.0} | true | {} |
-| sk_bayonet | 3 | 刺阵III | 3 | 刺刀击杀恢复1格技能储存，冷却3秒 | {"stab_radius_bonus":0.2,"stab_damage_bonus":1.0,"stab_kill_charge":1.0,"stab_kill_cd":3.0} | true | {} |
+| sk_bayonet | 2 | 刺阵II | 2 | 刺刀伤害+1，但刺刀攻击时无法同时普通射击 | {"stab_radius_bonus":0.2,"stab_damage_bonus":1.0} | true | {"min_crisis":3} |
+| sk_bayonet | 3 | 刺阵III | 3 | 刺刀击杀恢复1格技能储存，冷却3秒 | {"stab_radius_bonus":0.2,"stab_damage_bonus":1.0,"stab_kill_charge":1.0,"stab_kill_cd":3.0} | true | {"min_crisis":5} |
 | sk_burning_blade | 1 | 灼刃I | 2 | 地面刺刀改为法术伤害，但攻击速度降低15% | {"spell_melee":1.0,"melee_attack_penalty":0.15} | true | {} |
 | sk_burning_blade | 2 | 灼刃II | 3 | 刺刀无视0.5法术抗性 | {"spell_melee":1.0,"melee_attack_penalty":0.15,"magic_ignore":0.5} | true | {} |
 | sk_burning_blade | 3 | 灼刃III | 4 | 刺刀击杀后留下2秒灼烧区，敌人进入后离开会使其蔓延；灼烧区存在时碎骨无法登上高台 | {"spell_melee":1.0,"melee_attack_penalty":0.15,"magic_ignore":0.5,"burn_kill_field_seconds":2.0} | false | {} |
@@ -301,10 +301,10 @@
 | sk_molten_grenade | 2 | 熔弹II | 3 | 榴弹无视0.5法术抗性 | {"spell_grenade":1.0,"grenade_radius_penalty":0.15,"magic_ignore":0.5} | true | {} |
 | sk_mount_gun | 1 | 架枪I | 2 | 高台普通射击攻速提高25%，榴弹充能速度降低15%；下落后3秒内充能速度提高25% | {"elevated_fire_bonus":0.25,"elevated_recharge_penalty":0.15,"dismount_recharge_bonus":0.25,"dismount_recharge_seconds":3.0} | true | {} |
 | sk_supply | 1 | 军需I | 2 | 拾取道具有20%概率留下未爆弹，2秒后爆炸，对敌人造成2法伤、对队友造成0.5法伤 | {"dud_drop_chance":0.2} | true | {} |
-| sk_supply | 2 | 军需II | 3 | 刺刀可以向攻击方向推弹，被推动的未爆弹不再伤害队友 | {"dud_drop_chance":0.2,"dud_bayonet_push":1.0} | true | {} |
+| sk_supply | 2 | 军需II | 3 | 刺刀可以向攻击方向推弹，被推动的未爆弹不再伤害队友 | {"dud_drop_chance":0.2,"dud_bayonet_push":1.0} | true | {"min_crisis":4} |
 | sk_redeployment | 1 | 转进I | 1 | 下台后，地面普通射击攻速+20%，持续4秒。 | {"redeploy_fire_bonus":0.2,"redeploy_fire_seconds":4.0} | true | {} |
 | sk_redeployment | 2 | 转进II | 2 | 换至另一高台后，下一枚主动天降榴弹范围+25%。 | {"redeploy_fire_bonus":0.2,"redeploy_fire_seconds":4.0,"redeploy_grenade_radius_scale":1.25} | true | {} |
-| sk_redeployment | 3 | 转进III | 3 | 这枚榴弹命中敌人后，返还1格榴弹。 | {"redeploy_fire_bonus":0.2,"redeploy_fire_seconds":4.0,"redeploy_grenade_radius_scale":1.25,"redeploy_grenade_refund":1.0} | true | {} |
+| sk_redeployment | 3 | 转进III | 3 | 这枚榴弹命中敌人后，返还1格榴弹。 | {"redeploy_fire_bonus":0.2,"redeploy_fire_seconds":4.0,"redeploy_grenade_radius_scale":1.25,"redeploy_grenade_refund":1.0} | true | {"min_crisis":3} |
 | sk_reunion | 1 | 余烬行军I | 2 | 支援时有33%概率召来3名暴徒 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
 | sk_reunion | 2 | 余烬行军II | 3 | 支援额外召来炮兵1名与重装防御者1名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
 | sk_reunion | 3 | 余烬行军III | 4 | 支援再额外召来术士1名 | {"support_proc_chance":0.33} | false | {"min_chapter":4} |

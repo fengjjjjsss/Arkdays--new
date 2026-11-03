@@ -276,7 +276,10 @@ func _level_two() -> void:
 
 ## 转进III：强化那一枚命中敌人返还1格（多人也1格）；空炸、无敌、倒地、满格不返。
 func _level_three() -> void:
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(_gs.call("grant_effect", "sk_redeployment_3")), "授予转进III")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	for stale: Node in _grenades():
 		stale.free() ## 第二段留下的未爆榴弹不参与本段回执
 	var capacity: int = int(_gs.call("get_skill_capacity", "skull"))

@@ -51,7 +51,7 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 	for value: Variant in boss_rules.get("collectible_ids", []):
 		var id: String = str(value)
 		var row: Dictionary = CollectibleCatalog.row(id)
-		if not PermanentUnlocks.collectible_available(id) or (not same_run and fresh.has(PermanentUnlocks.lock_id_of(id))):
+		if not PermanentUnlocks.collectible_available(id) or not CollectibleCatalog.crisis_allowed(id) or (not same_run and fresh.has(PermanentUnlocks.lock_id_of(id))):
 			continue
 		if bool(row.get("enabled", false)) and str(row.get("acquisition_pool", "")) == "boss" and str(row.get("boss_id", "")) == boss_id and int(owned.get(id, 0)) == 0:
 			candidates.append(id)

@@ -175,7 +175,11 @@ func _grant_series_to_level(series: String, target: int) -> void:
 		if level_row.is_empty():
 			_check(false, "效果不存在：%s" % effect_id)
 			return
-		if not bool(gs.call("grant_effect", effect_id)):
+		## 压测要挂满全部等级：授予时临时按最高危机等级通过门槛，战斗仍按默认等级。
+		gs.set("crisis_level", CrisisLevel.max_level())
+		var granted: bool = bool(gs.call("grant_effect", effect_id))
+		gs.set("crisis_level", CrisisLevel.default_level())
+		if not granted:
 			## 逐级授予仍然失败说明"升级合法性"或注册表有问题——这里必须报出来
 			_check(false, "授予失败：%s" % effect_id)
 

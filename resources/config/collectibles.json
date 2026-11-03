@@ -425,7 +425,8 @@
       "enabled": true,
       "icon_path": "res://resources/texture/collectibles/c027.tres",
       "unique": true,
-      "phase": 3
+      "phase": 3,
+      "min_crisis": 5
     },
     {
       "collectible_id": "C028",
@@ -440,7 +441,8 @@
       "enabled": true,
       "icon_path": "res://resources/texture/collectibles/c028.tres",
       "unique": true,
-      "phase": 3
+      "phase": 3,
+      "min_crisis": 5
     },
     {
       "collectible_id": "C029",
@@ -470,7 +472,8 @@
       "enabled": true,
       "icon_path": "res://resources/texture/collectibles/c030.tres",
       "unique": true,
-      "phase": 3
+      "phase": 3,
+      "min_crisis": 3
     },
     {
       "collectible_id": "C031",
@@ -658,7 +661,8 @@
       "acquisition_pool": "shop",
       "icon_path": "res://resources/texture/collectibles/c041.tres",
       "unique": true,
-      "phase": 4
+      "phase": 4,
+      "min_crisis": 2
     },
     {
       "collectible_id": "C042",
@@ -674,7 +678,8 @@
       "acquisition_pool": "shop",
       "icon_path": "res://resources/texture/collectibles/c042.tres",
       "unique": true,
-      "phase": 4
+      "phase": 4,
+      "min_crisis": 3
     },
     {
       "collectible_id": "C043",
@@ -751,7 +756,8 @@
       "acquisition_pool": "general",
       "icon_path": "res://resources/texture/collectibles/c047.tres",
       "unique": true,
-      "phase": 5
+      "phase": 5,
+      "min_crisis": 2
     },
     {
       "collectible_id": "C048",
@@ -817,7 +823,8 @@
       "flavor_text": "没有印章。约定的地方，仍有人赶来。",
       "icon_path": "res://resources/texture/collectibles/c051.tres",
       "unique": true,
-      "phase": 5
+      "phase": 5,
+      "min_crisis": 3
     },
     {
       "collectible_id": "C052",
@@ -850,7 +857,8 @@
       "flavor_text": "它保护过谁，又被谁穿着举起盾牌？",
       "icon_path": "res://resources/texture/collectibles/c053.tres",
       "unique": true,
-      "phase": 5
+      "phase": 5,
+      "min_crisis": 2
     },
     {
       "collectible_id": "C054",
@@ -867,7 +875,8 @@
       "flavor_text": "雇主只付一次钱，佣兵得让它多撑几场。",
       "icon_path": "res://resources/texture/collectibles/c054.tres",
       "unique": true,
-      "phase": 5
+      "phase": 5,
+      "min_crisis": 3
     },
     {
       "collectible_id": "C055",
@@ -916,7 +925,8 @@
       "acquisition_pool": "general",
       "icon_path": "res://resources/texture/collectibles/c057.tres",
       "unique": true,
-      "phase": 6
+      "phase": 6,
+      "min_crisis": 3
     },
     {
       "collectible_id": "C058",
@@ -933,7 +943,8 @@
       "flavor_text": "哨声响起的时候，不许有人掉队。",
       "icon_path": "res://resources/texture/collectibles/c058.tres",
       "unique": true,
-      "phase": 7
+      "phase": 7,
+      "min_crisis": 4
     },
     {
       "collectible_id": "C059",
@@ -950,7 +961,8 @@
       "flavor_text": "这一块，还用不上。",
       "icon_path": "res://resources/texture/collectibles/c059.tres",
       "unique": true,
-      "phase": 7
+      "phase": 7,
+      "min_crisis": 5
     },
     {
       "collectible_id": "C060",
@@ -984,7 +996,8 @@
       "flavor_text": "把挡住伤口的铁片先卸下来。",
       "icon_path": "res://resources/texture/collectibles/c061.tres",
       "unique": true,
-      "phase": 7
+      "phase": 7,
+      "min_crisis": 2
     },
     {
       "collectible_id": "C063",
@@ -1001,7 +1014,8 @@
       "flavor_text": "等电流停下，再试着站起来。",
       "icon_path": "res://resources/texture/collectibles/c063.tres",
       "unique": true,
-      "phase": 7
+      "phase": 7,
+      "min_crisis": 2
     },
     {
       "collectible_id": "C064",

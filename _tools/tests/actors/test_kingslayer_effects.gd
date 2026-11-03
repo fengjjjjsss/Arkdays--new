@@ -148,9 +148,15 @@ func _run() -> void:
 		"狼牙IV：瞬移到距离最近的敌人身上")
 
 	# 6. 血盾 / 收刀 / 余势（都走击杀事件总线，延迟一帧回调）
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "ks_blood_shield")), "授予血盾")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	_check(bool(gs.call("grant_effect", "ks_sheath")), "授予收刀")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "ks_momentum")), "授予余势")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	ks.set("shield_cells", 0.0)
 	ks.set("kill_speed_left", 0.0)
 	ks.set("next_dodge_scale", 1.0)
@@ -206,7 +212,10 @@ func _run() -> void:
 	ks.call("_on_dodge_success")
 	_check(float(ks.get("next_attack_crit_damage_bonus")) >= 0.25, "绕袭II：同时提高暴击伤害 +%.2f"
 		% float(ks.get("next_attack_crit_damage_bonus")))
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "ks_raid_3")), "授予绕袭III")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	ks.set("next_attack_crit_bonus", 0.0)
 	var rolled: Node = _spawn_dummy(ks.global_position + Vector2(8.0, 0.0), 50.0)
 	ks.call("_check_roll_through")
@@ -296,7 +305,10 @@ func _run() -> void:
 		"乘危贝塔：晕眩 0.5 秒（实际 %.2f）" % float((broken.get("status") as ActorStatus).stun_time_left))
 
 	# 14. 乘危阿尔法：暴击击杀晕眩敌人 → 刷新附近其他晕眩敌人的晕眩时间
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "ks_exploit_alpha")), "授予乘危阿尔法")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	var victim_b: Node = _spawn_dummy(ks.global_position + Vector2(12.0, 0.0), 1.0)
 	var neighbour: Node = _spawn_dummy(ks.global_position + Vector2(40.0, 0.0), 50.0)
 	victim_b.call("apply_stun", 2.0)

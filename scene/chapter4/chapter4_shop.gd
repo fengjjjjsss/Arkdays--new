@@ -102,6 +102,7 @@ static func buy(room_key: String, id: String) -> bool:
 	else:
 		return false
 	GameState.originium_ingots -= cost
+	PermanentUnlocks.on_shop_spent(cost)
 	good["sold"] = true
 	return true
 
@@ -164,6 +165,7 @@ static func claim_effect(room_key: String, id: String, effect_id: String) -> boo
 		if not legal or not GameState.grant_effect(effect_id):
 			return false
 	GameState.originium_ingots -= cost
+	PermanentUnlocks.on_shop_spent(cost)
 	good["sold"] = true
 	good["selected_effect"] = effect_id
 	return true
@@ -184,6 +186,7 @@ static func wash_effect(role: String, series: String) -> bool:
 	if saved.has(normalized):
 		(saved[normalized] as Dictionary).erase(series)
 	GameState.originium_ingots -= wash_price()
+	PermanentUnlocks.on_shop_spent(wash_price())
 	GameState.apply_collectible_capacity()
 	return true
 
@@ -261,6 +264,7 @@ static func refresh(room_key: String) -> bool:
 	if shop.is_empty() or int(shop["refresh_count"]) >= int(ShopProgress.features()["refreshes"]) or GameState.originium_ingots < refresh_price():
 		return false
 	GameState.originium_ingots -= refresh_price()
+	PermanentUnlocks.on_shop_spent(refresh_price())
 	shop["refresh_count"] = int(shop["refresh_count"]) + 1
 	_stock(shop)
 	return true

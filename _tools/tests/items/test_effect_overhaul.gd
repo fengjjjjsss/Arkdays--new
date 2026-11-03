@@ -85,7 +85,10 @@ func _run() -> void:
 	_check(target.get_attack_rate_scale() == 1.25, "enrage resumes after suppression")
 	target.set_prey_enrage(false)
 	_check(target.get_attack_rate_scale() == 1.0, "old prey enrage removed")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	gs.call("grant_effect", "w_support_alpha")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	w.on_clown_box_detonated(0, Vector2.ZERO, 96.0)
 	_check(w.is_stealthed() and ally.is_stealthed() and ally.status.stun_time_left == 0.5, "support range and center teammate stun")
 	ally.status.clear()

@@ -251,8 +251,11 @@ func logistics_cases() -> void:
 func eligibility_cases() -> void:
 	own([])
 	var eligible: Array[String] = []
+	## C057 有3级危机门槛：投放资格按最高等级校验。
+	root.get_node("GameState").set("crisis_level", CrisisLevel.max_level())
 	for entry: Dictionary in CollectibleCatalog.reward_rows("general", 4):
 		eligible.append(str(entry["collectible_id"]))
+	root.get_node("GameState").set("crisis_level", CrisisLevel.default_level())
 	for id: String in ["C055", "C056", "C057"]:
 		var entry: Dictionary = CollectibleCatalog.row(id)
 		check(bool(entry.get("enabled", false)), id + " enabled")

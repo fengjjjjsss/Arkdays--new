@@ -164,6 +164,20 @@ static func on_control_switch() -> void:
 		unlocks._room_add("room_switches", 1.0)
 
 
+## 本局获得藏品后：记录持有真实藏品份数的单局最高值（复写纸）。
+static func on_collectible_count(total: int) -> void:
+	var unlocks: PermanentUnlocks = _active()
+	if unlocks != null:
+		unlocks._record_max("run_max_collectibles", float(total))
+
+
+## 商店内花费源石锭（购买、刷新、洗效果；存入银行不算）：单局累计（黑市会员卡）。
+static func on_shop_spent(amount: int) -> void:
+	var unlocks: PermanentUnlocks = _active()
+	if unlocks != null and amount > 0:
+		unlocks.report("run_shop_spent", float(amount))
+
+
 ## 队员受到一次实际伤害：broke_shield = 这一击把护盾打空；hp_lost = 进入生命值的部分。
 static func on_party_damaged(actor: Node, damage_kind: StringName, broke_shield: bool, hp_lost: float, alive: bool) -> void:
 	var unlocks: PermanentUnlocks = _active()

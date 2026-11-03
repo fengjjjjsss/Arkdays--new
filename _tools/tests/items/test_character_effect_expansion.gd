@@ -94,7 +94,10 @@ func _data() -> void:
 	_check(not _ids(skull_only).has("sk_long_blade_1"), "只有碎骨解锁时不能抽取长刃")
 	var ready: Dictionary = none.duplicate(true)
 	ready["role_effects"] = owned
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	ids = _ids(ready)
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	_check(ids.has("w_rooftop_2") and ids.has("w_handoff_1") and ids.has("w_mercenary_1") and ids.has("ks_raiders_1") and ids.has("sk_heavy_shell_1") and ids.has("sk_heavy_blade_1"), "前置满足后进入候选")
 	var early: Dictionary = ready.duplicate(true)
 	early["chapter"] = 3
@@ -106,7 +109,10 @@ func _kingslayer() -> void:
 	_check(is_equal_approx(CombatRules.crit_chance("kingslayer", float(_gs.call("get_crit_chance_bonus", "kingslayer"))), 0.05), "基础暴击率 5%")
 	_gs.call("grant_effect", "ks_insight_1")
 	_gs.call("grant_effect", "ks_insight_2")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_gs.call("grant_effect", "ks_insight_3")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	_gs.call("grant_effect", "ks_overcrit_1")
 	_gs.call("grant_effect", "ks_overcrit_2")
 	_gs.call("grant_effect", "ks_overcrit_3")
@@ -208,7 +214,10 @@ func _reinforcements() -> void:
 	_gs.call("grant_effect", "ks_usurp_1")
 	_gs.call("grant_effect", "ks_raiders_1")
 	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 10.0) and is_zero_approx(ReinforcementCatalog.entry_stealth_seconds("support_compatriots")), "奇兵I 夺冕队10秒，其他队伍不获得")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_gs.call("grant_effect", "ks_raiders_2")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	_check(is_equal_approx(ReinforcementCatalog.entry_stealth_seconds("support_usurp"), 20.0), "奇兵II 20秒")
 
 ## 平衡调参：碎骨基础储存/充能/防御/榴弹、感召覆盖余烬行军、长刃与白色引线。
@@ -340,7 +349,10 @@ func _rooftop() -> void:
 	_check(placed, "盒子落在准心")
 	_check(_w.get("platform") == _a and (_a.get("occupant") as WeakRef).get_ref() == _w, "高台单人占位记录为W")
 	## 揭瓦II 闪避：只掷一次，成功不扣血盾
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_gs.call("grant_effect", "w_rooftop_2")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	_w.set("rooftop_roll_source", func() -> float: return 0.24)
 	var hp: float = float(_w.get("current_hp"))
 	_w.call("take_damage", 2.0)
@@ -352,7 +364,10 @@ func _rooftop() -> void:
 	_w.set("invincible_time_left", 0.0)
 	_w.set("current_hp", 99.0)
 	## 揭瓦III 隐匿
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_gs.call("grant_effect", "w_rooftop_3")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	_ks.global_position = _w.global_position + Vector2(40, 0)
 	_skull.global_position = _w.global_position + Vector2(-40, 0)
 	_step(_w, STEP * 2.0)

@@ -82,8 +82,10 @@ def compile_table(text):
         if type(switch) is not bool:
             raise ValueError("enabled must be true/false: " + sid)
         options = object_cell(extra)
-        if set(options) - {"short_description", "min_stage", "min_chapter", "allowed_pool_types"}:
+        if set(options) - {"short_description", "min_stage", "min_chapter", "min_crisis", "allowed_pool_types"}:
             raise ValueError("unsupported level extension: " + sid)
+        if "min_crisis" in options and (type(options["min_crisis"]) is not int or not 0 <= options["min_crisis"] <= 5):
+            raise ValueError("min_crisis must be an integer 0-5: " + sid)
         item = dict(level=level, rarity=rarity, display=name, description=description,
                     short_description=description.split("；", 1)[0], min_stage=rarity_min_stage(rarity),
                     pool_enabled=switch, allowed_pool_types=pool_types_for(series[sid]["kind"], rarity),

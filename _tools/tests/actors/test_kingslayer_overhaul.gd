@@ -167,7 +167,10 @@ func _run() -> void:
 	actor._clear_prey()
 	_check(successor.get("_prey_enraged") == false, "清除标记同时取消旧猎物狂暴")
 	await _clear_enemies()
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_grant("ks_exploit_alpha", 1)
+	gs.set("crisis_level", CrisisLevel.default_level())
 	CombatRules.set_seed(99)
 	var neighbour: Variant = _enemy(Vector2(100.0, 0.0), 100.0)
 	var observed_refresh: bool = false
@@ -185,7 +188,10 @@ func _run() -> void:
 		_check(is_equal_approx(neighbour.status.stun_time_left, 2.0) or is_zero_approx(neighbour.status.stun_time_left), "乘危阿尔法每次只能刷新或立即结束晕眩")
 	_check(observed_refresh and observed_end, "固定随机种子真实击杀覆盖刷新与解除两个分支")
 	await _clear_enemies()
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_grant("ks_blood_shield", 1)
+	gs.set("crisis_level", CrisisLevel.default_level())
 	actor.shield_cells = 1.0
 	actor._grant_temporary_blood_shield(1.0, 5.0)
 	_check(is_equal_approx(actor.shield_cells, 2.0), "血盾获得实际临时1盾")

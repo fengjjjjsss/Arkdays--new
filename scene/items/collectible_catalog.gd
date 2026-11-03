@@ -137,14 +137,18 @@ static func heal_amount(base: float, in_combat: bool = true) -> float:
 static func drop_chance(base: float) -> float:
 	return clampf(base + stat("drop_chance_bonus"), 0.0, 1.0)
 
-## 普通奖励排除商店与Boss专属；商店可抽通用及商店专属，热水壶仅耗尽兜底；未永久解锁的藏品不投放。
+## 危机门槛：本局危机等级达到 min_crisis（缺省0）才允许出现；未登记的ID视为无门槛。
+static func crisis_allowed(collectible_id: String) -> bool:
+	return int(row(collectible_id).get("min_crisis", 0)) <= CrisisLevel.current()
+
+## 普通奖励排除商店与Boss专属；商店可抽通用及商店专属，热水壶仅耗尽兜底；未永久解锁或未达危机门槛的藏品不投放。
 static func reward_rows(source: String = "general", chapter: int = -1) -> Array[Dictionary]:
 	var actual_chapter: int = current_chapter() if chapter < 0 else chapter
 	var result: Array[Dictionary] = []
 	for entry: Dictionary in config().get("collectibles", []):
 		if not bool(entry.get("enabled", false)) or bool(entry.get("fallback_only", false)):
 			continue
-		if int(entry.get("min_chapter", 0)) > actual_chapter:
+		if int(entry.get("min_chapter", 0)) > actual_chapter or int(entry.get("min_crisis", 0)) > CrisisLevel.current():
 			continue
 		var pool: String = str(entry.get("acquisition_pool", "general"))
 		if pool == "boss" or (pool == "shop" and source != "shop"):
@@ -239,14 +243,14 @@ static func acquisition_order() -> Array:
 		ledger["order"] = []
 	return ledger["order"] as Array
 
-## 统一入账：唯一藏品已持有时改发热水壶；计数+1、登记获得顺序并结算获得时效果，最后截断容量。
+## 统一入账：唯一藏品已持有或未达本局危机门槛时改发热水壶；计数+1、登记获得顺序并结算获得时效果，最后截断容量。
 ## C065 复制本件之前最后获得的一件（不读上局、不复制自己）；没有可复制对象时本件无效果。返回实际入账ID。
 static func grant(collectible_id: String) -> String:
 	var state: Node = _state()
 	if state == null or collectible_id.is_empty():
 		return ""
 	var actual: String = collectible_id
-	if bool(row(actual).get("unique", true)) and int(state.get("collectibles").get(actual, 0)) > 0:
+	if not crisis_allowed(actual) or (bool(row(actual).get("unique", true)) and int(state.get("collectibles").get(actual, 0)) > 0):
 		actual = "hot_water_kettle"
 	var previous: String = ""
 	var order: Array = acquisition_order()
@@ -260,8 +264,21 @@ static func grant(collectible_id: String) -> String:
 	if actual == COPY_ID and has_owned(COPY_ID) and not previous.is_empty():
 		_add_copy(previous)
 		_ledger("copy")["id"] = previous
+	PermanentUnlocks.on_collectible_count(owned_total())
 	state.call("apply_collectible_capacity")
 	return actual
+
+## 本局持有的真实藏品总份数（不含热水壶，复制品计入）；复写纸解锁统计用。
+static func owned_total() -> int:
+	var state: Node = _state()
+	var total: int = 0
+	if state == null:
+		return total
+	var owned: Dictionary = state.get("collectibles")
+	for collectible_id: String in owned:
+		if not bool(row(collectible_id).get("fallback_only", false)):
+			total += maxi(0, int(owned[collectible_id]))
+	return total
 
 ## 计数+1并结算该份的获得时效果（C061 当前生命同步增加）。
 static func _add_copy(collectible_id: String) -> void:

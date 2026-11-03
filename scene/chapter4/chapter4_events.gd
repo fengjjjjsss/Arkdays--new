@@ -98,7 +98,7 @@ static func restructure_pairs() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for up: Dictionary in owned:
 		var next: int = EffectCatalog.next_level(str(up["series"]),int(up["level"]))
-		if next <= 0 or not PermanentUnlocks.effect_available(str(up["series"]),next):
+		if next <= 0 or not PermanentUnlocks.effect_available(str(up["series"]),next) or not EffectCatalog.crisis_allowed(str(up["series"]),next):
 			continue
 		## 第一层工坊重构同样不把效果升到稀有度2以上。
 		var cap: int = Chapter4Rewards.floor_max_rarity(CollectibleCatalog.current_chapter())

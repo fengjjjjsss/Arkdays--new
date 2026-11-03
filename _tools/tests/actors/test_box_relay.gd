@@ -211,7 +211,10 @@ func _level_two() -> void:
 	_check(bool(_skull.call("request_ground_slash")), "接力I仍可主动斩击")
 	_step(_skull, 0.5)
 	_check(not _finished(box), "接力I：碎骨刺刀不能点爆")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(_gs.call("grant_effect", "w_relay_2")), "授予接力II")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	var capacity: int = int(_gs.call("get_skill_capacity", "skull"))
 	_skull.set("grenade_charges", capacity - 1)
 	var interval: float = float(_skull.call("_grenade_recharge_interval"))

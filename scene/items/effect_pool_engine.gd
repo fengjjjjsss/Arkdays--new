@@ -234,6 +234,9 @@ static func _build_candidates(stage: String, pool_type: String, unlocked: Dictio
 			## 永久解锁：正式存档局中未解锁的系列/等级不进入候选（非正式局恒为开放，探针结果不变）。
 			if not PermanentUnlocks.effect_available(series_id, level):
 				continue
+			## 危机门槛：本局等级未达到的等级不进入候选。
+			if not EffectCatalog.crisis_allowed(series_id, level):
+				continue
 			var rarity: int = int(row.get("rarity", 0))
 			if rarity <= 0 or (max_rarity > 0 and rarity > max_rarity):
 				continue

@@ -156,7 +156,10 @@ func _intercept_data() -> void:
 	var request: Dictionary = {"stage": "final", "chapter": 2, "pool_type": "build", "unlocked": {"w": false, "kingslayer": true, "skull": false}, "role_effects": {"kingslayer": {}}}
 	_check(_ids(request).has("ks_intercept_1") and not _ids(request).has("ks_intercept_2"), "I 无跨系列前置；II 需 I")
 	request["role_effects"] = {"kingslayer": {"ks_intercept": 2}}
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_check(_ids(request).has("ks_intercept_3"), "已有 II 可出 III")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	for path: String in ["res://resources/enemies/common/boss.gd", "res://resources/enemies/common/heisuo_boss.gd", "res://resources/enemies/common/chapter4_boss_actor.gd", "res://resources/enemies/sarkaz/sarkaz_centurion.gd", "res://resources/enemies/sarkaz/skullshatterer.gd"]:
 		_check(not (load(path) as Script).source_code.contains("try_interrupt_basic_attack"), "Boss 不接入截击：%s" % path.get_file())
 
@@ -323,7 +326,10 @@ func _chapter_four() -> void:
 
 ## 截击II：令牌只给下一次实际受理的近战+1，多目标只加一次，无敌不消费，3秒到期。
 func _intercept_level_two() -> void:
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(_gs.call("grant_effect", "ks_intercept_2")), "授予截击II")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	var blade: Node2D = _spawn_named("enemy_sarkaz_blade")
 	_prime(blade, Vector2(-14, 0))
 	_roll_through(blade)
@@ -369,7 +375,10 @@ func _intercept_level_two() -> void:
 
 ## 截击III：下一次普通攻击准备+1秒，只延长一次、不累计；与绕袭III晕眩并存。
 func _intercept_level_three() -> void:
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(_gs.call("grant_effect", "ks_intercept_3")), "授予截击III")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	var caster: Node2D = _spawn_named("enemy_reunion_caster")
 	_prime(caster, Vector2(-60, 0))
 	_roll_through(caster)
@@ -653,7 +662,10 @@ func _laceration_level_three() -> void:
 ## 回归：暴击刀未致死、随后收割致死，不能算暴击击杀（不发血盾等收益）；暴击刀本身致死仍照常。
 func _crit_attribution() -> void:
 	CombatRules.set_crit_disabled(false)
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	_gs.set("crisis_level", CrisisLevel.max_level())
 	_gs.call("grant_effect", "ks_blood_shield_1")
+	_gs.set("crisis_level", CrisisLevel.default_level())
 	var raw: float = (float(_ks.call("get_attack_damage")) + 0.5) * CombatRules.crit_damage("kingslayer")
 	var harvested: Node2D = _spawn_basic(_ks.global_position + Vector2(16, 0))
 	harvested.call("apply_bleed", _ks, 5.0, 0.5)

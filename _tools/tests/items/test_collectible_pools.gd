@@ -34,6 +34,8 @@ func _catalog() -> void:
 
 ## 商店与奖励池都不能泄漏对应Boss专属，拥有项从所有候选排除。
 func _pools() -> void:
+	## 来源隔离按最高危机等级校验，危机门槛另见 test_permanent_unlocks。
+	state.crisis_level = CrisisLevel.max_level()
 	var general: Array[Dictionary] = CollectibleCatalog.reward_rows()
 	var store: Array[Dictionary] = CollectibleCatalog.reward_rows("shop")
 	_check(not general.is_empty() and store.size() >= general.size(), "shop includes current general pool")
@@ -55,6 +57,7 @@ func _pools() -> void:
 	state.collectibles = {"C033": 1, "C038": 1}
 	_check(CollectibleCatalog.reward_rows().size() == general.size() - 1 and CollectibleCatalog.reward_rows("shop").size() == store.size() - 2, "owned unique items excluded by source")
 	state.collectibles.clear()
+	state.crisis_level = CrisisLevel.default_level()
 
 ## 钱袋始终读取实时钱包；空弹匣攻速与攻击惩罚同时作用全队。
 func _stats() -> void:

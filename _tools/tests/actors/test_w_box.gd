@@ -218,7 +218,10 @@ func _test_decoy() -> void:
 func _test_recycle() -> void:
 	w.set("bomb_cells", 1)
 	_check(not bool(w.call("try_recycle_time_bomb")), "没有回收时收不回盒子")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "w_recycle")), "授予回收")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	_free_boxes()
 	await process_frame
 	_check(bool(w.call("try_place_time_bomb")), "回收：先手动放一个盒子（不经 _place_box，免得它改写储存）")
@@ -591,7 +594,10 @@ func _fuse_paths() -> void:
 ## 分级、弹道与终结竞争用例。
 func _races() -> void:
 	bursts = 0
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "w_recycle")), "授予回收")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	var natural: Node2D = _deploy(w.global_position + Vector2(0, 40))
 	natural.set("fuse", 0.001)
 	natural.call("_physics_process", 0.01)
@@ -799,7 +805,10 @@ func _effects_case() -> void:
 	## 注意：震荡的 max_direct_drop_level = 2，所以按系列 id 授予会直接给 II（追赶区）；
 	## 想要 I 必须明确授予 w_shock_1。
 	_check(bool(gs.call("grant_effect", "w_shock_1")), "授予震荡I")
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "w_aftermath")), "授予余波")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	box = await _place_box()
 	if box != null:
 		_check(is_equal_approx(float(box.get("stun_seconds")), 0.5), "震荡I = 晕眩 0.5 秒")
@@ -813,7 +822,10 @@ func _effects_case() -> void:
 		dummy.queue_free()
 
 	# 7. 烟尘：一次炸到多个敌人 → W 隐匿
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "w_smoke")), "授予烟尘")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	box = await _place_box()
 	if box != null:
 		var first: Node = _dummy(box.global_position + Vector2(16.0, 0.0))
@@ -826,7 +838,10 @@ func _effects_case() -> void:
 	# 8. 支援阿尔法：W 与弑君者一起隐匿
 	w.call("apply_stealth", 0.0)
 	w.set("status", w.get("status"))
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(bool(gs.call("grant_effect", "w_support_alpha")), "授予支援阿尔法")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	box = await _place_box()
 	if box != null:
 		var dummy_a: Node = _dummy(box.global_position + Vector2(16.0, 0.0))

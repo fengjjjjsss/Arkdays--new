@@ -475,7 +475,10 @@ func _test_mobility() -> void:
 
 ## 7. 落地：从高台落下时对附近敌人轻击退（远处的敌人不受影响）。
 func _test_landing() -> void:
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(_grant("sk_landing_1"), "授予落地")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	skull.set("global_position", Vector2(96, 104))
 	var near: Node = _dummy(Vector2(126, 104), 40.0)
 	var far: Node = _dummy(Vector2(230, 104), 40.0)
@@ -677,7 +680,10 @@ func _test_high_ground() -> void:
 	if bool(skull.get("is_elevated")):
 		_toggle_platform()
 	_reset_skull_state()
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(_grant("sk_high_ground_1"), "授予制高I")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	_check(_mount_up(platform), "制高：先登台")
 	_check(not bool(skull.call("is_high_ground_active")), "刚上台还没成型")
 	var near: Node = _dummy(platform.global_position + Vector2(40, 0), 40.0)
@@ -757,7 +763,10 @@ func _test_parabola() -> void:
 	plain.call("_physics_process", 0.2)
 	_check(bool(plain.get("_detonated")), "没有抛物：榴弹撞墙直接引爆")
 	## 抛物：弹开、方向反向、不引爆
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(_grant("sk_ricochet_1"), "授予抛物")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	var bounced: Node = _flying_grenade(start, normal)
 	var before_direction: Vector2 = bounced.get("direction")
 	bounced.call("_physics_process", 0.2)
@@ -881,7 +890,10 @@ func _test_hunting_ground() -> void:
 	_check(not _is_collected(kept), "猎场I 到期不会自动拾取残余道具")
 
 	## 猎场II：更大更久，到期自动拾取
+	## 该等级有危机门槛：临时按最高等级授予，随后恢复默认等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	_check(_grant("sk_hunting_ground_2"), "授予猎场II")
+	gs.set("crisis_level", CrisisLevel.default_level())
 	var second: Node = _dummy(spot + Vector2(0, 24), 1.0)
 	skull.call("_attack_enemy", second)
 	await process_frame

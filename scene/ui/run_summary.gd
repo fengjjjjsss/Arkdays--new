@@ -18,6 +18,7 @@ const PROFILES: Dictionary = {
 	"skull": "碎骨",
 }
 
+const LOCKED_NAME: String = "？？？" ## 未解锁条目的占位名称。
 ## 效果系列 id 前缀 -> 头像角色（解锁页图标）。
 const EFFECT_PORTRAITS: Dictionary = {"w_": "w", "ks_": "kingslayer", "sk_": "skullshatterer"}
 
@@ -223,18 +224,22 @@ func _unlock_card(row: Dictionary) -> Control:
 	return card
 
 
-## 未解锁条目一行：名称、条件与进度（单局/单场条件只标注口径）。
+## 未解锁条目一行：黑影图标、隐藏名称、条件与进度（单局/单场条件只标注口径）；不给悬停说明，避免提前剧透。
 func _progress_row(row: Dictionary) -> Control:
 	var line: HBoxContainer = HBoxContainer.new()
 	line.name = "Pending_" + str(row.get("id", ""))
 	line.add_theme_constant_override("separation", 8)
 	line.mouse_filter = Control.MOUSE_FILTER_PASS
-	line.add_child(_unlock_icon(row, 24.0))
+	var icon: TextureRect = _unlock_icon(row, 24.0)
+	icon.name = "Silhouette"
+	## 只保留轮廓：颜色压成纯黑，透明度不变。
+	icon.modulate = Color(0.0, 0.0, 0.0, 1.0)
+	line.add_child(icon)
 	var text: VBoxContainer = VBoxContainer.new()
 	text.add_theme_constant_override("separation", 0)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(text)
-	text.add_child(MenuStyle.label(str(row.get("title", "")), 14, INK))
+	text.add_child(MenuStyle.label(LOCKED_NAME, 14, INK))
 	var condition: Label = MenuStyle.label(str(row.get("condition", "")), 12, INK_SOFT)
 	condition.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(condition)
@@ -249,7 +254,6 @@ func _progress_row(row: Dictionary) -> Control:
 	var progress: Label = MenuStyle.label(progress_text, 13, INK_SOFT)
 	progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(progress)
-	line.tooltip_text = _target_description(row)
 	return line
 
 

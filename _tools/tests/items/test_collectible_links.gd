@@ -82,6 +82,8 @@ func _catalog() -> void:
 		_check(enabled.has("C%03d" % number), "phase 2/3 item enabled: C%03d" % number)
 	_own(["C013", "C016", "C017", "C019"])
 	_check(not CollectibleCatalog.has_owned("C019") and CollectibleCatalog.has_owned("C013"), "force-owned disabled items never count as owned")
+	## 池规模按最高危机等级计数，危机门槛另见 test_permanent_unlocks。
+	state.crisis_level = CrisisLevel.max_level()
 	_check(CollectibleCatalog.reward_rows().size() == 47, "three owned general items excluded; shop/boss exclusive and deferred items not drawn")
 	_check(is_equal_approx(float(CollectibleCatalog.parameter("C022", "radius", 0.0)), 96.0), "C022 radius is configured data")
 
@@ -474,6 +476,8 @@ func _core() -> void:
 	ks.set("temporary_blood_shield", 3.0)
 	state.squad_member_states = {"w": {"hp": 1.0, "shield": 3.0, "downed": false}}
 	_own([])
+	## C030 有3级危机门槛：入账按最高等级校验。
+	state.crisis_level = CrisisLevel.max_level()
 	var key: String = "core:reward"
 	rewards.ensure_loot(key, "reward", 0, 0, 3)
 	(state.chapter4_loot[key]["items"][0] as Dictionary)["collectible_id"] = "C030"
