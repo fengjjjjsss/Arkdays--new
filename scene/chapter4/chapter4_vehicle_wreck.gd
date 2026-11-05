@@ -11,8 +11,13 @@ var crash_radius: float = 48.0 ## Three times the ordinary cannon blast radius.
 var _origin: Vector2 = Vector2.ZERO
 var persistent_kind: String = "" ## 第五层精英车机：坠毁阶段结束后登记一次持久残骸；空=第四层原规则。
 var persistent_hp: float = 0.0 ## 持久残骸耐久。
-var persistent_art: Texture2D = null ## 机骸改用落地烧毁帧；车骸沿用冻结车体。
+var persistent_art: Texture2D = null ## 持久残骸贴图，爆炸后替换车体。
 var persistent_spawned: bool = false ## 持久残骸只生成一次，爆炸不随之重复。
+var wreck_pose: bool = false ## 爆炸后已换成残骸贴图，进入压扁落定。
+const WRECK_FOOTPRINT: Vector2 = Vector2(48, 32) ## 持久残骸碰撞足迹。
+const WRECK_ART_SCALE: float = 0.25 ## 残骸贴图4倍纹素密度，缩放后与足迹等大。
+const WRECK_PRESS_SECONDS: float = 0.35 ## 残骸从爆炸后的高度压到落定的时长。
+const WRECK_PRESS_HEIGHT: float = 1.7 ## 压扁起始的纵向倍率。
 
 ## Copy the final body pose; no actor reference survives death or formation cleanup.
 func configure(actor: Chapter4Actor) -> void:
@@ -33,8 +38,7 @@ func configure(actor: Chapter4Actor) -> void:
 	_origin = sprite.position
 	persistent_kind = actor.actor_data.wreck_kind
 	persistent_hp = actor.actor_data.wreck_hp
-	if persistent_kind == "helicopter" and original.sprite_frames.has_animation(&"down"):
-		persistent_art = original.sprite_frames.get_frame_texture(&"down", original.sprite_frames.get_frame_count(&"down") - 1)
+	persistent_art = actor.actor_data.wreck_art
 
 ## Register the finite hazard so wave completion waits for the crashing vehicle.
 func _ready() -> void:
@@ -46,20 +50,43 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	var crash_time: float = 0.8 if helicopter else 0.35
 	var progress: float = clampf(elapsed / crash_time, 0.0, 1.0)
-	sprite.position = _origin + Vector2(14.0 * progress, 14.0 * progress * progress) if helicopter else _origin
-	sprite.rotation = progress * 0.45 if helicopter else sin(progress * PI * 5.0) * 0.04
+	if not wreck_pose:
+		sprite.position = _origin + Vector2(14.0 * progress, 14.0 * progress * progress) if helicopter else _origin
+		sprite.rotation = progress * 0.45 if helicopter else sin(progress * PI * 5.0) * 0.04
 	if progress >= 1.0 and not exploded:
 		exploded = true
 		## 程序化像素爆炸：直升机 48px 走大爆炸预设（冲击波环 + 烟柱），装甲车 22px 走小爆炸。
 		PixelFx.explosion(get_parent(), global_position, crash_radius if helicopter else 22.0)
 		if helicopter:
 			_crash_damage()
-	if exploded:
+		if persistent_art != null:
+			_enter_wreck_pose()
+	if wreck_pose:
+		_press_wreck((elapsed - crash_time) / WRECK_PRESS_SECONDS)
+	elif exploded:
 		sprite.modulate = Color(0.22, 0.18, 0.16, clampf(1.0 - (elapsed - crash_time) / 0.7, 0.0, 1.0))
 	if elapsed >= crash_time + 0.7:
 		_spawn_persistent()
 		queue_free()
 	queue_redraw()
+
+## 残骸相对坠毁起点的落点：机骸随下坠前移，车骸按车身中心上提。
+func _landing() -> Vector2:
+	return Vector2(14.0, 4.0) if helicopter else Vector2(0.0, -10.0)
+
+## 爆炸遮挡下把车体换成残骸贴图，保持原朝向。
+func _enter_wreck_pose() -> void:
+	wreck_pose = true
+	sprite.texture = persistent_art
+	sprite.offset = Vector2.ZERO
+	sprite.rotation = 0.0
+	sprite.modulate = Color.WHITE
+
+## 残骸底边贴地，高度压回足迹；压完与持久残骸完全重合，生成时没有跳变。
+func _press_wreck(progress: float) -> void:
+	var height: float = lerpf(WRECK_PRESS_HEIGHT, 1.0, clampf(progress, 0.0, 1.0))
+	sprite.scale = Vector2(WRECK_ART_SCALE, WRECK_ART_SCALE * height)
+	sprite.position = _landing() - Vector2(0.0, WRECK_FOOTPRINT.y * 0.5 * (height - 1.0))
 
 ## 第五层：危险阶段（下坠与一次爆炸）完成后才登记持久残骸，生成时不再爆炸。
 func _spawn_persistent() -> void:
@@ -67,12 +94,10 @@ func _spawn_persistent() -> void:
 		return
 	persistent_spawned = true
 	var wreck: Node2D = (load("res://scene/world/destructible_wreck.gd") as Script).new() as Node2D
-	var art: Texture2D = persistent_art if persistent_art != null else sprite.texture
-	var landing: Vector2 = Vector2(14.0, 4.0) if helicopter else Vector2(0.0, -10.0)
-	wreck.call("setup", persistent_kind, persistent_hp, Vector2(48, 32), art, (sprite.position + sprite.offset * sprite.scale.y) - landing)
-	wreck.set("visual_scale", sprite.scale * Vector2(-1.0 if sprite.flip_h else 1.0, 1.0))
-	wreck.set("tint", Color(1, 1, 1, 1) if persistent_art != null else Color(0.42, 0.38, 0.36, 1.0))
-	wreck.position = position + landing
+	wreck.call("setup", persistent_kind, persistent_hp, WRECK_FOOTPRINT, persistent_art)
+	wreck.set("visual_scale", Vector2(-WRECK_ART_SCALE if sprite.flip_h else WRECK_ART_SCALE, WRECK_ART_SCALE))
+	wreck.set("burning", true)
+	wreck.position = position + _landing()
 	get_parent().add_child(wreck)
 
 ## Stepped flame tongues follow the falling body, with flickering cores and rising embers.

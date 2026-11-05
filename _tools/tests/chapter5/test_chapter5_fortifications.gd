@@ -352,8 +352,14 @@ func _test_vehicle_crash() -> void:
 	var wrecks: Array = get_nodes_in_group(&"chapter5_wreck")
 	_check(wrecks.size() == 1 and str(wrecks[0].get("kind")) == "helicopter" and is_equal_approx(float(wrecks[0].get("max_hp")), 28.0), "one persistent 28 HP helicopter wreck")
 	_check(get_nodes_in_group(&"chapter4_vehicle_wreck").is_empty(), "crash hazard finished")
+	var airframe: Node2D = wrecks[0] as Node2D
+	var art: Texture2D = airframe.get("texture") as Texture2D
+	var scaled: Vector2 = art.get_size() * (airframe.get("visual_scale") as Vector2).abs()
+	_check(scaled.is_equal_approx(airframe.get("footprint") as Vector2) and airframe.get("visual_offset") == Vector2.ZERO, "wreck art stays inside its collision footprint (%s)" % str(scaled))
+	_check(bool(airframe.get("burning")) and airframe.get_node_or_null("Smoke") != null, "persistent elite wreck burns and smokes")
 	wrecks[0].call("receive_wreck_damage", 99.0, &"direct", "player")
 	await _wait(10)
+	_check(not bool(airframe.get("burning")) and airframe.get_node_or_null("Smoke") == null, "clearing the wreck puts the fire out")
 	_check(is_equal_approx(float(_first(victim).get("current_hp")), after_crash), "clearing the airframe never repeats the crash explosion")
 	var car: Node2D = _spawn("c5_strong_group_elite_car6", "enemy", Vector2(700, 200), ["c5_armored_car_elite"], true)
 	await _wait(3)

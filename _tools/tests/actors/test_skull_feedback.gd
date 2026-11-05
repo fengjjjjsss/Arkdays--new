@@ -98,7 +98,8 @@ func _test_slots() -> void:
 					continue
 				var point: Vector2 = manager.call("get_follow_goal", member)
 				points.append(point)
-				_check(point.distance_to(leader.global_position) >= 40.0 and point.distance_to(leader.global_position) <= 55.0, "默认槽位与主控中近距离")
+				var slot_limit: float = 95.0 if str(manager.get("formation")) == "spread" else 55.0
+				_check(point.distance_to(leader.global_position) >= 40.0 and point.distance_to(leader.global_position) <= slot_limit, "默认槽位与主控距离符合当前阵型")
 			_check(points[0].distance_to(points[1]) >= 40.0, "切主控后两个队友仍独立左右站位")
 			leader.set("velocity", Vector2.ZERO)
 			var peers: Array[Node2D] = []

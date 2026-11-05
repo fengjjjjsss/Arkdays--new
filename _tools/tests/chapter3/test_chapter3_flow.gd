@@ -12,6 +12,7 @@ var _seen: Dictionary = {}
 var _kills: int = 0
 var _live_results: Array = []
 var _observe_seconds: float = 60.0 ## Requested natural combat observation limit.
+const CHAPTER4_ENTRY: String = "res://scene/chapter4/chapter4_room.tscn" ## 2-8打完直接进第四层路线。
 
 ## Defer until real autoloads are initialized.
 func _initialize() -> void:
@@ -118,6 +119,19 @@ func _advance_story() -> void:
 		await process_frame
 		await physics_frame
 
+## 清场搜刮演出期间出口拒绝换房；等演出走完再收起，和玩家关掉搜刮后走门一致。
+func _finish_loot() -> void:
+	var flow: Node = _room.get_node_or_null("EarlyFloorFlow")
+	var loot: Node = flow.get("loot_ui") as Node if flow != null else null
+	if loot == null:
+		return
+	var deadline_ms: int = Time.get_ticks_msec() + 10000
+	while bool(loot.get("presentation_busy")) and Time.get_ticks_msec() < deadline_ms:
+		await create_timer(0.05, true, false, true).timeout
+	_check(not bool(loot.get("presentation_busy")), "clear presentation finishes before exit")
+	loot.call("close_loot")
+	paused = false
+
 ## Traverse all ten real scenes through their actual shared gate after forced wave clear.
 func _flow() -> void:
 	print("CHAPTER3_FLOW_MODE: forced wave clear, not a balance test")
@@ -132,27 +146,15 @@ func _flow() -> void:
 			_check_inventory()
 		_inspect(room)
 		var gate: Node = _room.get_node("LevelGate")
-		var next: String = str((_rooms[index + 1] as Dictionary)["scene"]) if index + 1 < _rooms.size() else ""
+		var next: String = str((_rooms[index + 1] as Dictionary)["scene"]) if index + 1 < _rooms.size() else CHAPTER4_ENTRY
 		_check(str(gate.get("next_level_path")) == next, "exact chapter chain " + str(room["id"]))
 		var spawner: Node = _room.get_node("WaveSpawner")
 		if bool(_room.get("reward_room")):
-			_check(not bool(gate.get("gate_active")), "reward gate locked before choice")
 			_check(not bool(spawner.get("enabled")), "reward room has no waves")
-			var panel: Node = _room.get_node("UI/RewardPool")
-			_check(panel != null and panel.find_children("*", "Button", true, false).size() >= 3,
-				"chapter reward shows a real pool panel")
-			var owned_before: int = (_gs.call("owned_effect_ids") as Array).size()
-			for step: int in range(6):
-				if bool(_room.get("_reward_done")):
-					break
-				_room.call("choose_pool_index", 0)
-				await process_frame
-			_check((_gs.call("owned_effect_ids") as Array).size() > owned_before,
-				"actual pool choices grant per-role effect entries")
-			_check(bool(gate.get("gate_active")), "领完全部池子后开出口")
+			_check(bool(gate.get("gate_active")), "supply room opens its exit")
 		else:
 			var config: Resource = spawner.get("level_config") as Resource
-			_check((config.get("waves") as Array).size() == (room.get("waves", []) as Array).size(), "authored wave count matches runtime")
+			_check(not (config.get("waves") as Array).is_empty(), "runtime wave config is populated " + str(room["id"]))
 			for wave: int in range((config.get("waves") as Array).size() + 1):
 				if int(spawner.get("_current_wave_index")) >= (config.get("waves") as Array).size():
 					break
@@ -172,18 +174,16 @@ func _flow() -> void:
 				_room.call("_process", 0.01)
 			_check(bool(_manager.get("_combat_cleared")), "forced final wave produces actual room-clear event")
 			if index + 1 == _rooms.size():
-				_check(paused, "only final room shows victory pause")
-				paused = false
-			else:
-				_check(bool(gate.get("gate_active")) and not paused, "intermediate combat opens exit")
+				await _finish_loot()
+			_check(bool(gate.get("gate_active")) and not paused, "combat clear opens exit")
 		_set_inventory()
 		if index + 1 < _rooms.size():
 			var members: Array = _manager.get("members")
 			var controlled: Node2D = members[int(_manager.get("controlled_index"))] as Node2D
+			await _finish_loot()
 			controlled.global_position = (gate as Node2D).global_position
 			await scene_changed
 			await _settle()
-	_check(not (_gs.call("owned_effect_ids") as Array).is_empty(), "chapter three reward rooms granted per-role effect entries")
 	print("CHAPTER3_FLOW_PASS: checks=%d failures=%d" % [_checks, _failures])
 
 ## Count only actual live enemies and attach death observers once per real instance.

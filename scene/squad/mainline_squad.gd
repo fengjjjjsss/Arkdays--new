@@ -1149,9 +1149,15 @@ func _update_hud() -> void:
 		overlay.visible = downed
 		overlay.color = Color(0.85, 0.1, 0.08, blink)
 		_update_skill_cells(index, capacity)
-	_state_label.text = ("紧密阵型" if formation == "compact" else "散开阵型") + "\n" + ("防守行军" if support_order == "defend" else "进攻行军")
+	_state_label.text = "紧密阵型" if formation == "compact" else "散开阵型"
+	if _shows_march_order():
+		_state_label.text += "\n" + ("防守行军" if support_order == "defend" else "进攻行军")
 
 	_layout_party_hud()
+
+## 行军形态只指挥我方小兵，小兵从第四层起才参战；前三层借用第四层目录的商店已归回 floor 名。
+func _shows_march_order() -> bool:
+	return _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_")
 
 ## 队伍尺寸随生命、护盾与储能变化；波次始终排在阵型说明下方。
 func _layout_party_hud() -> void:

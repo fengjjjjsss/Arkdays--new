@@ -17,7 +17,7 @@ func _run() -> void:
 	await physics_frame
 	var battle: Node = room.get_node("WaveSpawner")
 	var boss: CharacterBody2D = room.get_node("Heisuo") as CharacterBody2D
-	_check(room.get("room_title") == "4-NO.14 · 黑蓑", "fixed hidden title")
+	_check(room.get("room_title") == "4-NO.14 · 感染者的归宿", "fixed hidden title")
 	_check(room.get("map_size") == Vector2i(40, 33), "actual user canvas bounds")
 	_check(not bool(room.get("reward_room")) and room.get("_placeholder_panel") == null, "hidden is a combat room")
 	_check(room.find_child("Camera2D", true, false).limit_right == 640 and room.find_child("Camera2D", true, false).limit_bottom == 528, "camera covers redesigned hidden room")

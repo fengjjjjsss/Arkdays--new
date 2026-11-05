@@ -69,7 +69,10 @@ func _run() -> void:
 		var config: Resource = enemy.get("config") as Resource
 		var base: int = int(config.get("max_hp"))
 		var elite: bool = bool(config.get("is_elite"))
-		var expected: int = roundi(float(base) * float(config.get("elite_hp_multiplier"))) if elite else ceili(float(base) * 1.25)
+		## 房间可按敌种覆盖基础生命（如猎狗），覆盖只在实例上生效，共享配置不变。
+		var overrides: Dictionary = room.get_meta(&"enemy_base_hp_overrides", {}) as Dictionary
+		var room_base: int = int(overrides.get(config.resource_path.get_file().get_basename(), base))
+		var expected: int = roundi(float(room_base) * float(config.get("elite_hp_multiplier"))) if elite else ceili(float(room_base) * 1.25)
 		enemy.position = Vector2(248, 72)
 		room.add_child(enemy)
 		enemy.set_physics_process(false)

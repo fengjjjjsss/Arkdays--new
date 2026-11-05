@@ -710,7 +710,7 @@
       "enabled": true,
       "acquisition_pool": "general",
       "min_chapter": 4,
-      "icon_path": "res://resources/texture/collectibles/c019.tres",
+      "icon_path": "res://resources/texture/collectibles/c044.png",
       "unique": true,
       "phase": 5
     },
@@ -726,7 +726,7 @@
       "enabled": true,
       "acquisition_pool": "general",
       "min_chapter": 4,
-      "icon_path": "res://resources/texture/collectibles/c019.tres",
+      "icon_path": "res://resources/texture/collectibles/c045.png",
       "unique": true,
       "phase": 5
     },

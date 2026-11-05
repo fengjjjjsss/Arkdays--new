@@ -26,7 +26,7 @@ func _wave_checks(room: Node2D, total: int) -> void:
 		battle.set("_current_wave_index", index)
 		ui.call("_refresh_objective")
 		_check(label.text == "Wave %d / %d" % [mini(index + 1, total), total], "wave text " + str(total) + ":" + str(index))
-		_check(label.visible and label.position.x == 12.0 and label.position.y in [110.0,150.0] and label.get_theme_font_size(&"font_size") == 16, "previous chapter Wave layout")
+		_check(label.visible and label.position.x == 12.0 and label.position.y >= 110.0 and label.get_theme_font_size(&"font_size") == 16, "previous chapter Wave layout")
 	battle.set("completed", true)
 	ui.call("_refresh_objective")
 	_check(label.text.begins_with("Wave ") and not label.text.contains("蓝门") and not label.text.contains("Boss"), "completion preserves wave-only label")

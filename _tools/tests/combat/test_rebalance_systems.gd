@@ -86,7 +86,8 @@ func _test_config_contract() -> void:
 ## 【核心回归】真的杀死一个精英：必须真出树、清波计数必须归零。
 ## 上一轮只断言了精英数值而没真的杀，所以漏掉了那个卡死 bug。
 func _test_elite_death_does_not_softlock() -> void:
-	var spawner: WaveSpawner = WaveSpawner.new()
+	## --script模式下autoload尚未注册，不能在编译期引用依赖GameState的类。
+	var spawner: Node = (load("res://scene/combat/wave_spawner.gd") as Script).new() as Node
 	_world.add_child(spawner)
 	await physics_frame
 	for scene_path: String in ["res://resources/enemies/common/enemy_bomber_elite.tscn",
@@ -264,9 +265,9 @@ func _test_boss_low_hp_glow() -> void:
 ## 注意：必须真正入树（_ready 才跑 _apply_config），free() 一个游离实例什么都测不到。
 func _test_elite_configs() -> void:
 	var cases: Dictionary = {
-		"res://resources/enemies/common/enemy_bomber_elite.tscn": [2, 5, 1.5],
-		"res://resources/enemies/reunion/enemy_reunion_caster_elite.tscn": [4, 10, 1.5],
-		"res://resources/enemies/reunion/enemy_reunion_rioter_elite.tscn": [10, 25, 1.5],
+		"res://resources/enemies/common/enemy_bomber_elite.tscn": [2, 5, 1.0],
+		"res://resources/enemies/reunion/enemy_reunion_caster_elite.tscn": [8, 20, 1.5],
+		"res://resources/enemies/reunion/enemy_reunion_rioter_elite.tscn": [14, 35, 1.5],
 	}
 	for path: String in cases:
 		var packed: PackedScene = load(path) as PackedScene
@@ -299,7 +300,7 @@ func _test_elite_configs() -> void:
 	normal.global_position = Vector2(560, 120)
 	await physics_frame
 	_expect(not bool(normal.get("is_elite")), "普通暴徒不是精英")
-	_expect(int(normal.get("max_hp")) == 10, "普通暴徒血量不变")
+	_expect(int(normal.get("max_hp")) == 14, "普通暴徒血量不变")
 	_expect(normal.get_node_or_null("EliteOutline") == null, "普通敌人没有残影节点")
 	normal.queue_free()
 	await process_frame
@@ -327,7 +328,7 @@ func _test_pierce() -> void:
 		await physics_frame
 	var hit_count: int = 0
 	for enemy: Node2D in targets:
-		if int(enemy.get("current_hp")) < 5:
+		if float(enemy.get("current_hp")) < float(enemy.get("max_hp")):
 			hit_count += 1
 	_expect(hit_count == 3, "穿甲弹一发命中三个敌人（实际 %d）" % hit_count)
 	for enemy: Node2D in targets:
@@ -349,8 +350,8 @@ func _test_shockwave() -> void:
 	var config: Resource = load("res://resources/pickups/pickup_shockwave.tres") as Resource
 	var applied: bool = bool(_player.call("apply_pickup", config))
 	_expect(applied, "震荡弹在命中范围内敌人时被消耗")
-	_expect(int(near.get("current_hp")) < 5, "冲击波伤害半径内敌人")
-	_expect(int(far.get("current_hp")) == 5, "冲击波不伤半径外敌人")
+	_expect(float(near.get("current_hp")) < float(near.get("max_hp")), "冲击波伤害半径内敌人")
+	_expect(float(far.get("current_hp")) == float(far.get("max_hp")), "冲击波不伤半径外敌人")
 	_expect(not get_nodes_in_group(&"shockwave_fx").is_empty(), "冲击波使用独立的 shockwave_fx 节点")
 	_expect(get_nodes_in_group(&"floor2_explosion_fx").is_empty(), "冲击波与爆炸特效(floor2_explosion_fx)不混用")
 	near.queue_free()

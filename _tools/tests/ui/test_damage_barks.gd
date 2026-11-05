@@ -54,6 +54,8 @@ func _run() -> void:
 	barks.set_enabled(true)
 	for state: Dictionary in barks._states.values():
 		state["cooldown"] = 0.0
+	## 状态强化期间穿甲弹不叠加、留在地上，先结束上面的强化。
+	king.set("sprint_time_left",0.0)
 	king.apply_pickup(load("res://resources/pickups/pickup_pierce.tres"))
 	barks._process(0.01)
 	_check(_caption(barks,king) == "怨恨吧", "真实穿甲拾取概率成功支路")
@@ -75,7 +77,7 @@ func _run() -> void:
 	current_scene.add_child(skull)
 	skull.set_physics_process(false)
 	_check(skull.get_defense() == 0, "碎骨一阶段无防御")
-	skull._take_damage(56,w)
+	skull._take_damage(ceilf(float(skull.max_hp)*0.35),w)
 	_check(skull.get_defense() == 1, "碎骨二阶段开始防御1")
 	hp = skull.current_hp
 	skull._take_damage(3,w)

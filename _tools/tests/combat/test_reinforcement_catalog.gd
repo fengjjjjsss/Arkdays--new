@@ -19,7 +19,7 @@ func _effects() -> void:
 		for level: int in range(1, 4):
 			var row: Dictionary = EffectCatalog.level_row(id, level)
 			_check(int(row.get("rarity", 0)) == level + 1 and int(row.get("min_chapter", 0)) == 4, "I/II/III rarity and chapter metadata")
-			_check(is_equal_approx(float(row.get("stats", {}).get("support_proc_chance", 0.0)), 0.25), "proc chance remains one quarter at every level")
+			_check(is_equal_approx(float(row.get("stats", {}).get("support_proc_chance", 0.0)), 0.33), "proc chance stays 0.33 at every level")
 	var request: Dictionary = {"stage": "final", "pool_type": "high_build", "size": 5, "unlocked": {"w": true, "kingslayer": true, "skull": true}, "role_effects": {}, "lv4_enabled": true}
 	for current: int in range(3):
 		var owned: Dictionary = {}
@@ -67,12 +67,15 @@ func _collectibles(state: Node) -> void:
 	for id: String in ["C044", "C045"]:
 		var row: Dictionary = CollectibleCatalog.row(id)
 		_check(bool(row.get("unique", false)) and bool(row.get("enabled", false)) and int(row.get("min_chapter", 0)) == 4, "relic unique enabled and chapter restricted")
-		_check(str(row.get("acquisition_pool", "")) == "general" and load(str(row["icon_path"])) is Texture2D, "relic general source and reused existing icon")
+		_check(str(row.get("acquisition_pool", "")) == "general" and load(str(row["icon_path"])) is Texture2D, "relic general source and loadable icon")
+	## 目录规模随新藏品增长，这里只断言两件遗物带来的差值。
+	var general_open: int = CollectibleCatalog.reward_rows("general", 4).size()
+	var shop_open: int = CollectibleCatalog.reward_rows("shop", 4).size()
 	state.collectibles = {"C044": 1, "C045": 1}
 	for role: String in ["w", "kingslayer", "skull"]:
 		_check(is_equal_approx(state.collectible_stat("support_interval_reduction", role), 2.0), "dispatch order reduces shared interval two seconds")
 		_check(is_equal_approx(state.collectible_stat("support_squad_extra_members", role), 1.0), "roster expands every role squad by one")
-	_check(CollectibleCatalog.reward_rows("general", 4).size() == 41 and CollectibleCatalog.reward_rows("shop", 4).size() == 47, "owned new relics cannot repeat")
+	_check(CollectibleCatalog.reward_rows("general", 4).size() == general_open - 2 and CollectibleCatalog.reward_rows("shop", 4).size() == shop_open - 2, "owned new relics cannot repeat")
 	state.collectibles.clear()
 	var fixture: Node = Node.new()
 	root.add_child(fixture)
@@ -81,11 +84,11 @@ func _collectibles(state: Node) -> void:
 		fixture.scene_file_path = "res://scene/chapter4/chapter4_shop_floor%d.tscn" % chapter
 		_check(CollectibleCatalog.current_chapter() == chapter, "actual early shop scene overrides chapter4 folder")
 		var candidates: Array[Dictionary] = CollectibleCatalog.reward_rows("shop")
-		_check(candidates.size() == (49 if chapter == 4 else 46), "implicit real shop chapter isolates new relics")
+		_check(candidates.size() == (shop_open if chapter == 4 else shop_open - 2), "implicit real shop chapter isolates new relics")
 	fixture.scene_file_path = "res://scene/chapter4/chapter4_normal_1.tscn"
-	_check(CollectibleCatalog.current_chapter() == 4 and CollectibleCatalog.reward_rows().size() == 43, "real fourth layer reward enables both relics")
+	_check(CollectibleCatalog.current_chapter() == 4 and CollectibleCatalog.reward_rows().size() == general_open, "real fourth layer reward enables both relics")
 	fixture.scene_file_path = ""
-	_check(CollectibleCatalog.current_chapter() == 0 and CollectibleCatalog.reward_rows().size() == 40, "unknown scene conservatively excludes restricted relics")
+	_check(CollectibleCatalog.current_chapter() == 0 and CollectibleCatalog.reward_rows().size() == general_open - 2, "unknown scene conservatively excludes restricted relics")
 	current_scene = null
 	fixture.free()
 

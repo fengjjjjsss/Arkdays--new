@@ -56,7 +56,7 @@ func _cases() -> Dictionary:
 		"hidden_ch4_core3": _five(4, true, _core3(), {"guaranteed_rarity": 4, "starvation": starved}),
 		"hidden_ch4_empty": _five(4, true, {}, {"guaranteed_rarity": 4}),
 		"extreme_base_ch4": _five(4, true, _mid(), {"starvation": starved}),
-		"hard_roll_ch4_lv4_off": _five(4, false, _mid()),
+		"hard_roll_ch4_open": _five(4, false, _mid()),
 		"hard_roll_ch2": _five(2, false, {}, {"max_rarity": 3, "unlocked": {"w": true, "kingslayer": true, "skull": false}}),
 		"hard_roll_ch3": _five(3, false, _mid(), {"max_rarity": 3, "starvation": starved}),
 		"all_capture_ch4": _five(4, true, {}, {"starvation": {"w": 1, "kingslayer": 1, "skull": 0}}),
@@ -116,7 +116,7 @@ func _run() -> void:
 				_check(not seen.has(series), str(name) + " each series offered once")
 				seen[series] = true
 				_check(bool((request["unlocked"] as Dictionary).get(str(row.get("character", "")), false)), str(name) + " locked roles excluded")
-				if int(request.get("chapter", 0)) in [1, 2, 3] or not bool(request.get("lv4_enabled", false)):
+				if int(request.get("chapter", 0)) in [1, 2, 3] or not EffectPoolEngine.lv4_open(request):
 					_check(int(row.get("rarity", 0)) < 4, str(name) + " rarity-four gate respected")
 			if str(name) == "exhausted_all":
 				_check(ids.is_empty(), "fully owned catalog has no further candidates")

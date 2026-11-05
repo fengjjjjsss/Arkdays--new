@@ -19,6 +19,11 @@ const SHIELD_TEXTURE: Texture2D = preload("res://resources/texture/def.png")
 const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres")
 ## 属性栏与拾取提示的停留时长（秒）
 const NOTICE_DURATION: float = 3.0
+const PORTRAITS: Script = preload("res://scene/ui/squad_portraits.gd")
+const HUD_ICONS: Script = preload("res://scene/ui/squad_hud_icons.gd")
+const SOLO_HEARTS_X: float = 50.0 ## 单人HUD头像右侧的生命起点。
+const SOLO_CELLS_Y: float = 39.0 ## 单人HUD储能格紧贴生命下方。
+const SOLO_WAVE_Y: float = 56.0 ## 单人HUD波次排在头像与储能格之下。
 
 var _game_state: int = GameState.START
 var _player: Player = null
@@ -38,6 +43,11 @@ var _notice_left: float = 0.0
 var _notice_queue: Array[String] = [] ## 同时拾取按顺序显示，不互相覆盖。
 var _notice_frame: int = -1
 var _notice_seen: Array[String] = [] ## 同帧W信号与队伍转发去重。
+
+var _solo_portrait: TextureRect = null ## 单人房W头像；队伍HUD接管的房间不显示。
+var _solo_cells: HBoxContainer = null ## 单人房W技能格，惊喜I解锁后显示。
+var _solo_cell_on: Texture2D = null
+var _solo_cell_off: Texture2D = null
 
 var _pause_screen: CanvasLayer = null ## 暂停菜单（scene/ui/pause_menu.gd）。
 var _game_over_screen: Control = null
@@ -255,6 +265,58 @@ func _build_hud() -> void:
 	_notice.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.04))
 	_notice.add_theme_constant_override("outline_size", 3)
 	_hud.add_child(_notice)
+	_build_solo_status()
+
+
+## 单人房的W头像与技能格：与队伍HUD同款贴图，入队前也能看到自己的储能。
+func _build_solo_status() -> void:
+	_solo_cell_on = HUD_ICONS.call("cell", true) as Texture2D
+	_solo_cell_off = HUD_ICONS.call("cell", false) as Texture2D
+	_solo_portrait = TextureRect.new()
+	_solo_portrait.name = "SoloPortrait"
+	_solo_portrait.texture = PORTRAITS.call("hud_portrait", "w") as Texture2D
+	_solo_portrait.position = Vector2(12.0, 12.0)
+	_solo_portrait.size = Vector2(32.0, 32.0)
+	_solo_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_solo_portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_solo_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_solo_portrait.visible = false
+	_hud.add_child(_solo_portrait)
+	_solo_cells = HBoxContainer.new()
+	_solo_cells.name = "SoloSkillCharges"
+	_solo_cells.position = Vector2(SOLO_HEARTS_X, SOLO_CELLS_Y)
+	_solo_cells.add_theme_constant_override("separation", 2)
+	_solo_cells.visible = false
+	_hud.add_child(_solo_cells)
+
+
+## 没有队伍节点的房间由这里显示W的头像与技能格；生命、护盾右移让出头像位。
+func _sync_solo_status() -> void:
+	var hearts: Control = _hud.get_node("Hearts") as Control
+	var solo: bool = is_instance_valid(_player) and hearts.visible and get_parent().get_node_or_null("MainlineSquad") == null
+	_solo_portrait.visible = solo
+	var state: Node = get_node_or_null("/root/GameState")
+	_solo_cells.visible = solo and state != null and bool(state.get("w_bomb_unlocked"))
+	if not solo:
+		return
+	hearts.position.x = SOLO_HEARTS_X
+	(_hud.get_node("Shields") as Control).position.x = SOLO_HEARTS_X + MAX_HP * (HEART_SIZE.x + HEART_SPACING) + HEART_SPACING
+	_wave_label.position.y = SOLO_WAVE_Y
+	if not _solo_cells.visible:
+		return
+	var capacity: int = int(state.call("get_skill_capacity", "w"))
+	while _solo_cells.get_child_count() < capacity:
+		var cell: TextureRect = TextureRect.new()
+		cell.custom_minimum_size = Vector2(HUD_ICONS.get("CELL_SIZE"), HUD_ICONS.get("CELL_SIZE"))
+		cell.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cell.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_solo_cells.add_child(cell)
+	var charges: int = int(_player.get("bomb_cells"))
+	for index: int in range(_solo_cells.get_child_count()):
+		var icon: TextureRect = _solo_cells.get_child(index) as TextureRect
+		icon.visible = index < capacity
+		icon.texture = _solo_cell_on if index < charges else _solo_cell_off
 
 
 ## 刷新本局属性栏与拾取提示倒计时（与第二层同一文案格式）
@@ -267,6 +329,7 @@ func _process(delta: float) -> void:
 		intro.visible = not get_tree().paused and not panel_open and not presentation
 	if not is_instance_valid(_status):
 		return
+	_sync_solo_status()
 	var gs: Node = get_node_or_null("/root/GameState")
 	if gs != null:
 		# 属性栏显示当前主控角色的每角色成长（无队伍时 = W；未授予效果时与旧值逐位一致）

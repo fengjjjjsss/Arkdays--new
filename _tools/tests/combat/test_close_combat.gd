@@ -53,12 +53,13 @@ func _run() -> void:
 	print("CLOSE_COMBAT_%s: %d checks, %d failures" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
 	quit(0 if _failures == 0 else 1)
 
-## 实例化配置不变的猎狗，单独关闭AI方便测量命中。
+## 实例化配置不变的猎狗，单独关闭AI方便测量命中；固定2点现血，命中断言不随猎狗数值调整。
 func _spawn_hound(position: Vector2) -> Node2D:
 	var hound: Node2D = (load("res://resources/enemies/reunion/enemy_reunion_hound.tscn") as PackedScene).instantiate() as Node2D
 	_world.add_child(hound)
 	hound.global_position = position
 	hound.set_physics_process(false)
+	hound.set("current_hp", 2)
 	return hound
 
 ## 枪口补段遇墙优先停止，不能隔墙伤敌。
@@ -117,28 +118,44 @@ func _test_hound_spacing() -> void:
 	hound.set_physics_process(true)
 	for frame: int in range(30):
 		await physics_frame
-	_expect(hound.global_position.distance_to(_player.global_position) >= 11.5, "猎狗贴脸后退回12px咬击间距")
+	_expect(hound.global_position.distance_to(_bite_center()) >= 11.5, "猎狗贴脸后退回12px咬击间距")
 	_expect(is_equal_approx(float(hound.call("_get_speed")), 72.0), "猎狗二次削速后为72（低于玩家96）")
 	_player.global_position += Vector2(-40,0)
 	for frame: int in range(90):
 		await physics_frame
-	var gap: float = hound.global_position.distance_to(_player.global_position)
-	_expect(gap >= 11.5 and gap <= 13.0, "猎狗高速追上静止玩家后不会穿过玩家中心")
+	var gap: float = hound.global_position.distance_to(_bite_center())
+	_expect(gap >= 11.5 and gap <= 13.0, "猎狗高速追上静止玩家后不会穿过玩家碰撞体")
 	hound.queue_free()
 	await process_frame
 	_player.set("dev_invincible", false)
+	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		_player.set("is_invincible", false)
+		_player.set("invincible_time_left", 0.0)
+		_player.set("shield_cells", 0)
+		_player.set("current_hp", 3)
+		hound = _spawn_hound(_bite_center() + direction * 28.0)
+		hound.set_physics_process(true)
+		for frame: int in range(35):
+			await physics_frame
+		_expect(float(_player.get("current_hp")) < 3.0, "保留12px间距时猎狗从%s方向也能实际咬到玩家（现血%s）" % [str(direction), str(_player.get("current_hp"))])
+		if direction != Vector2.DOWN:
+			hound.queue_free()
+			await process_frame
+	var first_bite: float = float(_player.get("current_hp"))
+	## 本场玩家物理冻结，受击无敌不会自己走完，手动清掉才测得到第二口。
 	_player.set("is_invincible", false)
-	_player.set("shield_cells", 0)
-	_player.set("current_hp", 3)
-	hound = _spawn_hound(_player.global_position + Vector2(28,0))
-	hound.set_physics_process(true)
-	for frame: int in range(35):
+	_player.set("invincible_time_left", 0.0)
+	for frame: int in range(90):
 		await physics_frame
-	_expect(int(_player.get("current_hp")) == 2, "保留12px间距时猎狗咬击区域仍能实际伤害玩家")
+	_expect(float(_player.get("current_hp")) < first_bite, "玩家站着不动时猎狗按间隔继续咬击（现血%s）" % str(_player.get("current_hp")))
 	var body: CollisionShape2D = hound.get_node("CollisionShape2D") as CollisionShape2D
 	_expect(is_equal_approx((body.shape as CircleShape2D).radius, 4.0), "咬击区域外扩不改变猎狗窄路身体半径")
 	hound.queue_free()
 	await process_frame
+
+## 猎狗站距以玩家碰撞体为准。
+func _bite_center() -> Vector2:
+	return (_player.get_node("CollisionShape2D") as Node2D).global_position
 
 ## 记录所有检查而不使异步测试挂起。
 func _expect(condition: bool, label: String) -> void:

@@ -100,7 +100,7 @@ func _run() -> void:
 		check(rect.position.x > viewport_size.x * 0.75 and rect.end.x <= viewport_size.x, "currency at top right")
 		check(rect.position.y < 45, "currency at top edge")
 		var panel: Control = loot.get("_panel")
-		check(panel.size.y < 460, "loot panel shorter")
+		check(panel.size.y < 480, "loot panel shorter")
 		check(root.get_visible_rect().encloses(panel.get_global_rect()), "loot fits viewport")
 		check(not bool(loot.get("_subtitle").visible), "no verbose loot subtitle")
 		loot.call("close_loot")

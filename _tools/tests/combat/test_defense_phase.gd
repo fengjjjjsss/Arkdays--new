@@ -69,11 +69,11 @@ func _run() -> void:
 	_check(fractional.get_defense() == 0.0, "半点防御破防仍以下限0裁切")
 	_check(elite.get_defense() == 1.0, "精英固定1防御保持不变")
 	var expected: Dictionary = {
-		"police_melee": [10, 1.0, 2.0], "police_ranged": [8, 1.5, 1.5],
-		"rhodes_melee": [8, 2.0, 1.0], "rhodes_defender": [12, 1.0, 2.5],
-		"rhodes_sniper": [6, 1.5, 0.0], "rhodes_caster": [6, 1.5, 0.0],
-		"weilong": [16, 1.0, 1.0], "armored_car": [32, 1.0, 3.0],
-		"helicopter": [48, 1.0, 3.0]
+		"police_melee": [16, 1.0, 2.0], "police_ranged": [14, 1.5, 1.5],
+		"rhodes_melee": [14, 2.0, 1.0], "rhodes_defender": [18, 1.0, 2.5],
+		"rhodes_sniper": [12, 1.5, 0.0], "rhodes_caster": [14, 1.5, 0.0],
+		"weilong": [16, 1.0, 1.0], "armored_car": [38, 1.0, 3.0],
+		"helicopter": [54, 1.0, 3.0]
 	}
 	for kind: String in expected:
 		var combat_config: EnemyConfig = (load("res://resources/config/chapter4_unit_catalog.gd") as Script).actor_config(kind) as EnemyConfig
@@ -92,7 +92,7 @@ func _run() -> void:
 	skull.set("_grenade_cd", 10.0)
 	skull.call("_physics_process", 0.016)
 	_check(float(skull.get("_melee_warning")) == 0.0, "一阶段正式AI贴身更新不挥砍")
-	skull._take_damage(56, w)
+	skull._take_damage(ceilf(float(skull.max_hp) * 0.35), w)
 	_check(int(skull.get("_boss_phase")) == 1 and skull.get_defense() == 1, "血线正常转入有防御二阶段")
 	hp = skull.current_hp
 	skull._take_damage(1, w)

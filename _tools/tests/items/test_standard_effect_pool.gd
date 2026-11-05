@@ -131,10 +131,10 @@ func _test_ignored_inputs() -> void:
 		if a == b and (b["forced"] as Array).is_empty() and int(b["degraded"]) == 0:
 			same += 1
 	_check(same == 200, "旧槽位/保底/保护/标签参数对普通池无效（%d/200）" % same)
-	var request: Dictionary = _request(3, 4, {}, {"guaranteed_rarity": 4, "lv4_enabled": false})
+	var request: Dictionary = _request(3, 3, {}, {"guaranteed_rarity": 4, "max_rarity": 3})
 	for index: int in range(200):
 		for id: Variant in _gen(request, index)["effect_ids"]:
-			_check(int(_field(str(id), "rarity")) < 4, "guaranteed_rarity=4 不能把 Lv4 塞进未开 Lv4 的普通池")
+			_check(int(_field(str(id), "rarity")) < 4, "guaranteed_rarity=4 不能把稀有度4塞进前三层普通池")
 
 
 ## A：空构筑三选一含低阶机制入口；跨系列前置、越级、章节上限仍是硬限制。
@@ -276,7 +276,7 @@ func _test_shortage() -> void:
 
 ## C：受控输入下第一位稀有度符合基础概率（各档都有合法候选）；章节表沿用既有阶段表。
 func _test_rarity_distribution() -> void:
-	var cases: Array = [[4, true, [10.0, 70.0, 18.0, 2.0]], [2, false, [10.0, 72.0, 18.0, 0.0]]]
+	var cases: Array = [[4, true, [10.0, 70.0, 18.0, CrisisLevel.floor4_rarity4_weight()]], [2, false, [10.0, 72.0, 18.0, 0.0]]]
 	for spec: Array in cases:
 		var chapter: int = int(spec[0])
 		var request: Dictionary = _request(3, chapter, _core3(), {"lv4_enabled": bool(spec[1]), "max_rarity": 0 if chapter == 4 else 3})
@@ -297,7 +297,7 @@ func _test_rarity_distribution() -> void:
 		print("STANDARD_FIRST_SLOT_RARITY chapter=%d counts=%s" % [chapter, str(counts)])
 
 
-## C：Lv4 只由请求资格决定——普通 lv4_enabled=false 永不出现；原带资格的特殊四选一可按2%出现；前三层禁令。
+## C：第四层起稀有度4恒开放，与请求资格无关；前三层禁令不变。
 func _test_lv4_switch() -> void:
 	var off: int = 0
 	var on: int = 0
@@ -309,8 +309,8 @@ func _test_lv4_switch() -> void:
 			on += 1 if int(_field(str(id), "rarity")) == 4 else 0
 		for id: Variant in _gen(_request(4, 3, _core3(), {"lv4_enabled": true, "max_rarity": 3}), 200000 + index)["effect_ids"]:
 			early += 1 if int(_field(str(id), "rarity")) == 4 else 0
-	_check(off == 0, "第四层普通 lv4_enabled=false 不出现稀有度4")
-	_check(on > 0, "原带 Lv4 资格的特殊四选一仍可按基础概率出现稀有度4（%d次/16000候选）" % on)
+	_check(off > 0, "第四层普通 lv4_enabled=false 同样可出现稀有度4（%d次/16000候选）" % off)
+	_check(on > 0, "带 Lv4 资格的四选一可按基础概率出现稀有度4（%d次/16000候选）" % on)
 	_check(early == 0, "前三层即使开 Lv4 也不出现稀有度4")
 	print("STANDARD_LV4 special4_lv4_candidates=%d of 16000" % on)
 

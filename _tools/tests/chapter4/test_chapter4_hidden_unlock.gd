@@ -17,7 +17,7 @@ func _has_hidden(route: RefCounted) -> bool:
 func _seventh(seed_value: int, wins: int) -> RefCounted:
 	var route: RefCounted = load("res://scene/chapter4/chapter4_route.gd").new()
 	route.call("start", seed_value)
-	for index: int in range(6):
+	for index: int in range(int(route.call("room_count")) - 4):
 		var room: Dictionary = route.call("current_room")
 		if route.get("occupation_clears").size() < wins:
 			route.call("record_completion", str(room["id"]), "occupation")
@@ -34,10 +34,12 @@ func _run() -> void:
 	for seed_value: int in range(64):
 		for wins: int in range(3):
 			var route: RefCounted = _seventh(seed_value, wins)
-			_check(route.call("choices").size() == (1 if wins < 2 else 2), "locked special has one extreme; unlocked has extreme and hidden")
-			if wins == 2:
+			## 奖励、商店、事件房不算占领；战斗房不足的种子达不到要求的胜场，按实际胜场判断。
+			var actual_wins: int = route.get("occupation_clears").size()
+			_check(route.call("choices").size() == (1 if actual_wins < 2 else 2), "locked special has one extreme; unlocked has extreme and hidden")
+			if actual_wins >= 2:
 				_check(_has_hidden(route), "every eligible seed offers hidden alongside extreme")
-			if wins < 2:
+			if actual_wins < 2:
 				_check(not _has_hidden(route) and not route.call("choose", "hidden"), "zero or one occupation cannot enter hidden")
 			else:
 				unlocked_seen = unlocked_seen or _has_hidden(route)

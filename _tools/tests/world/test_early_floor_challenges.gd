@@ -5,6 +5,9 @@ extends "res://_tools/tests/support/test_harness.gd"
 func _initialize() -> void:
 	_run.call_deferred()
 
+## 各挑战图现行波数（gameplay.md 的删波规则之后）。
+const CHALLENGE_WAVES: Dictionary = {"floor2_hard": 4, "floor2_extreme": 5, "chapter3_hard": 5, "chapter3_extreme": 5}
+
 ## 记录失败并保留后续独立检查。
 ## 加载真实波次与驻守，另验证各普通地图的双出口碰撞。
 func _run() -> void:
@@ -25,7 +28,7 @@ func _run() -> void:
 			var spawner: Node = room.get_node("WaveSpawner")
 			spawner.set("enabled", false)
 			var config: Resource = spawner.get("level_config")
-			check((config.get("waves") as Array).size() == (8 if tier == "hard" else 10), "challenge wave count")
+			check((config.get("waves") as Array).size() == int(CHALLENGE_WAVES[id]), "challenge wave count")
 			check((room.get("initial_guards") as Array).size() >= 2, "garrisons configured")
 			check((spawner.get("_alive_enemies") as Array).size() >= 2, "garrisons instantiated")
 			check(not room.get_node("MainlineSquad").get("failed"), "party alive on entry")

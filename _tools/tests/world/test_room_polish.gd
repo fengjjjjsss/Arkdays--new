@@ -3,16 +3,16 @@
 extends "res://_tools/tests/support/test_harness.gd"
 
 
-## 非 Boss 图删除第二波后的波数；第二层非 Boss 图再压到 5-6 波、第三层 6-7 波；Boss 图保持原值。
+## 现行波数，删波规则见 gameplay.md；改波次时同步此表。
 const WAVES: Dictionary = {
-	"level_0": 4, "level_1": 4, "level_2": 5, "level_3": 5, "level_4": 6,
-	"floor2_level_1": 5, "floor2_level_2": 5, "floor2_level_3": 6, "floor2_level_4": 5, "floor2_level_5": 5,
-	"floor2_level_6": 6, "floor2_level_7": 6, "floor2_hard_level": 6, "floor2_extreme_level": 6,
-	"chapter3_level_1": 6, "chapter3_level_2": 6, "chapter3_level_3": 6, "chapter3_level_4": 6, "chapter3_level_5": 6,
-	"chapter3_level_6": 7, "chapter3_level_7": 7, "chapter3_hard_level": 6, "chapter3_extreme_level": 7,
-	"chapter4_normal_1": 4, "chapter4_normal_2": 5, "chapter4_normal_3": 4, "chapter4_normal_4": 5, "chapter4_normal_5": 4,
-	"chapter4_normal_6": 5, "chapter4_hard_1": 5, "chapter4_hard_2": 6, "chapter4_hard_3": 5, "chapter4_hard_4": 6,
-	"chapter4_hard_5": 6, "chapter4_extreme_1": 5, "chapter4_extreme_2": 7,
+	"level_0": 4, "level_1": 3, "level_2": 3, "level_3": 4, "level_4": 5,
+	"floor2_level_1": 4, "floor2_level_2": 4, "floor2_level_3": 5, "floor2_level_4": 4, "floor2_level_5": 4,
+	"floor2_level_6": 5, "floor2_level_7": 5, "floor2_hard_level": 4, "floor2_extreme_level": 5,
+	"chapter3_level_1": 4, "chapter3_level_2": 4, "chapter3_level_3": 4, "chapter3_level_4": 4, "chapter3_level_5": 5,
+	"chapter3_level_6": 5, "chapter3_level_7": 5, "chapter3_hard_level": 5, "chapter3_extreme_level": 5,
+	"chapter4_normal_1": 3, "chapter4_normal_2": 4, "chapter4_normal_3": 3, "chapter4_normal_4": 4, "chapter4_normal_5": 3,
+	"chapter4_normal_6": 4, "chapter4_hard_1": 4, "chapter4_hard_2": 5, "chapter4_hard_3": 4, "chapter4_hard_4": 5,
+	"chapter4_hard_5": 5, "chapter4_extreme_1": 4, "chapter4_extreme_2": 5,
 }
 
 

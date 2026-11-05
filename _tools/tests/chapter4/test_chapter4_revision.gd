@@ -126,10 +126,10 @@ func _test_grazing(with_wall: bool, with_ally: bool) -> void:
 func _test_health_and_elite() -> void:
 	var room: Node2D = _room()
 	var support: Node2D = _actor(room, "support_placeholder", "support", Vector2(100, 100))
-	_check(is_equal_approx(float(support.get("current_hp")), 4.5), "support actual starting HP is exactly4.5")
+	_check(is_equal_approx(float(support.get("current_hp")), 4.6), "support actual starting HP is exactly4.6 (9 x0.5 x0.8 +1)")
 	support.call("take_unit_damage", 100.0, &"direct", "support")
-	_check(is_equal_approx(float(support.get("current_hp")), 4.5), "friendly damage preserves support health")
-	for hit: float in [1.0, 1.5, 1.5]:
+	_check(is_equal_approx(float(support.get("current_hp")), 4.6), "friendly damage preserves support health")
+	for hit: float in [1.0, 1.5, 1.6]:
 		support.call("take_unit_damage", hit, &"direct", "enemy")
 	_check(is_equal_approx(float(support.get("current_hp")), 0.5) and not bool(support.get("is_dead")), "multiple wounds retain living half-point health")
 	support.call("take_unit_damage", 0.5, &"direct", "enemy")

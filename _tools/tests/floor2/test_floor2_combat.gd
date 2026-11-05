@@ -474,7 +474,7 @@ func _test_death_cancellation(boss: Node2D) -> void:
 func _test_scavenger_drop() -> void:
 	var scavenger: Node2D = _enemies["scavenger"] as Node2D
 	var cfg: Resource = scavenger.get("config") as Resource
-	_expect(is_equal_approx(float(cfg.get("pickup_drop_chance")), 0.6), "拾荒者60%掉落")
+	_expect(is_equal_approx(float(cfg.get("pickup_drop_chance")), 0.33), "拾荒者33%掉落")
 	var pool: Array = cfg.get("pickup_drop_configs")
 	# 掉落池全部为临时效果道具（永久强化只由奖励房发放）；每个敌种现在有独立小池，不再断言"全池八件"
 	_expect(pool.size() >= 3, "拾荒者掉落池按敌种配置（当前 %d 件临时道具）" % pool.size())

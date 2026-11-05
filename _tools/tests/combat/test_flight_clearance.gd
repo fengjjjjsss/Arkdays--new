@@ -6,6 +6,19 @@ var _failures: int = 0 ## Failed behavior assertions.
 var _room: Node2D ## Isolated world with authored wall and platform bodies.
 var _player: Node2D ## Real player instance without automatic movement.
 
+## 只提供演员读取字段的编队替身，用来把阵位钉在墙边。
+class SlotUnit:
+	extends Node2D
+	var anchor_position: Vector2 = Vector2.ZERO
+	var cover_position: Vector2 = Vector2(INF, INF)
+	var _formation: String = "loose"
+	var priority_target: WeakRef = null
+	var template_id: String = ""
+	var tactical_mode: String = ""
+	var road_axis: Vector2 = Vector2.ZERO
+	func holds_march_order() -> bool:
+		return false
+
 ## Defer script loading until autoloads are available.
 func _initialize() -> void:
 	_run.call_deferred()
@@ -81,6 +94,39 @@ func _shoot_outward(actor: Node2D, fourth: bool) -> void:
 		bullet.queue_free()
 	_check(count > 0, "exposed aircraft emits actual hostile bullets")
 	_player.global_position = player_position
+## 直升机受击盒不对称：阵位压在墙上且目标在对侧时，曾因净空判定随朝向镜像而每帧左右翻转。
+func _helicopter_holds_facing(cover: StaticBody2D) -> void:
+	var catalog: Script = load("res://resources/config/chapter4_unit_catalog.gd") as Script
+	var actor_script: Script = load("res://resources/enemies/common/chapter4_actor.gd") as Script
+	for slot_x: float in [cover.position.x - 4.0, cover.position.x + 8.0]:
+		for side: float in [-120.0, 120.0]:
+			var unit: SlotUnit = SlotUnit.new()
+			unit.anchor_position = Vector2(slot_x, 1000.0)
+			_room.add_child(unit)
+			_player.global_position = Vector2(slot_x + side, 1030.0)
+			var actor: Node2D = actor_script.new() as Node2D
+			actor.call("configure", catalog.actor_config("helicopter"), "enemy", unit, Vector2.ZERO)
+			_room.add_child(actor)
+			actor.position = Vector2(slot_x - 60.0, 1000.0)
+			actor.set_physics_process(false)
+			var weapon: Node = actor.get("weapon") as Node
+			weapon.set_physics_process(false)
+			var sprite: AnimatedSprite2D = actor.get("animated_sprite") as AnimatedSprite2D
+			var flips: int = 0
+			var last: bool = sprite.flip_h
+			for tick: int in range(480):
+				actor.call("_physics_process", 1.0 / 60.0)
+				weapon.call("_physics_process", 1.0 / 60.0)
+				if tick % 20 == 0:
+					await physics_frame
+				if tick >= 240 and sprite.flip_h != last:
+					flips += 1
+				last = sprite.flip_h
+			_check(flips <= 4, "helicopter by a wall keeps its facing (slot %.0f side %.0f flips %d)" % [slot_x, side, flips])
+			actor.queue_free()
+			unit.queue_free()
+			await process_frame
+
 ## Exercise both enemy implementations against solid walls and platform collision bodies.
 func _run() -> void:
 	await process_frame
@@ -154,6 +200,10 @@ func _run() -> void:
 	_player.remove_from_group(&"player")
 	await _step(idle, 180)
 	_check(clearance.can_hover(idle, idle.global_position), "aircraft without target or movement order leaves cover")
+	_player.add_to_group(&"player")
+	idle.queue_free()
+	await process_frame
+	await _helicopter_holds_facing(cover)
 	cover.queue_free()
 	_room.queue_free()
 	var audio: Node = root.get_node_or_null("AudioManager")

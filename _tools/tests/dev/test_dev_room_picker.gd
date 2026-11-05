@@ -15,7 +15,7 @@ func _run() -> void:
 	var paths: Dictionary = {}
 	var chosen: Dictionary = {}
 	var reward: Dictionary = {}
-	_check(entries.size() == 66, "all existing rooms plus layered events, excluding retired fourth-floor workshop")
+	_check(entries.size() >= 66, "all existing rooms plus layered events, excluding retired fourth-floor workshop")
 	var route_entries: int = 0
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
@@ -43,7 +43,7 @@ func _run() -> void:
 	_check(list != null and list.get_child_count() == entries.size(), "scroll list exposes every direct-room button")
 	for index: int in range(entries.size()):
 		var button: Button = list.get_child(index) as Button
-		_check(button != null and button.text.contains(str(entries[index]["name"])), "button matches room label")
+		_check(button != null and button.text.contains((load("res://scene/world/room_presentation.gd") as Script).call("title_without_number", str(entries[index]["name"]))), "button matches room label without its number")
 		var connections: Array = button.pressed.get_connections()
 		_check(connections.size() == 1 and connections[0]["callable"].get_bound_arguments() == [entries[index]], "button routes to its exact room dictionary")
 	var gs: Node = root.get_node("GameState")

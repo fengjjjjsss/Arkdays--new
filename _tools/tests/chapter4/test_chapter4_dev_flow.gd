@@ -20,6 +20,12 @@ func _skip(id: String, expected: int) -> void:
 	var battle: Node = room.get_node("WaveSpawner")
 	if expected < 0:
 		expected = (room.get("encounter").get("waves") as Array).size()
+	## Boss房开场对白在冻结房里播不完，移除后直接进第一波。
+	var finale: Node = room.get_node_or_null("Chapter4Finale")
+	if finale != null:
+		room.remove_child(finale)
+		finale.free()
+		battle.set("_intro_requested", false)
 	battle.call("_start_next_wave")
 	var support: Node = battle.call("_spawn_unit", "support_placeholder", "support", Vector2(100,100))
 	var hostile: Node = battle.call("_spawn_unit", "weak_squad_rhodes3", "enemy", Vector2(160,100))
@@ -61,6 +67,9 @@ func _traverse_tail() -> void:
 	var squad: Node = room.get_node("MainlineSquad")
 	squad.set("cinematic", false)
 	var body: Node = squad.get("members")[int(squad.get("controlled_index"))]
+	## 冻结房里结算演出走不完，直接收起搜刮再走出口。
+	room.get("loot_ui").call("close_loot")
+	room.get("loot_ui").set("presentation_busy", false)
 	_check(bool(room.call("take_exit", "reward_3", body)), "dev hidden exit accepts controlled player")
 	for frame: int in range(6):
 		await process_frame
@@ -68,6 +77,7 @@ func _traverse_tail() -> void:
 	room.process_mode = Node.PROCESS_MODE_DISABLED
 	_check(str(room.get("room_id")) == "reward_3", "real hidden transition reaches terminal supplies")
 	room.get("loot_ui").call("close_loot")
+	room.get("loot_ui").set("presentation_busy", false)
 	squad = room.get_node("MainlineSquad")
 	squad.set("cinematic", false)
 	body = squad.get("members")[int(squad.get("controlled_index"))]

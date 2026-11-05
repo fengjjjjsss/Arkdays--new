@@ -108,7 +108,7 @@ func _run() -> void:
 		var data: PackedByteArray = portrait.texture.get_image().get_data()
 		if data == cropped:
 			portraits += 1
-		elif data == hud_king or data == hud_w:
+		elif (data == hud_king or data == hud_w) and portrait.is_visible_in_tree():
 			hud_portraits += 1
 	_check(portraits >= 1, "对白使用原尺寸的弑君者专属头像")
 	_check(hud_portraits == 2, "HUD两个头像都用同一素材的32px版本（不再是几乎看不见的512/1151px原图）")

@@ -74,7 +74,10 @@ const ELITE_FRAMES: Dictionary = {
 "armored_car": "res://resources/animation/floor5/lungmen_armored_car_elite_frames.tres",
 "helicopter": "res://resources/animation/floor5/lungmen_helicopter_elite_frames.tres"
 }
-const ELITE_WRECK: Dictionary = {"armored_car": ["car", 24.0], "helicopter": ["helicopter", 28.0]}
+const ELITE_WRECK: Dictionary = {
+"armored_car": ["car", 24.0, "res://resources/texture/floor5/props/wreck_elite_car.png"],
+"helicopter": ["helicopter", 28.0, "res://resources/texture/floor5/props/wreck_elite_helicopter.png"]
+}
 
 ## 第五层全部 19 个敌方编队（文档代号顺序）。
 static func hostile_template_ids() -> Array[String]:
@@ -115,6 +118,7 @@ static func actor_config(id: String) -> Chapter4ActorConfig:
 		elite.elite_tint = Color(1.0, 1.0, 1.0, 1.0) ## 暗红识别条已在素材内，不再整体染红。
 		elite.wreck_kind = str(ELITE_WRECK[base_id][0])
 		elite.wreck_hp = float(ELITE_WRECK[base_id][1])
+		elite.wreck_art = load(str(ELITE_WRECK[base_id][2])) as Texture2D
 		return elite
 	if id == "c5_rhodes_defender_elite":
 		var commander: Chapter4ActorConfig = Chapter4UnitCatalog.actor_config("rhodes_defender_elite")

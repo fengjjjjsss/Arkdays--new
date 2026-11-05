@@ -8,6 +8,19 @@ class_name DestructibleWreck
 signal cleared(wreck: DestructibleWreck)
 
 const GROUP: StringName = &"chapter5_wreck"
+const BURN_FPS: float = 12.0 ## 火焰与浓烟按此帧率步进，保持像素动画的顿挫。
+const BURN_POINTS: Dictionary = { ## 火点相对足迹中心（贴图未镜像时），对应车体破口。
+"car": [Vector2(-13, -1), Vector2(5, -4), Vector2(16, 3)],
+"helicopter": [Vector2(-11, 3), Vector2(3, 0), Vector2(17, 6)]
+}
+const SMOKE_PUFFS: int = 8 ## 每个火点的烟团数。
+const SMOKE_HEIGHT: float = 48.0 ## 烟柱升到完全消散的高度。
+const SMOKE_Z: int = 8 ## 烟柱盖过经过的单位，与坠毁特效同层。
+const FLAME_OUTER: Color = Color("dd4b22")
+const FLAME_CORE: Color = Color("ffbc57")
+const FLAME_HOT: Color = Color("fff0b0")
+const SMOKE_DARK: Color = Color(0.08, 0.07, 0.07)
+const SMOKE_PALE: Color = Color(0.3, 0.28, 0.27)
 var kind: String = "car" ## fortress_steel / fortress_sandstone / car / helicopter。
 var max_hp: float = 24.0 ## 初值见设计文档第4.1节。
 var current_hp: float = 24.0 ## 鸭子类型兼容 target_is_alive。
@@ -17,11 +30,15 @@ var texture: Texture2D = null ## 残骸外观；源图尺寸不等于碰撞尺�
 var visual_offset: Vector2 = Vector2.ZERO ## 外观相对碰撞中心的偏移。
 var visual_scale: Vector2 = Vector2.ONE
 var tint: Color = Color(1, 1, 1, 1)
+var burning: bool = false ## 精英车机残骸持续燃烧冒烟，清理后熄灭。
 var blocked_cells: Array[Vector2i] = [] ## 实际写入地面路线网格的占格。
 var damage_log: Dictionary = {} ## kind -> 累计伤害（测试核对双方/类型来源）。
 var _sprite: Sprite2D = null
 var _blink_left: float = 0.0
 var _routes: RefCounted = null
+var _smoke: Node2D = null ## 浓烟绘制层，高于单位。
+var _burn_time: float = 0.0
+var _burn_tick: int = 0
 
 ## 配置后入树：先推开重叠角色，再启用碰撞与占格。
 func setup(wreck_kind: String, hp: float, size: Vector2, art: Texture2D, art_offset: Vector2 = Vector2.ZERO) -> void:
@@ -50,6 +67,12 @@ func _ready() -> void:
 	## 与角色同层参与房间 Y 排序（不再整层压在角色头上）；贴图画在本节点血条之下。
 	_sprite.show_behind_parent = true
 	add_child(_sprite)
+	if burning:
+		_smoke = Node2D.new()
+		_smoke.name = "Smoke"
+		_smoke.z_index = SMOKE_Z
+		_smoke.draw.connect(_draw_smoke)
+		add_child(_smoke)
 	_push_out_overlaps()
 	var shape: CollisionShape2D = CollisionShape2D.new()
 	var rectangle: RectangleShape2D = RectangleShape2D.new()
@@ -143,6 +166,10 @@ func clear() -> void:
 	if _routes != null and not blocked_cells.is_empty():
 		_routes.call("set_dynamic_block", blocked_cells, false)
 		blocked_cells.clear()
+	burning = false
+	if _smoke != null:
+		_smoke.queue_free()
+		_smoke = null
 	if _sprite != null:
 		_sprite.modulate = Color(0.45, 0.4, 0.36, 0.55)
 		_sprite.scale = visual_scale * Vector2(1.0, 0.5)
@@ -180,15 +207,69 @@ func _standable(point: Vector2, body: Node2D) -> bool:
 		query.exclude = [(body as CollisionObject2D).get_rid(), get_rid()]
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
-## 受击闪白。
+## 受击闪白；燃烧动画按固定帧率重画，不逐帧重绘。
 func _process(delta: float) -> void:
 	if _blink_left > 0.0:
 		_blink_left -= delta
 		if _sprite != null and not is_dead:
 			_sprite.modulate = Color(2.0, 2.0, 2.0, 1.0) if _blink_left > 0.0 else tint
+	if burning:
+		_burn_time += delta
+		var tick: int = int(_burn_time * BURN_FPS)
+		if tick != _burn_tick:
+			_burn_tick = tick
+			queue_redraw()
+			if _smoke != null:
+				_smoke.queue_redraw()
 
-## 受损后在上方画中立灰色耐久条（与敌方红条区分）。
+## 当前朝向下的火点；贴图镜像时火点同步镜像。
+func _burn_points() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var mirror: float = -1.0 if visual_scale.x < 0.0 else 1.0
+	for value: Variant in BURN_POINTS.get(kind, []):
+		result.append((value as Vector2) * Vector2(mirror, 1.0))
+	return result
+
+## 车体破口上的火舌：逐行收窄并左右摆动，外焰包内芯，顶端飘出火星。
+func _draw_flames() -> void:
+	var points: Array[Vector2] = _burn_points()
+	for index: int in range(points.size()):
+		var anchor: Vector2 = points[index]
+		var height: int = 7 + (_burn_tick + index * 3) % 4
+		var phase: float = float(_burn_tick) * 0.9 + float(index) * 2.0
+		for row: int in range(height):
+			var rise: float = float(row) / float(height)
+			var half: float = roundf((2.8 * (1.0 - rise * rise) + 0.25) * 2.0) * 0.5
+			var x: float = anchor.x + roundf(sin(rise * 3.0 + phase) * rise * 3.0) * 0.5
+			var y: float = anchor.y - float(row)
+			draw_rect(Rect2(x - half, y, half * 2.0, 1.0), FLAME_OUTER)
+			if rise < 0.72:
+				draw_rect(Rect2(x - half * 0.5, y, half, 1.0), FLAME_CORE)
+			if rise < 0.3:
+				draw_rect(Rect2(x - half * 0.2, y, half * 0.4, 1.0), FLAME_HOT)
+		var spark: float = float((_burn_tick + index * 5) % 12)
+		draw_rect(Rect2(anchor + Vector2(sin(phase) * 2.0, -float(height) - spark), Vector2.ONE * 0.5), Color(1.0, 0.63, 0.22, 1.0 - spark / 12.0))
+
+## 每个火点一条烟柱：烟团从破口升起，变大、变淡并随风偏移，坐标取整保持像素感。
+func _draw_smoke() -> void:
+	var clock: float = float(_burn_tick) / BURN_FPS
+	var points: Array[Vector2] = _burn_points()
+	for index: int in range(points.size()):
+		for puff: int in range(SMOKE_PUFFS):
+			var life: float = fposmod(clock * 0.3 + float(puff) / float(SMOKE_PUFFS) + float(index) * 0.37, 1.0)
+			var sway: float = sin(life * 6.0 + float(index) * 2.1 + float(puff)) * (1.0 + life * 5.0)
+			var center: Vector2 = (points[index] + Vector2(sway + life * 9.0, -6.0 - life * SMOKE_HEIGHT)).round()
+			var radius: float = roundf(2.0 + life * 6.0)
+			var narrow: float = roundf(radius * 0.6)
+			var color: Color = SMOKE_DARK.lerp(SMOKE_PALE, life)
+			color.a = 0.82 * (1.0 - life * life)
+			_smoke.draw_rect(Rect2(center - Vector2(radius, narrow), Vector2(radius, narrow) * 2.0), color)
+			_smoke.draw_rect(Rect2(center - Vector2(narrow, radius), Vector2(narrow, radius) * 2.0), color)
+
+## 燃烧画在贴图之上；受损后在上方画中立灰色耐久条（与敌方红条区分）。
 func _draw() -> void:
+	if burning and not is_dead:
+		_draw_flames()
 	if is_dead or current_hp >= max_hp:
 		return
 	var width: float = minf(footprint.x, 40.0)

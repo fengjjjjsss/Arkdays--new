@@ -116,6 +116,8 @@ func _melee(mode: String) -> void:
 		collision.shape = shape
 		wall.add_child(collision)
 		room.add_child(wall)
+		## 视线结果缓存0.1秒，正式地图的墙不会中途出现；清掉缓存才能测到放手时的复检。
+		attacker.set("_line_left", 0.0)
 	await _wait_weapon(attacker)
 	if mode=="hit":
 		_check(is_equal_approx(float(target.get("current_hp")),hp-2.0),"only completed melee windup deals configured2 damage")

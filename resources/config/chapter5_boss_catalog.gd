@@ -64,4 +64,5 @@ static func boss_config(id: String) -> EnemyConfig:
 	elif id == "enemy_hoshiguma":
 		data.max_hp = 350
 		data.defense = 3.0
+		data.move_speed = 40.0
 	return data

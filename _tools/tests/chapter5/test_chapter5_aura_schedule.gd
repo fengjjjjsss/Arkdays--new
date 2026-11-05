@@ -66,7 +66,10 @@ func _test_response() -> void:
 	limits["hostile_formations"] = 2
 	limits["hostile_actors"] = 26
 	_check(not bool(_battle.call("_hostile_budget_fits", 3, 1)), "formation cap rejects whole additional batch")
-	_check(not bool(_battle.call("_hostile_budget_fits", 1, 13)), "actor cap rejects whole additional batch")
+	var actors_before: int = int(_battle.call("hostile_actors"))
+	var population: float = float((load("res://scene/chapter5/chapter5_boss_auras.gd") as Script).call("population_scale", _room))
+	var scaled: Dictionary = _battle.get("rules").call("scaled_hostile_budget", limits, population) as Dictionary
+	_check(not bool(_battle.call("_hostile_budget_fits", 1, int(scaled["hostile_actors"]) - actors_before + 1)), "actor cap rejects whole additional batch")
 	_check(int(limits["hostile_formations"]) == 2 and int(limits["hostile_actors"]) == 26, "base budgets remain unchanged")
 	_field.call("capture", _room.get_node("Blue1"))
 	_battle.call("step", 0.74)
@@ -75,7 +78,7 @@ func _test_response() -> void:
 	_check(_source("enemy_gate_response").size() == 2, "real live Texas deploys whole queued response at .75")
 	_check((_battle.get("_active_batch") as Array).has(original), "original wave retained in merged batch")
 	_check(int(_battle.get("_current_wave_index")) == 0, "future planned wave never advances")
-	_check(int(_battle.call("hostile_formations")) == 3 and int(_battle.call("hostile_actors")) == 31, "both scaled budgets admit complete response")
+	_check(int(_battle.call("hostile_formations")) == 3 and int(_battle.call("hostile_actors")) > actors_before, "both scaled budgets admit complete response")
 	limits["hostile_formations"] = 20
 	limits["hostile_actors"] = 200
 	_field.call("capture", _room.get_node("Blue0"))

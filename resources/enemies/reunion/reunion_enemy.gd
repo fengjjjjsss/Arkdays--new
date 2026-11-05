@@ -4,12 +4,13 @@ extends Enemy
 enum Role { HOUND, SOLDIER, SCAVENGER, RIOTER, CASTER }
 @export var role: Role = Role.SOLDIER ## 场景选择具体战斗行为
 const PROJECTILE: PackedScene = preload("res://scene/ranged_bullet.tscn")
+const HOUND_BITE_INTERVAL: float = 1.2 ## 猎狗贴身咬击间隔，长于玩家1秒受击无敌。
 var _cooldown: float = 1.6 ## 出生后保留反应时间
 var _windup: float = 0.0 ## 攻击蓄力期间停止移动
 var _aim: Vector2 = Vector2.RIGHT ## 施法开始锁定方向
 var _hazards: Array[Node2D] = [] ## 死亡取消尚未结算的攻击
 
-## 猎狗身体仍为4px，咬击区域6.5px覆盖12px站距，不扩张窄路碰撞体。
+## 猎狗身体仍为4px，咬击区域6.5px覆盖到玩家碰撞体12px的站距，不扩张窄路碰撞体。
 func _ready() -> void:
 	super._ready()
 	if role == Role.HOUND:
@@ -36,6 +37,9 @@ func _physics_process(delta: float) -> void:
 				_fire_spell()
 		return
 	_cooldown = maxf(0.0, _cooldown - delta * get_attack_rate_scale())
+	if role == Role.HOUND:
+		_bite_overlapping_player()
+		return
 	if role != Role.RIOTER and role != Role.CASTER:
 		return
 	var player: Player = _find_player()
@@ -57,10 +61,11 @@ func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
 		return Vector2.ZERO
 	var player: Player = _find_player()
 	if role == Role.HOUND and nav_mode == NavMode.CHASE_PLAYER and player != null and player.current_hp > 0:
-		var gap: float = global_position.distance_to(player.global_position)
+		var bite_point: Vector2 = _bite_point(player)
+		var gap: float = global_position.distance_to(bite_point)
 		if gap < 18.0 and (nav_mode == NavMode.CHASE_PLAYER or gap < 10.0) and _has_sight(player.global_position):
-			# 保留速度105追击，但身体停在咬击距离；被玩家穿过时退到外侧。
-			var toward: Vector2 = global_position.direction_to(player.global_position)
+			# 保留追击速度，但身体停在咬击距离；被玩家穿过时退到外侧。
+			var toward: Vector2 = global_position.direction_to(bite_point)
 			if toward == Vector2.ZERO:
 				toward = Vector2.RIGHT
 			var correction: float = clampf((gap - 12.0) / maxf(_get_speed() * delta, 0.001), -1.0, 1.0)
@@ -69,6 +74,26 @@ func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
 		if global_position.distance_to(player.global_position) < 105.0 and _has_sight(player.global_position):
 			return Vector2.ZERO
 	return super._compute_move_direction(delta, target_pos)
+
+## 玩家碰撞体在脚下，站距按它计算，四个方向贴身都能真正咬到。
+func _bite_point(player: Player) -> Vector2:
+	var body: Node2D = player.get_node_or_null("CollisionShape2D") as Node2D
+	return body.global_position if body != null else player.global_position
+
+## 入区回调只触发一次；站着不动的玩家按固定间隔继续挨咬。
+func _bite_overlapping_player() -> void:
+	if _cooldown > 0.0:
+		return
+	for body: Node2D in touch_damage_area.get_overlapping_bodies():
+		if body is Player and (body as Player).current_hp > 0:
+			_on_touch_body_entered(body)
+			return
+
+## 猎狗每次咬击都重置间隔，入区与持续咬击不在同一时刻叠加。
+func _on_touch_body_entered(body: Node2D) -> void:
+	super._on_touch_body_entered(body)
+	if role == Role.HOUND and body is Player:
+		_cooldown = HOUND_BITE_INTERVAL
 
 ## 仅检测 World 层，士兵和友方身体不会阻止施法。
 func _has_sight(target: Vector2) -> bool:

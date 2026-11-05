@@ -29,10 +29,9 @@ func can_hover(actor: Node2D, point: Vector2) -> bool:
 		var area: Area2D = actor.get_node("ToachDamageArea") as Area2D
 		var fitted: CollisionShape2D = area.get_node("CollisionShape2D") as CollisionShape2D
 		var center: Vector2 = actor.get_meta(&"damage_volume_center") as Vector2
-		var sprite: AnimatedSprite2D = actor.get_node("AnimatedSprite2D") as AnimatedSprite2D
-		center.x *= -1.0 if sprite.flip_h else 1.0
+		## 净空判定不能随朝向镜像：否则贴墙时转身就改变结果，转向与判定互相触发，单位每帧左右翻转。
 		query.shape = fitted.shape
-		query.transform = Transform2D(0.0, point + center)
+		query.transform = Transform2D(0.0, point + Vector2(0.0, center.y))
 		query.margin = 6.0
 		return space.intersect_shape(query, 1).is_empty()
 	return true

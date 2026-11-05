@@ -14,6 +14,9 @@ var _platform_seek_left: float = 0.0 ## Bound route searches to combat scanning 
 var _platform_destination: Vector2 = Vector2(INF, INF) ## Cached ground approach, never the elevated body.
 var weapon: Node = null ## Animation-gated, finite and independently reloaded weapons.
 var _flight: RefCounted = preload("res://resources/enemies/drone/flight_clearance.gd").new() ## Shared flight clearance, independent of ground routing.
+const AIR_FACING_DEADZONE: float = 8.0 ## 飞行单位横向分量低于此值不转身（速度px/秒，目标横距px）。
+const AIR_FACING_HOLD: float = 0.3 ## 飞行单位转身后保持朝向的秒数；载具素材不对称，频繁翻转观感像瞬移。
+var _air_facing_left: float = 0.0 ## 飞行单位转身保持的剩余时间。
 var _trace_left: float = 0.0 ## Visible shot feedback duration.
 var _trace_end: Vector2 = Vector2.ZERO ## Local trace destination.
 var _blasted: bool = false ## 第五层自爆虫：主动自爆与死亡爆炸只结算一次。
@@ -205,6 +208,7 @@ func _physics_process(delta: float) -> void:
 	_attack_left = maxf(0.0, _attack_left - delta * status.weaken_attack_multiplier() * preload("res://scene/chapter5/chapter5_boss_auras.gd").attack_rate_scale(self))
 	_platform_seek_left = maxf(0.0, _platform_seek_left - delta)
 	_trace_left = maxf(0.0, _trace_left - delta)
+	_air_facing_left = maxf(0.0, _air_facing_left - delta)
 	var dynamic_draw: bool = _needs_dynamic_draw()
 	if dynamic_draw or _drew_dynamic:
 		queue_redraw() ## 空中阴影是静态的；只有轨迹/预警/引信在画或刚结束时才逐帧重画。
@@ -840,8 +844,24 @@ func _sync_animation() -> void:
 		animated_sprite.play(&"move")
 		if velocity.length() < 1.0:
 			animated_sprite.pause()
-	if absf(velocity.x) > 1.0:
+	if is_air:
+		_sync_air_facing()
+	elif absf(velocity.x) > 1.0:
 		animated_sprite.flip_h = (velocity.x > 0.0) if actor_data.attack_faces_left else (velocity.x < 0.0)
+
+## 飞行单位交战时朝向目标、否则朝向航向；分量过小不转身，转身后短暂保持。
+func _sync_air_facing() -> void:
+	if _air_facing_left > 0.0:
+		return
+	var heading: float = velocity.x
+	if route_engaged and target_is_alive(combat_target):
+		heading = combat_target.global_position.x - global_position.x
+	if absf(heading) <= AIR_FACING_DEADZONE:
+		return
+	var flip: bool = (heading > 0.0) if actor_data.attack_faces_left else (heading < 0.0)
+	if flip != animated_sprite.flip_h:
+		animated_sprite.flip_h = flip
+		_air_facing_left = AIR_FACING_HOLD
 
 ## 我方支援（如奇兵入场）隐匿时半透明；敌方阵营沿用父类完全隐形。
 func stealth_alpha() -> float:

@@ -162,6 +162,9 @@ func _configure_exits() -> void:
 	var options: Array[Dictionary] = route.choices()
 	if standalone_preview:
 		options = _preview_exit_choices()
+	## 第四层关底只从中央蓝门离开，直达试玩也不开路线出口。
+	if get_node_or_null("Chapter4Finale") != null:
+		options.clear()
 	## 第三个出口只在场景提供 LevelGateMid 时参与（第五层选路最多三项）。
 	var gate_names: Array[String] = ["LevelGate", "LevelGateRight", "LevelGateMid"]
 	for index: int in range(gate_names.size()):

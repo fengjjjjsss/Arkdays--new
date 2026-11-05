@@ -1,6 +1,7 @@
 ## ===== 第四章跨房集成：真实出口、重试快照与安全占位 =====
 extends SceneTree
 const ROOM_PATH: String = "res://scene/chapter4/chapter4_room.tscn"
+const FLOOR5_START: String = "res://scene/chapter5/chapter5_start.tscn"
 var _checks: int = 0 ## 跨房行为断言数量。
 var _failures: int = 0 ## 任一断言失败返回非零。
 var _state: Node = null ## autoload就绪后动态获取，避免脚本预编译依赖。
@@ -49,7 +50,8 @@ func _settle() -> Node2D:
 
 ## Wait for actual clear banner, dialogue and loot readiness before exercising an exit.
 func _wait_clear_presentation(room: Node, tier: String) -> bool:
-	var deadline_ms: int = Time.get_ticks_msec() + 6000
+	## Boss要播完整段撤退对白，等待时间比普通房长。
+	var deadline_ms: int = Time.get_ticks_msec() + (20000 if tier == "boss" else 6000)
 	while is_instance_valid(room) and Time.get_ticks_msec() < deadline_ms:
 		await _pump()
 		var loot: Node = room.get("loot_ui")
@@ -57,8 +59,12 @@ func _wait_clear_presentation(room: Node, tier: String) -> bool:
 		if room.has_node("MissionComplete") or room.has_node("CampaignDialogue") or bool(squad.get("cinematic")) or (loot != null and bool(loot.get("presentation_busy"))):
 			continue
 		if tier == "boss":
-			return str(room.get_node("Chapter4Finale").get("phase")) == "gate"
-		if tier in ["normal", "hard", "extreme", "hidden", "reward"]:
+			## 撤退对白期间搜刮锁可能已解开，要等中央蓝门真正开放。
+			if str(room.get_node("Chapter4Finale").get("phase")) == "gate":
+				return true
+			continue
+		## 奖励房要开宝箱才生成搜刮，到这里已无需等待。
+		if tier in ["normal", "hard", "extreme", "hidden"]:
 			if loot == null or str(loot.get("phase")) != "list" or not paused:
 				continue
 			var panel: Control = loot.get("_panel") as Control
@@ -66,6 +72,10 @@ func _wait_clear_presentation(room: Node, tier: String) -> bool:
 				continue
 		return true
 	return false
+
+## 终局换房后旧Boss房已释放，只读当前场景。
+func _on_floor_five() -> bool:
+	return current_scene != null and current_scene.scene_file_path == FLOOR5_START
 
 ## Exercise the real central Area2D, real two-second fade and final dialogue.
 func _finish_finale(room: Node) -> void:
@@ -91,13 +101,11 @@ func _finish_finale(room: Node) -> void:
 	await physics_frame
 	var entered_ms: int = Time.get_ticks_msec()
 	main.global_position = entrance.global_position
-	deadline = Time.get_ticks_msec() + 6000
-	while str(finale.get("phase")) != "continued" and Time.get_ticks_msec() < deadline:
+	deadline = Time.get_ticks_msec() + 8000
+	while not _on_floor_five() and Time.get_ticks_msec() < deadline:
 		await _pump()
 	_check(entries[0] == 1, "Actual controlled body entered central Area2D exactly once")
-	_check(str(finale.get("phase")) == "continued" and Time.get_ticks_msec() - entered_ms >= 1950, "Real two-second fade and Misha dialogue reach continued")
-	var title: Label = finale.find_child("ToBeContinued", true, false) as Label
-	_check(title != null and title.text == "TO BE CONTINUED" and title.is_visible_in_tree(), "Black ending displays TO BE CONTINUED")
+	_check(_on_floor_five() and Time.get_ticks_msec() - entered_ms >= 1950, "Real two-second fade and Misha dialogue reach floor five start")
 
 ## 在真实碰撞回调中再次请求提交，验证逻辑锁立即生效而形状延迟停用。
 func _record_physical_entry(body: Node, gate: Node) -> void:
@@ -158,15 +166,16 @@ func _run() -> void:
 					break
 				battle.call("force_complete_current_wave")
 		var clear_ready: bool = await _wait_clear_presentation(room, tier)
-		_check(clear_ready, "clear presentation and real loot or central gate are ready within six real seconds")
+		_check(clear_ready, "clear presentation and real loot or central gate are ready in time")
 		if room.get("loot_ui") != null:
 			room.get("loot_ui").call("close_loot")
 		_check(bool(room.get("room_cleared")), "completed room opens exits")
 		if tier == "boss":
 			_check(depth == 8 and current_route.call("choices").is_empty(), "Boss is terminal route room")
 			await _finish_finale(room)
-			_check(str(room.get_node("Chapter4Finale").get("phase")) == "continued", "final Boss room ends route with continued")
+			_check(_on_floor_five(), "final Boss room continues into floor five")
 			paused = false
+			room = current_scene as Node2D
 			break
 		var options: Array = current_route.call("choices")
 		var branch: int = 1 if options.size() == 2 else 0

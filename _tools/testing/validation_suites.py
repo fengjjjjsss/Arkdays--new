@@ -115,6 +115,7 @@ SUITES = {
         Case(name='squad_tactics', script='tests/squad/test_squad_tactics.gd', marker='SQUAD_TACTICS_PASS:', timeout=90),
         Case(name='map4_cleanup', script='tests/squad/test_map4_cleanup.gd', marker='MAP4_CLEANUP_PASS:', timeout=90),
         Case(name='offscreen_indicators', script='tests/ui/test_offscreen_indicators.gd', marker='OFFSCREEN_INDICATORS_PASS:', timeout=60),
+        Case(name='solo_hud', script='tests/ui/test_solo_hud.gd', marker='SOLO_HUD_PASS:', timeout=60),
     ],
     'centurion-observe-fresh': [
         Case(name='centurion_observe_fresh', script='diagnostics/observe_centurion.gd', marker='CENTURION_OBSERVATION_RESULT:', timeout=120, engine_args=('--fixed-fps', '60'), user_args=()),

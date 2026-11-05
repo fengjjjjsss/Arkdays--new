@@ -2,10 +2,10 @@
 extends "res://_tools/tests/support/test_harness.gd"
 
 var room: Node2D = null
-var source: Enemy = null
-var target: Enemy = null
-var operator: Enemy = null
-var fortress: Enemy = null
+var source: Node = null
+var target: Node = null
+var operator: Node = null
+var fortress: Node = null
 var weapon: Node = null
 var friendly_weapon: Node = null
 
@@ -26,9 +26,9 @@ func _freeze(node: Node) -> void:
 		_freeze(child)
 
 ## 真实第四/五层演员，使用生产武器子节点及独立配置。
-func _actor(id: String, faction: String, point: Vector2) -> Enemy:
-	var actor: Enemy = load("res://resources/enemies/common/chapter4_actor.gd").new() as Enemy
-	var data: Chapter4ActorConfig = load("res://resources/config/chapter5_unit_catalog.gd").call("actor_config", id).duplicate() as Chapter4ActorConfig
+func _actor(id: String, faction: String, point: Vector2) -> Node:
+	var actor: Node = load("res://resources/enemies/common/chapter4_actor.gd").new() as Node
+	var data: Resource = load("res://resources/config/chapter5_unit_catalog.gd").call("actor_config", id).duplicate() as Resource
 	actor.call("configure", data, faction, null, Vector2.ZERO)
 	actor.position = point
 	room.add_child(actor)
@@ -101,20 +101,20 @@ func _run() -> void:
 	unit.set("goal_position", unit.position)
 	room.add_child(unit)
 	_freeze(unit)
-	source = unit.get("boss") as Enemy
+	source = unit.get("boss") as Node
 	_check(source.is_in_group(&"chapter5_aura_source"), "real BossUnit registers source")
-	operator = (load(EnemyPaths.scene_path("enemy_texas")) as PackedScene).instantiate() as Enemy
-	operator.config = operator.config.duplicate() as EnemyConfig
+	operator = (load(EnemyPaths.scene_path("enemy_texas")) as PackedScene).instantiate() as Node
+	operator.config = operator.config.duplicate() as Resource
 	operator.config.move_speed = 0.0
 	operator.position = Vector2(100, 100)
 	room.add_child(operator)
 	_freeze(operator)
 	target = _actor("support_placeholder", "support", Vector2(180, 100))
-	fortress = field.call("fortress", room, "F0", "steel", Vector2(400, 160)) as Enemy
+	fortress = field.call("fortress", room, "F0", "steel", Vector2(400, 160)) as Node
 	_freeze(fortress)
-	var shooter: Enemy = _actor("armored_car", "enemy", Vector2(100, 160))
+	var shooter: Node = _actor("armored_car", "enemy", Vector2(100, 160))
 	weapon = shooter.get("weapon") as Node
-	var friendly: Enemy = _actor("armored_car", "support", Vector2(160, 220))
+	var friendly: Node = _actor("armored_car", "support", Vector2(160, 220))
 	friendly_weapon = friendly.get("weapon") as Node
 	_rates(1.2)
 	source.call("_take_damage", 999999.0, null, &"direct")

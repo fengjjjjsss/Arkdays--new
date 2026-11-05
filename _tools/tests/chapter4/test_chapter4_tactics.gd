@@ -166,7 +166,9 @@ func _march(id: String, template_id: String) -> void:
 	var door: Variant = battle.doors[0]
 	var unit: Variant = battle._spawn_unit(template_id,"enemy",door.global_position + door.spawn_offset,door.gate_id)
 	unit.process_mode = Node.PROCESS_MODE_ALWAYS
+	## 编队接敌后打完再走，诱饵必须打得死；打不死的靶子会把编队永远留在原地。
 	var distraction: Node2D = _friendly(room, unit.checkpoint_route[0] + Vector2(8,0))
+	distraction.set("current_hp", 8.0)
 	var expected_steps: int = unit.checkpoint_route.size()
 	var steps: int = 0
 	for frame: int in range(6000):
@@ -175,8 +177,8 @@ func _march(id: String, template_id: String) -> void:
 		steps = maxi(steps, unit.checkpoint_index)
 		if not unit.checkpoints_pending():
 			break
-	_check(not unit.checkpoints_pending() and steps == expected_steps and expected_steps >= 2, id + template_id + " physically completes every saved checkpoint")
-	_check(distraction.get("current_hp") < 100000.0, id + template_id + " may attack while continuing its checkpoint march")
+	_check(not unit.checkpoints_pending() and steps == expected_steps and expected_steps >= 2, id + template_id + " physically completes every saved checkpoint steps=%d/%d center=%s anchor=%s path=%s route=%s" % [steps, expected_steps, str(unit.center()), str(unit.anchor_position), str(unit.get("_anchor_path")), str(unit.checkpoint_route)])
+	_check(not is_instance_valid(distraction) or float(distraction.get("current_hp")) < 8.0, id + template_id + " fights the target on its route, then resumes the checkpoint march")
 	_check(unit.alive_members().size() == unit.members.size(), "formation route completes without sacrificing members")
 	print("TACTICAL_MARCH: ",id," ",template_id," points=",steps," center=",unit.center())
 	room.queue_free()

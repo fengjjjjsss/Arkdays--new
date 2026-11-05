@@ -147,10 +147,12 @@ func _run() -> void:
 	_check(following.center().x > start.x + 15.0, "real escort bodies follow displaced patrol owner through physics")
 	_check(following.center().distance_to(hoshi.global_position) < start.distance_to(hoshi.global_position), "follow closes actual distance, not only metadata")
 	for frame: int in range(220):
-		hoshi.global_position += Vector2(0,-40.0/60.0)
+		hoshi.global_position += Vector2(0,-float(hoshi.call("_get_speed"))/60.0)
 		following.goal_position = battle._goal_for(following)
 		await physics_frame
-	_check(following.center().distance_to(hoshi.global_position) < 55.0, "guards remain near continuously moving40px/sec owner")
+	_check(following.center().distance_to(hoshi.global_position) < 55.0, "guards remain near continuously moving owner dist=%.1f owner_speed=%.1f escort_speed=%.1f" % [following.center().distance_to(hoshi.global_position), float(hoshi.call("_get_speed")), float(following.get("_march_speed"))])
+	_check(is_equal_approx(float(hoshi.call("_get_speed")), 30.0), "floor-four Hoshiguma patrols at 30px/sec")
+	_check(float(following.get("_march_speed")) >= 50.0, "slow owner keeps escort catch-up speed")
 	room.queue_free()
 	await process_frame
 	await process_frame

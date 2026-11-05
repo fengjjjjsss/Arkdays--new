@@ -1,6 +1,15 @@
 ## ===== Real party support, upgrade checkpoint and timer bomb regression =====
 extends SceneTree
 
+## 全队已持有效果的等级总和。
+func _effect_levels(gs: Node) -> int:
+	var total: int = 0
+	var table: Dictionary = gs.call("effect_table") as Dictionary
+	for role: Variant in table:
+		for series: Variant in (table[role] as Dictionary):
+			total += int((table[role] as Dictionary)[series])
+	return total
+
 ## Minimal real gate contract prevents missing-node warnings in isolated reward tests.
 class TestGate extends Node:
 	var activated: bool = false
@@ -172,14 +181,15 @@ func _run() -> void:
 	var ui2: CanvasLayer = CanvasLayer.new()
 	ui2.name = "UI"
 	reward2.add_child(ui2)
-	var owned_after: int = (gs.call("owned_effect_ids") as Array).size()
+	## 第二间可能抽到升级，条目数不变，改按总等级判断确实领到了。
+	var levels_after: int = _effect_levels(gs)
 	reward2.call("_open_next_pool", ui2)
 	for step: int in range(6):
 		if bool(reward2.get("_reward_done")):
 			break
 		reward2.call("choose_pool_index", 0)
 		await process_frame
-	_check((gs.call("owned_effect_ids") as Array).size() > owned_after and gate2.activated,
+	_check(_effect_levels(gs) > levels_after and gate2.activated,
 		"第二间奖励房同样能领满并开出口")
 	_check(gs.get("claimed_rewards") == ["reward3a", "reward3b"], "reward ownership records both rooms once")
 	reward2.free()

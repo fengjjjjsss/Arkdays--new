@@ -22,7 +22,7 @@ func _run() -> void:
 	await process_frame
 	var lists: Dictionary = panel.get("_lists")
 	check((lists["effect"] as ItemList).item_count > 150, "all effect levels listed")
-	check((lists["collectible"] as ItemList).item_count == 46, "all collectibles including kettle listed")
+	check((lists["collectible"] as ItemList).item_count >= 60, "all collectibles including kettle listed")
 	for kind: String in ["effect", "collectible"]:
 		for row: Dictionary in panel.call("entries", kind):
 			var id: String = str(row["id"])

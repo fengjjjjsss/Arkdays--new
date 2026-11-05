@@ -40,6 +40,7 @@ var _routes: RefCounted = null ## Shared room route geometry.
 var _anchor_path: PackedVector2Array = PackedVector2Array() ## Cohesive center route.
 var _path_left: float = 0.0 ## Center route refresh delay.
 var _march_speed: float = 35.0 ## Slowest body defines formation march.
+const ESCORT_MIN_SPEED: float = 50.0 ## Boss护卫行军下限，慢速Boss也能被追上。
 var network_march: bool = false ## 关底路线网络编队：行军锚按路网图选路，任一成员接敌即停步交战。
 var road_axis: Vector2 = Vector2.ZERO ## 路线编队当前行进的道路方向（四向取整），成员槽位据此排成路上纵队。
 
@@ -490,7 +491,7 @@ func bind_boss_escort(boss: Node2D, slots: Array[Vector2]) -> void:
 
 ## 护卫略快于首领实际移动速度，可收拢队形而非巡逻几圈后掉队。
 func _sync_escort_speed(boss: Node2D) -> void:
-	var speed: float = float(boss.call("_get_speed")) * (1.4 if int(boss.get("phase")) == 2 else 1.0) * 1.25
+	var speed: float = maxf(ESCORT_MIN_SPEED, float(boss.call("_get_speed")) * (1.4 if int(boss.get("phase")) == 2 else 1.0) * 1.25)
 	_march_speed = INF
 	for member: Enemy in alive_members():
 		member.config.move_speed = maxf(float(_escort_base_speeds.get(member.get_instance_id(), member.config.move_speed)), speed)

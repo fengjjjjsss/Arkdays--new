@@ -19,18 +19,29 @@ func _catalog() -> void:
 	var enabled: int = 0
 	var official: int = 0
 	var seen: Dictionary = {}
+	var icons: Dictionary = {}
 	for row: Dictionary in CollectibleCatalog.config()["collectibles"]:
 		var id: String = str(row["collectible_id"])
 		_check(not seen.has(id), "catalog identity unique")
 		seen[id] = true
 		_check(not str(row["display_name"]).is_empty() and not str(row["description"]).is_empty(), "name and description authored")
 		_check(load(str(row["icon_path"])) is Texture2D, "actual icon loads: "+id)
+		if bool(row["enabled"]):
+			_check(not icons.has(str(row["icon_path"])), "enabled collectible icon is its own: "+id)
+			icons[str(row["icon_path"])] = id
 		if id.begins_with("C"):
 			official += 1
 			enabled += 1 if bool(row["enabled"]) else 0
 			_check(bool(row["unique"]), "official collectibles unique")
 	_check(official > 0 and enabled > 0 and enabled <= official, "catalog contains enabled unique definitions without a historical count")
 	_check(not bool(CollectibleCatalog.row("C019")["enabled"]), "C019 deferred")
+	var pickup_icons: Dictionary = {}
+	for file: String in DirAccess.get_files_at("res://resources/pickups"):
+		if file.ends_with(".tres"):
+			var pickup: Resource = load("res://resources/pickups/" + file)
+			var texture: Texture2D = pickup.get("icon_texture") as Texture2D
+			_check(texture != null and not pickup_icons.has(texture.resource_path), "pickup icon is its own: "+file)
+			pickup_icons[texture.resource_path] = file
 	_own(["C013","C016","C017","C019"])
 	_check(state.get_damage_bonus("w") == 0.0 and CollectibleCatalog.clear_heal("normal") == 0.0 and CollectibleCatalog.drop_chance(0.1) == 0.1 and not CollectibleCatalog.has_owned("C019"), "disabled definitions do not activate even if force-owned")
 	_check(not state.grant_effect("w_guardian") and not state.grant_effect("ks_guardian") and not state.grant_effect("sk_guardian"), "all three obsolete guardian effects removed")

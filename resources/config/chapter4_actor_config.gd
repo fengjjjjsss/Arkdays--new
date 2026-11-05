@@ -48,3 +48,4 @@ class_name Chapter4ActorConfig
 @export var fuse_seconds: float = 0.0 ## 自爆预警时长（沉默/眩晕/目标消失取消）。
 @export var wreck_kind: String = "" ## 第五层持久残骸："car"/"helicopter"；空=沿用第四层短暂坠毁。
 @export var wreck_hp: float = 0.0 ## 持久残骸耐久，0防0法抗。
+@export var wreck_art: Texture2D = null ## 持久残骸贴图，画布与碰撞足迹等大。

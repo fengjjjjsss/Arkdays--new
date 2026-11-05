@@ -17,6 +17,8 @@ func _portrait(dialogue: Node) -> PackedByteArray:
 	return (dialogue.get("_portrait") as TextureRect).texture.get_image().get_data()
 ## 验证标题、多人回应、结算锁与逐句头像。
 func _run() -> void:
+	## 操作指引按存档只播一次；脱离槽位，结果不随本机存档变化，也不写入玩家存档。
+	root.get_node("SaveManager").set("active_slot", -1)
 	root.get_node("GameState").call("reset_run")
 	await _enter("res://scene/floor1/floor1_4.tscn")
 	var room: Node = current_scene
@@ -27,7 +29,7 @@ func _run() -> void:
 	_check(bool(ui.get("level_intro_playing")) and manager.get("phase") == "title", "0-4先显示原关卡标题")
 	_check(not bool(dialogue.call("is_playing")), "标题期间尚未显示对话")
 	_check(int(spawner.get("_current_wave_index")) == -1 and not bool(spawner.get("enabled")), "标题期间波次不开始")
-	_check((ui.get_node("LevelIntro").get_child(0) as Label).text == "0-4 乐此不疲", "0-4标题文字准确")
+	_check((ui.get_node("LevelIntro").get_child(0) as Label).text == "乐此不疲", "0-4标题去掉编号后文字准确")
 	paused = true
 	await create_timer(0.4).timeout
 	_check(bool(ui.get("level_intro_playing")) and not bool(dialogue.call("is_playing")), "暂停不会跨过标题开始剧情")
@@ -45,8 +47,12 @@ func _run() -> void:
 	await _enter("res://scene/floor2/floor2_canal.tscn")
 	room = current_scene
 	manager = room.get_node("MainlineSquad")
-	await create_timer(3.6,false).timeout
-	dialogue = manager.get("_dialogue")
+	## 进场提示在标题播完后再等3.5秒，等到对白真正开始。
+	for step: int in range(150):
+		dialogue = manager.get("_dialogue")
+		if dialogue != null and bool(dialogue.call("is_playing")):
+			break
+		await create_timer(0.1,false).timeout
 	dialogue.set_process(false)
 	_check((dialogue.get("_lines") as Array).size() == 3, "1-2弑君者两句后追加W一句")
 	_check((dialogue.get("_name_label") as Label).text == "弑君者", "教学前两句为弑君者")
@@ -56,8 +62,8 @@ func _run() -> void:
 	_check((dialogue.get("_name_label") as Label).text == "W", "W回应切换说话人")
 	_check((dialogue.get("_text_label") as Label).text == "好了好了这些我都知道，倒是你，别太早死了。", "W回应原文准确")
 	var w_portrait: PackedByteArray = _portrait(dialogue)
-	var w_icon: Image = (load("res://resources/texture/icon.png") as Texture2D).get_image()
-	_check(w_portrait == w_icon.get_region(w_icon.get_used_rect()).get_data(), "W对白使用现有icon.png像素")
+	var w_icon: Image = ((load("res://scene/ui/squad_portraits.gd") as Script).call("for_role", "w") as Texture2D).get_image()
+	_check(w_portrait == w_icon.get_data() or w_portrait == w_icon.get_region(w_icon.get_used_rect()).get_data(), "W对白使用现行W头像像素")
 	_check(w_portrait != king_portrait, "W回应使用不同于弑君者的实际头像")
 	dialogue.call("_process",30.0)
 	_check(not bool(manager.get("cinematic")), "W回应结束才恢复现场")

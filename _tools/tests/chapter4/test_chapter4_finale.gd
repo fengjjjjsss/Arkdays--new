@@ -81,6 +81,8 @@ func _run() -> void:
 			check(room.get_node_or_null("FinaleEntrance") == null, "central entrance waits for complete retreat")
 			await _advance(dialogue)
 	check(await _phase(finale, "gate"), "complete retreat opens central entrance")
+	for exit_gate: Node in room.get("exits"):
+		check(not bool(exit_gate.get("gate_active")) and str(exit_gate.get("option_id")).is_empty(), "Boss room leaves only the central blue door")
 	check(bool(state.get("campaign_dialogue_seen").get("chapter4_boss_outro", false)), "retreat seen recorded by real completion")
 	var loot_ui: Node = room.get_node("Chapter4LootUI")
 	var loot_key: String = str(room.get("loot_key"))

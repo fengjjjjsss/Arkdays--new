@@ -42,6 +42,8 @@ func _run() -> void:
 	await process_frame
 	gs = root.get_node("GameState")
 	gs.reset_run()
+	## 刺阵II+、制高等级受危机门槛限制，按最高危机授予才能覆盖全部等级。
+	gs.set("crisis_level", CrisisLevel.max_level())
 	gs.kingslayer_unlocked = true
 	gs.skullshatterer_unlocked = true
 	room = (load("res://scene/skull_squad_test.tscn") as PackedScene).instantiate()

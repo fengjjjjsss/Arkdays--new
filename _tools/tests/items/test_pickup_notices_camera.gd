@@ -62,9 +62,9 @@ func _run() -> void:
 		_check(w.apply_pickup(config), "W applies " + item)
 		_check(_messages.size() == before + 1, "one signal per successful " + item)
 		var message: String = _messages.back()
-		_check(message.begins_with("W · ") and message.contains("：") and message.length() > config.display_name.length() + 8, "actual effect " + item)
+		_check(message.begins_with("W：") and message.length() > config.display_name.length() + 8, "actual effect " + item)
 		if item == "ally_heal":
-			_check(message.contains("弑君者立即恢复1.0生命"), "heal identifies actual nearest target")
+			_check(message.contains("弑君者恢复1.0生命"), "heal identifies actual nearest target")
 	var rapid: PickupConfig = load("res://resources/pickups/pickup_rapid.tres") as PickupConfig
 	var spiral: PickupConfig = load("res://resources/pickups/pickup_spiral.tres") as PickupConfig
 	var pierce: PickupConfig = load("res://resources/pickups/pickup_pierce.tres") as PickupConfig

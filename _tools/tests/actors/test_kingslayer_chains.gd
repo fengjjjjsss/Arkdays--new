@@ -481,7 +481,7 @@ func _laceration_data() -> void:
 	request["chapter"] = 4
 	_check(_ids(request).has("ks_laceration_3"), "第四层高阶池可出裂伤III")
 	request["lv4_enabled"] = false
-	_check(not _ids(request).has("ks_laceration_3"), "未开启Lv4的池子不出裂伤III")
+	_check(_ids(request).has("ks_laceration_3"), "第四层起不带Lv4资格的池子同样可出裂伤III")
 	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd") as Script
 	_check(int(rewards.call("floor_max_rarity", 3)) == 3 and not bool(rewards.call("effect_allowed_for_floor", "ks_laceration_3", 3)), "前三层保底/商店/工坊的层级上限拦截稀有度4")
 	_check(bool(rewards.call("effect_allowed_for_floor", "ks_laceration_3", 4)), "第四层层级上限放行")
