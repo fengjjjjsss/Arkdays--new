@@ -157,6 +157,8 @@ func show_loot() -> void:
 			text = "%d 源石锭" % int(item["amount"])
 			if not str(item.get("label", "")).is_empty():
 				text = "%s    %s" % [str(item["label"]), text] ## P4插曲额外锭单列，避免与基础锭混为一项
+		elif kind == "misha_growth":
+			text = "米莎成长"
 		else:
 			text = Chapter4Rewards.collectible_label(str(item["collectible_id"]))
 		var button: Button = _button(text)
@@ -172,6 +174,12 @@ func show_loot() -> void:
 			button.pressed.connect(claim_item.bind(str(item["id"])))
 			if kind == "currency":
 				button.icon = INGOT_ICON
+			elif kind == "misha_growth":
+				var growth_id: String = MishaState.next_effect_id()
+				if not growth_id.is_empty():
+					var growth_color: Color = DETAILS.effect_color(int(EffectCatalog.effect_row(growth_id).get("rarity", 1)))
+					_tint(button, growth_color)
+					DETAILS.attach(_overlay, button, Chapter4Rewards.effect_label(growth_id), Chapter4Rewards.effect_description(growth_id), growth_color)
 			elif kind == "collectible":
 				button.icon = load(Chapter4Rewards.collectible_icon(str(item["collectible_id"]))) as Texture2D
 				DETAILS.attach(_overlay, button, Chapter4Rewards.collectible_label(str(item["collectible_id"])), Chapter4Rewards.collectible_description(str(item["collectible_id"])), Color("f3ca64"), Chapter4Rewards.collectible_flavor(str(item["collectible_id"])))

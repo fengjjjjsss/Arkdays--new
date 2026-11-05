@@ -83,7 +83,8 @@ python _tools/data/build_collectibles_json.py --check
 | 三人队伍、角色行为与AI | `scene/squad/mainline_squad.gd`、`scene/actors/player.gd`、`scene/actors/squad_actor.gd`、`scene/actors/skull_actor.gd`及独立AI |
 | 效果抽取／藏品目录与联动 | `scene/items/effect_pool_engine.gd`、`scene/items/effect_catalog.gd`、`scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd` |
 | 交易、事件与奖励 | `scene/chapter4/chapter4_shop.gd`、`scene/chapter4/chapter4_event.gd`、`scene/chapter4/chapter4_rewards.gd` |
-| 插曲计划、目标与账本 | `scene/systems/battle_interlude.gd`、`scene/systems/battle_interlude_task.gd` |
+| 插曲计划、目标与账本 | `scene/systems/battle_interlude.gd`、`scene/systems/battle_interlude_task.gd`；米莎夺取独立于白名单替换，见 `scene/chapter5/misha_seize.gd` |
+| 米莎随队单位与本局状态 | `scene/squad/misha_actor.gd`、`scene/squad/misha_state.gd`；由 `mainline_squad.gd` 在第五层正式路线安装 |
 | 换房、标题、对白与终局 | `scene/world/room_transition.gd`、`scene/world/room_fade.gd`、`scene/world/room_warmup.gd`（换房黑屏按层预载演员资源并整局常驻）、`scene/world/room_presentation.gd`、`scene/systems/campaign_dialogue.gd`、`scene/chapter4/chapter4_finale.gd` |
 | 设置、窗口与特效 | `scene/systems/game_settings.gd`、`scene/ui/menu_style.gd`、`scene/systems/audio_manager.gd`、`scene/effects/pixel_fx.gd` |
 

@@ -34,6 +34,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 | 救援、盒子与迷彩 | `test_rescue_collectibles.gd`、`test_w_box.gd`、`test_skull_camouflage.gd`：救援时长/保护、盒子命中阈值与遮挡、诱饵、台上闪避和III代价 |
 | 即时道具与撤收 | `test_p2_collectibles.gd`、`test_skull_withdrawal.gd`、`test_pickup_collectibles.gd`、`test_reinforcements.gd`：敌我弹体与减速、我方非激光远程直接判定（75%命中、无弹体）、医疗余量去重、双援军冻结、撤收真实扣血/合法下台、C055–57 |
 | 截击、裂伤与转进 | `test_kingslayer_chains.gd`、`test_skull_redeployment.gd`、`test_box_relay.gd`：真实准备取消、流血结算、换台令牌、盒子近战与一次终结；截击与裂伤共用夹具但分别重建房间 |
+| 米莎 | `test_misha.gd`（`chapter5` 组）：骨肉资格与逐级成长、不可选中、跟随、半速救援与优先级、拾取交付、榴弹归因、夺取计划、接触掳走、减速示警、击杀放下、搜刮成长、带回蓝门与路线跳转重放。不代表自然游玩平衡 |
 | 战斗插曲 | `test_battle_interludes.gd`：前三层/第四层冻结计划、审核槽替换、实际出生/攻击/取消、奖励去重和既有随机源隔离；第五层另见统一套件 |
 | 普通池与五选一 | `test_standard_effect_pool.gd`、`test_standard_pool_claims.gd`、`test_special5_effect_pool.gd`、`test_effect_pool_engine.gd`：普通3/4同档随机、基础角色防饿死、系列防重、商店真实购买；特殊五选一验证同种子确定性、请求不变、角色/稀有度资格和耗尽，不锁历史候选清单或旧结果SHA |
 | 角色扩展机制 | `test_character_effect_expansion.gd`：揭瓦、交接、佣兵、看破、超会心、挑战者、奇兵、瞬爆、重炮、重刃、优势枪位、感召；`test_new_character_effects.gd`：替身分伤与致命损坏、换形冷却／墙体／高台占位、破片、荫蔽只共享队友同款负面、疾走、荆棘施害者归因与星熊互反终止；`test_new_effect_catalog.gd`核对新效果资格与换形／回收互斥，`test_w_random_projectiles.gd`逐类检查现有随机弹体、W归因及友方安全。均在 `effects` 组 |

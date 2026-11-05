@@ -88,11 +88,19 @@ func reward_chapter() -> int:
 func _on_room_completed(reason: String) -> void:
 	var first: bool = not room_cleared
 	super._on_room_completed(reason)
+	MishaSeize.append_loot(loot_key)
 	if first and room_id == "c5_boss" and reason in ["doctor", "debug"] and not has_node("Chapter4Finale"):
 		var ending: Node = (load("res://scene/chapter4/chapter4_finale.gd") as Script).new() as Node
 		ending.name = "Chapter4Finale"
 		add_child(ending)
 		_present_ending.call_deferred(ending)
+
+## 米莎已被夺走时，本房出口改为只通博士关底；写回快照后中断继续仍按同一路线重放。
+func _configure_exits() -> void:
+	if not standalone_preview and route is Chapter5Route and MishaState.taken():
+		(route as Chapter5Route).jump_to_boss()
+		_store_route_state(route.capture())
+	super._configure_exits()
 
 ## 留出博士败退的片刻再显示未完待续；离树或终局已进入后续阶段时不重复。
 func _present_ending(ending: Node) -> void:
@@ -106,11 +114,12 @@ const FLOOR_INDEX: int = 5 ## 插曲白名单与回报按第五层独立章节�
 
 ## P4第五层插曲：普通/难/高难自然门战图按 battle_interludes.json 第五层白名单开战前冻结（30%、每房至多一次）；
 ## 图内有占位指挥官K不算Boss房；Boss、事件伏击与事件挑战照第四层口径排除。
-## 其后再判博士接管插曲（DoctorTakeover）：与上述插曲互斥，一房只占一个插曲名额。
+## 其后判米莎夺取（MishaSeize），再判博士接管插曲（DoctorTakeover）：三者互斥，一房只占一个插曲名额。
 func _install_interlude(battle: Chapter4Battle, tier: String) -> void:
 	if boss_encounter or bool(get_meta(&"event_ambush_battle", false)) or _is_event_challenge():
 		return
 	_install_battle_interlude(battle, tier)
+	MishaSeize.install(self, battle, tier, loot_key, not standalone_preview)
 	DoctorTakeover.install(self, battle, tier, loot_key, route.depth if route != null and not standalone_preview else 0, not standalone_preview)
 
 ## 第五层白名单战斗插曲（编队替换类）。

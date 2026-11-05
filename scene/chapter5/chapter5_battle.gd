@@ -700,7 +700,7 @@ func doctor_discard(unit: Chapter4Unit, rollback: bool = true) -> void:
 
 ## 干员Boss集团不走路线网络（演员没有普通配置，也不按普通编队行军）。
 func _boss_template(template_id: String) -> bool:
-	return Chapter5BossCatalog.has_template(template_id)
+	return Chapter5BossCatalog.has_template(template_id) or template_id == MishaSeize.TEMPLATE
 
 ## 只有六个完整Boss集团使用真实Boss编队；其余编队沿用第四层工厂。
 func _create_unit(template_id: String) -> Chapter4Unit:

@@ -1,0 +1,10 @@
+{
+  "generator": "built-in image_gen",
+  "prompt": "Chibi pixel art game sprite, about 2 heads tall, oversized head taking half of the body height, tiny body and stubby limbs. Match the art style of the attached W sprite sheet exactly: crisp hard-edged pixels, dark outline, limited palette, no soft gradients, no anti-aliasing blur. Character is the girl from the attached illustration: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black jacket with small gold accents, thick dark charcoal scarf, black shorts, small black shoulder bag. Slightly smaller than the W sprite. Plain pure white background, no ground shadow, no text. One row of 4 poses at the same scale: facing front, facing back, facing left, facing right. Standing, arms relaxed.\n\nReference roles: image 1 is the W in-game pixel sprite sheet, use it for pixel rendering and chibi proportions only. Image 2 is Misha's illustration, use it for character identity and outfit only. Render ONLY Misha, exactly four complete unarmed standing sprites in the specified order. Keep the oversized two-head-tall proportions in all four directions, head 50% of total height, compress the jacket torso and legs, no long legs. Use the same coarse visible pixel grid throughout, approximately 58-60 native pixels tall per character before integer enlargement for presentation, with flat color clusters and dark stepped outlines. Same foot baseline, evenly spaced separate silhouettes with white gutters and outer margins. Side views face strictly left and strictly right. White background.",
+  "references": [
+    "resources/texture/squad/w.png",
+    "art_source/references/floor5/misha/reference.jpg"
+  ],
+  "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-bef1ddbd-e9b2-4a51-ac2d-b4b30c2b9968.png",
+  "file": "standing_pixel.png"
+}

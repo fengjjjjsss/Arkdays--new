@@ -1,0 +1,81 @@
+{
+  "cell_px": 128,
+  "body_height_px": 58,
+  "foot_anchor_px": [
+    64,
+    96
+  ],
+  "palette_limit": 96,
+  "derived": {
+    "side_legs": "rebuilt from STRIDE/LIFT, far leg shaded; source steps unreadable",
+    "upper_body": "head and scarf shared per direction from one master frame",
+    "standing": "identity reference only; its side faces do not match the walk sheets",
+    "left_actions": "aim, rescue and dragged are authored facing right and flipped at runtime"
+  },
+  "texture_sha256": "ccca408d27e071367cd1b1c803a25580f1d7a76220db986e6ff119cc4d493b17",
+  "sources": {
+    "standing_pixel.png": "7de433ccb210bb266b6560bb353dd3beab953ca4231dea0c46a6f9ca454dea21",
+    "walk_side_pixel.png": "f5bef8faa60f9cee95e6bb244bdcd4df6ba8f060c6b5740209cbceb975e1d918",
+    "walk_front_back_pixel.png": "76421c18de19378fc6c8a5ba901187c8d0c806eb571dc78411d732dc47a19a19",
+    "launcher_empty_pixel.png": "181a68ca6692f5bc82bc9dfd62866e59311bdc55985a6c93e7ea63ff97babedb",
+    "rescue_pixel.png": "f4b1065df2dd649b8d1a3e00c29cb89826b9f7bfe546495d13be8ff4fd74a9f8",
+    "dragged_pixel.png": "d3b09e5e8f108bb8096729ac58af95f9ed72d0a073c899c4b83d73a1d42220e2"
+  },
+  "actions": {
+    "walk_down": {
+      "frames": 8,
+      "speed_fps": 13.5,
+      "loop": true
+    },
+    "idle_down": {
+      "frames": 1,
+      "speed_fps": 1.0,
+      "loop": false
+    },
+    "walk_up": {
+      "frames": 8,
+      "speed_fps": 13.5,
+      "loop": true
+    },
+    "idle_up": {
+      "frames": 1,
+      "speed_fps": 1.0,
+      "loop": false
+    },
+    "walk_left": {
+      "frames": 8,
+      "speed_fps": 13.5,
+      "loop": true
+    },
+    "idle_left": {
+      "frames": 1,
+      "speed_fps": 1.0,
+      "loop": false
+    },
+    "walk_right": {
+      "frames": 8,
+      "speed_fps": 13.5,
+      "loop": true
+    },
+    "idle_right": {
+      "frames": 1,
+      "speed_fps": 1.0,
+      "loop": false
+    },
+    "aim": {
+      "frames": 3,
+      "speed_fps": 8.0,
+      "loop": false
+    },
+    "rescue": {
+      "frames": 2,
+      "speed_fps": 3.0,
+      "loop": true
+    },
+    "dragged": {
+      "frames": 2,
+      "speed_fps": 5.0,
+      "loop": true
+    }
+  }
+}

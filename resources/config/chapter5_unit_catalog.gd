@@ -58,6 +58,9 @@ const TEMPLATES: Dictionary = {
 	"order":["c5_shelled_elite","c5_bomber_elite","c5_bomber_elite","c5_bomber_elite","c5_shelled_elite"]},
 "c5_interlude_command_sweep6": {"name":"指挥清剿", "category":"strong_group", "formation":"grid", "front":true, "interlude":true,
 	"order":["rhodes_defender","c5_rhodes_defender_elite","rhodes_defender","rhodes_sniper","rhodes_caster","rhodes_sniper"]},
+## 米莎夺取的额外小队，首位是队长；由 MishaSeize 直接派出，不替换波次槽，也不走路线网络。
+"c5_interlude_misha_seize8": {"name":"米莎夺取小队", "category":"strong_squad", "formation":"loose", "interlude":true,
+	"order":["rhodes_elite","rhodes_melee","rhodes_melee","rhodes_defender","rhodes_defender","rhodes_sniper","rhodes_sniper","rhodes_caster"]},
 ## 旧四种我方编制：第五层已无开场支援，只保留给测试按ID生成；自然援军与第四层同一套（默认三名小兵）。
 "c5_support_assault": {"name":"前线突击", "category":"support", "formation":"loose", "order":["support_soldier","support_soldier","support_reunion_mortar"]},
 "c5_support_shield": {"name":"盾炮掩护", "category":"support", "formation":"loose", "order":["support_defender","support_reunion_mortar","support_reunion_mortar"]},

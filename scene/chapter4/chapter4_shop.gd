@@ -141,6 +141,7 @@ static func effect_options(room_key: String, id: String) -> Array[String]:
 			GameState.effect_pool_state[key] = generated.get(key, {})
 	for value: Variant in good["options"]:
 		result.append(str(value))
+	MishaState.append_offer(result)
 	return result
 
 ## 选择合法效果后才支付，过期候选授予失败时不扣款。
@@ -154,6 +155,9 @@ static func claim_effect(room_key: String, id: String, effect_id: String) -> boo
 	if effect_id.begins_with(Chapter4Rewards.FALLBACK_PREFIX):
 		var role: String = effect_id.trim_prefix(Chapter4Rewards.FALLBACK_PREFIX)
 		GameState.chapter4_fallback_counts[role] = int(GameState.chapter4_fallback_counts.get(role, 0)) + 1
+	elif MishaState.is_effect(effect_id):
+		if not GameState.grant_effect(effect_id):
+			return false
 	else:
 		var size: int = int(good["size"])
 		var legal: bool = false

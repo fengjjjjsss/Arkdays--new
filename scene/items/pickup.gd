@@ -218,6 +218,24 @@ func try_collect_remote(collector: Player) -> bool:
 	return _pickup_claimed
 
 
+## 米莎能否把它带走：未被领取且不在闪烁保留状态。
+func available_to_carry() -> bool:
+	return not _pickup_claimed and not _support_blocked and is_inside_tree()
+
+
+## 米莎捡起：领取锁即时生效，道具离地后把配置交给她；已被领取返回null。
+func carry_away() -> PickupConfig:
+	if _pickup_claimed or is_queued_for_deletion() or config == null:
+		return null
+	_pickup_claimed = true
+	hide()
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	lifetime_timer.stop()
+	queue_free()
+	return config
+
+
 ## 按真实碰撞查询接触者，接触主控优先，也供临近消失的身体领取复用。
 func _physical_contacts() -> Array[Player]:
 	var shape: CollisionShape2D = $CollisionShape2D as CollisionShape2D

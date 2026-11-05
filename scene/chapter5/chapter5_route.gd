@@ -21,6 +21,7 @@ const ROUTE_TIERS: Array[String] = ["normal", "hard", "extreme", "event", "shop"
 var rules: Dictionary = {} ## 注册表 route_rules：房数、候选数、保底、上限、权重与最早深度。
 var rules_version: int = ROUTE_VERSION ## 本路线遵循的规则版本；旧快照重放时沿用快照版本。
 var held_gates: Array[String] = [] ## 开局时持有、能开启专属事件房的藏品ID（已排序）。
+var boss_jump_depth: int = -1 ## 米莎被夺走时所在深度：该房出口只通Boss；-1为未发生。
 
 ## 父类构造先读第四层注册表，这里换成第五层房间与路线规则。
 func _init() -> void:
@@ -41,6 +42,7 @@ func start(p_seed_value: int, legacy: bool = false, events_enabled: bool = true,
 	rules_version = ROUTE_VERSION
 	visited.clear()
 	held_gates.clear()
+	boss_jump_depth = -1
 	consumed_events.clear()
 	occupation_clears.clear()
 	_pools.clear()
@@ -56,6 +58,11 @@ func open_collectible_gates() -> void:
 		if not gate.is_empty() and not held_gates.has(gate) and GameState.has_collectible(gate):
 			held_gates.append(gate)
 	held_gates.sort()
+
+## 米莎被夺走：当前房的出口改为只通Boss，余下选路房全部跳过；重复调用不改变首次深度。
+func jump_to_boss() -> void:
+	if boss_jump_depth < 0:
+		boss_jump_depth = depth
 
 ## 含初始房与Boss的总房数。
 func room_count() -> int:
@@ -73,6 +80,10 @@ func replace_current_event_with_extreme() -> Dictionary:
 func choices() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if depth < 0 or depth >= room_count() - 1:
+		return result
+	if boss_jump_depth >= 0 and depth >= boss_jump_depth:
+		if depth == boss_jump_depth and _rooms.has(BOSS_ID):
+			result.append((_rooms[BOSS_ID] as Dictionary).duplicate(true))
 		return result
 	var slot: int = depth + 1
 	if slot == room_count() - 1:
@@ -212,7 +223,10 @@ func _pick_room(tier: String, picked: Array[String], slot: int, rng: RandomNumbe
 
 ## 只保存可重放的路线身份；候选由种子与已走房间重新推导。
 func capture() -> Dictionary:
-	return {"version": rules_version, "floor": 5, "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate(), "held_gates": held_gates.duplicate()}
+	var snapshot: Dictionary = {"version": rules_version, "floor": 5, "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate(), "held_gates": held_gates.duplicate()}
+	if boss_jump_depth >= 0:
+		snapshot["boss_jump_depth"] = boss_jump_depth
+	return snapshot
 
 ## 校验并按候选逐房重放；任何一步不是当时的合法候选都拒绝，失败不污染当前状态。
 func restore(data: Dictionary) -> bool:
@@ -232,6 +246,7 @@ func restore(data: Dictionary) -> bool:
 	var candidate: Chapter5Route = (get_script() as Script).new() as Chapter5Route
 	candidate.start(int(saved_seed))
 	candidate.rules_version = saved_version
+	candidate.boss_jump_depth = int(data.get("boss_jump_depth", -1))
 	for gate: Variant in saved_gates:
 		if not gate is String:
 			return false
@@ -246,6 +261,7 @@ func restore(data: Dictionary) -> bool:
 	seed_value = candidate.seed_value
 	rules_version = candidate.rules_version
 	held_gates.assign(candidate.held_gates)
+	boss_jump_depth = candidate.boss_jump_depth
 	depth = candidate.depth
 	visited.assign(candidate.visited)
 	occupation_clears.assign(candidate.occupation_clears)

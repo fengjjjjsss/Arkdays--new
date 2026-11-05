@@ -864,6 +864,10 @@ func _spawn_grenade(point: Vector2, direction: Vector2, sky: bool, locked_damage
 	grenade.global_position = point
 	return grenade
 
+## 米莎的榴弹炮：从她身边发射，伤害、暴击、击杀归因与效果全部等同碎骨本人打出。
+func fire_misha_grenade(origin: Vector2, direction: Vector2) -> void:
+	_spawn_grenade(origin, direction, false)
+
 ## 基础每轮0.56/0.66秒，强化0.46(地面)/0.36(台上)秒，射速道具与奖励继续叠加。
 func _get_effective_fire_interval() -> float:
 	var base: float = 0.66 if is_elevated else 0.56

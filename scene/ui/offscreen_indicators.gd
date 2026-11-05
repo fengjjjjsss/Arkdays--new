@@ -11,6 +11,9 @@ const EXIT_SIZE: Vector2 = Vector2(20.0, 8.0) ## 出口箭头略大，清场后�
 const ENEMY_COLOR: Color = Color(1.0, 0.36, 0.3, 0.85) ## 敌人箭头填充色。
 const EXIT_COLOR: Color = Color(0.72, 1.0, 0.9, 0.95) ## 出口箭头填充色，与出口荧光同色系。
 const OUTLINE_COLOR: Color = Color(0.05, 0.04, 0.06, 0.85) ## 深色描边，保证亮地面上可读。
+const ALERT_SIZE: Vector2 = Vector2(30.0, 13.0) ## 警报箭头：掳走米莎的队长，放大显示。
+const ALERT_COLOR: Color = Color(1.0, 0.2, 0.16, 1.0) ## 警报箭头填充色。
+const ALERT_FLASH_PERIOD: float = 0.4 ## 警报箭头闪烁周期（秒）。
 const ENEMY_BUCKETS: int = 32 ## 敌人方向分桶数。
 const EXIT_PULSE_PERIOD: float = 1.6 ## 出口箭头呼吸周期（秒），与出口荧光一致。
 
@@ -43,7 +46,7 @@ func refresh() -> void:
 	var nearest: Dictionary = {}
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Node2D = node as Node2D
-		if enemy == null or not enemy.is_visible_in_tree() or enemy.get("is_dead") == true:
+		if enemy == null or not enemy.is_visible_in_tree() or enemy.get("is_dead") == true or enemy.is_in_group(&"offscreen_alert"):
 			continue
 		if enemy.has_method("is_stealthed") and bool(enemy.call("is_stealthed")):
 			continue
@@ -57,6 +60,15 @@ func refresh() -> void:
 			nearest[bucket] = {"distance": distance, "offset": offset}
 	for bucket: Variant in nearest:
 		marks.append(_mark(center, viewport_size, (nearest[bucket] as Dictionary)["offset"] as Vector2, false))
+	for node: Node in get_tree().get_nodes_in_group(&"offscreen_alert"):
+		var alert: Node2D = node as Node2D
+		if alert == null or alert.get("is_dead") == true:
+			continue
+		var alert_point: Vector2 = to_screen * alert.global_position
+		if not screen.has_point(alert_point):
+			var alert_mark: Dictionary = _mark(center, viewport_size, alert_point - center, false)
+			alert_mark["alert"] = true
+			marks.append(alert_mark)
 	for node: Node in get_tree().get_nodes_in_group(&"level_gate"):
 		var gate: Node2D = node as Node2D
 		if gate == null or gate.get("gate_active") != true or not gate.is_visible_in_tree():
@@ -84,7 +96,8 @@ func _draw() -> void:
 	var pulse: float = 0.75 + 0.25 * sin(_time * TAU / EXIT_PULSE_PERIOD)
 	for mark: Dictionary in marks:
 		var is_exit: bool = bool(mark["exit"])
-		var size: Vector2 = EXIT_SIZE if is_exit else ENEMY_SIZE
+		var is_alert: bool = bool(mark.get("alert", false))
+		var size: Vector2 = ALERT_SIZE if is_alert else EXIT_SIZE if is_exit else ENEMY_SIZE
 		var direction: Vector2 = mark["direction"] as Vector2
 		var side: Vector2 = direction.orthogonal()
 		var center: Vector2 = mark["position"] as Vector2
@@ -94,7 +107,9 @@ func _draw() -> void:
 		var outline: PackedVector2Array = points.duplicate()
 		outline.append(tip)
 		draw_polyline(outline, OUTLINE_COLOR, 2.0)
-		var fill: Color = EXIT_COLOR if is_exit else ENEMY_COLOR
+		var fill: Color = ALERT_COLOR if is_alert else EXIT_COLOR if is_exit else ENEMY_COLOR
 		if is_exit:
 			fill.a *= pulse
+		if is_alert and fmod(_time, ALERT_FLASH_PERIOD) >= ALERT_FLASH_PERIOD * 0.5:
+			fill = Color(1.0, 0.92, 0.7, 1.0)
 		draw_colored_polygon(points, fill)

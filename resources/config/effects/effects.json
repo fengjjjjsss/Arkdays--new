@@ -239,12 +239,14 @@
   "characters": [
     "w",
     "kingslayer",
-    "skull"
+    "skull",
+    "misha"
   ],
   "character_names": {
     "w": "W",
     "kingslayer": "弑君者",
-    "skull": "碎骨"
+    "skull": "碎骨",
+    "misha": "米莎"
   },
   "label_separator": "·",
   "rarity_rates": {
@@ -4732,6 +4734,69 @@
             "scavenge_radius_bonus": 32.0,
             "scavenge_seconds": 4.0
           }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "kind": "core",
+      "max_direct_drop_level": 1,
+      "tags": [
+        "机制"
+      ],
+      "base_weight": 1.0,
+      "series_id": "misha_bone",
+      "character": "misha",
+      "name": "骨肉",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 2,
+          "display": "骨肉I",
+          "description": "米莎救援倒地队员，速度为正常的一半，优先救援碎骨",
+          "short_description": "米莎救援倒地队员，速度为正常的一半，优先救援碎骨",
+          "min_stage": 1,
+          "pool_enabled": false,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {}
+        },
+        {
+          "level": 2,
+          "rarity": 3,
+          "display": "骨肉II",
+          "description": "米莎同时拾取附近掉落物，一次一个交给主控",
+          "short_description": "米莎同时拾取附近掉落物，一次一个交给主控",
+          "min_stage": 4,
+          "pool_enabled": false,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {}
+        },
+        {
+          "level": 3,
+          "rarity": 4,
+          "display": "骨肉III",
+          "description": "米莎同时用榴弹炮辅助战斗，榴弹等同碎骨打出",
+          "short_description": "米莎同时用榴弹炮辅助战斗，榴弹等同碎骨打出",
+          "min_stage": 5,
+          "pool_enabled": false,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {}
         }
       ],
       "allowed_pool_types": [

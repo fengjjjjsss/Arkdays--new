@@ -1,0 +1,101 @@
+{
+  "generator": "built-in image_gen",
+  "date": "2026-11-04",
+  "purpose": "Misha animation reference sheets; runtime packing and integration deferred to user.",
+  "background": "white",
+  "packing_target": "4 texels per world pixel, slightly smaller body than Skullshatterer; not applied to these source references.",
+  "assets": [
+    {
+      "file": "turnaround.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-a1bfc97e-0456-41a4-9fda-9662e6a2f3b4.png",
+      "prompt": "Full-body 2D game character sprite reference of the same girl as the attached image: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black glossy jacket with cracked gold accents, long dark charcoal scarf, black shorts, thigh strap, small black shoulder bag. Slightly smaller and younger build than an adult. Hand-painted anime style, clean silhouette, flat even lighting, plain pure white background, no shadow on the ground, no text, whole body visible with margin.\n\nCharacter turnaround sheet, same scale side by side: front view, left side view, back view, standing neutral, arms relaxed.\nInput image 1 is the character identity and outfit reference. Preserve her identity and outfit across all views. Separate complete silhouettes with generous white gutters. No labels, grid lines, or watermark.",
+      "references": [
+        "art_source/references/floor5/misha/reference.jpg"
+      ],
+      "size": [
+        1774,
+        887
+      ],
+      "sha256": "993ef9bca79188ed7515edea7138d9c67536db6069830a06a38c73f02ace1e0c"
+    },
+    {
+      "file": "walk_side.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-037a9c6a-e58a-41b6-ab64-a75080d7bde5.png",
+      "prompt": "Full-body 2D game character sprite reference of the same girl as the attached image: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black glossy jacket with cracked gold accents, long dark charcoal scarf, black shorts, thigh strap, small black shoulder bag. Slightly smaller and younger build than an adult. Hand-painted anime style, clean silhouette, flat even lighting, plain pure white background, no shadow on the ground, no text, whole body visible with margin.\n\nWalk cycle reference, 4 poses in one row, side view facing right: contact, down, passing, up. Same scale and same foot baseline in every pose.\nInput image 1 is the character identity and outfit reference. Preserve identical proportions and clothing across poses. Separate complete silhouettes with generous white gutters. Distinct leg positions for the walk phases, no duplicated poses. No labels, grid lines, or watermark.",
+      "references": [
+        "art_source/references/floor5/misha/reference.jpg"
+      ],
+      "size": [
+        2172,
+        724
+      ],
+      "sha256": "d8dd0b8885b0ad1f9248b377d45d3b458ac380caf270df9a7ac1d5acd876b8fe"
+    },
+    {
+      "file": "walk_front_back.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-0e6014ee-a9f9-48a6-9ae8-f59a9d95415b.png",
+      "prompt": "Full-body 2D game character sprite reference of the same girl as the attached image: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black glossy jacket with cracked gold accents, long dark charcoal scarf, black shorts, thigh strap, small black shoulder bag. Slightly smaller and younger build than an adult. Hand-painted anime style, clean silhouette, flat even lighting, plain pure white background, no shadow on the ground, no text, whole body visible with margin.\n\nWalk cycle reference, two rows of 4 poses: top row front view walking toward the camera, bottom row back view walking away. Same scale and same foot baseline.\nInput image 1 is the character identity and outfit reference. Preserve identical proportions and clothing across poses. Separate complete silhouettes with generous white gutters. Distinct leg positions for the walk phases, no duplicated poses. No labels, grid lines, or watermark.",
+      "references": [
+        "art_source/references/floor5/misha/reference.jpg"
+      ],
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "4168d5190822c6c4013c398ae74c5774a2d6cf864500d51ad08514d6affafcf5"
+    },
+    {
+      "file": "launcher.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-05fe5de7-9462-421d-b61c-97419f491ca5.png",
+      "prompt": "Full-body 2D game character sprite reference of the same girl as the attached image: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black glossy jacket with cracked gold accents, long dark charcoal scarf, black shorts, thigh strap, small black shoulder bag. Slightly smaller and younger build than an adult. Hand-painted anime style, clean silhouette, flat even lighting, plain pure white background, no shadow on the ground, no text, whole body visible with margin.\n\nShe holds the same grenade launcher gun as the second attached character, sized for a small girl, held with both hands. Side view facing right, 3 poses in one row: ready, firing with recoil and a small muzzle flash, recovering. Same foot baseline.\nInput image 1 is the character identity and outfit reference. Input image 2 is ONLY the grenade launcher design reference; do not copy the second character or outfit. Keep the launcher recognizable: chunky black/dark gray mechanical grenade launcher with large cylindrical chamber and red accent, short heavy muzzle. Preserve identical proportions and clothing across poses. Separate complete silhouettes with generous white gutters. No labels, grid lines, or watermark.",
+      "references": [
+        "art_source/references/floor5/misha/reference.jpg",
+        "art_source/references/floor2/skullshatterer.png"
+      ],
+      "size": [
+        2172,
+        724
+      ],
+      "sha256": "66ae1585d41d688492bd6c9e37976c18abef431f30e9c578068f85ee536a9b9f"
+    },
+    {
+      "file": "rescue.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-bae1c805-8e77-40b9-b839-c4c8ecd3de81.png",
+      "prompt": "Full-body 2D game character sprite reference of the same girl as the attached image: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black glossy jacket with cracked gold accents, long dark charcoal scarf, black shorts, thigh strap, small black shoulder bag. Slightly smaller and younger build than an adult. Hand-painted anime style, clean silhouette, flat even lighting, plain pure white background, no shadow on the ground, no text, whole body visible with margin.\n\nSide view facing right, kneeling on one knee and reaching both hands forward as if helping someone on the ground, 2 poses in one row.\nInput image 1 is the character identity and outfit reference. Preserve identical proportions and clothing across poses. Separate complete silhouettes with generous white gutters. No labels, grid lines, or watermark.",
+      "references": [
+        "art_source/references/floor5/misha/reference.jpg"
+      ],
+      "size": [
+        1920,
+        819
+      ],
+      "sha256": "9d4c08be9e272133a5c511e3fb74a27c24f93cf60840482aae0a8aadce72fa95"
+    },
+    {
+      "file": "dragged.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-3f32d8c0-1153-4905-a1bc-83cec2113e59.png",
+      "prompt": "Full-body 2D game character sprite reference of the same girl as the attached image: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black glossy jacket with cracked gold accents, long dark charcoal scarf, black shorts, thigh strap, small black shoulder bag. Slightly smaller and younger build than an adult. Hand-painted anime style, clean silhouette, flat even lighting, plain pure white background, no shadow on the ground, no text, whole body visible with margin.\n\nSide view, struggling pose as if being dragged by the arm by someone just outside the frame, feet off balance, 2 poses in one row. Show only her, no other person.\nInput image 1 is the character identity and outfit reference. Preserve identical proportions and clothing across both poses. Both poses show one arm stretched toward an off-frame captor and a clearly different off-balance leg position. No other person's hands, no injury or gore. Separate complete silhouettes with generous white gutters. No labels, grid lines, or watermark.",
+      "references": [
+        "art_source/references/floor5/misha/reference.jpg"
+      ],
+      "size": [
+        1774,
+        887
+      ],
+      "sha256": "272c470b45c9025aba1d41248945b39feb4503ded10c17c381676f16a53ff6da"
+    },
+    {
+      "file": "portrait.png",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-e08fcd18-2b89-4a45-8e2a-efbb25ddb9c7.png",
+      "prompt": "Full-body 2D game character sprite reference of the same girl as the attached image: short silver-white hair, small round dark bear-like ears, teal eyes, oversized black glossy jacket with cracked gold accents, long dark charcoal scarf, black shorts, thigh strap, small black shoulder bag. Slightly smaller and younger build than an adult. Hand-painted anime style, clean silhouette, flat even lighting, plain pure white background, no shadow on the ground, no text, whole body visible with margin.\n\nBust portrait, facing slightly left, calm worried expression, same outfit, centered square composition.\nInput image 1 is the character identity and outfit reference. The bust portrait framing overrides the full-body instruction in the common prefix. No labels, grid lines, or watermark.",
+      "references": [
+        "art_source/references/floor5/misha/reference.jpg"
+      ],
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "14fa1605c8b2676e974663dabbf569306b2a34feb7fb4478810ddb17adcab596"
+    }
+  ]
+}

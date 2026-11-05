@@ -1,0 +1,65 @@
+{
+  "generator": "built-in image_gen",
+  "date": "2026-11-04",
+  "background": "pure white",
+  "assets": [
+    {
+      "file": "walk_side_pixel.png",
+      "prompt": "Same chibi pixel sprite as the attached standing sheet: identical character, proportions, palette, outfit and pixel grid, about 60 native pixels tall, hard-edged pixels, dark stepped outline, flat colors, no blur. Same foot baseline in every frame, evenly spaced, plain pure white background, no shadow, no text.\n\n2 rows of 8 frames: top row walking left, bottom row walking right. Short stubby steps, the head stays the same size.\n\nInput image is the definitive Misha standing sheet, used for identity, proportions, palette and pixel style. Keep the oversized head about half of total standing height, tiny torso and very short legs. Every frame is a complete separate silhouette, with generous white gutters and outer margins. No drawn grid, captions, props, or other characters. Maintain a uniform coarse pixel grid, use integer-sized pixel blocks, and do not introduce painterly shading.\nExactly sixteen sprites in a strict 8-column by 2-row layout. Each row is one continuous eight-frame walk cycle with distinct short leg steps and alternating arm swings. Keep the head design and dimensions consistent. Ground-contact foot positions align to one invisible baseline per row.\n\nRevision: Image 1 remains the definitive character reference. Image 2 is the generated sheet to correct. Correct the layout of image 2: exactly 8 columns and 2 rows, top row walking LEFT and bottom row walking RIGHT. The last top-row sprite currently touches the right edge: fit ALL sixteen complete silhouettes within canvas with broad pure white outer margins on BOTH sides, at least half a sprite width. Leave clear gutters between every adjacent pair. Reduce all sprites uniformly to make room; retain identical size across all sixteen. Preserve every pose and the art style.",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-20143633-8709-4861-b935-d4b8eca03cb3.png",
+      "standing_reference": "art_source/generated/floor5/misha/standing_pixel.png",
+      "revision_reference": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-18347857-1208-4309-ad1a-e0e4b5ac401e.png",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "sha256": "f5bef8faa60f9cee95e6bb244bdcd4df6ba8f060c6b5740209cbceb975e1d918"
+    },
+    {
+      "file": "walk_front_back_pixel.png",
+      "prompt": "Same chibi pixel sprite as the attached standing sheet: identical character, proportions, palette, outfit and pixel grid, about 60 native pixels tall, hard-edged pixels, dark stepped outline, flat colors, no blur. Same foot baseline in every frame, evenly spaced, plain pure white background, no shadow, no text.\n\n2 rows of 8 frames: top row walking toward the camera, bottom row walking away.\n\nInput image is the definitive Misha standing sheet, used for identity, proportions, palette and pixel style. Keep the oversized head about half of total standing height, tiny torso and very short legs. Every frame is a complete separate silhouette, with generous white gutters and outer margins. No drawn grid, captions, props, or other characters. Maintain a uniform coarse pixel grid, use integer-sized pixel blocks, and do not introduce painterly shading.\nExactly sixteen sprites in a strict 8-column by 2-row layout. Each row is one continuous eight-frame walk cycle with distinct short leg steps and alternating arm swings. Keep the head design and dimensions consistent. Ground-contact foot positions align to one invisible baseline per row.",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-3986d3b7-748d-4863-a93a-e5c6d9865785.png",
+      "standing_reference": "art_source/generated/floor5/misha/standing_pixel.png",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "sha256": "76421c18de19378fc6c8a5ba901187c8d0c806eb571dc78411d732dc47a19a19"
+    },
+    {
+      "file": "launcher_empty_pixel.png",
+      "prompt": "Same chibi pixel sprite as the attached standing sheet: identical character, proportions, palette, outfit and pixel grid, about 60 native pixels tall, hard-edged pixels, dark stepped outline, flat colors, no blur. Same foot baseline in every frame, evenly spaced, plain pure white background, no shadow, no text.\n\nFacing right, one row of 3 frames: both stubby arms raised forward at chest height, hands EMPTY, no weapon drawn. Frames: ready, leaning back slightly from recoil, recovering.\n\nInput image is the definitive Misha standing sheet, used for identity, proportions, palette and pixel style. Keep the oversized head about half of total standing height, tiny torso and very short legs. Every frame is a complete separate silhouette, with generous white gutters and outer margins. No drawn grid, captions, props, or other characters. Maintain a uniform coarse pixel grid, use integer-sized pixel blocks, and do not introduce painterly shading.\nKeep her full head, ears, raised hands and feet inside the canvas with at least 8 native pixels of white margin around every sprite. Clearly distinct sequential poses, identical head size.\n\nRevision: Image 1 remains the definitive character reference. Image 2 is the generated sheet to correct. Correct anatomy in image 2: each of the three sprites must have exactly TWO arms and exactly TWO hands, BOTH raised forward at chest level. Remove the extra flesh-colored hand / extra arm at the hip beside the shoulder bag in ALL three frames; that hip area must contain ONLY the dark bag and jacket. Keep both forward empty hands clearly separated. No gun, no weapon, no other hands. Keep ready, backward recoil lean, recovery sequence.\n\nFinal correction: Edit this three-frame pixel sprite sheet. In EACH of the three frames, remove the entire dangling arm at the left side of the torso beside the black shoulder bag, including its small pale pink rectangular hand just above the bag buckle. Replace that dangling sleeve and pink hand with a continuous plain dark charcoal jacket side and the bag strap. There must be ZERO flesh-colored pixels at the waist, hips or beside the bag. The ONLY hands are the TWO pale pink squares already extended FORWARD on the RIGHT at chest height. Preserve those two forward arms and hands. Preserve the head, face, ears, scarf, bag, stubby legs, ready/recoil/recovery poses, white background, pixel grid, layout and all other details. No new props or weapon.",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-2188c9c7-9930-4b5c-bc84-3662b6b11fb1.png",
+      "standing_reference": "art_source/generated/floor5/misha/standing_pixel.png",
+      "revision_reference": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-6a9132a4-f11f-4940-a8c6-de97bd85388f.png",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "sha256": "181a68ca6692f5bc82bc9dfd62866e59311bdc55985a6c93e7ea63ff97babedb"
+    },
+    {
+      "file": "rescue_pixel.png",
+      "prompt": "Same chibi pixel sprite as the attached standing sheet: identical character, proportions, palette, outfit and pixel grid, about 60 native pixels tall, hard-edged pixels, dark stepped outline, flat colors, no blur. Same foot baseline in every frame, evenly spaced, plain pure white background, no shadow, no text.\n\nFacing right, one row of 2 frames: kneeling, reaching both hands forward and down.\n\nInput image is the definitive Misha standing sheet, used for identity, proportions, palette and pixel style. Keep the oversized head about half of total standing height, tiny torso and very short legs. Every frame is a complete separate silhouette, with generous white gutters and outer margins. No drawn grid, captions, props, or other characters. Maintain a uniform coarse pixel grid, use integer-sized pixel blocks, and do not introduce painterly shading.\nKeep her full head, ears, raised hands and feet inside the canvas with at least 8 native pixels of white margin around every sprite. Clearly distinct sequential poses, identical head size.",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-89d3db3a-c972-4265-a337-79bcb89d2720.png",
+      "standing_reference": "art_source/generated/floor5/misha/standing_pixel.png",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "sha256": "f4b1065df2dd649b8d1a3e00c29cb89826b9f7bfe546495d13be8ff4fd74a9f8"
+    },
+    {
+      "file": "dragged_pixel.png",
+      "prompt": "Same chibi pixel sprite as the attached standing sheet: identical character, proportions, palette, outfit and pixel grid, about 60 native pixels tall, hard-edged pixels, dark stepped outline, flat colors, no blur. Same foot baseline in every frame, evenly spaced, plain pure white background, no shadow, no text.\n\nFacing right, one row of 2 frames: struggling with feet off balance, one arm pulled upward. Show only her.\n\nInput image is the definitive Misha standing sheet, used for identity, proportions, palette and pixel style. Keep the oversized head about half of total standing height, tiny torso and very short legs. Every frame is a complete separate silhouette, with generous white gutters and outer margins. No drawn grid, captions, props, or other characters. Maintain a uniform coarse pixel grid, use integer-sized pixel blocks, and do not introduce painterly shading.\nKeep her full head, ears, raised hands and feet inside the canvas with at least 8 native pixels of white margin around every sprite. Clearly distinct sequential poses, identical head size.",
+      "generated_file": "C:\\Users\\27079\\.codex\\generated_images\\01a1a5c9-f5d1-70c1-bc23-497b421d101b\\exec-a739d711-b54f-45f6-9492-8a9bdfa3ceaa.png",
+      "standing_reference": "art_source/generated/floor5/misha/standing_pixel.png",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "sha256": "d3b09e5e8f108bb8096729ac58af95f9ed72d0a073c899c4b83d73a1d42220e2"
+    }
+  ],
+  "notes": "Source animation sheets only. Pixel-grid quantization, frame registration and runtime packing have not been performed."
+}

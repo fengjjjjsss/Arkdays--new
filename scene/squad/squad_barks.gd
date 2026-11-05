@@ -7,6 +7,12 @@ const W_LINES: Array[String] = ["BOOM！！hhhhh~", "是谁会抽中大奖呢？
 const KINGSLAYER_LINES: Array[String] = ["哭泣吧，那是你的遗言", "我将杀死冠冕", "小心烟雾", "危险，闪开！", "怨恨吧"]
 const SKULL_LINES: Array[String] = ["等着我，米莎", "仇恨滋生仇恨......", "这一次，我不会退后。", "整合运动，继续前进。"]
 const SHARED_LINES: Array[String] = ["干得漂亮", "小心些", "我来救援"]
+const SKULL_MISHA_LINE: String = "跟着我，米莎" ## 米莎在身边时替换碎骨的第一句。
+const MISHA_BATTLE_LINES: Array[String] = ["感染者，为何自相残杀", "这就是......战场", "我到底该相信谁"]
+const MISHA_DOWNED_LINE: String = "不要倒下"
+const MISHA_RESCUE_LINE: String = "一定要撑住"
+const MISHA_SUPPLY_LINE: String = "我带来了补给，加油"
+const MISHA_BATTLE_RANGE: float = 170.0 ## 附近有敌人才算在打仗；第五层远处的驻军不触发。
 const BARK_COOLDOWN: float = 24.0
 const EVENT_COOLDOWN: float = 14.0
 const GLOBAL_COOLDOWN: float = 8.0
@@ -25,6 +31,7 @@ var _global_cooldown: float = 0.0
 var _sense_left: float = 0.0
 var _watched: Dictionary = {}
 var _connections: Array[Dictionary] = []
+var _misha: Node2D = null ## 随队的米莎；不在 _members 里，只共用字幕状态与全局冷却。
 
 ## 字幕保持像素字体与原世界到画布的位置关系。
 func _ready() -> void:
@@ -39,15 +46,7 @@ func bind_members(members: Array[Node2D]) -> void:
 	_members.assign(members)
 	for index: int in range(_members.size()):
 		var member: Node2D = _members[index]
-		var label: Label = Label.new()
-		label.theme = SHARED_THEME
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_font_size_override("font_size", 16)
-		label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.06))
-		label.add_theme_constant_override("outline_size", 3)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.hide()
-		_canvas.add_child(label)
+		var label: Label = _make_label()
 		_states[member.get_instance_id()] = {"label": label, "cooldown": 5.0 + float(index) * 3.0, "life": 0.0, "shot": 0.0, "attack": -1.0, "cast": 0.0, "line": 0, "hp": member.get("current_hp"), "rescuing": false, "formed": false, "danger": false, "warning_left": 0.0, "pending": "", "priority": 0, "expires": 0.0, "flavor_left": 0.0, "since_spoken": 100.0, "kills": 0, "burst_left": 0.0}
 		var pickup_callback: Callable = _on_pickup_received.bind(weakref(member))
 		member.connect("pickup_received", pickup_callback)
@@ -58,6 +57,29 @@ func bind_members(members: Array[Node2D]) -> void:
 		member.connect("member_revived", revive_callback)
 		_connections.append({"node": weakref(member), "signal": "hp_changed", "callback": hp_callback})
 		_connections.append({"node": weakref(member), "signal": "member_revived", "callback": revive_callback})
+	if is_instance_valid(_misha):
+		bind_misha(_misha)
+
+## 头顶字幕标签。
+func _make_label() -> Label:
+	var label: Label = Label.new()
+	label.theme = SHARED_THEME
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.06))
+	label.add_theme_constant_override("outline_size", 3)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.hide()
+	_canvas.add_child(label)
+	return label
+
+## 绑定米莎；队员名单重绑时跟着重建字幕状态。
+func bind_misha(misha: Node2D) -> void:
+	_misha = misha
+	_states[misha.get_instance_id()] = {"label": _make_label(), "cooldown": 14.0, "life": 0.0, "line": _rng.randi_range(0, MISHA_BATTLE_LINES.size() - 1), "pending": "", "priority": 0, "expires": 0.0, "flavor_left": 0.0, "since_spoken": 100.0, "downed": _downed_count(), "kneeling": misha.call("_kneeling")}
+	var supply_callback: Callable = _queue_misha.bind(MISHA_SUPPLY_LINE, 70)
+	misha.connect("supply_delivered", supply_callback)
+	_connections.append({"node": weakref(misha), "signal": "supply_delivered", "callback": supply_callback})
 
 ## 剧情与战斗结束时清字幕及过期事件，不留下战后喊话队列。
 func set_enabled(value: bool) -> void:
@@ -203,11 +225,86 @@ func _process(delta: float) -> void:
 		if member.get("is_downed") == true or str(state["pending"]).is_empty() or float(state["cooldown"]) > 0.0 or _global_cooldown > 0.0:
 			continue
 		_show_line(member, str(state["pending"]), int(state["priority"]))
+	_tick_misha(delta, sense)
 
-## 角色进攻语气独立；碎骨四句专属在真实攻击起手时抽取。
+## 米莎的台词：队员倒地、开始救援、交付道具时开口，附近有敌人时低频自语；被掳走时不说话。
+func _tick_misha(delta: float, sense: bool) -> void:
+	if _misha == null:
+		return
+	if not is_instance_valid(_misha):
+		_drop_misha()
+		return
+	var state: Dictionary = _states[_misha.get_instance_id()]
+	state["since_spoken"] = float(state["since_spoken"]) + delta
+	state["cooldown"] = maxf(0.0, float(state["cooldown"]) - delta)
+	state["flavor_left"] = maxf(0.0, float(state["flavor_left"]) - delta)
+	state["expires"] = maxf(0.0, float(state["expires"]) - delta)
+	if float(state["expires"]) <= 0.0:
+		state["pending"] = ""
+		state["priority"] = 0
+	state["life"] = maxf(0.0, float(state["life"]) - delta)
+	if not _misha.visible or bool(_misha.call("is_carried")):
+		state["life"] = 0.0
+		state["pending"] = ""
+		state["priority"] = 0
+	_update_subtitle(_misha, state)
+	var downed: int = _downed_count()
+	if downed > int(state["downed"]):
+		_queue_misha(MISHA_DOWNED_LINE, 80)
+	state["downed"] = downed
+	var kneeling: bool = bool(_misha.call("_kneeling"))
+	if kneeling and not bool(state["kneeling"]):
+		_queue_misha(MISHA_RESCUE_LINE, 90)
+	state["kneeling"] = kneeling
+	if sense and float(state["flavor_left"]) <= 0.0 and float(state["cooldown"]) <= 0.0 and _global_cooldown <= 0.0 and str(state["pending"]).is_empty() and _enemy_near(_misha):
+		var line: int = int(state["line"])
+		_queue_misha(MISHA_BATTLE_LINES[line % MISHA_BATTLE_LINES.size()], 10)
+		state["line"] = line + 1
+	if not str(state["pending"]).is_empty() and float(state["cooldown"]) <= 0.0 and _global_cooldown <= 0.0:
+		_show_line(_misha, str(state["pending"]), int(state["priority"]))
+
+## 排入米莎的台词，规则与队员相同：只留最新且优先级最高的一句。
+func _queue_misha(line: String, priority: int) -> void:
+	if not _enabled or not is_instance_valid(_misha) or not _misha.visible or bool(_misha.call("is_carried")):
+		return
+	var state: Dictionary = _states[_misha.get_instance_id()]
+	if priority >= int(state["priority"]):
+		state["pending"] = line
+		state["priority"] = priority
+		state["expires"] = 4.0
+		if priority >= 80:
+			state["cooldown"] = 0.0
+
+## 米莎离队后收掉她的字幕。
+func _drop_misha() -> void:
+	for key: Variant in _states.keys():
+		var state: Dictionary = _states[key]
+		if state.has("kneeling"):
+			(state["label"] as Label).queue_free()
+			_states.erase(key)
+	_misha = null
+
+## 当前倒地的队员数。
+func _downed_count() -> int:
+	var count: int = 0
+	for member: Node2D in _members:
+		if is_instance_valid(member) and member.get("is_downed") == true:
+			count += 1
+	return count
+
+## 这个位置附近是否有活着的敌人。
+func _enemy_near(unit: Node2D) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy: Node2D = node as Node2D
+		if enemy != null and enemy.get("is_dead") != true and enemy.is_visible_in_tree() and unit.global_position.distance_squared_to(enemy.global_position) <= MISHA_BATTLE_RANGE * MISHA_BATTLE_RANGE:
+			return true
+	return false
+
+## 角色进攻语气独立；碎骨四句专属在真实攻击起手时抽取，米莎在身边时第一句换成跟着我。
 func _attack_line(member: Node2D, index: int) -> String:
 	if member.get("role_id") == "skullshatterer":
-		return SKULL_LINES[_rng.randi_range(0, SKULL_LINES.size() - 1)]
+		var line: String = SKULL_LINES[_rng.randi_range(0, SKULL_LINES.size() - 1)]
+		return SKULL_MISHA_LINE if line == SKULL_LINES[0] and is_instance_valid(_misha) and not bool(_misha.call("is_carried")) else line
 	return _kingslayer_attack_line() if member.get("role_id") == "kingslayer" else W_LINES[[1, 2, 3][index % 3]]
 
 ## 特殊战斗事件按角色选台词，碎骨不借用W的喊话。
@@ -235,6 +332,15 @@ func _on_pickup_received(display_name: String, member_ref: WeakRef) -> void:
 		_queue_line(member, _role_event_line(member, W_LINES[3], KINGSLAYER_LINES[1], 3), 80)
 	elif pickup_name.begins_with("穿甲弹") and _rng.randf() < pickup_bark_chance:
 		_queue_line(member, _role_event_line(member, W_LINES[2], KINGSLAYER_LINES[4], 1), 80)
+
+## 紧急喊话：清掉其余字幕立即显示，不等冷却。
+func shout(member: Node2D, line: String) -> void:
+	if not _enabled or not is_instance_valid(member) or not _states.has(member.get_instance_id()):
+		return
+	for state: Dictionary in _states.values():
+		state["life"] = 0.0
+		(state["label"] as Label).hide()
+	_show_line(member, line, 100)
 
 ## 统一字幕展示与冷却；形态拾取是唯一即时保证的例外。
 func _show_line(member: Node2D, line: String, priority: int) -> void:

@@ -111,6 +111,14 @@ func reachable_without_dynamic(start: Vector2, finish: Vector2) -> bool:
 		grid.set_point_solid(cell as Vector2i, true)
 	return reachable
 
+## 世界坐标是否落在可走格上（小幅让位前探路用）。
+func is_open(point: Vector2) -> bool:
+	var ground: TileMapLayer = _ground.get_ref() as TileMapLayer if _ground != null else null
+	if ground == null:
+		return false
+	var cell: Vector2i = ground.local_to_map(ground.to_local(point))
+	return grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
+
 ## A platform target resolves to its closest ground approach; no route crosses the body.
 ## 先由近及远逐圈找（首个命中圈之后再多看几圈，保证仍是欧氏距离最近的格）；
 ## 只有附近 RING_LIMIT 圈都没有空地才退回全图扫描（大批单位同屏时全图扫描曾是寻路主要开销）。

@@ -290,6 +290,7 @@ static func effect_options(room_key: String, item_id: String) -> Array[String]:
 			GameState.effect_pool_state[key] = generated.get(key, {})
 	for value: Variant in entry.get("options", []):
 		result.append(str(value))
+	MishaState.append_offer(result)
 	return result
 
 ## 领取当前池中的一个效果；拒绝重复领取与非候选效果。
@@ -334,6 +335,10 @@ static func claim_item(room_key: String, item_id: String) -> bool:
 			GameState.capture_squad_checkpoint(members,GameState.squad_controlled_role)
 	elif entry["kind"] == "currency":
 		GameState.originium_ingots += int(entry["amount"])
+	elif entry["kind"] == "misha_growth":
+		## 列出后又靠效果选择升满时，这一项折成源石锭。
+		if not MishaState.grow():
+			GameState.originium_ingots += int(entry["amount"])
 	elif entry["kind"] == "collectible":
 		var collectible_id: String = str(entry["collectible_id"])
 		var row: Dictionary = _collectible(collectible_id)

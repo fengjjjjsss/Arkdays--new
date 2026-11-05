@@ -59,7 +59,7 @@ static func plan_for(room_id: String, tier: String, depth: int, formal: bool, ro
 	var key: String = STATE_PREFIX + room_key
 	if events.has(key) and str((events[key] as Dictionary).get("room", "")) == room_id:
 		return events[key] as Dictionary
-	var other: bool = str(BattleInterlude.record(room_key).get("type", "none")) != "none"
+	var other: bool = str(BattleInterlude.record(room_key).get("type", "none")) != "none" or str(MishaSeize.record(room_key).get("type", "none")) != "none"
 	var guarantee_used: bool = events.has(GUARANTEE_KEY) and str(events[GUARANTEE_KEY]) != room_key
 	var plan: Dictionary = generate_plan(room_id, tier, depth, formal, other, guarantee_used, hash("%d|%s|doctor_takeover" % [BattleInterlude.run_salt(), room_key]))
 	if bool(plan["guarantee"]):

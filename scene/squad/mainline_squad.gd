@@ -80,6 +80,9 @@ var _reward_pending: bool = false
 var _combat_cleared: bool = false
 var _pocket_watch_left: float = 0.0 ## C040全队共用窗口；切换仅转交剩余保护，不续时。
 var _away_members: Array[Node2D] = [] ## 先行一步暂离的队员节点：不在members、不受控也不参战，仅供对白取头像。
+var misha: Node2D = null ## 第五层随队的米莎；不在场时为空。
+const MISHA_SEIZED_LINE: String = "米莎！！" ## 米莎被掳走时碎骨的示警。
+const MISHA_SEIZED_NOTICE: String = "米莎被掳走了，拦住他们！" ## 同时显示的提示，碎骨倒地时也能看到。
 
 ## 在父房间_enter_tree调用，替换尚未_ready的W，控制原波次首次启动。
 func prepare_room(room: Node2D) -> void:
@@ -221,6 +224,7 @@ func _initialize() -> void:
 		partners[0].global_position = _safe_spawn(desired)
 	if partners.size() > 1:
 		partners[1].global_position = _safe_spawn(w.global_position + Vector2(-32, 0))
+	_install_misha()
 	if king != null and _map_name == "floor1_4" and w.global_position.distance_to(king.global_position) < 24.0:
 		w.global_position = _safe_spawn(king.global_position + Vector2(-48, 0))
 	if _camera != null:
@@ -272,6 +276,24 @@ func _initialize() -> void:
 		_hint_pending = (not _hint_lines.is_empty() or not _hint_exchange.is_empty()) and not _guide_seen(_hint_guide_id())
 		if _hint_pending:
 			_show_entry_hint()
+
+## 第五层正式路线且碎骨在场时，米莎落在碎骨身边入场。
+func _install_misha() -> void:
+	var skull: Node2D = _speaker_for("skullshatterer")
+	if skull == null or not members.has(skull) or not MishaState.present():
+		return
+	misha = load("res://scene/squad/misha_actor.gd").new() as Node2D
+	misha.set("squad_manager", self)
+	_room.add_child(misha)
+	misha.global_position = _safe_spawn(skull.global_position + Vector2(-16, 12))
+	_barks.call("bind_misha", misha)
+
+## 米莎被掳走：碎骨喊话示警，提示条同步显示。
+func alert_misha_seized() -> void:
+	var skull: Node2D = _speaker_for("skullshatterer")
+	if skull != null:
+		_barks.call("shout", skull, MISHA_SEIZED_LINE)
+	_show_notice(MISHA_SEIZED_NOTICE)
 
 ## 圆形World碰撞与地板双校验，队友不在墙体或缺失地板出生。
 func _safe_spawn(desired: Vector2) -> Vector2:
@@ -879,19 +901,15 @@ func _update_rescue(delta: float) -> void:
 		if not member.get("is_downed"):
 			_rescue_states.erase(key)
 			continue
-		var helper: Node2D = null
-		for candidate: Node2D in members:
-			if candidate == member or candidate.get("is_downed") or candidate.get("is_elevated") == true:
-				continue
-			if candidate.global_position.distance_to(member.global_position) <= 24.0:
-				helper = candidate
-				break
+		var helper: Node2D = rescue_helper(member)
+		var misha_helping: bool = helper == null and is_instance_valid(misha) and bool(misha.call("can_rescue", member))
 		var rescue_duration: float = rescue_duration_for(member)
 		var state: Dictionary = _rescue_states.get(key, {"progress": 0.0, "away": 0.0})
-		if helper != null:
-			helper.set("is_rescuing", true)
+		if helper != null or misha_helping:
+			if helper != null:
+				helper.set("is_rescuing", true)
 			state["away"] = 0.0
-			state["progress"] = minf(rescue_duration, float(state["progress"]) + delta)
+			state["progress"] = minf(rescue_duration, float(state["progress"]) + delta * (MishaActor.RESCUE_RATE if misha_helping else 1.0))
 			if float(state["progress"]) >= rescue_duration:
 				member.call("revive", CollectibleCatalog.rescue_revive_health())
 				_rescue_states.erase(key)
@@ -905,6 +923,15 @@ func _update_rescue(delta: float) -> void:
 			state["progress"] = maxf(kept, float(state["progress"]) - RESCUE_DURATION * RESCUE_DECAY_RATE * (maxf(away - RESCUE_DECAY_DELAY, 0.0) - maxf(previous - RESCUE_DECAY_DELAY, 0.0)))
 		_rescue_states[key] = state
 		rescue_progress = maxf(rescue_progress, float(state["progress"]))
+
+## 24px内可接手救援的站立队员（台上队员不算）；有人在场时米莎不读条，由队员按正常速度救。
+func rescue_helper(member: Node2D) -> Node2D:
+	for candidate: Node2D in members:
+		if candidate == member or candidate.get("is_downed") or candidate.get("is_elevated") == true:
+			continue
+		if candidate.global_position.distance_to(member.global_position) <= 24.0:
+			return candidate
+	return null
 
 ## 某名倒地成员的实际救援时长：先减C046，再乘孤注等既有倍率；完成判定与读条分母共用。
 func rescue_duration_for(member: Node2D) -> float:

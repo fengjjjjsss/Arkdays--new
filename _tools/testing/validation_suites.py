@@ -72,6 +72,7 @@ SUITES = {
         Case(name='test_chapter5_doctor_tactics', script='tests/chapter5/test_chapter5_doctor_tactics.gd', timeout=600),
         Case(name='test_chapter5_doctor_profile', script='tests/chapter5/test_chapter5_doctor_profile.gd', timeout=300),
         Case(name='test_chapter5_doctor_takeover', script='tests/chapter5/test_chapter5_doctor_takeover.gd', timeout=600),
+        Case(name='test_misha', script='tests/chapter5/test_misha.gd', timeout=300),
     ],
     'chapter3': [
         Case(name='chapter3_enemies', script='tests/chapter3/test_chapter3_enemies.gd'),
