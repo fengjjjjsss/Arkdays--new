@@ -38,6 +38,7 @@ var plan: Dictionary = {} ## 当前主计划。
 var jobs: Array[Dictionary] = [] ## 进行中的部署事务。
 var decision_log: Array[Dictionary] = [] ## 决策解释（定长，调试视图与测试读取）。
 var takeover_left: float = 0.0 ## 接管剩余秒数。
+var takeover_total: float = 0.0 ## 接管总秒数（时间条满格）。
 var hud: CanvasLayer = null ## 博士HUD。
 var dialogue: Node = null ## 博士对白。
 var _battle: Node = null ## 所属战场（Chapter5Battle 子类）。
@@ -87,6 +88,7 @@ func begin(duration: float = 0.0) -> void:
 		return
 	active = true
 	takeover_left = duration
+	takeover_total = duration
 	add_to_group(&"kill_listener")
 	if mode == "boss":
 		## 接管教学不针对构筑：画像保持全0。
@@ -101,7 +103,20 @@ func begin(duration: float = 0.0) -> void:
 	add_child(hud)
 	hud.call("setup", self, dialogue)
 	if mode == "takeover":
-		dialogue.call("say", str((ledger.roster.dialogue.get("tactic", {}) as Dictionary).get("takeover", "")), 2, "takeover", false)
+		var story: Dictionary = ledger.roster.dialogue.get("story", {}) as Dictionary
+		_play_story.call_deferred(str(story.get("takeover_speaker", "")), str(story.get("takeover", "")))
+
+## 新情报到手：小兵用剧情喊出，台词按情报等级轮换。
+func _announce_intel() -> void:
+	var story: Dictionary = ledger.roster.dialogue.get("story", {}) as Dictionary
+	var lines: Array = story.get("intel", []) as Array
+	if not lines.is_empty():
+		_play_story.call_deferred(str(story.get("intel_speaker", "")), str(lines[(ledger.intel_level() - 1) % lines.size()]))
+
+## 帧末播放一句剧情：门权与开场可能发生在物理回调里，冻结房间不能在回调内进行；此时博士已停则不再播放。
+func _play_story(speaker: String, text: String) -> void:
+	if active and is_instance_valid(_room):
+		(load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_line", _room, speaker, text)
 
 ## 停止部署：取消所有未提交事务、撤销过期提示；已落地单位继续按原房间规则作战。
 func stop(reason: String) -> void:
@@ -156,6 +171,7 @@ func on_gate_changed(gate_id: String, captured: bool) -> void:
 	if captured:
 		if mode != "boss":
 			return ## 接管教学不扣博士生命、不解锁情报（教学直接展示费用与价格）。
+		var intel_before: int = ledger.intel_level()
 		var result: Dictionary = ledger.gate_captured(gate_id)
 		strategy.record("gate_lost", -0.1, ledger.time)
 		if bool(result["first"]):
@@ -166,6 +182,8 @@ func on_gate_changed(gate_id: String, captured: bool) -> void:
 			if ledger.hp <= 0:
 				stop("doctor_defeated")
 				doctor_defeated.emit()
+			elif ledger.intel_level() > intel_before:
+				_announce_intel()
 		return
 	if active:
 		strategy.record("gate_retaken", 0.1, ledger.time)

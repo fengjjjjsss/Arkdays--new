@@ -10,6 +10,7 @@ class_name CampaignDialogue
 ##   false = 本局已看过 / 参数无效 / 中途换房或宿主被移除而取消。
 ##   结果总是延迟到帧末发出：换房取消时调用方恢复执行时旧房间已离树，
 ##   继续操作房间前请先检查 is_instance_valid(room) 与 room.is_inside_tree()。
+## 临场单句：`await CampaignDialogue.play_line(room, speaker, text)`，每次触发都播放，不写 seen。
 ## 本模块不写任何集成点：什么时候 await 调用由主线决定。
 ##
 ## 冻结口径（不用 SceneTree.paused，否则对白本身也会停住）：
@@ -98,6 +99,30 @@ static func play_once(room: Node, story_id: String) -> bool:
 	var relay: DoneRelay = host._relay
 	room.add_child(host)
 	host._begin(room, story_id, resource)
+	var result: Variant = await relay.finished
+	return bool(result)
+
+## 临场单句：战斗中可反复触发的一句剧情，同样冻结房间、自动播完，同房正在播放时排队，不记入 seen。
+static func play_line(room: Node, speaker: String, text: String) -> bool:
+	if not _room_alive(room) or text.is_empty():
+		return false
+	var busy: CampaignDialogue = _active_host(room)
+	while busy != null:
+		var busy_relay: DoneRelay = busy._relay
+		await busy_relay.finished
+		if not is_instance_valid(room) or not _room_alive(room):
+			return false
+		busy = _active_host(room)
+	var line: DialogueLine = DialogueLine.new()
+	line.speaker = speaker
+	line.text = text
+	var resource: DialogueScript = DialogueScript.new()
+	resource.lines.append(line)
+	var host: CampaignDialogue = CampaignDialogue.new()
+	host.name = "CampaignDialogue"
+	var relay: DoneRelay = host._relay
+	room.add_child(host)
+	host._begin(room, "", resource)
 	var result: Variant = await relay.finished
 	return bool(result)
 
@@ -264,10 +289,11 @@ func _sync_visibility() -> void:
 func _on_dialogue_finished() -> void:
 	if _closed:
 		return
-	GameState.campaign_dialogue_seen[_story_id] = true
-	var saves: Node = GameState.get_node_or_null("/root/SaveManager")
-	if saves != null:
-		saves.call("mark_guide_seen", _story_id)
+	if not _story_id.is_empty():
+		GameState.campaign_dialogue_seen[_story_id] = true
+		var saves: Node = GameState.get_node_or_null("/root/SaveManager")
+		if saves != null:
+			saves.call("mark_guide_seen", _story_id)
 	_close(true)
 
 ## 换房、重试重载或宿主被移除：按取消结算，不写 seen。

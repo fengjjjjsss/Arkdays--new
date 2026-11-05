@@ -1,6 +1,7 @@
-## ===== 博士HUD：博士态势半身像、指令气泡、生命条、费用/额度、24槽部署名册（情报分级遮蔽）、红色冷却遮罩与对白字幕 =====
+## ===== 博士HUD：博士态势半身像、指令气泡、生命条、费用/额度、24槽部署名册（情报分级遮蔽）、红色冷却遮罩、费用不足变暗与对白字幕 =====
 ## 情报：0 只有半身像、生命条与指令气泡（费用机制与回费单位改由开战剧情 chapter5_doctor_intro 交代）；1 编制；2 冷却与状态、额度；3 下次费用；4 当前费用与实际回复速度。
-## 未知内容不画、不排序、不高亮、无提示框；头像取实际队长素材首帧，只裁一次并缓存；只在数值变化时改文本。
+## 未知内容不画、不高亮、无提示框；名册按初始费用从低到高排列；头像取实际队长素材首帧，只裁一次并缓存；只在数值变化时改文本。
+## 接管插曲：不画博士本人与额度，蓝色时间条替换生命条，名册在时间条下居中。
 extends CanvasLayer
 
 const PIXEL_FONT: Font = preload("res://resources/font/IPix.ttf")
@@ -10,6 +11,10 @@ const BAR_WIDTH: float = 720.0 ## 血条与单行24槽名册共用宽度。
 const PORTRAIT_SCRIPT: Script = preload("res://scene/chapter5/doctor_portrait.gd")
 const REFRESH_SECONDS: float = 0.1 ## 卡片刷新间隔（冷却秒数低频更新）。
 const COOLDOWN_TINT: Color = Color(0.85, 0.08, 0.08, 0.55) ## 半透明红色冷却遮罩。
+const UNAFFORDABLE_TINT: Color = Color(0.0, 0.0, 0.0, 0.62) ## 费用不足时压暗头像的遮罩。
+const TIME_COLOR: Color = Color(0.25, 0.55, 0.95) ## 接管时间条的蓝色。
+const TAKEOVER_LIFT: float = 78.0 ## 接管不画半身像，时间条与名册上移的距离。
+const TAKEOVER_SPEECH: Vector2 = Vector2(155, 92) ## 接管时指令气泡位于名册下方居中。
 
 var _top: Control = null ## 按视口等比收放的指挥区。
 var _body: Control = null ## 五态博士半身像，手掌允许覆盖生命条。
@@ -41,7 +46,7 @@ func setup(controller: Node, dialogue: Node) -> void:
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.size = Vector2(900, 176)
 	add_child(_top)
-	_hp_bar = _bar(Vector2(0, 98), Vector2(BAR_WIDTH, 14), Color(0.78, 0.16, 0.2))
+	_hp_bar = _bar(Vector2(0, 98), Vector2(BAR_WIDTH, 14), TIME_COLOR if _takeover() else Color(0.78, 0.16, 0.2))
 	_hp_bar.name = "DoctorHealth"
 	_hp_bar.z_index = 3
 	_hp_bar.max_value = 100.0
@@ -106,6 +111,8 @@ func setup(controller: Node, dialogue: Node) -> void:
 	if dialogue != null:
 		dialogue.call("attach", _speech)
 	_speech.visible = false
+	if _takeover():
+		_arrange_takeover()
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	if OS.is_debug_build():
@@ -116,13 +123,24 @@ func setup(controller: Node, dialogue: Node) -> void:
 		add_child(_debug)
 	_apply_intel(true)
 
+## 接管布局：藏起博士本人，时间条换下生命条，其余控件上移填补半身像的位置。
+func _arrange_takeover() -> void:
+	_body.visible = false
+	_hp_bar.name = "DoctorTakeoverTime"
+	_hp_bar.max_value = maxf(1.0, float(_controller.get("takeover_total")))
+	_hp_bar.value = _hp_bar.max_value
+	for control: Control in [_hp_bar, _hp_label, _grid, _cost_box, _flash]:
+		control.position.y -= TAKEOVER_LIFT
+	_speech.position = TAKEOVER_SPEECH
+
 ## 每帧节流刷新；生命条每帧直读账本。
 func _process(delta: float) -> void:
 	if _controller == null or not is_instance_valid(_controller):
 		return
 	var ledger: DoctorLedger = _controller.get("ledger") as DoctorLedger
 	if _takeover():
-		_hp_bar.visible = false
+		_hp_bar.value = maxf(0.0, float(_controller.get("takeover_left")))
+		_hp_bar.visible = not _finished
 		_set_text(_hp_label, "博士接管  %ds" % ceili(maxf(0.0, float(_controller.get("takeover_left")))) if not _finished else "博士接管结束")
 	else:
 		_hp_bar.value = float(ledger.hp)
@@ -187,17 +205,31 @@ func _apply_intel(force: bool) -> void:
 	_grid.visible = level >= 1
 	if level >= 1 and _cards.is_empty():
 		_build_cards(ledger)
-	_economy.visible = level >= 2
+	_economy.visible = level >= 2 and not _takeover()
 	_cost_box.visible = level >= 4
 
-## 一槽一卡，同种编制相邻、顺序固定；本模式不可用的编制不建卡。
+## 名册显示顺序：按初始费用从低到高，同价保持名册原序，同种编制因此仍相邻。
+func _sorted_slots(ledger: DoctorLedger) -> Array[Dictionary]:
+	var rank: Dictionary = {}
+	for index: int in range(ledger.slots.size()):
+		rank[str(ledger.slots[index]["slot_id"])] = index
+	var order: Array[Dictionary] = ledger.slots.duplicate()
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var price_a: int = ledger.roster.price(str(a["definition_id"]), 0)
+		var price_b: int = ledger.roster.price(str(b["definition_id"]), 0)
+		return price_a < price_b if price_a != price_b else int(rank[str(a["slot_id"])]) < int(rank[str(b["slot_id"])]))
+	return order
+
+## 一槽一卡，按初始费用排列、顺序固定；本模式不可用的编制不建卡。
 func _build_cards(ledger: DoctorLedger) -> void:
 	var allowed_count: int = 0
 	for entry: Dictionary in ledger.slots:
 		if bool(_controller.call("allows", str(entry["definition_id"]))):
 			allowed_count += 1
 	_grid.columns = maxi(1, allowed_count)
-	for entry: Dictionary in ledger.slots:
+	if _takeover():
+		_grid.position.x = (BAR_WIDTH - float(allowed_count) * (CARD_SIZE.x + 2.0) + 2.0) * 0.5
+	for entry: Dictionary in _sorted_slots(ledger):
 		var definition_id: String = str(entry["definition_id"])
 		if not bool(_controller.call("allows", definition_id)):
 			continue
@@ -225,6 +257,13 @@ func _build_cards(ledger: DoctorLedger) -> void:
 			flag.size = Vector2(7, 5)
 			flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			root.add_child(flag)
+		var dim: ColorRect = ColorRect.new()
+		dim.color = UNAFFORDABLE_TINT
+		dim.position = portrait.position
+		dim.size = portrait.size
+		dim.visible = false
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(dim)
 		var mask: ColorRect = ColorRect.new()
 		mask.color = COOLDOWN_TINT
 		mask.position = portrait.position
@@ -239,10 +278,10 @@ func _build_cards(ledger: DoctorLedger) -> void:
 		timer.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		root.add_child(timer)
 		_grid.add_child(root)
-		_cards[str(entry["slot_id"])] = {"root": root, "mask": mask, "timer": timer,
+		_cards[str(entry["slot_id"])] = {"root": root, "mask": mask, "dim": dim, "timer": timer,
 			"definition_id": definition_id}
 
-## 刷新卡片：冷却遮罩只在情报2起出现；价格角标情报3起；当前费用情报4起。
+## 刷新卡片：下次部署费用不足的卡片变暗；冷却遮罩只在情报2起出现；价格角标情报3起；当前费用情报4起。
 func _refresh_cards(ledger: DoctorLedger) -> void:
 	var level: int = _intel_shown
 	if level >= 2:
@@ -256,6 +295,7 @@ func _refresh_cards(ledger: DoctorLedger) -> void:
 		var mask: ColorRect = card["mask"] as ColorRect
 		var timer: Label = card["timer"] as Label
 		var cooling: bool = level >= 2 and state == DoctorLedger.COOLDOWN
+		(card["dim"] as ColorRect).visible = float(ledger.price_of(str(slot_id))) > ledger.available_cost() + DoctorLedger.EPSILON
 		mask.visible = cooling
 		_set_text(timer, "%d" % ceili(float(entry["cooldown_left"])) if cooling else "")
 
@@ -313,7 +353,7 @@ func note_income(source: String, amount: float) -> void:
 	tween.tween_interval(1.0)
 	tween.tween_property(_flash, "modulate:a", 0.0, 0.6)
 
-## 教学接管：直接展示费用、下次价格与冷却，不显示博士生命。
+## 接管插曲：直接展示费用与冷却，不显示博士本人、生命与额度。
 func _takeover() -> bool:
 	return str(_controller.get("mode")) == "takeover"
 

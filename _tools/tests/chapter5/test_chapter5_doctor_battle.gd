@@ -427,6 +427,7 @@ func gate_cases() -> void:
 	await process_frame
 	check(int((doors["Blue6"] as Node).get("capture_required")) == 40, "the last gate keeps its 40 requirement")
 	check(not bool(battle.get("completed")) and ledger().hp == 40, "six small gates leave the doctor at 40%")
+	await settle_story()
 	capture(doors["Blue6"] as Node)
 	for index: int in range(4):
 		await process_frame
@@ -445,12 +446,52 @@ func gate_cases() -> void:
 	check(ending != null and str(ending.get("phase")) == "continued", "victory shows TO BE CONTINUED")
 	paused = false
 
+## 等排队的情报剧情全部播完、房间恢复运行（连播时后一段宿主会自动改名，按冻结状态判断）。
+func settle_story() -> void:
+	var quiet_frames: int = 0
+	var guard: int = 0
+	while quiet_frames < 4 and guard < 4000:
+		quiet_frames = quiet_frames + 1 if room.process_mode != Node.PROCESS_MODE_DISABLED else 0
+		guard += 1
+		await process_frame
+
 ## 我方士兵逐个进门占领（真实门接口）。
 func capture(door: Node) -> void:
 	var serial: int = 900000 + door.get_instance_id() % 1000 * 100
 	while not bool(door.get("captured")):
 		serial += 1
 		door.call("accept_support", serial)
+
+## 每份新情报都有小兵剧情，三句轮换；情报封顶后再攻门不再喊。
+func intel_story_cases() -> void:
+	await enter()
+	quiet()
+	var said: Array[String] = []
+	var speakers: Array[String] = []
+	for door: Node in battle.get("doors") as Array:
+		if not bool(door.get("initial_blue")) or str(door.get("gate_id")) == "Blue6":
+			continue
+		capture(door)
+		var host: Node = null
+		for frame: int in range(6):
+			await process_frame
+			host = room.get_node_or_null("CampaignDialogue")
+			if host != null:
+				break
+		if host == null:
+			said.append("")
+			continue
+		var panel: Node = host.get("_dialogue") as Node
+		said.append(str((panel.get("_lines") as Array)[0]))
+		speakers.append(str((panel.get("_name_label") as Label).text))
+		var guard: int = 0
+		while is_instance_valid(host) and guard < 2000:
+			await process_frame
+			guard += 1
+	var expected: Array[String] = ["我们拿到博士的情报了！", "我们截获了最新情报！", "看我们把他老底扒出来！", "我们拿到博士的情报了！"]
+	check(said.slice(0, 4) == expected, "each new intel level plays the next soldier line %s" % str(said))
+	check(speakers.size() == 4 and speakers[0] == "小兵", "a soldier speaks, four times only %s" % str(speakers))
+	check(said.size() > 4 and said[4].is_empty(), "a gate past the last intel level plays no line")
 
 ## 失败优先：全员倒地后博士归零不判胜；七波清完也不判胜。
 func failure_cases() -> void:
@@ -488,6 +529,7 @@ func _run() -> void:
 	await texas_cases()
 	await enter()
 	await gate_cases()
+	await intel_story_cases()
 	await failure_cases()
 	Engine.time_scale = 1.0
 	paused = false

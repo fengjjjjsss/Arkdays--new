@@ -10,31 +10,38 @@ var takeover: Script = null ## DoctorTakeover（动态载入）。
 func _initialize() -> void:
 	_run.call_deferred()
 
-## 纯计划：前段保底一次，其后约四分之一随机；互斥、直达与非战斗难度排除。
+## 纯计划：深度4之前不接管，深度4起首间合格房保底一次，其后约四分之一随机；互斥、直达与非战斗难度排除。
 func plan_cases() -> void:
-	var first: Dictionary = takeover.call("generate_plan", "c5_normal_1", "normal", 2, true, false, false, 1) as Dictionary
-	check(str(first["type"]) == "doctor_takeover" and bool(first["guarantee"]), "the first early formal battle room takes the guarantee")
-	for late: int in [7, 8, 9, 10]:
+	for early: int in [1, 2, 3]:
+		var shallow: Dictionary = takeover.call("generate_plan", "c5_normal_1", "normal", early, true, false, false, 1) as Dictionary
+		check(str(shallow["type"]) == "none" and str(shallow["reason"]) == "too_early" and not bool(shallow["guarantee"]), "no takeover at depth %d" % early)
+		var rolled: Dictionary = takeover.call("generate_plan", "c5_normal_1", "normal", early, true, false, true, 1) as Dictionary
+		check(str(rolled["type"]) == "none", "no random takeover at depth %d" % early)
+	var first: Dictionary = takeover.call("generate_plan", "c5_normal_1", "normal", 4, true, false, false, 1) as Dictionary
+	check(str(first["type"]) == "doctor_takeover" and bool(first["guarantee"]), "the first eligible room at depth four takes the guarantee")
+	for late: int in [7, 8]:
 		var deferred: Dictionary = takeover.call("generate_plan", "c5_normal_1", "normal", late, true, false, false, 1) as Dictionary
-		check(str(deferred["type"]) == "doctor_takeover" and bool(deferred["guarantee"]) and str(deferred["reason"]) == "guarantee_deferred", "an unused guarantee moves to the first eligible room at depth %d" % late)
-	check(str((takeover.call("generate_plan", "c5_normal_1", "normal", 2, true, true, false, 1) as Dictionary)["type"]) == "none", "a room with another interlude never adds a takeover")
-	check(str((takeover.call("generate_plan", "c5_normal_1", "normal", 2, false, false, false, 1) as Dictionary)["type"]) == "none", "direct previews do not roll takeovers")
+		check(str(deferred["type"]) == "doctor_takeover" and bool(deferred["guarantee"]) and str(deferred["reason"]) == "guarantee", "an unused guarantee moves to the first eligible room at depth %d" % late)
+	check(str((takeover.call("generate_plan", "c5_normal_1", "normal", 6, true, true, false, 1) as Dictionary)["type"]) == "none", "a room with another interlude never adds a takeover")
+	check(str((takeover.call("generate_plan", "c5_normal_1", "normal", 6, false, false, false, 1) as Dictionary)["type"]) == "none", "direct previews do not roll takeovers")
 	check(str((takeover.call("generate_plan", "c5_boss", "boss", 11, true, false, false, 1) as Dictionary)["type"]) == "none", "the Boss room never hosts a takeover")
 	var hits: int = 0
 	for seed_value: int in range(2000):
-		if str((takeover.call("generate_plan", "c5_hard_1", "hard", 5, true, false, true, seed_value * 7919) as Dictionary)["type"]) == "doctor_takeover":
+		if str((takeover.call("generate_plan", "c5_hard_1", "hard", 7, true, false, true, seed_value * 7919) as Dictionary)["type"]) == "doctor_takeover":
 			hits += 1
 	check(hits > 380 and hits < 620, "after the guarantee each eligible room rolls about 25%% (%d/2000)" % hits)
 	gs.call("reset_run")
-	var a: Dictionary = takeover.call("plan_for", "c5_normal_1", "normal", 1, true, "1:c5_normal_1") as Dictionary
-	var b: Dictionary = takeover.call("plan_for", "c5_normal_2", "normal", 2, true, "1:c5_normal_2") as Dictionary
+	var opener: Dictionary = takeover.call("plan_for", "c5_normal_3", "normal", 1, true, "1:c5_normal_3") as Dictionary
+	var a: Dictionary = takeover.call("plan_for", "c5_normal_1", "normal", 6, true, "6:c5_normal_1") as Dictionary
+	var b: Dictionary = takeover.call("plan_for", "c5_normal_2", "normal", 7, true, "7:c5_normal_2") as Dictionary
+	check(str(opener["type"]) == "none" and not (gs.get("chapter4_events") as Dictionary).get("doctor_takeover:guarantee", "") == "1:c5_normal_3", "a shallow room neither hosts nor spends the guarantee")
 	check(bool(a["guarantee"]) and not bool(b["guarantee"]), "the guarantee is consumed once per run")
-	check(takeover.call("plan_for", "c5_normal_1", "normal", 1, true, "1:c5_normal_1") == a, "retrying a room reads back the frozen plan")
+	check(takeover.call("plan_for", "c5_normal_1", "normal", 6, true, "6:c5_normal_1") == a, "retrying a room reads back the frozen plan")
 	gs.call("reset_run")
 	var late_rooms: Array = []
 	for late: int in [7, 8, 9]:
 		late_rooms.append(takeover.call("plan_for", "c5_normal_%d" % late, "normal", late, true, "%d:c5_normal_%d" % [late, late]) as Dictionary)
-	check(bool((late_rooms[0] as Dictionary)["guarantee"]) and not bool((late_rooms[1] as Dictionary)["guarantee"]) and not bool((late_rooms[2] as Dictionary)["guarantee"]), "a run with no early eligible room still gets one deferred guarantee, then random rolls")
+	check(bool((late_rooms[0] as Dictionary)["guarantee"]) and not bool((late_rooms[1] as Dictionary)["guarantee"]) and not bool((late_rooms[2] as Dictionary)["guarantee"]), "a run with nothing eligible at depth four still gets one deferred guarantee, then random rolls")
 	check(str((late_rooms[1] as Dictionary)["reason"]) in ["roll", "roll_miss"], "rooms after the deferred guarantee use the random roll")
 	gs.call("reset_run")
 	check(not (gs.get("chapter4_events") as Dictionary).has("doctor_takeover:guarantee"), "a new run clears the takeover ledger")
@@ -72,6 +79,58 @@ func advance(battle: Node, seconds: float) -> void:
 		await process_frame
 		guard += 1
 
+## 接管开场：博士说一句剧情，期间房间冻结、时间不走，播完自动放开。
+func opening_story(room: Node2D, doctor: Node) -> void:
+	var host: Node = null
+	for frame: int in range(8):
+		host = room.get_node_or_null("CampaignDialogue")
+		if host != null:
+			break
+		await process_frame
+	check(host != null, "the takeover opens with a story line")
+	if host == null:
+		return
+	var panel: Node = host.get("_dialogue") as Node
+	check((panel.get("_lines") as Array) == ["接下来交给我吧"] and str((panel.get("_name_label") as Label).text) == "博士", "the doctor speaks the opening line")
+	check(room.process_mode == Node.PROCESS_MODE_DISABLED, "the room freezes during the line")
+	var left: float = float(doctor.get("takeover_left"))
+	var guard: int = 0
+	while is_instance_valid(host) and guard < 2000:
+		await process_frame
+		guard += 1
+	check(room.process_mode != Node.PROCESS_MODE_DISABLED and float(doctor.get("takeover_left")) >= left - 0.2, "the line ends by itself without spending takeover time")
+	check(not bool((gs.get("campaign_dialogue_seen") as Dictionary).has("")), "a repeatable line leaves no seen record")
+
+## 接管HUD：时间条替换生命条，不画博士与额度；名册按初始费用升序并居中，费用不足的卡片变暗。
+func hud_cases(doctor: Node, hud: Node) -> void:
+	var ledger: DoctorLedger = doctor.get("ledger") as DoctorLedger
+	var bar: ProgressBar = hud.find_child("DoctorTakeoverTime", true, false) as ProgressBar
+	check(bar != null and bar.visible and is_equal_approx(bar.max_value, 90.0) and bar.value <= 90.0 and bar.value > 60.0, "a blue time bar counts down ninety seconds in place of the health bar")
+	check(not (hud.find_child("DoctorPortrait", true, false) as Control).visible, "the doctor portrait stays hidden")
+	check(not (hud.get("_economy") as Control).visible, "the deployment quota stays hidden")
+	check((hud.get("_cost_box") as Control).visible, "the deployment cost stays visible")
+	var cards: Dictionary = hud.get("_cards") as Dictionary
+	var grid: GridContainer = hud.get("_grid") as GridContainer
+	var prices: Array[int] = []
+	for slot_id: Variant in cards:
+		prices.append(ledger.roster.price(str(ledger.slot(str(slot_id))["definition_id"]), 0))
+	var sorted: Array[int] = prices.duplicate()
+	sorted.sort()
+	check(prices == sorted and prices.size() == 10, "the roster runs from cheapest to dearest %s" % str(prices))
+	check(is_equal_approx(grid.position.x * 2.0 + float(prices.size()) * 30.0 - 2.0, 720.0), "the roster sits centred under the time bar")
+	ledger.cost = 0.0
+	ledger.reserved_cost = 0.0
+	await create_timer(0.3, true, false, true).timeout
+	var all_dim: bool = true
+	for slot_id: Variant in cards:
+		all_dim = all_dim and ((cards[slot_id] as Dictionary)["dim"] as ColorRect).visible
+	check(all_dim, "every card dims at zero cost")
+	ledger.cost = 9.0
+	await create_timer(0.3, true, false, true).timeout
+	var cheap: bool = not ((cards["P#1"] as Dictionary)["dim"] as ColorRect).visible
+	var dear: bool = ((cards["R#1"] as Dictionary)["dim"] as ColorRect).visible
+	check(cheap and dear, "only cards the cost cannot pay for stay dim")
+
 ## 真实接管：只用小编制、无Boss、不显示生命；到时停止新增并撤销未落地；已落地单位仍计入清场；提前结束同样收尾。
 func live_cases() -> void:
 	takeover.call("set_forced", {"room": "c5_normal_1"})
@@ -81,12 +140,19 @@ func live_cases() -> void:
 	check(doctor != null and str(doctor.get("mode")) == "takeover" and not bool(doctor.get("active")), "the takeover waits out the opening delay instead of deploying on frame zero")
 	if doctor == null:
 		return
-	await advance(battle, float(battle.get("opening_hostile_delay")) + 0.1)
+	var opening_guard: int = 0
+	while not bool(doctor.get("active")) and opening_guard < 2000:
+		await process_frame
+		opening_guard += 1
 	check(bool(doctor.get("active")), "the takeover starts with the room's hostile opening")
+	await opening_story(room, doctor)
 	check(not bool(doctor.call("allows", "chen")) and bool(doctor.call("allows", "flag")) and bool(doctor.call("allows", "P")), "takeover offers small squads and flags only")
 	var hud: Node = doctor.get("hud") as Node
 	var bar: Node = hud.find_child("DoctorTop", true, false)
 	check(bar != null, "takeover HUD is shown")
+	doctor.set("autonomous", false)
+	await hud_cases(doctor, hud)
+	doctor.set("autonomous", true)
 	(doctor.get("ledger") as DoctorLedger).cost = 40.0
 	await advance(battle, 8.0)
 	var landed: Array = []

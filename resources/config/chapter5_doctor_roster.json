@@ -55,6 +55,12 @@
     {"id": "angelina", "code": "安洁莉娜", "name": "安洁莉娜", "template": "c5_boss_angelina_group", "function": "空中远程支援", "position": "rear", "roles": ["boss", "air"], "quota": 7, "prices": [31, 50, 99], "cooldown": 75.0, "slots": 1, "leader_slot": 0, "leader_actor": "enemy_angelina", "placement": "boss"}
   ],
   "dialogue": {
+    "story": {
+      "takeover_speaker": "博士",
+      "takeover": "接下来交给我吧",
+      "intel_speaker": "小兵",
+      "intel": ["我们拿到博士的情报了！", "我们截获了最新情报！", "看我们把他老底扒出来！"]
+    },
     "name": {
       "chen": "陈，交给你了！",
       "hoshiguma": "星熊，正面拜托你了！",
@@ -78,7 +84,6 @@
       "guard_income": "保护旗手！",
       "regroup": "撤下来重整，别硬拼。",
       "redeploy": "调整部署，转向目标！",
-      "takeover": "这片战场暂由我来指挥。",
       "fortify": "加固据点，别给他们可乘之机。",
       "screen": "拦在他们和大门之间！",
       "fallback": "放弃那里，退守下一道门！",

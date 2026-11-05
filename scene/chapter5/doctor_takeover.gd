@@ -1,4 +1,4 @@
-## ===== 博士接管插曲：第五层前段一次保底、其后随机；与其他战斗插曲互斥，房间只占一个插曲名额 =====
+## ===== 博士接管插曲：路线深度4之前不出现，深度4起首间合格房保底一次、其后随机；与其他战斗插曲互斥，房间只占一个插曲名额 =====
 ## 计划冻结在 GameState.chapter4_events（本局账本：重试保留、新局清空、随本局存档），不新增永久字段。
 ## 接管复用博士费用、空降与回费组件：只用小编制与旗手、不出Boss，限时后停止新增并取消未提交事务；
 ## 已落地单位按原房间规则参与最终清敌，不接管原房胜负、波次推进或奖励账本。直达试玩不出现（除非开发强制）。
@@ -7,9 +7,9 @@ class_name DoctorTakeover
 
 const STATE_PREFIX: String = "doctor_takeover:" ## 房间计划键前缀。
 const GUARANTEE_KEY: String = "doctor_takeover:guarantee" ## 保底已分配到的房间键。
-const GUARANTEE_DEPTH: int = 6 ## 前段：路线深度不超过此值的普通门战房承担保底；前段没有合格房时顺延到之后首个合格房。
+const GUARANTEE_DEPTH: int = 4 ## 接管最早出现的路线深度：更浅的房间不接管，从这里起的首个合格房承担保底。
 const ROOM_CHANCE: float = 0.25 ## 保底之后每个合格房间的接管概率。
-const DURATION: float = 60.0 ## 首版接管时长（可调）。
+const DURATION: float = 90.0 ## 接管时长（秒）。
 static var forced: Dictionary = {} ## 开发/专项强制：{"room": id} 强制接管、{"none": true} 关闭；正式局为空。
 
 ## 开发/专项强制（脚本经 load() 调用）。
@@ -33,13 +33,16 @@ static func generate_plan(room_id: String, tier: String, depth: int, formal: boo
 	if not BattleInterlude.eligible_tier(tier):
 		plan["reason"] = "tier"
 		return plan
+	if depth < GUARANTEE_DEPTH:
+		plan["reason"] = "too_early"
+		return plan
 	if other_interlude:
 		plan["reason"] = "other_interlude"
 		return plan
 	if not guarantee_used:
 		plan["type"] = "doctor_takeover"
 		plan["guarantee"] = true
-		plan["reason"] = "guarantee" if depth <= GUARANTEE_DEPTH else "guarantee_deferred" ## 未兑现的保底不作废，也不屏蔽之后的随机。
+		plan["reason"] = "guarantee"
 		return plan
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
