@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "那支小队是冲我姐来的！"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "杀了带队的，别让他把人拖回蓝门。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2")])

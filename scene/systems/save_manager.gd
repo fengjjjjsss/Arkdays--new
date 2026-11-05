@@ -19,8 +19,10 @@ const VETERAN_INGOTS: int = 4
 const OPERATION_GUIDES: Array[String] = [
 	"floor1_intro", "first_loot_surprise", "tutorial", "hint_floor2_street", "hint_floor2_canal",
 	"ch3_hint_sandridge", "ch3_hint_quarry", "skull_tutorial", "floor2_practice", "platform_practice",
+	"guide_floor4_orders", "guide_floor5_route", "guide_fortress", "guide_misha_seize", "guide_doctor_takeover",
 ]
 
+const ENDING_KEY: String = "run:ending" ## chapter4_events 中记录本局走到的结局。
 var active_slot: int = -1 ## 当前局所属的存档槽位；-1 = 不存档。
 var pending_summary: Dictionary = {} ## 交给结算场景的档案数据。
 var _ending: bool = false
@@ -364,6 +366,17 @@ func mark_guide_seen(guide_id: String) -> void:
 		_unlocks().call("set_mark", "guide:" + guide_id)
 
 
+## 主线剧情是否已在本档完整看过；看过后下一局起可整段跳过。
+func story_seen(story_id: String) -> bool:
+	return active_slot >= 0 and bool(_unlocks().call("has_mark", "story:" + story_id))
+
+
+## 记下本档已完整看过该主线剧情（无槽位时忽略）。
+func mark_story_seen(story_id: String) -> void:
+	if active_slot >= 0:
+		_unlocks().call("set_mark", "story:" + story_id)
+
+
 func _read(slot: int) -> Dictionary:
 	if slot < 0 or slot >= SLOT_COUNT or not FileAccess.file_exists(slot_path(slot)):
 		return {}
@@ -433,6 +446,7 @@ func build_summary(state: Node, room: Node, victory: bool) -> Dictionary:
 		"run_unlocks": (state.get("run_unlocks") as Array).duplicate(),
 		"unlock_status": unlocks.status_rows() if unlocks != null else [],
 		"victory": victory,
+		"ending": str((state.get("chapter4_events") as Dictionary).get(ENDING_KEY, "")),
 		"room_title": room_title(room) if room != null else "",
 		"floor_label": floor_label(room_path),
 		"play_seconds": float(state.get("run_play_seconds")),

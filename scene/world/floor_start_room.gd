@@ -24,11 +24,14 @@ func _setup() -> void:
 		wave.hide()
 	AudioManager.play_campaign_bgm(self, "alt")
 	if start_floor == 5:
+		await _play_stories(["chapter5_start", "guide_floor5_route"])
+		if not is_inside_tree():
+			return
 		_welcome_scout()
 		_finish_practice()
 		return
 	if start_floor == 3:
-		await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, "ch3_intro")
+		await _play_stories(["ch3_intro", "chapter3_doctor"])
 		if not is_inside_tree():
 			return
 		super._setup()
@@ -38,6 +41,9 @@ func _setup() -> void:
 	if not is_inside_tree():
 		return
 	if start_floor == 4:
+		await _play_stories(["guide_floor4_orders"])
+		if not is_inside_tree():
+			return
 		_welcome_scout()
 	if start_floor == 2 and squad != null and (squad.get("members") as Array).size() > 1 and not _guide_seen("floor2_practice"):
 		_mark_guide("floor2_practice")
@@ -52,6 +58,13 @@ func _setup() -> void:
 		_open_exit()
 	else:
 		_finish_practice()
+
+## 依次播放本房剧情；换房时停在当前段。
+func _play_stories(stories: Array[String]) -> void:
+	for story: String in stories:
+		if not is_inside_tree():
+			return
+		await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, story)
 
 ## 原碎骨对白结束后开放出口，同时保留可选高台实操（按存档只出现一次）。
 func begin_platform_practice() -> void:

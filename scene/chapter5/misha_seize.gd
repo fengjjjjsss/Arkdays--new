@@ -160,6 +160,12 @@ func _try_depart() -> void:
 	BattleInterlude.set_state(plan, "active")
 	stage = "hunt"
 	_notice(HINT_TEXT)
+	_play_guide.call_deferred()
+
+## 帧末播放操作指引（按存档一次）：冻结房间不能在物理回调里进行。
+func _play_guide() -> void:
+	if is_inside_tree() and is_instance_valid(room):
+		(load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", room, "guide_misha_seize")
 
 ## 敌方蓝门里离给定点最远、地面可达的一扇。
 func _farthest_door(point: Vector2) -> Chapter4Door:

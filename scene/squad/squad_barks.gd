@@ -12,6 +12,8 @@ const MISHA_BATTLE_LINES: Array[String] = ["感染者，为何自相残杀", "�
 const MISHA_DOWNED_LINE: String = "不要倒下"
 const MISHA_RESCUE_LINE: String = "一定要撑住"
 const MISHA_SUPPLY_LINE: String = "我带来了补给，加油"
+## 骨肉每升一级说一句，对应救援、拾取、榴弹。
+const MISHA_GROWTH_LINES: Array[String] = ["这次换我来救你们", "这些交给我，你们别停", "亚历克斯，我和你一起打"]
 const MISHA_BATTLE_RANGE: float = 170.0 ## 附近有敌人才算在打仗；第五层远处的驻军不触发。
 const BARK_COOLDOWN: float = 24.0
 const EVENT_COOLDOWN: float = 14.0
@@ -76,7 +78,7 @@ func _make_label() -> Label:
 ## 绑定米莎；队员名单重绑时跟着重建字幕状态。
 func bind_misha(misha: Node2D) -> void:
 	_misha = misha
-	_states[misha.get_instance_id()] = {"label": _make_label(), "cooldown": 14.0, "life": 0.0, "line": _rng.randi_range(0, MISHA_BATTLE_LINES.size() - 1), "pending": "", "priority": 0, "expires": 0.0, "flavor_left": 0.0, "since_spoken": 100.0, "downed": _downed_count(), "kneeling": misha.call("_kneeling")}
+	_states[misha.get_instance_id()] = {"label": _make_label(), "cooldown": 14.0, "life": 0.0, "line": _rng.randi_range(0, MISHA_BATTLE_LINES.size() - 1), "pending": "", "priority": 0, "expires": 0.0, "flavor_left": 0.0, "since_spoken": 100.0, "downed": _downed_count(), "kneeling": misha.call("_kneeling"), "growth": MishaState.level()}
 	var supply_callback: Callable = _queue_misha.bind(MISHA_SUPPLY_LINE, 70)
 	misha.connect("supply_delivered", supply_callback)
 	_connections.append({"node": weakref(misha), "signal": "supply_delivered", "callback": supply_callback})
@@ -256,6 +258,10 @@ func _tick_misha(delta: float, sense: bool) -> void:
 	if kneeling and not bool(state["kneeling"]):
 		_queue_misha(MISHA_RESCUE_LINE, 90)
 	state["kneeling"] = kneeling
+	var growth: int = MishaState.level()
+	if growth > int(state["growth"]) and growth <= MISHA_GROWTH_LINES.size():
+		_queue_misha(MISHA_GROWTH_LINES[growth - 1], 85)
+	state["growth"] = growth
 	if sense and float(state["flavor_left"]) <= 0.0 and float(state["cooldown"]) <= 0.0 and _global_cooldown <= 0.0 and str(state["pending"]).is_empty() and _enemy_near(_misha):
 		var line: int = int(state["line"])
 		_queue_misha(MISHA_BATTLE_LINES[line % MISHA_BATTLE_LINES.size()], 10)

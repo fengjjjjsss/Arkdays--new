@@ -49,6 +49,8 @@ func plan_cases() -> void:
 ## 进入真实普通房（直达身份 + 开发强制接管）。
 func enter() -> Node2D:
 	gs.call("reset_run")
+	for story: String in ["chapter5_start", "guide_floor5_route", "chapter5_misha_doubt", "chapter5_doctor_shadow", "chapter5_misha_choice", "chapter5_bomb", "guide_fortress", "guide_misha_seize", "guide_doctor_takeover"]:
+		(gs.get("campaign_dialogue_seen") as Dictionary)[story] = true
 	gs.set("floor5_route_state", {})
 	check(change_scene_to_file(ROOM) == OK, "load a normal floor-five room")
 	await scene_changed

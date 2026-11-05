@@ -305,7 +305,7 @@ func _finish_finale(room: Node) -> void:
 	check(entries[0] == 1, "Actual controlled body entered central Area2D exactly once")
 	check(current_scene != null and current_scene.scene_file_path == "res://scene/chapter5/chapter5_start.tscn" and Time.get_ticks_msec() - entered_ms >= 1950, "Real two-second fade and Misha dialogue continue into the floor five start room")
 
-## 第五层：初始房按正式路线开门并真实走进第一间；Boss场地仍是占位，按路线直达Boss房确认后播放未完待续。
+## 第五层：初始房按正式路线开门并真实走进第一间；按路线直达Boss房，击败博士后走进中央蓝门到终局房。
 func _finish_floor5() -> void:
 	await _settle()
 	var start: Node = current_scene
@@ -350,11 +350,21 @@ func _finish_floor5() -> void:
 	check(bool(battle.get("completed")) and str(battle.get("completion_reason")) == "doctor", "capturing every blue gate defeats the doctor")
 	deadline = Time.get_ticks_msec() + 6000
 	var ending: Node = current_scene.get_node_or_null("Chapter4Finale")
-	while (ending == null or str(ending.get("phase")) != "continued") and Time.get_ticks_msec() < deadline:
+	while (ending == null or str(ending.get("phase")) != "gate") and Time.get_ticks_msec() < deadline:
 		await _pump()
 		ending = current_scene.get_node_or_null("Chapter4Finale")
-	var title: Label = current_scene.find_child("ToBeContinued", true, false) as Label
-	check(title != null and title.text == "TO BE CONTINUED" and title.is_visible_in_tree(), "Black ending displays TO BE CONTINUED")
+		var outro: Node = current_scene.get_node_or_null("CampaignDialogue")
+		if outro != null:
+			outro.call("_on_dialogue_finished")
+	check(ending != null and str(ending.get("phase")) == "gate", "doctor defeat opens the central blue gate")
+	var squad: Node = current_scene.get_node("MainlineSquad")
+	ending.call("_on_entered", (squad.get("members") as Array)[int(squad.get("controlled_index"))])
+	deadline = Time.get_ticks_msec() + 6000
+	while current_scene.scene_file_path != FINALE_ROOM and Time.get_ticks_msec() < deadline:
+		await _pump()
+	check(current_scene.scene_file_path == FINALE_ROOM, "central blue gate leads to the finale room")
+
+const FINALE_ROOM: String = "res://scene/chapter5/chapter5_finale.tscn"
 
 ## Complete each new initial room through real input and the live platform controller.
 func _practice(room: Node) -> void:
@@ -500,8 +510,7 @@ func _run() -> void:
 			await _finish_finale(room)
 			check((state.get("chapter4_route_state")["visited"] as Array).size() == 9, "nine actual fourth-floor rooms")
 			await _finish_floor5()
-			var ending: Node = current_scene.get_node_or_null("Chapter4Finale")
-			check(ending != null and str(ending.get("phase")) == "continued", "final campaign ending is continued")
+			check(current_scene.scene_file_path == FINALE_ROOM, "campaign reaches the finale room")
 			break
 		var branch: int = 0
 		if branch_mode >= 0:
@@ -528,13 +537,14 @@ func _run() -> void:
 	for tier: String in (["normal", "hard", "extreme", "reward", "shop", "hidden", "boss"] if branch_mode < 0 else ["normal", "hard", "reward", "shop", "boss"]):
 		check(tiers_seen.has(tier), "fourth-floor route covered " + tier)
 	check(dialogue_lines > 10, "real dialogue processor advanced story")
-	if current_scene.get_node_or_null("Chapter4Finale") != null and str(current_scene.get_node("Chapter4Finale").get("phase")) == "continued":
-		await _key(KEY_ENTER)
-		for frame: int in range(100):
+	if current_scene.scene_file_path == FINALE_ROOM:
+		current_scene.call("begin_run")
+		current_scene.call("detonate")
+		for frame: int in range(400):
 			await _pump()
 			if current_scene != null and current_scene.scene_file_path == "res://scene/run_summary.tscn":
 				break
-		check(current_scene.scene_file_path == "res://scene/run_summary.tscn", "ending Enter opens the victory run summary")
+		check(current_scene.scene_file_path == "res://scene/run_summary.tscn", "the bomb's white screen opens the victory run summary")
 		check(bool((root.get_node("SaveManager").get("pending_summary") as Dictionary).get("victory", false)), "run summary records victory")
 		check((state.get("chapter4_route_state") as Dictionary).is_empty() and (state.get("campaign_dialogue_seen") as Dictionary).is_empty(), "new run clears completed routes and dialogue flags")
 	print("CAMPAIGN_FLOW_RESULT checks=%d failures=%d rooms=%d dialogue_lines=%d tiers=%s" % [checks, failures, rooms_seen.size(), dialogue_lines, str(tiers_seen)])

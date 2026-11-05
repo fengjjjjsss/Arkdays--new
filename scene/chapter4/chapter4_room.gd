@@ -55,6 +55,8 @@ func _enter_tree() -> void:
 func registry_path() -> String:
 	return Chapter4Route.REGISTRY_PATH
 
+const DOCTOR_STORY_DEPTH: int = 4 ## 第四层博士传闻最早出现的路线深度。
+
 ## 本层路线规则；第五层房间覆盖为十一房路线。
 func _new_route() -> Chapter4Route:
 	return Chapter4Route.new()
@@ -397,10 +399,28 @@ func _input(event: InputEvent) -> void:
 
 ## 正式路线第一房在标题后介绍龙门局势和门控；直达试玩不误播开场。
 func _play_chapter_intro() -> void:
-	if standalone_preview or route == null or route.depth != 0 or (load("res://scene/systems/campaign_dialogue.gd") as Script).call("has_seen", "chapter4_intro"):
+	var dialogue: Script = load("res://scene/systems/campaign_dialogue.gd") as Script
+	var pending: Array[String] = []
+	for story: String in _entry_stories():
+		if not bool(dialogue.call("has_seen", story)):
+			pending.append(story)
+	if pending.is_empty():
 		return
 	var ui: Node = get_node_or_null("UI")
 	while is_inside_tree() and ui != null and bool(ui.get("level_intro_playing")):
 		await get_tree().process_frame
-	if is_inside_tree():
-		await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, "chapter4_intro")
+	for story: String in pending:
+		if not is_inside_tree():
+			return
+		await dialogue.call("play_once", self, story)
+
+## 进房标题后依次播放的剧情：首房教学，路线深度4起的首间房接博士传闻；第五层房间覆盖。
+func _entry_stories() -> Array[String]:
+	var stories: Array[String] = []
+	if standalone_preview or route == null:
+		return stories
+	if route.depth == 0:
+		stories.append("chapter4_intro")
+	elif route.depth >= DOCTOR_STORY_DEPTH:
+		stories.append("chapter4_doctor")
+	return stories

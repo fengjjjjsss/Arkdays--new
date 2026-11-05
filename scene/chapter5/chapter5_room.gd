@@ -1,13 +1,16 @@
 ## ===== 第五层房间：复用第四层房间流程，独立注册表、十一房正式路线与试玩出口 =====
 ## 正式路线（chapter5_route.gd）：初始房→九间选路房→Boss，状态存 GameState.floor5_route_state；
 ## 战斗、商店、奖励、事件与Boss房都用本脚本。F6/F1 直达的战斗图仍走独立试玩选路（chapter5_preview_route.gd）。
-## Boss房是博士关底（Chapter5DoctorBattle）：博士生命归零后播放未完待续并以胜利结算本局；全员倒地按正式规则失败。
+## Boss房是博士关底（Chapter5DoctorBattle）：博士生命归零后播放战后剧情、开放中央蓝门并进入终局房；全员倒地按正式规则失败。
 ## Boss房标题后先播开战剧情 chapter5_doctor_intro（每局一次）交代博士的费用、回费单位与情报来源，剧情期间房间冻结。
+## 正式路线按深度触发主线剧情：进房标题后播放，一房至多一段，走过的深度门槛由下一间房补上；米莎被夺后改由关底的 chapter5_taken 收束。
 extends Chapter4Room
 class_name Chapter5Room
 
 const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
-const ENDING_DELAY: float = 2.5 ## 博士败退后到未完待续的停顿（战斗时钟，暂停时不走）。
+const ENDING_DELAY: float = 2.5 ## 博士败退后到战后剧情的停顿（战斗时钟，暂停时不走）。
+## 路线深度门槛 -> 主线剧情，按顺序取第一段未看过的。
+const DEPTH_STORIES: Array[Array] = [[3, "chapter5_misha_doubt"], [5, "chapter5_doctor_shadow"], [7, "chapter5_misha_choice"], [9, "chapter5_bomb"]]
 
 @export var enemy_hp_bonus: int = 4 ## 第五层敌方出生时在全部生命倍率之后固定加值。
 @export var enemy_defense_bonus: float = 0.5 ## 第五层敌方物防环境加值。
@@ -45,19 +48,26 @@ func _ready() -> void:
 		load("res://scene/chapter5/chapter5_preview_route.gd").call("enter", room_id)
 	super._ready()
 
-## 博士关底：标题播完后用剧情交代博士机制（正式路线与直达试玩相同）；其余房沿用第四层开场判定。
-func _play_chapter_intro() -> void:
-	if room_id != "c5_boss":
-		super._play_chapter_intro()
-		return
+## 进房剧情：博士关底交代机制（正式路线与直达试玩相同），米莎被夺时先补 chapter5_taken；
+## 其余正式房按深度取一段主线剧情，首次遇到堡垒再接一段操作指引。
+func _entry_stories() -> Array[String]:
+	var stories: Array[String] = []
+	if room_id == "c5_boss":
+		if not standalone_preview and MishaState.taken():
+			stories.append("chapter5_taken")
+		stories.append("chapter5_doctor_intro")
+		return stories
+	if standalone_preview or route == null:
+		return stories
 	var dialogue: Script = load("res://scene/systems/campaign_dialogue.gd") as Script
-	if bool(dialogue.call("has_seen", "chapter5_doctor_intro")):
-		return
-	var ui: Node = get_node_or_null("UI")
-	while is_inside_tree() and ui != null and bool(ui.get("level_intro_playing")):
-		await get_tree().process_frame
-	if is_inside_tree():
-		await dialogue.call("play_once", self, "chapter5_doctor_intro")
+	if not MishaState.taken():
+		for entry: Array in DEPTH_STORIES:
+			if route.depth >= int(entry[0]) and not bool(dialogue.call("has_seen", str(entry[1]))):
+				stories.append(str(entry[1]))
+				break
+	if not find_children("*", "Chapter5Fortress", true, false).is_empty():
+		stories.append("guide_fortress")
+	return stories
 
 ## 第五层房间描述来自独立注册表，ID 带 c5_ 前缀不与第四层同名图冲突。
 func registry_path() -> String:
@@ -83,7 +93,7 @@ func _level_index_base() -> int:
 func reward_chapter() -> int:
 	return FLOOR_INDEX
 
-## 清房结算沿用第四层；博士关底胜利后接未完待续（正式路线与直达试玩同一终局入口）。
+## 清房结算沿用第四层；博士关底胜利后接战后剧情与中央蓝门（正式路线与直达试玩同一终局入口）。
 ## 终局节点在本信号内同步挂上：随后发出的清波信号据此不走通用胜利画面；只把黑幕延后。
 func _on_room_completed(reason: String) -> void:
 	var first: bool = not room_cleared
@@ -102,13 +112,13 @@ func _configure_exits() -> void:
 		_store_route_state(route.capture())
 	super._configure_exits()
 
-## 留出博士败退的片刻再显示未完待续；离树或终局已进入后续阶段时不重复。
+## 留出博士败退的片刻再接战后剧情；离树或终局已进入后续阶段时不重复。
 func _present_ending(ending: Node) -> void:
 	if not is_inside_tree():
 		return
 	await get_tree().create_timer(ENDING_DELAY, false).timeout
 	if is_inside_tree() and is_instance_valid(ending) and str(ending.get("phase")) == "waiting":
-		ending.call("show_to_be_continued")
+		ending.call("begin_doctor_ending")
 
 const FLOOR_INDEX: int = 5 ## 插曲白名单与回报按第五层独立章节查询。
 

@@ -146,6 +146,7 @@ func scout_cases() -> void:
 	check(roles().size() == 2 and not roles().has("kingslayer"), "member stays away in later rooms")
 	check(not room.get_node("Kingslayer").is_in_group(&"player"), "away member parked again after room change")
 	gs.get("campaign_dialogue_seen")["chapter4_intro"] = true
+	gs.get("campaign_dialogue_seen")["guide_floor4_orders"] = true
 	await enter("res://scene/chapter4/chapter4_start.tscn")
 	check(roles().size() == 3 and roles().has("kingslayer"), "member returns at the next floor start")
 	check(str(gs.call("scout_away_role")).is_empty(), "ledger closed on return")
@@ -169,7 +170,7 @@ func scout_cases() -> void:
 	check((rewards.call("items", "scout:4") as Array).size() == count and roles().size() == 3, "re-entering the start room never regrants")
 	paused = false
 
-## W也能先行：第四层离队后Boss前一直不在，第五层初始房归队，出口播放未完待续。
+## W也能先行：第四层离队后Boss前一直不在，第五层初始房归队并开放路线出口。
 func w_scout_case() -> void:
 	gs.call("reset_run")
 	gs.set("kingslayer_unlocked", true)
@@ -182,6 +183,8 @@ func w_scout_case() -> void:
 	check(roles().size() == 2 and not roles().has("w") and str(gs.get("squad_controlled_role")) != "w", "W leaves and control moves on")
 	var w: Node2D = room.get_node("Player") as Node2D
 	check(not w.visible and not w.is_in_group(&"player"), "W node stays parked")
+	(gs.get("campaign_dialogue_seen") as Dictionary)["chapter5_start"] = true
+	(gs.get("campaign_dialogue_seen") as Dictionary)["guide_floor5_route"] = true
 	await enter("res://scene/chapter5/chapter5_start.tscn")
 	check(roles().size() == 3 and roles().has("w"), "W returns at the floor five start room")
 	for frame: int in range(20):

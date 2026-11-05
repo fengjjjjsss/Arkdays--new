@@ -184,7 +184,7 @@ func _check_boss_stories() -> void:
 			_check((panel.get("_name_label") as Label).text == name and (panel.get("_text_label") as Label).text == text, "Displayed speaker and line " + story_id + str(index))
 			var rect: TextureRect = panel.get("_portrait") as TextureRect
 			if name == "米莎":
-				_check(not rect.visible and rect.texture == null, "Misha hides portrait without borrowing another speaker")
+				_check(rect.visible and rect.texture != null and _portrait_bytes(panel) != PORTRAITS.for_role("w").get_image().get_data(), "Misha shows her own portrait")
 			elif name in ["陈", "星熊"]:
 				var frames: SpriteFrames = CAMPAIGN.CHEN_FRAMES if name == "陈" else CAMPAIGN.HOSHIGUMA_FRAMES
 				_check(rect.visible and _portrait_bytes(panel) == _boss_portrait(frames), "Real front upper-body portrait " + name)

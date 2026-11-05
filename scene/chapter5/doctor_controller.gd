@@ -114,9 +114,13 @@ func _announce_intel() -> void:
 		_play_story.call_deferred(str(story.get("intel_speaker", "")), str(lines[(ledger.intel_level() - 1) % lines.size()]))
 
 ## 帧末播放一句剧情：门权与开场可能发生在物理回调里，冻结房间不能在回调内进行；此时博士已停则不再播放。
+## 接管开场的台词后接操作指引（按存档一次），play_once 会排在这句之后。
 func _play_story(speaker: String, text: String) -> void:
 	if active and is_instance_valid(_room):
-		(load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_line", _room, speaker, text)
+		var dialogue: Script = load("res://scene/systems/campaign_dialogue.gd") as Script
+		dialogue.call("play_line", _room, speaker, text)
+		if mode == "takeover":
+			dialogue.call("play_once", _room, "guide_doctor_takeover")
 
 ## 停止部署：取消所有未提交事务、撤销过期提示；已落地单位继续按原房间规则作战。
 func stop(reason: String) -> void:

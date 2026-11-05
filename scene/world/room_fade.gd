@@ -15,6 +15,7 @@ const WARM_BUDGET_MSEC: int = 50 ## 预载每帧最多占用的时间，之后�
 var busy: bool = false ## 一次衔接（含渐亮）进行中。
 var instant: bool = false ## 回归脚本（自定义 SceneTree 脚本）驱动时直接换场，保持旧有同步时序。
 var force_fade: bool = false ## 测试渐黑本身时打开，即使在回归脚本里也走完整衔接。
+var white_once: bool = false ## 下一次衔接改用白色覆盖，渐亮结束后恢复黑色（终局白屏接结算）。
 var _changing: bool = false ## 渐黑到换场之间：此时的重复请求忽略。
 var _generation: int = 0 ## 每次衔接递增；被新衔接接手的旧流程自行退出。
 var _cover: ColorRect = null
@@ -72,6 +73,9 @@ func cover_alpha() -> float:
 
 func _run(path: String, generation: int) -> void:
 	var audio: Node = get_node_or_null("/root/AudioManager")
+	if white_once:
+		white_once = false
+		_cover.color = Color(1, 1, 1, _cover.color.a)
 	if audio != null:
 		audio.call("fade_out_bgm", FADE_OUT_SECONDS * (1.0 - _cover.color.a))
 	## 渐黑期间冻结旧房间：不再受伤、不再触发第二个出口。
@@ -90,6 +94,7 @@ func _run(path: String, generation: int) -> void:
 		return
 	await _tween_cover(0.0, FADE_IN_SECONDS)
 	if generation == _generation:
+		_cover.color = Color(0, 0, 0, _cover.color.a)
 		busy = false
 
 

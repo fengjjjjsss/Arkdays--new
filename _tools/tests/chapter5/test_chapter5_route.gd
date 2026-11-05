@@ -279,9 +279,11 @@ func route_reaching(tier: String, room_id: String = "") -> Dictionary:
 				return route.call("capture")
 	return {}
 
-## 初始房选路→第一间房；安全房与事件房在正式路线上开门；博士关底真实开战，博士生命归零后未完待续。
+## 初始房选路→第一间房；安全房与事件房在正式路线上开门；博士关底真实开战，博士生命归零后开放中央蓝门。
 func live_cases() -> void:
 	gs.call("reset_run")
+	for story: String in ["chapter5_start", "guide_floor5_route", "chapter5_misha_doubt", "chapter5_doctor_shadow", "chapter5_misha_choice", "chapter5_bomb", "guide_fortress", "guide_misha_seize", "guide_doctor_takeover"]:
+		(gs.get("campaign_dialogue_seen") as Dictionary)[story] = true
 	gs.set("kingslayer_unlocked", true)
 	gs.set("skullshatterer_unlocked", true)
 	var room: Node2D = await enter("res://scene/chapter5/chapter5_start.tscn")
@@ -395,10 +397,13 @@ func live_cases() -> void:
 	var ending: Node = null
 	for frame: int in range(600):
 		ending = room.get_node_or_null("Chapter4Finale")
-		if ending != null and str(ending.get("phase")) == "continued":
+		var outro: Node = room.get_node_or_null("CampaignDialogue")
+		if outro != null:
+			outro.call("_on_dialogue_finished")
+		if ending != null and str(ending.get("phase")) == "gate":
 			break
 		await process_frame
-	check(ending != null and str(ending.get("phase")) == "continued" and room.find_child("ToBeContinued", true, false) != null, "defeating the doctor shows TO BE CONTINUED")
+	check(ending != null and str(ending.get("phase")) == "gate" and room.find_child("ToBeContinued", true, false) == null, "defeating the doctor opens the central gate without TO BE CONTINUED")
 
 ## 依次运行，退出前释放音频与暂停。
 func _run() -> void:

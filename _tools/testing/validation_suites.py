@@ -61,6 +61,7 @@ SUITES = {
         Case(name='test_chapter5_scene_pool', script='tests/chapter5/test_chapter5_scene_pool.gd', timeout=5400),
         Case(name='test_chapter5_interludes', script='tests/chapter5/test_chapter5_interludes.gd', timeout=1500),
         Case(name='test_chapter5_route', script='tests/chapter5/test_chapter5_route.gd', timeout=600),
+        Case(name='test_chapter5_finale', script='tests/chapter5/test_chapter5_finale.gd', timeout=180),
         Case(name='test_chapter5_doctor_ledger', script='tests/chapter5/test_chapter5_doctor_ledger.gd', timeout=180),
         Case(name='test_chapter5_doctor_battle', script='tests/chapter5/test_chapter5_doctor_battle.gd', timeout=900),
         Case(name='test_unit_overlap', script='tests/combat/test_unit_overlap.gd', timeout=180),

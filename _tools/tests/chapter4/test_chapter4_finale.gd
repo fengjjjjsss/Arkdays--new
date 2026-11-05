@@ -141,6 +141,8 @@ func _run() -> void:
 		await _advance(dialogue)
 		check(str(finale.get("phase")) == "misha", "first Misha line cannot skip ending")
 		await _advance(dialogue)
+	(state.get("campaign_dialogue_seen") as Dictionary)["chapter5_start"] = true
+	(state.get("campaign_dialogue_seen") as Dictionary)["guide_floor5_route"] = true
 	## 终局节点随换房释放，只等待场景切换，不再读取旧节点。
 	for frame: int in range(500):
 		if current_scene != null and current_scene != room and current_scene.scene_file_path == "res://scene/chapter5/chapter5_start.tscn":
@@ -168,7 +170,7 @@ func _run() -> void:
 		await _pump()
 	check(current_scene != null and current_scene.scene_file_path == first_path and str(current_scene.get("room_id")) == first_choice, "walking into a start exit enters the chosen floor five room")
 	check(current_scene != null and not bool(current_scene.get("standalone_preview")) and int(state.get("current_level_index")) == 37, "first floor five room runs on the formal route")
-	## 沿当前路线一路走到Boss深度，进入博士关底后攻陷全部蓝门，博士败退即播放未完待续。
+	## 沿当前路线一路走到Boss深度，进入博士关底后攻陷全部蓝门，博士败退后走进中央蓝门到终局房。
 	var route: RefCounted = load("res://scene/chapter5/chapter5_route.gd").new() as RefCounted
 	check(bool(route.call("restore", state.get("floor5_route_state"))), "saved floor five route restores")
 	while int(route.get("depth")) < int(route.call("room_count")) - 1:
@@ -206,24 +208,32 @@ func _run() -> void:
 	var ending: Node = null
 	for frame: int in range(200):
 		ending = room.get_node_or_null("Chapter4Finale")
-		if ending != null and str(ending.get("phase")) == "continued":
+		var outro: Node = room.get_node_or_null("CampaignDialogue")
+		if outro != null:
+			outro.call("_on_dialogue_finished")
+		if ending != null and str(ending.get("phase")) == "gate":
 			break
 		await _pump()
-	check(ending != null and str(ending.get("phase")) == "continued", "defeating the doctor reaches TBC")
-	check(room.find_child("ToBeContinued", true, false) != null, "TO BE CONTINUED actually rendered")
-	check(int(room.get_node("UI").get("_game_state")) != 4, "VICTORY state remains unused at TBC")
+	check(ending != null and str(ending.get("phase")) == "gate", "defeating the doctor opens the central blue gate")
+	check(room.find_child("ToBeContinued", true, false) == null, "TO BE CONTINUED is gone from the doctor ending")
+	check(int(room.get_node("UI").get("_game_state")) != 4, "VICTORY state remains unused at the central gate")
 	state.call("grant_effect", "w_attack")
 	state.set("originium_ingots", 123)
-	var accept: InputEventKey = InputEventKey.new()
-	accept.keycode = KEY_ENTER
-	accept.physical_keycode = KEY_ENTER
-	accept.pressed = true
-	Input.parse_input_event(accept)
-	for frame: int in range(30):
+	var boss_squad: Node = room.get_node("MainlineSquad")
+	var boss_leader: Node2D = (boss_squad.get("members") as Array)[int(boss_squad.get("controlled_index"))] as Node2D
+	boss_leader.global_position = (room.get_node("FinaleEntrance") as Node2D).global_position
+	for frame: int in range(400):
 		await _pump()
 		if current_scene != room:
 			break
-	check(current_scene != room and current_scene.scene_file_path == "res://scene/run_summary.tscn", "actual keyboard Enter opens victory run summary")
+	check(current_scene != null and current_scene.scene_file_path == "res://scene/chapter5/chapter5_finale.tscn", "walking into the central gate opens the finale room")
+	current_scene.call("begin_run")
+	current_scene.call("detonate")
+	for frame: int in range(400):
+		await _pump()
+		if current_scene != null and current_scene.scene_file_path == "res://scene/run_summary.tscn":
+			break
+	check(current_scene != null and current_scene.scene_file_path == "res://scene/run_summary.tscn", "the bomb's white screen opens the victory run summary")
 	var summary: Dictionary = root.get_node("SaveManager").get("pending_summary") as Dictionary
 	check(bool(summary.get("victory", false)) and int(summary.get("ingots", 0)) == 123, "summary captures victory and run currency before reset")
 	check((state.get("campaign_dialogue_seen") as Dictionary).is_empty(), "new run clears all dialogue seen")

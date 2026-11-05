@@ -19,6 +19,8 @@ const PROFILES: Dictionary = {
 }
 
 const LOCKED_NAME: String = "？？？" ## 未解锁条目的占位名称。
+const ENDING_SACRIFICE: String = "skull_sacrifice" ## 碎骨抱弹冲向博士的结局。
+const ENDING_RESULT: String = "达成了结局：不可原谅" ## 该结局的行动结果，不盖印章。
 ## 效果系列 id 前缀 -> 头像角色（解锁页图标）。
 const EFFECT_PORTRAITS: Dictionary = {"w_": "w", "ks_": "kingslayer", "sk_": "skullshatterer"}
 
@@ -44,7 +46,7 @@ func _ready() -> void:
 		audio.call("play_campaign_bgm", self)
 	_build()
 	var fade: ColorRect = ColorRect.new()
-	fade.color = Color.BLACK
+	fade.color = Color.WHITE if _sacrifice() else Color.BLACK
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(fade)
@@ -64,6 +66,11 @@ func _draw() -> void:
 
 func _victory() -> bool:
 	return bool(_summary.get("victory", false))
+
+
+## 本局是否走到碎骨抱弹的结局。
+func _sacrifice() -> bool:
+	return str(_summary.get("ending", "")) == ENDING_SACRIFICE
 
 
 func _build() -> void:
@@ -317,7 +324,8 @@ func _record_column() -> Control:
 	column.name = "Record"
 	column.custom_minimum_size = Vector2(330.0, 0.0)
 	column.add_theme_constant_override("separation", 6)
-	column.add_child(_field("行动结果", "任务完成" if _victory() else "行动中止", STAMP_GREEN if _victory() else STAMP_RED, 24))
+	var result: String = ENDING_RESULT if _sacrifice() else "任务完成" if _victory() else "行动中止"
+	column.add_child(_field("行动结果", result, STAMP_RED if _sacrifice() or not _victory() else STAMP_GREEN, 24))
 	var place: String = ("%s\n%s" % [str(_summary.get("floor_label", "")), str(_summary.get("room_title", ""))]).strip_edges()
 	column.add_child(_field("抵达终点" if _victory() else "止步于", place if not place.is_empty() else "未知区域", INK, 20))
 	column.add_child(_field("本局时间", MenuStyle.format_duration(float(_summary.get("play_seconds", 0.0))), INK, 20))
@@ -495,8 +503,10 @@ func _footer() -> Control:
 	return row
 
 
-## 斜盖的结局印章，压在左栏右上角。
+## 斜盖的结局印章，压在左栏右上角；达成结局时只显示结局文字。
 func _add_stamp(paper: Control) -> void:
+	if _sacrifice():
+		return
 	var stamp: PanelContainer = PanelContainer.new()
 	stamp.name = "Stamp"
 	var color: Color = STAMP_GREEN if _victory() else STAMP_RED

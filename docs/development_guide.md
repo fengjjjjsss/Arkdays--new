@@ -4,7 +4,7 @@
 
 ## 项目与入口
 
-开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式战役五层：第四层终局接第五层十一房路线与博士关底，博士战胜利后以未完待续收尾；第五层战斗图另可独立试玩。
+开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式战役五层：第四层终局接第五层十一房路线与博士关底，博士战胜利后进入终局房，白屏接结算；第五层战斗图另可独立试玩。
 
 修改前读根目录 `AGENTS.md`，按[文档索引](README.md)选择本次专题，再核对当前源码与配置。现行规则不从旧执行计划或历史测试数字推断。玩家首页只介绍游戏，不存工程流水。
 
@@ -85,7 +85,7 @@ python _tools/data/build_collectibles_json.py --check
 | 交易、事件与奖励 | `scene/chapter4/chapter4_shop.gd`、`scene/chapter4/chapter4_event.gd`、`scene/chapter4/chapter4_rewards.gd` |
 | 插曲计划、目标与账本 | `scene/systems/battle_interlude.gd`、`scene/systems/battle_interlude_task.gd`；米莎夺取独立于白名单替换，见 `scene/chapter5/misha_seize.gd` |
 | 米莎随队单位与本局状态 | `scene/squad/misha_actor.gd`、`scene/squad/misha_state.gd`；由 `mainline_squad.gd` 在第五层正式路线安装 |
-| 换房、标题、对白与终局 | `scene/world/room_transition.gd`、`scene/world/room_fade.gd`、`scene/world/room_warmup.gd`（换房黑屏按层预载演员资源并整局常驻）、`scene/world/room_presentation.gd`、`scene/systems/campaign_dialogue.gd`、`scene/chapter4/chapter4_finale.gd` |
+| 换房、标题、对白与终局 | `scene/world/room_transition.gd`、`scene/world/room_fade.gd`、`scene/world/room_warmup.gd`（换房黑屏按层预载演员资源并整局常驻）、`scene/world/room_presentation.gd`、`scene/systems/campaign_dialogue.gd`、`scene/chapter4/chapter4_finale.gd`（第五层博士关底复用其中央蓝门流程）、`scene/chapter5/chapter5_finale.gd`（终局房全程演出）、`scene/chapter5/chapter5_finale_runner.gd`（抱弹碎骨）；终局房由 `_tools/data/bake_chapter5_finale.gd` 初次烘焙，保存后的场景是几何与站位真源 |
 | 设置、窗口与特效 | `scene/systems/game_settings.gd`、`scene/ui/menu_style.gd`、`scene/systems/audio_manager.gd`、`scene/effects/pixel_fx.gd` |
 
 表内脚本按职责分布在 `scene/` 子目录。新增房间需登记身份、路径、难度、结算键和正确的章节适配；招募、路线推进、清场、永久统计分别维护，不靠一条线性场景数组代表完整战役。

@@ -92,6 +92,8 @@ func _build_floor_hints() -> void:
 	add_child(move_label)
 	var shoot_label: Label = _make_floor_label(Vector2(96, 88), "↑ ↓ ← → / 右摇杆  射击")
 	add_child(shoot_label)
+	var panel_label: Label = _make_floor_label(Vector2(96, 112), "按住 B  查看角色面板")
+	add_child(panel_label)
 
 
 ## 出口小提示（红门上方）

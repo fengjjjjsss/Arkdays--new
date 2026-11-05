@@ -440,10 +440,13 @@ func gate_cases() -> void:
 	var ending: Node = null
 	for frame: int in range(400):
 		ending = room.get_node_or_null("Chapter4Finale")
-		if ending != null and str(ending.get("phase")) == "continued":
+		var outro: Node = room.get_node_or_null("CampaignDialogue")
+		if outro != null:
+			outro.call("_on_dialogue_finished")
+		if ending != null and str(ending.get("phase")) == "gate":
 			break
 		await process_frame
-	check(ending != null and str(ending.get("phase")) == "continued", "victory shows TO BE CONTINUED")
+	check(ending != null and str(ending.get("phase")) == "gate" and room.get_node_or_null("FinaleEntrance") != null, "victory plays the outro and opens the central blue gate")
 	paused = false
 
 ## 等排队的情报剧情全部播完、房间恢复运行（连播时后一段宿主会自动改名，按冻结状态判断）。

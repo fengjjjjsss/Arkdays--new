@@ -110,6 +110,9 @@ func _set_portrait(speaker: Node2D, override_frames: SpriteFrames = null) -> voi
 		# 陈与星熊采用自己的正面移动首帧上半身。
 		animation = &"move_front"
 		crop_ratio = 0.55
+	elif frames.has_animation(&"idle_down") and not frames.has_animation(animation):
+		# 米莎没有 normal 动作，取正面站姿。
+		animation = &"idle_down"
 	elif not frames.has_animation(animation):
 		animation = &"move_down" if frames.has_animation(&"move_down") else &"move" if frames.has_animation(&"move") else frames.get_animation_names()[0]
 	var texture: Texture2D = frames.get_frame_texture(animation, frame_index)
@@ -202,6 +205,10 @@ func skip_line() -> void:
 	else:
 		_elapsed = typed + line_hold_seconds(_lines[_line_index])
 
+
+## 改写右上角通讯状态字，用于显示本段的操作提示。
+func set_link_text(text: String) -> void:
+	_link_label.text = text
 
 ## 返回是否仍有台词正在播放。
 func is_playing() -> bool:

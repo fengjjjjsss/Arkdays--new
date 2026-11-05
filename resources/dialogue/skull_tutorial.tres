@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://bhwfaw4st7hc"]
+[gd_resource type="Resource" script_class="DialogueScript" format=3 uid="uid://cftlgh73x8h8b"]
 
 [ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
@@ -6,19 +6,23 @@
 [sub_resource type="Resource" id="Line_1"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "我在地面上使用散弹和刺刀战斗。"
+text = "地面上方向键开火，一次打出三发散射。"
 
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "按space登上高台——上去以后不用走动，用 WASD 可以移动准心。"
+text = "按 E 消耗一格储能，发动大范围斩击。"
 
 [sub_resource type="Resource" id="Line_3"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "台面上按 E 发射向准心位置榴弹。"
+text = "靠近高台按 space 登台。台上方向键五连发，WASD 移动准心。"
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "台上按 E 朝准心发射榴弹，和斩击共用储能。"
 
 [resource]
 script = ExtResource("1_script")
-lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
-note = "1-7 后补给房：碎骨双形态与高台教学"
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4")])

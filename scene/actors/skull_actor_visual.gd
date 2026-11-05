@@ -5,6 +5,7 @@ const HEAD_SCALE: float = 1.08 ## 头部单独放大8%，脚底与身体体型�
 const SLEEVE_LENGTH_SCALE: float = 0.80 ## 袖片以肩线为锚压短20%。
 const ACTOR_BODY_SCALE: float = 0.9 ## 以脚底为锚点缩小身体。
 var weapon_scale_factor: float = 0.85 ## 在Boss炮管尺寸上再缩小15%。
+var weapon_visible: bool = true ## 终局抱弹时收起炮管。
 var locomotion_facing: StringName = &"down" ## 身体方向独立于枪弹瞄准。
 var locomotion_moving: bool = false ## 步相只使用Actor驱动的原动画帧。
 var idle_bob: float = 0.0 ## 原地1px上下蹦动，身体与武器同步。
@@ -77,10 +78,10 @@ func _draw() -> void:
 	if phase_index == 2:
 		_draw_actor_flames(false)
 	var weapon_behind: bool = locomotion_facing == &"up" and sin(weapon_angle) < -0.1
-	if weapon_behind:
+	if weapon_behind and weapon_visible:
 		_draw_weapon()
 	_draw_body()
-	if not weapon_behind:
+	if not weapon_behind and weapon_visible:
 		_draw_weapon()
 	if grenade_flash_active:
 		_draw_grenade_flash()

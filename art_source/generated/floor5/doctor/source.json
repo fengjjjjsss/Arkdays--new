@@ -61,5 +61,12 @@
         104
       ]
     }
+  },
+  "standing": {
+    "source": "standing.webp",
+    "runtime": "resources/texture/floor5/doctor_standing.png",
+    "rebuild": "python _tools/assets/pack_doctor_standing.py",
+    "note": "User-generated chibi sprite from the user's side-view art, using the prompt below; transparent, faces left.",
+    "prompt": "Chibi full-body game sprite of the same hooded commander as Image 1, matching the clean art style of Image 2. Deep charcoal hooded technical coat, opaque dark visor hiding the entire face, teal shoulder band, white drawstring cords, black gloves, small orange accent. Natural chibi proportions about 2.5 heads tall, clean dark outline, flat cel shading, heavily simplified, about 8 colours, three-quarter view facing left, transparent background."
   }
 }

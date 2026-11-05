@@ -40,13 +40,39 @@ const STORY_PATHS: Dictionary = {
 	"chapter4_ending": "res://resources/dialogue/chapter4_ending.tres",
 	"chapter4_ambush": "res://resources/dialogue/chapter4_ambush.tres",
 	"chapter5_doctor_intro": "res://resources/dialogue/chapter5_doctor_intro.tres",
-
+	"chapter3_doctor": "res://resources/dialogue/chapter3_doctor.tres",
+	"chapter4_doctor": "res://resources/dialogue/chapter4_doctor.tres",
+	"chapter5_start": "res://resources/dialogue/chapter5_start.tres",
+	"chapter5_misha_doubt": "res://resources/dialogue/chapter5_misha_doubt.tres",
+	"chapter5_doctor_shadow": "res://resources/dialogue/chapter5_doctor_shadow.tres",
+	"chapter5_misha_choice": "res://resources/dialogue/chapter5_misha_choice.tres",
+	"chapter5_bomb": "res://resources/dialogue/chapter5_bomb.tres",
+	"chapter5_taken": "res://resources/dialogue/chapter5_taken.tres",
+	"chapter5_boss_outro": "res://resources/dialogue/chapter5_boss_outro.tres",
+	"chapter5_boss_outro_taken": "res://resources/dialogue/chapter5_boss_outro_taken.tres",
+	"chapter5_finale": "res://resources/dialogue/chapter5_finale.tres",
+	"chapter5_finale_taken": "res://resources/dialogue/chapter5_finale_taken.tres",
+	"guide_floor4_orders": "res://resources/dialogue/guide_floor4_orders.tres",
+	"guide_floor5_route": "res://resources/dialogue/guide_floor5_route.tres",
+	"guide_fortress": "res://resources/dialogue/guide_fortress.tres",
+	"guide_misha_seize": "res://resources/dialogue/guide_misha_seize.tres",
+	"guide_doctor_takeover": "res://resources/dialogue/guide_doctor_takeover.tres",
 }
+## 看过一次后可整段跳过的主线剧情；每局仍会播放。
+const REPLAY_STORIES: Array[String] = [
+	"chapter3_doctor", "chapter4_doctor", "chapter5_start", "chapter5_misha_doubt", "chapter5_doctor_shadow",
+	"chapter5_misha_choice", "chapter5_bomb", "chapter5_taken", "chapter5_boss_outro", "chapter5_boss_outro_taken",
+	"chapter5_finale", "chapter5_finale_taken",
+]
+const SKIP_HINT: String = "长按 Enter 跳过本段" ## 可跳过时显示在对白面板右上角。
+const SKIP_HOLD_SECONDS: float = 0.6 ## 长按多久整段跳过；短按仍是加速当前句。
 ## 百夫长头像与 2-8 对峙同一来源：SquadDialogue 取 plant 帧上半身。
 const CENTURION_FRAMES: SpriteFrames = preload("res://resources/animation/sarkaz/enemy_sarkaz_centurion_frames.tres")
 ## 陈与星熊用各自现行动作帧的正面上半身，不借用队友头像。
 const CHEN_FRAMES: SpriteFrames = preload("res://resources/animation/floor4/boss_chen_frames.tres")
 const HOSHIGUMA_FRAMES: SpriteFrames = preload("res://resources/animation/floor4/boss_hoshiguma_frames.tres")
+## 米莎用随队动作帧的正面站姿上半身。
+const MISHA_FRAMES: SpriteFrames = preload("res://resources/animation/squad/misha_frames.tres")
 ## 台词显示名 -> squad_portraits 角色 id；无素材的新说话人隐藏头像。
 const ROLE_IDS: Dictionary = {"W": "w", "弑君者": "kingslayer", "碎骨": "skullshatterer"}
 
@@ -75,6 +101,8 @@ var _hidden_panels: Array[int] = [] ## 被本模块收起的其他 SquadDialogue
 var _squad_id: int = 0 ## MainlineSquad 实例 id；0 = 本房没有主线队伍（如 W 单人房）。
 var _squad_cinematic: bool = false ## 主线原 cinematic。
 var _squad_phase: String = "" ## 主线原 phase，用来判断播放期间主线是否自己开了新剧情。
+var _skippable: bool = false ## 本段已在本存档看过，可长按 Enter 整段跳过。
+var _skip_held: float = 0.0 ## Enter 已连续按住的秒数。
 
 ## 公共入口：本局未看过才冻结房间完整播放一次；完整播完写入 seen 并返回 true，其余返回 false。
 static func play_once(room: Node, story_id: String) -> bool:
@@ -173,9 +201,25 @@ func _begin(room: Node, story_id: String, resource: DialogueScript) -> void:
 		_dialogue.layer = 131
 	_dialogue.finished.connect(_on_dialogue_finished)
 	_dialogue.play_exchange(_build_exchange(resource))
+	_skippable = _story_replayed(story_id)
+	if _skippable:
+		_dialogue.set_link_text(SKIP_HINT)
 	_sync_visibility()
 
-## 台词资源 -> 交换表：队员代理、Boss真实帧；米莎等无素材说话人隐藏头像。
+## 本存档是否已完整看过这段可跳过的主线剧情。
+func _story_replayed(story_id: String) -> bool:
+	var saves: Node = GameState.get_node_or_null("/root/SaveManager")
+	return story_id in REPLAY_STORIES and saves != null and bool(saves.call("story_seen", story_id))
+
+## 已看过的主线剧情：长按 Enter 整段跳过，按播完结算；暂停菜单打开时不响应。
+func _update_skip(delta: float) -> void:
+	if not _skippable or _closed or get_tree().paused:
+		return
+	_skip_held = _skip_held + delta if Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER) else 0.0
+	if _skip_held >= SKIP_HOLD_SECONDS:
+		_on_dialogue_finished()
+
+## 台词资源 -> 交换表：队员代理、Boss与米莎的真实帧；其他无素材说话人隐藏头像。
 func _build_exchange(resource: DialogueScript) -> Array[Dictionary]:
 	var exchange: Array[Dictionary] = []
 	var proxies: Dictionary = {}
@@ -188,6 +232,8 @@ func _build_exchange(resource: DialogueScript) -> Array[Dictionary]:
 			entry["frames"] = CHEN_FRAMES
 		elif speaker_name == "星熊":
 			entry["frames"] = HOSHIGUMA_FRAMES
+		elif speaker_name == "米莎":
+			entry["frames"] = MISHA_FRAMES
 		elif ROLE_IDS.has(speaker_name):
 			var role: String = str(ROLE_IDS[speaker_name])
 			if not proxies.has(role):
@@ -272,8 +318,9 @@ func _restore() -> void:
 	_hidden_panels.clear()
 
 ## 宿主每帧（含暂停）同步显隐：暂停菜单打开时收起对白，与主线 set_pause_presentation 口径一致。
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_sync_visibility()
+	_update_skip(delta)
 
 ## 对白随树暂停显隐；被收起的其他对白面板在播放期间保持隐藏（主线退出暂停时会把它重新显示）。
 func _sync_visibility() -> void:
@@ -294,6 +341,8 @@ func _on_dialogue_finished() -> void:
 		var saves: Node = GameState.get_node_or_null("/root/SaveManager")
 		if saves != null:
 			saves.call("mark_guide_seen", _story_id)
+			if _story_id in REPLAY_STORIES:
+				saves.call("mark_story_seen", _story_id)
 	_close(true)
 
 ## 换房、重试重载或宿主被移除：按取消结算，不写 seen。

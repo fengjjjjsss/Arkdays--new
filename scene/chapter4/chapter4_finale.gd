@@ -1,7 +1,11 @@
 ## ===== 第四层终局：警戒对白、撤退、中央蓝门、米莎，随后进入第五层初始房 =====
+## 第五层博士关底复用同一入口：战后剧情、中央蓝门、渐黑，随后进入终局房 chapter5_finale。
 extends Node
 
-const FLOOR5_START: String = "res://scene/chapter5/chapter5_start.tscn" ## 第五层目前只开放初始房。
+const FLOOR5_START: String = "res://scene/chapter5/chapter5_start.tscn" ## 第四层终局后的第五层初始房。
+const FINALE_ROOM: String = "res://scene/chapter5/chapter5_finale.tscn" ## 博士关底中央蓝门之后的终局房。
+const DOCTOR_GATE_ID: String = "Blue6" ## 博士关底的中央蓝门。
+var doctor_ending: bool = false ## 本节点是博士关底的终局。
 var phase: String = "waiting" ## waiting/intro/combat/outro/gate/fade/misha/floor5/continued。
 var _room: Node2D = null ## 仅挂在第四层最终Boss房。
 var _gate: Chapter4Door = null ## 实际中央八叶蓝门。
@@ -38,6 +42,15 @@ func battle_finished() -> void:
 	_present_loot()
 	_open_central_gate()
 
+## 博士生命归零：播放战后剧情后开放中央蓝门；米莎被夺时换成她不在场的版本。
+func begin_doctor_ending() -> void:
+	doctor_ending = true
+	phase = "outro"
+	var story: String = "chapter5_boss_outro_taken" if MishaState.taken() else "chapter5_boss_outro"
+	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, story)
+	if is_inside_tree() and is_instance_valid(_room):
+		_open_central_gate(DOCTOR_GATE_ID)
+
 ## 撤退对白后开放Boss搜刮；关闭后可按Tab重开，进入中央蓝门即放弃未领项目。
 func _present_loot() -> void:
 	var loot_ui: Node = _room.get("loot_ui") as Node
@@ -47,12 +60,13 @@ func _present_loot() -> void:
 	if not Chapter4Rewards.items(str(_room.get("loot_key"))).is_empty():
 		loot_ui.call("show_loot")
 
-## 通过实际Boss规则定位中央门，复用原蓝门视觉并增加战后入口。
-func _open_central_gate() -> void:
-	var battle: Node = _room.get_node("WaveSpawner")
-	var rules: Resource = battle.get("boss_rules") as Resource
+## 通过门编号或实际Boss规则定位中央门，复用原蓝门视觉并增加战后入口。
+func _open_central_gate(gate_id: String = "") -> void:
+	if gate_id.is_empty():
+		var rules: Resource = _room.get_node("WaveSpawner").get("boss_rules") as Resource
+		gate_id = str(rules.get("central_gate_id"))
 	for door: Node in _room.get("door_list"):
-		if str(door.get("gate_id")) == str(rules.get("central_gate_id")):
+		if str(door.get("gate_id")) == gate_id:
 			_gate = door as Chapter4Door
 			break
 	if _gate == null:
@@ -71,6 +85,10 @@ func _open_central_gate() -> void:
 	var shape: CollisionShape2D = CollisionShape2D.new()
 	var rectangle: RectangleShape2D = RectangleShape2D.new()
 	rectangle.size = Vector2(float(_gate.door_columns) * 16.0, 40)
+	## 竖向大门的入口在出兵一侧，沿门叶铺开。
+	if _gate.door_rows > 1:
+		_entrance.position = _gate.position + _gate.spawn_offset * 0.5
+		rectangle.size = Vector2(48, float(_gate.door_rows) * 16.0)
 	shape.shape = rectangle
 	_entrance.add_child(shape)
 	_room.add_child(_entrance)
@@ -132,16 +150,17 @@ func _process(_delta: float) -> void:
 		phase = "misha"
 		_finish_story.call_deferred()
 
-## 米莎完整说完后进入第五层初始房；队伍状态已在渐黑前保存，换房失败才就地显示未完待续。
+## 米莎完整说完后进入第五层初始房；博士关底直接进入终局房。队伍状态已在渐黑前保存，换房失败才就地显示未完待续。
 func _finish_story() -> void:
-	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, "chapter4_ending")
-	if not is_inside_tree():
-		return
+	if not doctor_ending:
+		await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", _room, "chapter4_ending")
+		if not is_inside_tree():
+			return
+		GameState.current_level_index += 1
 	phase = "floor5"
 	get_tree().paused = false
-	GameState.current_level_index += 1
-	if preload("res://scene/world/room_transition.gd").go(FLOOR5_START) != OK:
-		push_error("Finale could not open floor five start room")
+	if preload("res://scene/world/room_transition.gd").go(FINALE_ROOM if doctor_ending else FLOOR5_START) != OK:
+		push_error("Finale could not open the next room")
 		show_to_be_continued()
 
 ## 黑幕上显示TO BE CONTINUED与行动档案入口；第五层初始房出口直接调用，未经渐黑时先冻结房间。

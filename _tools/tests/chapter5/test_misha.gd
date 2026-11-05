@@ -70,6 +70,8 @@ func pure_cases() -> void:
 ## 进入正式路线上的真实门战房。
 func enter() -> Node2D:
 	gs.call("reset_run")
+	for story: String in ["chapter5_start", "guide_floor5_route", "chapter5_misha_doubt", "chapter5_doctor_shadow", "chapter5_misha_choice", "chapter5_bomb", "guide_fortress", "guide_misha_seize", "guide_doctor_takeover"]:
+		(gs.get("campaign_dialogue_seen") as Dictionary)[story] = true
 	gs.set("kingslayer_unlocked", true)
 	gs.set("skullshatterer_unlocked", true)
 	gs.set("floor5_route_state", route_snapshot())
@@ -254,6 +256,14 @@ func ready_to_speak(barks: Node, misha: Node2D) -> void:
 	line_state["life"] = 0.0
 	barks.set("_global_cooldown", 0.0)
 
+## 等她说出这句：队友的喊话可能先占住全局冷却，这里逐帧放行，至多等1秒。
+func wait_caption(barks: Node, misha: Node2D, text: String) -> void:
+	for frame: int in range(60):
+		if caption(barks, misha) == text:
+			return
+		barks.set("_global_cooldown", 0.0)
+		await physics_frame
+
 ## 碎骨那句随米莎在场切换；她在战斗、倒地、救援、交付时各有台词。
 func bark_case() -> void:
 	var room: Node2D = await enter()
@@ -286,9 +296,12 @@ func bark_case() -> void:
 	check(str(caption(barks, misha)) in ["感染者，为何自相残杀", "这就是......战场", "我到底该相信谁"], "she mutters in battle (%s)" % caption(barks, misha))
 	ready_to_speak(barks, misha)
 	w.call("force_down")
-	await wait(0.1)
+	await wait_caption(barks, misha, "不要倒下")
 	check(caption(barks, misha) == "不要倒下", "she calls out when a member falls (%s)" % caption(barks, misha))
+	ready_to_speak(barks, misha)
 	gs.call("grant_effect", "misha_bone_1")
+	await wait_caption(barks, misha, "这次换我来救你们")
+	check(caption(barks, misha) == "这次换我来救你们", "she speaks up when she grows (%s)" % caption(barks, misha))
 	ready_to_speak(barks, misha)
 	place(misha, w)
 	await wait(0.3)
