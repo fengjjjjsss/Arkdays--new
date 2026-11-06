@@ -43,6 +43,8 @@
 
 ## 开始游戏
 
+发布包是单个 Windows 程序，无需安装，直接运行 `Arkdays!_v0.2.0.exe` 即可。
+
 从源码试玩：
 
 1. 使用 **Godot 4.7** 打开本仓库的 `project.godot`。
