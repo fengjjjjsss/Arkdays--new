@@ -41,7 +41,7 @@ art_source/
 | `pack_w_clown_box.py` | 读 `generated/floor3/w_clown_box_imagegen.png` |
 | `pack_kingslayer_face.gd` | 写 `references/squad/kingslayer_front_edit_base.png` |
 | `pack_squad_portrait.gd` | 读 `references/squad/kingslayer_portrait_hair_chin_source.png` |
-| `build_floor2_scenes.py` | 读写 `sources/chernobog_source.png` |
+| `floor2_assets.py` | 读写 `sources/chernobog_source.png` |
 | `pack_squad_assets.py` | 写 `sources/<name>_source.png` |
 
 ## 注意

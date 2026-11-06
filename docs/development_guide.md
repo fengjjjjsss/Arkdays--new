@@ -4,7 +4,7 @@
 
 ## 项目与入口
 
-开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript与C#混合，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式战役五层：第四层终局接第五层十一房路线与博士关底，博士战胜利后进入终局房，白屏接结算；第五层战斗图另可独立试玩。
+开发与运行位置是 `D:\myproject\arkdays-new`，Godot 4.7，GDScript，入口 `project.godot` → `scene/title_screen.tscn`。F5跑正式入口，F6独立场景，F1开发直达；无槽位测试不能写玩家档案。正式战役五层：第四层终局接第五层十一房路线与博士关底，博士战胜利后进入终局房，白屏接结算；第五层战斗图另可独立试玩。
 
 修改前读根目录 `AGENTS.md`，按[文档索引](README.md)选择本次专题，再核对当前源码与配置。现行规则不从旧执行计划或历史测试数字推断。玩家首页只介绍游戏，不存工程流水。
 
@@ -12,11 +12,11 @@
 
 本仓库在 `D:\myproject\arkdays-new` 独立初始化，以迁移时的有效工程作为初始快照；旧仓库与历史保留在原目录。远端为 GitHub `origin`（`fengjjjjsss/Arkdays--new`）。
 
-- `main`：稳定发布主线，不另设 `release` 分支；实际发布用版本标签标记，已发布 `v0.1.0`。第五层正式路线与博士关底已从 `chapter5-dev` 合入；正式流程的自然游玩验收仍未完成，见[验证说明](validation.md)。
-- `chapter5-dev`：第五层后续开发，保留完整工程；合并前同步最新 `main`、解决冲突，并完成编译、存档、完整流程和自然试玩验收，再合回 `main`。
+- `main`：稳定发布主线，不另设 `release` 分支；实际发布用版本标签标记，已发布 `v0.1.0`、`v0.2.0`。第五层正式路线与博士关底已从 `chapter5-dev` 合入；正式流程的自然游玩验收仍未完成，见[验证说明](validation.md)。
+- `chapter5-dev`：已停用，落后 `main`，分支保留作历史参考，修复不再同步到该分支。
 - `condensed-demo`：第二至第四层浓缩试玩，已以 `demo-v0.1.0`、`demo-v0.1.1` 标签发布，不再继续维护；分支与标签保留作历史参考，修复不再同步到该分支。
 
-分支名不代表对应玩法已经改完。公共修复优先进入 `main`，再按需同步到 `chapter5-dev`。Godot Git插件随工程保存，启动自动连接本地仓库。
+分支名不代表对应玩法已经改完。开发只在 `main` 进行，修复不同步到已停用分支。Godot Git插件随工程保存，启动自动连接本地仓库。
 
 新副本的 `_tools/backup.cmd` 仅指向 `D:\git-backups\arkdays-new.git`；该目标尚未创建，不运行备份。旧冻结镜像 `D:\git-backups\arkdays.git` 保留不动。
 
@@ -96,7 +96,7 @@ python _tools/data/build_collectibles_json.py --check
 
 SpawnGroup设置出生点、巡逻路线、开始错峰与是否追击；SpawnEntry指定敌人场景和数量。检查点保存在实际场景，脚本按体型／地面与飞行通行规则选路。驻守、召唤、插曲与援军在基础配兵外单列。
 
-第一层五图整池为4/4/5/5/6波、316敌；二层原七图整池38波573敌，三层原八图删波后整池41波779敌，均不是一局必经总量。增加挑战图或调整波数后，以实际资源统计并同步需要这些指标的测试。
+各层整池波数与敌人数用 `python _tools/reports/campaign_report.py waves --filter <层>` 按实际资源统计，都不是一局必经总量；增加挑战图或调整波数后同步需要这些指标的测试。
 
 第四／五层使用各自战场调度，不能把普通WaveSpawner的清波规则套给驻军、堡垒卫队、门权与Boss。暂停、延迟出生与短暂坠毁的生命周期也要纳入完成条件。
 
@@ -117,7 +117,7 @@ SpawnGroup设置出生点、巡逻路线、开始错峰与是否追击；SpawnEn
 
 移动资源前跑 `python _tools/maintenance/audit_paths.py`；移动或改名场景另跑 `python _tools/maintenance/audit_derived_names.py`。派生basename常影响剧情、小队和标题，静态res路径不报错不能证明安全。清退先跑 `python _tools/maintenance/report_orphans.py`，人工复核动态拼接和文件名主干，删除图片同步处理.import。移动带class_name脚本后先刷新导入缓存再跑专项。
 
-`_tools/_waves_before_rebalance/` 是还原工具输入，保留。冻结备份 `D:\git-backups\arkdays.git` 仅在用户确认大改完成后更新，锚点为 `stable-5level-v1`。
+`_tools/_waves_before_rebalance/` 是还原工具输入，保留。旧冻结备份 `D:\git-backups\arkdays.git` 保留不动，锚点为 `stable-5level-v1`。
 
 ## 编码问题排查与防治
 
