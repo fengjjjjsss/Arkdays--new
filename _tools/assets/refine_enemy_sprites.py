@@ -218,10 +218,9 @@ RHODES_CELL = 80 * DENSITY
 RHODES_FOOT = 14 ## world px from the cell centre down to the foot row; config offset is its negative.
 RHODES_HIP = 0.8 ## fraction of the figure height where the legs begin.
 RHODES_LEG_STRETCH = 1.2 ## modest leg extension; the chibi source draws almost no legs.
-RHODES_WALK = (5, 5, 3) ## texels: leg swing, foot lift, body bob.
 ## per unit: (standing world height, shield scale x, shield scale y)
 RHODES_UNITS = {'rhodes_reserve_melee': (25.0, 0.6, 0.6), 'rhodes_reserve_defender': (27.5, 1.3, 1.15)}
-RHODES_WALK_FPS = 10.0
+RHODES_WALK_FPS = 5.0
 RHODES_BEHIND_SHIELD = 0.3 ## fraction of the old plate width that hid the torso; refilled when it shrinks.
 
 
@@ -322,39 +321,34 @@ def resize_shield(frame, rect, sx, sy):
     return Image.fromarray(data)
 
 
-def walk_cycle(frame, rect):
-    """8 frames from one pose: legs (below the hip, left of the shield) swing and lift, the body bobs."""
-    data = np.array(frame)
-    live = data[:, :, 3] > 0
-    ys = np.flatnonzero(live.any(1))
-    top, foot = ys[0], ys[-1]
-    hip = top + int((foot - top) * RHODES_HIP)
-    yy, xx = np.indices(live.shape)
-    # Pale pixels (the blade held across the hips) stay with the body instead of swinging.
-    pale = data[:, :, :3].astype(int).mean(2) > 100
-    legs = live & (yy >= hip) & (xx < rect[0]) & ~pale
-    body = live & ~legs
-    lx = np.nonzero(legs)[1]
-    split = (lx.min() + lx.max()) / 2.0
-    swing, lift, bob = RHODES_WALK
-    frames = []
-    for k in range(8):
-        phi = 2 * np.pi * k / 8
-        out = np.zeros_like(data)
-        for side, sign in ((xx < split, 1), (xx >= split, -1)):
-            ly, lx2 = np.nonzero(legs & side)
-            t = (ly - hip) / max(1.0, foot - hip)
-            dx = np.round(sign * swing * np.cos(phi) * t).astype(int)
-            raise_by = lift * max(0.0, sign * np.sin(phi))
-            dy = np.round(-raise_by * t).astype(int)
-            ny, nx = ly + dy, np.clip(lx2 + dx, 0, data.shape[1] - 1)
-            out[ny, nx] = data[ly, lx2]
-        # The body dips onto the legs at contact; it never lifts off them, so no gap opens at the hips.
-        down = int(round(bob * abs(np.cos(phi))))
-        by, bx = np.nonzero(body)
-        out[np.minimum(by + down, data.shape[0] - 1), bx] = data[by, bx]
-        frames.append(Image.fromarray(out))
-    return frames
+def rhodes_walk(row, height, foot):
+    """Pack four redrawn poses, registering the helmet horizontally and the sole vertically."""
+    sheet = Image.open(ROOT / 'art_source/generated/floor4/enemies/rhodes_shield_walk.png').convert('RGBA')
+    w, h = sheet.size
+    result = []
+    for col in range(4):
+        tile = sheet.crop((col*w//4, row*h//2, (col+1)*w//4, (row+1)*h//2))
+        tile.putalpha(tile.getchannel('A').point(lambda a: 255 if a >= 128 else 0))
+        tile = tile.crop(tile.getbbox())
+        pixels = np.array(tile)
+        # The second half-step brings the far boot forward. Shade it on contact
+        # and shade the supporting shin on the following passing pose.
+        y, x = np.indices(pixels.shape[:2])
+        lower = y > tile.height * .74
+        helmet = np.nonzero(pixels[:tile.height//5, :, 3])[1]
+        pivot = (helmet.min() + helmet.max()) / 2
+        if col >= 2:
+            far = lower & (x > pivot) & (x < tile.width * .77)
+            pixels[far, :3] = (pixels[far, :3] * .60).astype(np.uint8)
+        # Compress the lower third by 12%, keeping the source upper-body scale.
+        hip = round(tile.height * .68)
+        leg_height = round((tile.height - hip) * .88)
+        compact = Image.new('RGBA', (tile.width, hip + leg_height))
+        compact.paste(Image.fromarray(pixels[:hip]), (0, 0))
+        compact.paste(Image.fromarray(pixels[hip:]).resize((tile.width, leg_height), Image.NEAREST), (0, hip))
+        result.append(place(compact, height * DENSITY / tile.height,
+                            RHODES_CELL, (pivot, compact.height), (RHODES_CELL / 2, foot)))
+    return result
 
 
 def build_rhodes():
@@ -378,14 +372,13 @@ def build_rhodes():
             rect = shield_rect(np.array(f))
             hurt.append(resize_shield(f, rect, sx, sy) if rect is not None else f)
         frames['down'] = hurt
-        # Legs stop at the plate's left edge, which resizing keeps in place.
-        stance, stance_rect = resized[0]
-        frames['move'] = walk_cycle(stance, stance_rect)
-        basis = frames['move'][0].getbbox()
+        stance = resized[0][0]
+        basis = stance.getbbox()
         scale = height * DENSITY / (basis[3] - basis[1])
         order = ('move', 'attack', 'down')
-        placed = {action: [place(f, scale, RHODES_CELL, packer.anchor(f), (RHODES_CELL / 2, foot)) for f in frames[action]]
-                  for action in order}
+        placed = {action: [place(f, scale, RHODES_CELL, packer.anchor(f), (RHODES_CELL / 2, foot))
+                           for f in frames[action]] for action in ('attack', 'down')}
+        placed['move'] = rhodes_walk(int(name.endswith('defender')), height, foot)
         flat = quantize_frames([f for action in order for f in placed[action]])
         actions, start = {}, 0
         for action in order:
