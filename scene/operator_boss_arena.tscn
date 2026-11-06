@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://gnotkc2d23kd"]
 
-[ext_resource type="Script" path="res://scene/chapter5/operator_boss_arena.gd" id="1"]
+[ext_resource type="Script" uid="uid://k1pqt875wusj" path="res://scene/chapter5/operator_boss_arena.gd" id="1"]
 
-[node name="OperatorBossArena" type="Node2D"]
+[node name="OperatorBossArena" type="Node2D" unique_id=23710845]
 script = ExtResource("1")
 skull_training = true

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Floor 5 route rooms: four normal + four hard + three extreme maps (52 waves), the Boss arena, plus the start, shop, reward and event rooms of the eleven-room route.",
+  "note": "Floor 5 route rooms: four normal + four hard + three extreme maps (52 waves), the Boss arena, plus the start, shop, reward and event rooms of the twelve-room route.",
   "rooms": [
     {
       "id": "c5_normal_1",
