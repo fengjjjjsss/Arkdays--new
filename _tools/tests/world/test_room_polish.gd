@@ -30,7 +30,8 @@ func _run() -> void:
 	check(int(fade.call("go", "res://scene/missing_room.tscn")) == ERR_FILE_NOT_FOUND, "missing room returns error without fading")
 	check(float(fade.call("cover_alpha")) == 0.0, "cover stays clear on error")
 
-	## 开始界面：碎骨正面空手，局外记录行。
+	## 开始界面：碎骨正面空手，局外记录行；用空存档目录，真实存档达成结局时画面会换成黄昏。
+	root.get_node("SaveManager").set("save_dir", "user://test_room_polish")
 	check(change_scene_to_file("res://scene/title_screen.tscn") == OK, "open title")
 	await scene_changed
 	for frame: int in range(6):

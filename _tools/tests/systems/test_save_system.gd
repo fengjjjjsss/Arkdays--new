@@ -1,7 +1,7 @@
 ## ===== 存档 / 开始界面 / 结算档案 / 设置：真实场景回归 =====
 ## 用独立的存档目录与设置文件，不碰玩家自己的 user://saves 与 settings.cfg。
 ## 覆盖：开始界面三人立绘与菜单、新游戏建立进度档案、永久档案与中断局分离、
-## 操作指引按存档只播一次、首胜庞贝后的开局福利（跳过小试牛刀 + 惊喜I + 4 枚源石锭）、
+## 操作指引按存档只播一次、首胜庞贝后开局奖励房改为开局补给三选一、
 ## 每档独立银行、失败/通关结算后档案保留、改键与特效质量、暂停菜单。
 extends "res://_tools/tests/support/test_harness.gd"
 
@@ -134,9 +134,9 @@ func _run() -> void:
 	check(bool(saves.call("has_slot", 0)), "new game writes a progress profile")
 	var info: Dictionary = saves.call("slot_info", 0) as Dictionary
 	check(int(info.get("runs", -1)) == 0 and not bool(info.get("veteran", true)), "fresh profile starts from zero: " + str(info))
-	var fresh_path: String = str(current_scene.call("_first_battle_path"))
-	check(fresh_path in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn"] and str(state.get("floor1_parallel_path")) == fresh_path, "fresh profile exits straight to the run's parallel map: " + fresh_path)
 	check(int(state.get("originium_ingots")) == 0 and not bool(state.call("has_effect", "w", "surprise")), "fresh profile has no starting perks")
+	await _goto("res://scene/floor1/floor1_tutorial_reward.tscn")
+	check(str(current_scene.call("_loot_tier")) == "tutorial", "fresh profile keeps the guided effect pick")
 
 	## 操作指引：播完记入档案，下一局（reset_run 后）仍视为已看过；剧情对白不受影响。
 	check(not bool(saves.call("guide_seen", "tutorial")), "tutorial guide unseen in a fresh profile")
@@ -198,7 +198,7 @@ func _run() -> void:
 	check(int(saves.get("active_slot")) == 0, "restart keeps slot")
 	check(bool(saves.call("guide_seen", "tutorial")), "restart keeps seen guides")
 
-	## 首次击败庞贝：之后的开局 W 自带惊喜I与 4 枚源石锭，出口同样直达平行图。
+	## 首次击败庞贝：之后的开局仍一无所有，开局奖励房改发开局补给三选一。
 	check(not bool(saves.call("veteran_start")), "no veteran start before Pompeii")
 	PermanentUnlocks.on_boss_defeated("pompeii")
 	check(bool(saves.call("veteran_start")), "first Pompeii kill enables veteran start")
@@ -210,11 +210,10 @@ func _run() -> void:
 	check(not bool(state.get("run_timer_active")), "selecting profile does not start timer")
 	saves.call("start_new_game")
 	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "loaded profile starts in tutorial")
-	check(bool(state.call("has_effect", "w", "surprise")) and bool(state.get("w_bomb_unlocked")), "veteran run starts with 惊喜I")
-	check(int(state.get("originium_ingots")) == 4, "veteran run starts with 4 ingots")
-	var skip_path: String = str(current_scene.call("_first_battle_path"))
-	check(skip_path in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn"], "veteran tutorial exit leads to a parallel map: " + skip_path)
-	check(str(state.get("floor1_parallel_path")) == skip_path, "the exit reuses the run's parallel map roll")
+	check(not bool(state.call("has_effect", "w", "surprise")) and not bool(state.get("w_bomb_unlocked")), "veteran run starts without 惊喜I")
+	check(int(state.get("originium_ingots")) == 0, "veteran run starts without ingots")
+	await _goto("res://scene/floor1/floor1_tutorial_reward.tscn")
+	check(str(current_scene.call("_loot_tier")) == "opening", "veteran reward room offers the opening choice")
 
 	## 另一个存档是独立的：从零开始，没有指引记录与开局福利。
 	saves.call("return_to_title")
@@ -288,7 +287,7 @@ func _run() -> void:
 	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "second interruption returns to title")
 	saves.call("start_new_game")
 	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "new game in current profile starts tutorial")
-	check(int(state.get("originium_ingots")) == 4 and (state.get("collectibles") as Dictionary).is_empty(), "new game abandons old run and reapplies veteran perks")
+	check(int(state.get("originium_ingots")) == 0 and (state.get("collectibles") as Dictionary).is_empty(), "new game abandons old run and starts empty")
 	check(bool(saves.call("guide_seen", "tutorial")) and bool(saves.call("veteran_start")) and int(bank.call("balance")) == 7, "new game retains guides, unlocks and bank")
 	check(bool(saves.call("can_continue")) and str((saves.call("_read_run", 0) as Dictionary).get("scene_path", "")) == "res://scene/tutorial.tscn", "old interrupted room replaced by new run")
 	saves.call("return_to_title")
@@ -383,6 +382,41 @@ func _run() -> void:
 	check(AudioServer.get_bus_index(&"SFX") >= 0, "SFX bus exists")
 	var bgm: AudioStreamPlayer = root.get_node("AudioManager").get_node("BGM") as AudioStreamPlayer
 	check(bgm.bus == &"Music", "BGM routed to Music bus")
+
+	## 结局“不可原谅”：达成后开始界面换曲，删掉达成的存档后恢复原曲。
+	saves.call("start_new_game", 1)
+	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "ending run enters tutorial")
+	await _wait_fade()
+	check(not bool(saves.call("title_theme_unlocked")), "title theme locked before the ending")
+	(state.get("chapter4_events") as Dictionary)["run:ending"] = "skull_sacrifice"
+	saves.call("end_run", true)
+	check(await _wait_scene("res://scene/run_summary.tscn", 4.0), "ending opens run summary")
+	await _wait_fade()
+	check(bool(saves.call("title_theme_unlocked")), "ending unlocks the title theme")
+	var audio_manager: Node = root.get_node("AudioManager")
+	check(bgm.stream == audio_manager.get("BGM_TITLE_ENDING") and bgm.playing, "summary already plays the ending theme")
+	## 回开始界面走完整渐黑，同一首曲子不淡出、不重播。
+	var room_fade: Node = root.get_node("RoomFade")
+	room_fade.set("force_fade", true)
+	await create_timer(0.3).timeout
+	var theme_position: float = bgm.get_playback_position()
+	saves.call("return_to_title")
+	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "ending returns to title")
+	await _wait_fade()
+	room_fade.set("force_fade", false)
+	check(bgm.playing and bgm.get_playback_position() > theme_position and absf(bgm.volume_db - float(audio_manager.get("BGM_VOLUME_DB"))) < 0.01, "theme keeps playing into the title")
+	check(bgm.stream == audio_manager.get("BGM_TITLE_ENDING") and bgm.playing, "title plays the ending theme")
+	check(bool(current_scene.get("_dusk")) and current_scene.find_child("Actor_skull", true, false) == null and current_scene.find_child("Actor_rescue", true, false) != null and current_scene.find_child("Actor_dusk_w", true, false) != null and current_scene.find_child("Actor_idle_down", true, false) != null and current_scene.find_child("Actor_prone_soldier", true, false) != null and current_scene.find_children("Actor_soldier_*", "Node2D", true, false).size() == 3, "title switches to the dusk cast")
+	## 切换存档：背景与音乐跟随选中的存档。
+	current_scene.call("_choose_slot", 0)
+	check(not bool(current_scene.get("_dusk")) and current_scene.find_child("Actor_skull", true, false) != null and current_scene.find_child("Actor_dusk_w", true, false) == null, "other save shows the night title")
+	check(bgm.stream == audio_manager.get("BGM_SAFE_RELAXED"), "other save plays the original music")
+	current_scene.call("_choose_slot", 1)
+	check(bool(current_scene.get("_dusk")) and current_scene.find_child("Actor_dusk_w", true, false) != null, "ending save restores the dusk title")
+	check(bgm.stream == audio_manager.get("BGM_TITLE_ENDING"), "ending save restores the theme")
+	current_scene.call("_delete_slot", 1)
+	check(not bool(saves.call("title_theme_unlocked")) and not bool(current_scene.get("_dusk")), "deleting the ending save returns to the night title")
+	check(bgm.stream == audio_manager.get("BGM_SAFE_RELAXED"), "deleting the ending save restores the music")
 
 	print("SAVE_SYSTEM checks=%d failures=%d" % [checks, failures])
 	for slot: int in range(5):

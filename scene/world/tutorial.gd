@@ -10,8 +10,8 @@ const EXIT_RANGE := 42.0
 const EXIT_POS := Vector2(296, 120)
 ## 像素字体（细笔画）
 const PIXEL_FONT: Font = preload("res://resources/font/IPix.ttf")
-## 新号开局奖励房：W 在这里引导挑选惊喜I
-const NEWCOMER_REWARD: String = "res://scene/floor1/floor1_tutorial_reward.tscn"
+## 开局奖励房：新号由 W 引导挑选惊喜I，老档改为开局补给三选一
+const OPENING_REWARD: String = "res://scene/floor1/floor1_tutorial_reward.tscn"
 
 @onready var _player: Player = $Player
 
@@ -60,30 +60,16 @@ func _begin_room() -> void:
 	_show_level_intro()
 
 
-## 出口检测：玩家走进红门区域 → 满血进入下一房；新号先进初次补给奖励房，
-## 本存档已击败过庞贝则直接进入本局抽到的平行图（0-1 / 0-2）。
+## 出口检测：玩家走进红门区域 → 满血进入初次补给奖励房。
 func _check_exit() -> void:
 	if _player.global_position.distance_to(EXIT_POS) > EXIT_RANGE:
 		return
 	var gs: Node = get_node_or_null("/root/GameState")
 	if gs != null:
-		gs.set("current_level_index", 1 if _veteran() else 0)
+		gs.set("current_level_index", 0)
 		gs.set("player_hp", -1)
 		gs.set("player_shield", 0)
-	preload("res://scene/world/room_transition.gd").go(NEWCOMER_REWARD if not _veteran() else _first_battle_path())
-
-
-## 本存档已首次击败庞贝：开局自带惊喜I，不再经过初次补给奖励房。
-func _veteran() -> bool:
-	var saves: Node = get_node_or_null("/root/SaveManager")
-	return saves != null and bool(saves.call("veteran_start"))
-
-
-## 出口目标：本局抽到的平行图（虫虫游乐场／旋转木马，本局只抽一次）。
-func _first_battle_path() -> String:
-	if GameState.floor1_parallel_path.is_empty():
-		GameState.floor1_parallel_path = "res://scene/floor1/floor1_%d.tscn" % randi_range(1, 2)
-	return GameState.floor1_parallel_path
+	preload("res://scene/world/room_transition.gd").go(OPENING_REWARD)
 
 
 ## 地板小像素文字提示（IPix 细笔画字体，铺在地板上）
@@ -98,9 +84,7 @@ func _build_floor_hints() -> void:
 
 ## 出口小提示（红门上方）
 func _build_exit_hint() -> void:
-	var target: String = _first_battle_path().get_file().get_basename().trim_prefix("floor1_")
-	var text: String = "出口 → 0-" + target if _veteran() else "出口 → 初次补给"
-	var exit_label: Label = _make_floor_label(EXIT_POS + Vector2(0, -30), text, Color(0.6, 1.0, 0.7))
+	var exit_label: Label = _make_floor_label(EXIT_POS + Vector2(0, -30), "出口 → 初次补给", Color(0.6, 1.0, 0.7))
 	add_child(exit_label)
 
 

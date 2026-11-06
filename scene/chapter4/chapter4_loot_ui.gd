@@ -145,6 +145,10 @@ func show_loot() -> void:
 	_subtitle.text = ""
 	_subtitle.hide()
 	for item: Dictionary in Chapter4Rewards.items(room_key):
+		if str(item["kind"]) == "opening_choice" and not bool(item["claimed"]) and not bool(item["abandoned"]):
+			_show_opening(item)
+			return
+	for item: Dictionary in Chapter4Rewards.items(room_key):
 		if bool(item["claimed"]) or bool(item["abandoned"]):
 			continue
 		var kind: String = str(item["kind"])
@@ -190,6 +194,29 @@ func show_loot() -> void:
 	MenuStyle.wear_ink(_panel)
 	_focus_first()
 	_refresh_hud()
+
+## 老档开局补给：选定前只列三个选项，选定后回到普通搜刮清单。
+func _show_opening(item: Dictionary) -> void:
+	_title.text = "选择一份补给"
+	var options: Array = item["options"]
+	for index: int in range(options.size()):
+		var option: String = str(options[index])
+		var button: Button = _button(Chapter4Rewards.opening_label(option))
+		button.name = option
+		button.pressed.connect(choose_opening.bind(str(item["id"]), option))
+	_footer.text = "继续探索"
+	MenuStyle.wear_ink(_panel)
+	_focus_first()
+	_refresh_hud()
+
+## 领取开局补给后刷新清单；惊喜I会解锁技能，同步队伍状态。
+func choose_opening(item_id: String, option: String) -> void:
+	if not Chapter4Rewards.claim_opening(room_key, item_id, option):
+		return
+	var squad: Node = _room.get_node_or_null("MainlineSquad") if is_instance_valid(_room) else null
+	if squad != null:
+		squad.call("save_party")
+	show_loot()
 
 ## 展开当前独立效果池；后端缓存确保返回再进入不会重抽。
 func open_effect(item_id: String) -> void:

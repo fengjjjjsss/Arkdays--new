@@ -68,6 +68,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--ffmpeg', required=True)
     parser.add_argument('--work', type=Path, required=True, help='Temporary PCM work directory outside the checkout')
+    parser.add_argument('--tracks', nargs='*', help='Rebuild only these recording keys')
     args = parser.parse_args()
     if args.work.resolve().is_relative_to(ROOT):
         parser.error('--work must be outside the checkout')
@@ -81,7 +82,7 @@ def main():
     manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
     prepared = {}
     for key, record in sources.items():
-        if not record['active']:
+        if not record['active'] or (args.tracks and key not in args.tracks):
             continue
         original = ROOT / record['original']
         output = ROOT / record['runtime'].removeprefix('res://')

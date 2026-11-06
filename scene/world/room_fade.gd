@@ -76,12 +76,14 @@ func _run(path: String, generation: int) -> void:
 	if white_once:
 		white_once = false
 		_cover.color = Color(1, 1, 1, _cover.color.a)
-	if audio != null:
+	## 结算页回开始界面若是同一首曲子，音乐不淡出、不中断。
+	var keep_music: bool = audio != null and bool(audio.call("continues_into", path))
+	if audio != null and not keep_music:
 		audio.call("fade_out_bgm", FADE_OUT_SECONDS * (1.0 - _cover.color.a))
 	## 渐黑期间冻结旧房间：不再受伤、不再触发第二个出口。
 	get_tree().paused = true
 	await _tween_cover(1.0, FADE_OUT_SECONDS * (1.0 - _cover.color.a))
-	if audio != null:
+	if audio != null and not keep_music:
 		audio.call("stop_bgm")
 	await get_tree().create_timer(HOLD_SECONDS, true, false, true).timeout
 	await _warm_up(path)

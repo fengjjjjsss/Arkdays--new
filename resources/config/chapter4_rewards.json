@@ -1,4 +1,5 @@
 {
+  "opening_choice": {"surprise_ingots": 8, "base_ingots": 16, "ingots_per_crisis": 2, "common_collectibles": 2, "rare_collectibles": 1, "effect_picks": 2, "effect_size": 3},
   "development_values": true,
   "tiers": {
     "normal": {

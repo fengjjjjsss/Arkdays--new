@@ -29,6 +29,7 @@
 | 第五层荒地、堡垒、迫击炮与精英载具 | `art_source/generated/floor5/tiles/`、`enemies/`；输出floor5纹理、动画、瓦片与11张固定地图使用资源 | `_tools/assets/pack_floor5_assets.py --qa`；[完整提示词和来源](../art_source/generated/floor5/source.json)、[打包清单](../art_source/generated/floor5/pack_manifest.json)。源图实际格线不规整，必须按对象裁切，不能机械等分。墙行（砂岩/钢/甲板立面与厚墙顶）在调色板锁定后加块面描边并吸回同一调色板，地面色不变；瓦片集第3源为门叶预览（替代0红、1蓝），只放在 DynamicMapDetails，运行时由门组擦除换成真门；`platform_preview.png`是高台运行时绘制的同款32x32贴图，挂在各 HighPlatform 的 EditorPreview 子节点，运行时隐藏。精英车机残骸由 `_tools/assets/pack_elite_wrecks.py` 从精英待机帧烘焙到 `resources/texture/floor5/props/wreck_elite_*.png`，192x128画布按0.25缩放后与48x32碰撞足迹等大，火焰与浓烟由 `destructible_wreck.gd` 运行时绘制 |
 | 能天使／艾雅法拉／德克萨斯／安洁莉娜 | `art_source/sources/operator_bosses/<角色>/` 的原生skel/atlas/png/source.json；输出 `resources/texture/operator_bosses/<角色>/`、`resources/animation/operator_bosses/` | `node _tools/assets/pack_operator_bosses.cjs`；首次采集才用 `--ingest`，仅移动用 `--only-move`；[源清单](../art_source/sources/operator_bosses/manifest.json)。依赖Playwright、sharp、Chrome |
 | 博士五态HUD半身像 | 猎杀态由用户确认姿势、镜像、下裁切与色块简化；其余四态按同风格和用户草图重绘，源图 `art_source/generated/floor5/doctor/<态势>.png`，运行 `resources/texture/floor5/doctor_<态势>.png` | `godot --headless --path . --script res://_tools/assets/pack_doctor_portrait.gd`；[来源与提示词](../art_source/generated/floor5/doctor/source.json)。先按0.5阈值裁透明边，再最近邻适配180×104px与二值透明；宽姿势按宽度收放并底部对齐。五态全部使用独立纹理，人物上移4px，生命条始终绘于衣服前方 |
+| 结局后开始界面 | `python _tools/assets/pack_title_dusk.py` 把W现行待机帧切成部件重摆侧坐（派生动作，非原生），腿部按用户标注截图在源像素上重绘并保留黑色边界，腿部按用户标注截图在源像素上重绘并保留黑色边界；米莎身旁的小兵直接使用现有death倒地帧定格，输出 `resources/texture/title/` 立绘与风力遮罩；弑君者用原待机帧不改；残骸、结晶与地面复用第五层素材，风动由 `scene/ui/title_wind.gdshader` 驱动 |
 | 终局耳鸣 | `python _tools/assets/build_finale_tinnitus.py` 合成的循环高频音 `resources/audio/finale_tinnitus.wav`，无第三方素材 |
 | 博士站姿 | 终局房使用，用户按提示词生成的Q版立绘，源图 `art_source/generated/floor5/doctor/standing.webp`，提示词见同目录 `source.json`，`python _tools/assets/pack_doctor_standing.py` 生成 `resources/texture/floor5/doctor_standing.png` |
 
@@ -62,17 +63,18 @@
 
 重建现用CC0音乐：`python _tools/assets/pack_campaign_music.py --local-only --ffmpeg <ffmpeg-exe> --work D:/myproject/_artifacts/campaign_music`。需要numpy、scipy及带rubberband/libvorbis的ffmpeg；`--tracks`可定向。CC0战斗曲先HPSS抑制打击乐，再减速、降半音、柔化高频；商店原速原调。约-24LUFS、固定增益和循环交叠，不能把频谱指标当独立鼓轨或人耳音色验收。房间切换随RoomFade淡出、全黑静音，新房进树即按身份播；同曲请求不重启，危险事件保持本层战斗曲。
 
-第五层常规战、博士关底与第四层终局Boss使用用户提供的三段录音。原始PCM16、48 kHz、立体声WAV均完整原样保留在 `art_source/audio/campaign/`，来源与哈希见[录音清单](../art_source/audio/campaign/chapter5_recordings.json)；运行版本去除首尾静音及尾部孤立声，再制作循环。
+第五层常规战、博士关底、第四层终局Boss与结局后开始界面使用用户提供的四段录音。原始PCM16、48 kHz、立体声WAV均完整原样保留在 `art_source/audio/campaign/`，来源与哈希见[录音清单](../art_source/audio/campaign/chapter5_recordings.json)；运行版本去除首尾静音及尾部孤立声，再制作循环。
 
 | 录音标识 | 完整源文件 | 原长（秒） | 选用源范围（秒） | 运行长度（秒）／文件 |
 |---|---|---|---|---|
-| `173225_977120` | `chapter5_battle.wav` | 237.48 | 6.54–235.92 | 229.38／`resources/audio/campaign/chapter5_normal.ogg` |
+| `173225_977120` | `chapter5_battle.wav` | 237.48 | 6.54–210.28 | 203.74／`resources/audio/campaign/chapter5_normal.ogg` |
 | `173632_710701` | `chapter5_doctor_boss.wav` | 212.98 | 4.54–211.08 | 206.54／`resources/audio/campaign/chapter5_boss.ogg` |
+| `154627_801883` | `title_ending.wav` | 65.07 | 1.49–62.08 | 60.59／`resources/audio/campaign/title_ending.ogg` |
 | `172848_236896` | `chapter5_provisional.wav` | 203.54 | 9.74–197.88 | 188.14／`resources/audio/campaign/floor4_boss.ogg` |
 
 重建录音配乐：`python _tools/assets/pack_chapter5_recordings.py --ffmpeg <ffmpeg-exe> --work D:/myproject/_artifacts/chapter5_music/trimmed_loops`，工作目录必须在工程树外，需要带libvorbis的ffmpeg。三曲均从原始WAV生成，仅编码一次为Vorbis q10；清单现用键为 `floor5_normal`、`floor5_boss`、`floor4_boss`，原暂定录音现用于第四层终局Boss，源文件不改名。
 
-三曲均将裁切后片段第8–10秒与末尾2秒作等功率交叠，Godot循环起点为10秒：初次播放保留前奏，此后从交叠后的正文续播。仅施加固定线性增益，常规战目标-24 LUFS，两首Boss曲目标-23.5 LUFS，真峰值上限-4 dBTP；实际增益和测量值记录在音乐清单。保持原音高与速度，不做均衡、降噪或动态压缩。
+博士关底与第四层终局Boss将裁切后片段第8–10秒与末尾2秒作等功率交叠，Godot循环起点为10秒：初次播放保留前奏，此后从交叠后的正文续播。第五层常规曲录音无重复段，循环按节拍对齐（约139.5 BPM）：起点是前奏结束后的正文首拍（裁切后17.841秒），终点是和声与节奏最接近的两小节强拍，其后的尾声舍去，两点之前的两拍作等功率交叠；战斗房直接从循环起点开播，只有结局演出（`chapter5_finale`）从头播放保留前奏。开始界面结局曲去掉开头静音与录音咔哒声，并切掉结尾62.08秒起被截断的音符；整曲循环，只用20毫秒交叠消除爆音。定向重建加 `--tracks <曲目键>`。仅施加固定线性增益，常规战目标-24 LUFS，两首Boss曲目标-23.5 LUFS，真峰值上限-4 dBTP；实际增益和测量值记录在音乐清单。保持原音高与速度，不做均衡、降噪或动态压缩。
 
 博士关底（`scene/chapter5/chapter5_boss.tscn` 或房间ID `c5_boss`）整房使用博士配乐；第五层其他战斗房即使出现干员Boss，仍使用常规战配乐。同曲请求不重启播放。这批录音的曲名、作者与对外使用许可尚未明确，不标为CC0或CC BY，也不沿用其他音乐的署名。
 

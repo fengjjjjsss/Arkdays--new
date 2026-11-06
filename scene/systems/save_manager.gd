@@ -10,10 +10,8 @@ const TITLE_SCENE: String = "res://scene/title_screen.tscn"
 const SUMMARY_SCENE: String = "res://scene/run_summary.tscn"
 const FIRST_ROOM: String = "res://scene/tutorial.tscn"
 const FLOOR_NAMES: Array[String] = ["第一层", "第二层", "第三层"]
-## 首次击败庞贝后的开局福利：W 自带惊喜I与 4 枚源石锭。
+## 首次击败庞贝后，该档开局奖励房改为开局补给三选一。
 const VETERAN_PROGRESS: String = "boss_pompeii"
-const VETERAN_EFFECT: String = "w_surprise_1"
-const VETERAN_INGOTS: int = 4
 ## 操作指引：在某个存档里完整播放过一次后，该档以后的对局不再出现。
 ## 只收纯操作教学；带剧情的章首/Boss 对白不在此列，每局照常播放。
 const OPERATION_GUIDES: Array[String] = [
@@ -23,6 +21,8 @@ const OPERATION_GUIDES: Array[String] = [
 ]
 
 const ENDING_KEY: String = "run:ending" ## chapter4_events 中记录本局走到的结局。
+const ENDING_MARK_PREFIX: String = "ending:" ## 档案标记前缀：本档达成过的结局。
+const TITLE_THEME_ENDING: String = "skull_sacrifice" ## 当前存档达成过此结局时，结算页与开始界面换曲换景。
 var active_slot: int = -1 ## 当前局所属的存档槽位；-1 = 不存档。
 var pending_summary: Dictionary = {} ## 交给结算场景的档案数据。
 var _ending: bool = false
@@ -185,9 +185,6 @@ func begin_run(slot: int, crisis: int = -1) -> void:
 	_checkpoint_room_id = 0
 	_remove_run(slot)
 	_write_selection()
-	if veteran_start():
-		state.call("grant_effect", VETERAN_EFFECT)
-		state.set("originium_ingots", int(state.get("originium_ingots")) + VETERAN_INGOTS)
 	state.set("run_timer_active", true)
 	_write_run(FIRST_ROOM, "初始房")
 	get_tree().paused = false
@@ -350,9 +347,14 @@ func _notification(what: int) -> void:
 
 ## ===== 档案进度 =====
 
-## 本档是否已首次击败庞贝：开局自带惊喜I与 4 枚源石锭。
+## 本档是否已首次击败庞贝：开局奖励房改为开局补给三选一。
 func veteran_start() -> bool:
 	return active_slot >= 0 and float(_unlocks().call("progress_value", VETERAN_PROGRESS)) >= 1.0
+
+
+## 当前存档是否达成过结局“不可原谅”；开始界面随选中存档切换背景与音乐。
+func title_theme_unlocked() -> bool:
+	return active_slot >= 0 and bool(_unlocks().call("has_mark", ENDING_MARK_PREFIX + TITLE_THEME_ENDING))
 
 
 ## 操作指引是否已在本档播放过；没有存档槽位时总是播放。
@@ -399,6 +401,9 @@ func _read(slot: int) -> Dictionary:
 func end_run(victory: bool) -> void:
 	if _ending:
 		return
+	var ending: String = str((_state().get("chapter4_events") as Dictionary).get(ENDING_KEY, ""))
+	if active_slot >= 0 and not ending.is_empty():
+		_unlocks().call("set_mark", ENDING_MARK_PREFIX + ending)
 	## 先结算终局类永久解锁与出击/通关次数（此时仍是正式局），再进入结算流程。
 	PermanentUnlocks.on_run_ended(victory)
 	_ending = true

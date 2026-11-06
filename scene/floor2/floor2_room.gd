@@ -14,7 +14,7 @@ extends "res://scene/world/mainline_level.gd"
 ## 第三层房间复用本脚本且共用猎狗资源，所以只对 scene/floor2 下的场景生效。
 const FLOOR2_BASE_HP_OVERRIDES: Dictionary = {"enemy_reunion_hound": 4}
 const REWARD_CHEST: Script = preload("res://scene/world/reward_chest.gd") ## 奖励房中央宝箱，打开后才展开搜刮。
-const TUTORIAL_REWARD_ID: String = "floor1_tutorial_reward" ## 新号开局奖励房：宝箱里是必含惊喜I的效果三选一。
+const TUTORIAL_REWARD_ID: String = "floor1_tutorial_reward" ## 开局奖励房：新号开出必含惊喜I的效果三选一，老档开出开局补给三选一。
 var _panel: PanelContainer ## Reward choices are an overlay in the shared HUD.
 var _reward_done: bool = false ## Immediate double-input protection.
 var _pool_index: int = 0 ## 当前是本房的第几个池（0 基）。
@@ -56,7 +56,7 @@ func _setup() -> void:
 	if ui != null:
 		var wave_label: Variant = ui.get("_wave_label")
 		if wave_label is Label:
-			(wave_label as Label).text = "打开补给箱，挑选一个效果" if reward_id == TUTORIAL_REWARD_ID else "打开补给箱，获得一件遗物"
+			(wave_label as Label).text = ("打开补给箱，挑选一份补给" if _opening_room() else "打开补给箱，挑选一个效果") if reward_id == TUTORIAL_REWARD_ID else "打开补给箱，获得一件遗物"
 	if reward_id.is_empty():
 		push_warning("Reward room has no reward_id; leaving the exit open so the run can continue")
 		_reward_done = true
@@ -109,9 +109,16 @@ func _reward_key() -> String:
 	return "early:%d:%s" % [_chapter(), scene_file_path.get_file().get_basename()]
 
 
-## 新号开局奖励房发效果教学池，其余奖励房发一件全队藏品。
+## 开局奖励房分老档补给与新号效果教学池，其余奖励房发一件全队藏品。
 func _loot_tier() -> String:
-	return "tutorial" if reward_id == TUTORIAL_REWARD_ID else "reward"
+	if reward_id != TUTORIAL_REWARD_ID:
+		return "reward"
+	return "opening" if _opening_room() else "tutorial"
+
+
+## 本存档已首胜庞贝，这间开局奖励房改发开局补给。
+func _opening_room() -> bool:
+	return reward_id == TUTORIAL_REWARD_ID and bool(SaveManager.veteran_start())
 
 
 ## 早层流程安装的共用搜刮页；身份不一致（旧场景或直达）时返回空。
@@ -143,7 +150,7 @@ func _present_reward_loot(loot_ui: Chapter4LootUI) -> void:
 	while is_inside_tree() and ((ui != null and bool(ui.get("level_intro_playing"))) or (squad != null and bool(squad.get("cinematic")))):
 		await get_tree().process_frame
 	if is_inside_tree() and is_instance_valid(loot_ui):
-		var story_id: String = "first_loot_surprise" if reward_id == TUTORIAL_REWARD_ID and not GameState.has_effect("w", "surprise") else ""
+		var story_id: String = "first_loot_surprise" if reward_id == TUTORIAL_REWARD_ID and not _opening_room() and not GameState.has_effect("w", "surprise") else ""
 		await loot_ui.present_after_clear(story_id, false)
 
 ## Open the existing red-door exit; missing node must not strand the player here.

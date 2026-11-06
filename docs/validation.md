@@ -62,7 +62,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 战役数据报告统一使用 `python _tools/reports/campaign_report.py waves|rooms|difficulty`，支持 `--filter`；`hotspots --pacing <观察JSON>` 必须提供实际记录。解析以现行场景引用及资源数组为准；互斥分支汇总不等于一局总数，静态规模不等于难度平衡。旧种子供应估算已退役，不据历史地图JSON推断当前掉落。
 
-整局资源获取用 `godot --headless --path . --script res://_tools/diagnostics/report_run_economy.gd -- --seeds=30`：隔离档案与银行，按真实路线脚本走完五层并领取全部搜刮，对比新档0级与全收集0—5级、全占领与零占领，本局随机盐按路线种子固定以便复现，输出到 `_artifacts/economy/`。计入搜刮源石锭／效果池／藏品、危机额外藏品、插曲源石锭（按成功计）、老手开局与入店藏品币；商店按贪心买效果与藏品，余钱够递增刷新价再加一件效果时刷新，报告花费与通关剩余。不含关内掉落、Boss专属掉落与事件交易，结果是规则账面收支，不代替自然试玩。
+整局资源获取用 `godot --headless --path . --script res://_tools/diagnostics/report_run_economy.gd -- --seeds=30`：隔离档案与银行，按真实路线脚本走完五层并领取全部搜刮，对比新档0级与全收集0—5级、全占领与零占领，本局随机盐按路线种子固定以便复现，输出到 `_artifacts/economy/`。计入搜刮源石锭／效果池／藏品、危机额外藏品、插曲源石锭（按成功计）、老手开局（按固定选项惊喜I与8枚源石锭）与入店藏品币；商店按贪心买效果与藏品，余钱够递增刷新价再加一件效果时刷新，报告花费与通关剩余。不含关内掉落、Boss专属掉落与事件交易，结果是规则账面收支，不代替自然试玩。
 
 全流程单轮可复现：
 

@@ -21,8 +21,15 @@ const BGM_FLOOR4_HIDDEN: AudioStream = preload("res://resources/audio/campaign/f
 const BGM_FLOOR4_BOSS: AudioStream = preload("res://resources/audio/campaign/floor4_boss.ogg")
 
 ## 第五层完整录音：普通战斗房与博士关底分别选曲，来源见音乐清单。
+## 常规曲的前奏只留给结局演出，其余房间从循环起点（正文首拍）开播。
 const BGM_FLOOR5_NORMAL: AudioStream = preload("res://resources/audio/campaign/chapter5_normal.ogg")
 const BGM_FLOOR5_BOSS: AudioStream = preload("res://resources/audio/campaign/chapter5_boss.ogg")
+
+const FLOOR5_INTRO_SCENE: String = "chapter5_finale" ## 保留常规曲前奏的唯一场景。
+
+## 达成结局“不可原谅”的存档在结算页与开始界面使用的专曲，来源见音乐清单。
+const BGM_TITLE_ENDING: AudioStream = preload("res://resources/audio/campaign/title_ending.ogg")
+const MENU_SCENES: Array[String] = ["title_screen", "run_summary"] ## 使用该专曲、互相切换不中断音乐的界面。
 
 const BGM_SHOP_RELAXED: AudioStream = preload("res://resources/audio/campaign/shop_relaxed.ogg")
 const BGM_SAFE_RELAXED: AudioStream = preload("uid://c8sqxurpo52d5")
@@ -166,7 +173,35 @@ func play_campaign_bgm(room: Node, bgm_name: String = "main") -> void:
 			if str(property["name"]) == "room_id":
 				room_id = str(room.get("room_id"))
 				break
-	_play_bgm_stream(bgm_for_scene(room.scene_file_path, room_id, bgm_name))
+	var stream: AudioStream = _menu_theme(room.scene_file_path, bgm_for_scene(room.scene_file_path, room_id, bgm_name))
+	_play_bgm_stream(stream, _start_position(stream, room.scene_file_path))
+
+
+## 界面场景按当前存档换用专曲，其余场景沿用原选曲。
+func _menu_theme(scene_path: String, stream: AudioStream) -> AudioStream:
+	if scene_path.get_file().get_basename() in MENU_SCENES and _title_theme_unlocked():
+		return BGM_TITLE_ENDING
+	return stream
+
+
+## 结算页与开始界面之间若是同一首曲子，换场时继续播放，不淡出。
+func continues_into(scene_path: String) -> bool:
+	if _bgm == null or not _bgm.playing or not scene_path.get_file().get_basename() in MENU_SCENES:
+		return false
+	return _bgm.stream == _menu_theme(scene_path, bgm_for_scene(scene_path))
+
+
+## 存档层判定开始界面是否换曲；没有存档系统时保持原曲。
+func _title_theme_unlocked() -> bool:
+	var saves: Node = get_node_or_null("/root/SaveManager")
+	return saves != null and bool(saves.call("title_theme_unlocked"))
+
+
+## 第五层常规曲除结局外跳过前奏；其余曲目从头播放。
+func _start_position(stream: AudioStream, scene_path: String) -> float:
+	if stream != BGM_FLOOR5_NORMAL or scene_path.get_file().get_basename() == FLOOR5_INTRO_SCENE:
+		return 0.0
+	return (stream as AudioStreamOggVorbis).loop_offset
 
 
 ## 兼容旧调用参数，战役场景始终按所属层与房间身份选曲。
@@ -179,13 +214,13 @@ func play_bgm(bgm_name: String = "main") -> void:
 
 
 ## 相同音乐流持续播放；跨同类房、切波或Boss阶段不重复起头。
-func _play_bgm_stream(stream: AudioStream) -> void:
+func _play_bgm_stream(stream: AudioStream, from_position: float = 0.0) -> void:
 	if _bgm == null:
 		return
 	if _bgm.stream == stream and _bgm.playing:
 		return
 	_bgm.stream = stream
-	_bgm.play()
+	_bgm.play(from_position)
 
 
 ## 播放一次性音效（先查限流，再找空闲通道；全忙或限流时返回 false）

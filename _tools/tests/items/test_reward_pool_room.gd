@@ -97,6 +97,82 @@ func newcomer_room(state: Node) -> void:
 	check(bool(state.get("w_bomb_unlocked")), "claiming the pick unlocks the clown box")
 	loot_ui.call("close_loot")
 
+## 开局补给候选：首项固定，后两项不重复，四种随机项都能出现。
+func opening_pool(state: Node, backend: Script) -> void:
+	var seen: Dictionary = {}
+	for seed_value: int in range(60):
+		state.call("reset_run")
+		var loot: Dictionary = backend.call("ensure_loot", "opening_pool", "opening", 0, 0, seed_value, 1)
+		var options: Array = ((loot["items"] as Array)[0] as Dictionary)["options"]
+		check(options.size() == 3 and str(options[0]) == "surprise" and str(options[1]) != str(options[2]) and not options.slice(1).has("surprise"), "fixed option plus two distinct picks: " + str(options))
+		for option: Variant in options.slice(1):
+			seen[str(option)] = true
+	check(seen.size() == 4, "all four random options can appear: " + str(seen.keys()))
+
+## 单个选项经真实后端领取，返回本房清单。
+func claim_option(state: Node, backend: Script, option: String) -> Array:
+	state.call("reset_run")
+	var key: String = "opening_" + option
+	var loot: Dictionary = backend.call("ensure_loot", key, "opening", 0, 0, 7, 1)
+	var entry: Dictionary = (loot["items"] as Array)[0] as Dictionary
+	entry["options"] = ["surprise", option]
+	check(not bool(backend.call("claim_opening", key, "loot_0", "not_offered")), "option outside the frozen list is rejected")
+	check(bool(backend.call("claim_opening", key, "loot_0", option)), "claim option " + option)
+	check(not bool(backend.call("claim_opening", key, "loot_0", option)), "option cannot be claimed twice " + option)
+	return backend.call("items", key)
+
+## 开局补给四种奖励的数额与层权重。
+func opening_rewards(state: Node, backend: Script) -> void:
+	var items: Array = claim_option(state, backend, "surprise")
+	check(bool(state.get("w_bomb_unlocked")) and int(state.get("originium_ingots")) == 8 and items.size() == 1, "fixed option grants Surprise I and 8 ingots")
+	for crisis: int in [0, 3, 5]:
+		state.call("reset_run")
+		state.set("crisis_level", crisis)
+		check(int(backend.call("opening_ingots")) == 16 + 2 * crisis, "ingots follow crisis level %d" % crisis)
+	state.call("reset_run")
+	state.set("crisis_level", 4)
+	var ingot_key: String = "opening_ingots_crisis"
+	var ingot_loot: Dictionary = backend.call("ensure_loot", ingot_key, "opening", 0, 0, 7, 1)
+	((ingot_loot["items"] as Array)[0] as Dictionary)["options"] = ["ingots"]
+	backend.call("claim_opening", ingot_key, "loot_0", "ingots")
+	check(int(state.get("originium_ingots")) == 24, "crisis ingot penalty does not shrink the formula")
+	items = claim_option(state, backend, "common")
+	check(items.size() == 3 and str(items[1]["kind"]) == "collectible" and str(items[1]["collectible_id"]) != str(items[2]["collectible_id"]), "two distinct collectibles")
+	for index: int in [1, 2]:
+		check(str(CollectibleCatalog.row(str(items[index]["collectible_id"])).get("rarity", "")) == "普通", "common option rolls common relics")
+	items = claim_option(state, backend, "rare")
+	check(items.size() == 2 and str(CollectibleCatalog.row(str(items[1]["collectible_id"])).get("rarity", "")) == "稀有", "rare option rolls one rare relic")
+	items = claim_option(state, backend, "effects")
+	check(items.size() == 3 and str(items[1]["kind"]) == "effect" and int(items[1]["size"]) == 3 and int(items[2]["size"]) == 3, "effect option lists two three-way picks")
+	for item_id: String in ["loot_1", "loot_2"]:
+		var options: Array = backend.call("effect_options", "opening_effects", item_id)
+		check(options.size() == 3, "floor one pool fills the pick")
+		for effect_id: Variant in options:
+			check(int(EffectCatalog.effect_row(str(effect_id)).get("rarity", 0)) == 1, "picks use floor one weights: " + str(effect_id))
+		check(bool(backend.call("claim_effect", "opening_effects", item_id, str(options[0]))), "claim floor one pick")
+
+## 开局补给界面：列出三项，选定后回到清单，重载房间不再出现选项。
+func opening_page(state: Node, backend: Script) -> void:
+	state.call("reset_run")
+	check(change_scene_to_file("res://scene/floor1/floor1_tutorial_reward.tscn") == OK, "load opening room")
+	await settle()
+	var loot_ui: Node = current_scene.get_node("EarlyFloorFlow").get("loot_ui") as Node
+	var key: String = str(loot_ui.get("room_key"))
+	var loot: Dictionary = backend.call("ensure_loot", key, "opening", 0, 0, 11, 1)
+	((loot["items"] as Array)[0] as Dictionary)["options"] = ["surprise", "rare", "effects"]
+	loot_ui.call("show_loot")
+	var rows: Node = loot_ui.find_child("LootItems", true, false)
+	check(rows.get_child_count() == 3, "page lists three options")
+	var first: Button = rows.get_child(0) as Button
+	check(first.text.contains(str(backend.call("effect_label", "w_surprise_1"))) and first.text.contains("8"), "fixed option names Surprise I and 8 ingots: " + first.text)
+	(rows.get_node("rare") as Button).pressed.emit()
+	await process_frame
+	var relics: Array = (backend.call("items", key) as Array).filter(func(item: Dictionary) -> bool: return str(item["kind"]) == "collectible")
+	check(relics.size() == 1 and rows.get_child_count() >= 1 and rows.get_node_or_null("rare") == null, "choosing returns to the loot list")
+	loot_ui.call("claim_item", str(relics[0]["id"]))
+	check((state.get("collectibles") as Dictionary).size() == 1, "listed relic is claimed normally")
+	loot_ui.call("close_loot")
+
 ## 七间旧奖励房均走遗物规则，房间身份仍保留。
 func _run() -> void:
 	var state: Node = root.get_node("GameState")
@@ -121,6 +197,10 @@ func _run() -> void:
 		var reopened: Node = current_scene.get_node_or_null("RewardChest")
 		check(reopened != null and bool(reopened.get("is_open")), "retry keeps the opened chest")
 	await newcomer_room(state)
+	var backend: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	opening_pool(state, backend)
+	opening_rewards(state, backend)
+	await opening_page(state, backend)
 	print("RELIC_ROOM checks=%d failures=%d" % [checks, failures])
 	current_scene.queue_free()
 	current_scene = null

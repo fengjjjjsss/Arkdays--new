@@ -36,11 +36,12 @@
       "runtime": "res://resources/audio/campaign/chapter5_normal.ogg",
       "processing": {
         "trim_start_seconds": 6.54,
-        "trim_end_seconds": 235.92,
-        "crossfade_seconds": 2.0,
-        "loop_entry_seconds": 8.0,
+        "trim_end_seconds": 210.278,
+        "crossfade_seconds": 0.86,
+        "loop_entry_seconds": 16.981,
         "target_lufs": -24.0,
-        "edge_analysis": "20ms stereo RMS; remove leading/trailing recorder silence, retain musical rests and reverb"
+        "edge_analysis": "20ms stereo RMS; remove leading/trailing recorder silence, retain musical rests and reverb",
+        "loop_note": "Body downbeat at 24.381s in the recording. Loop end sits on a matching two-bar downbeat (139.5 BPM); the outro after it is dropped and the two beats before each point are overlapped. Rooms start at the Godot loop offset, only the ending starts from the intro."
       }
     },
     "floor4_boss": {
@@ -62,6 +63,27 @@
         "target_lufs": -23.5,
         "edge_analysis": "20ms stereo RMS; remove leading/trailing recorder silence, retain musical rests and reverb",
         "tail_note": "End at the musical tail before a separate isolated sound after a 0.9-second silent gap."
+      }
+    },
+    "title_ending": {
+      "title": "Title screen after the Unforgivable ending",
+      "original": "art_source/audio/campaign/title_ending.wav",
+      "source_sha256": "21b3f66ff001ce931f375aa7d9ff21bce95d7a6ddbe81060c0abf335d2a25cc9",
+      "provided_file": "D:\\27079\\Documents\\scripts\\system-audio-recorder\\recordings\\system_audio_20261106_154627_801883\\device_21_HyperX_Cloud_III_Wireless_Loopback.wav",
+      "active": true,
+      "duration_seconds": 65.07079166666666,
+      "sample_rate": 48000,
+      "channels": 2,
+      "license": "user-supplied-unspecified",
+      "runtime": "res://resources/audio/campaign/title_ending.ogg",
+      "processing": {
+        "trim_start_seconds": 1.49,
+        "trim_end_seconds": 62.075,
+        "crossfade_seconds": 0.02,
+        "loop_entry_seconds": 0.0,
+        "target_lufs": -24.0,
+        "edge_analysis": "5ms stereo peak; remove leading silence and the recorder click at 1.38s; remove the note that starts at 62.08s and is cut off at 62.45s",
+        "loop_note": "No repeated section; the phrase has decayed at the cut, so the whole piece repeats with a 20ms overlap that only removes the click."
       }
     }
   }

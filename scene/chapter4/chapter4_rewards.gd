@@ -4,6 +4,9 @@ class_name Chapter4Rewards
 
 const CONFIG_PATH: String = "res://resources/config/chapter4_rewards.json"
 const FALLBACK_PREFIX: String = "chapter4_fallback_"
+const OPENING_FIXED: String = "surprise" ## 老档开局补给的固定选项：惊喜I与源石锭。
+const OPENING_POOL: Array[String] = ["ingots", "common", "rare", "effects"] ## 另外两项从这里不重复抽取。
+const OPENING_SURPRISE: String = "w_surprise_1"
 static var _config: Dictionary = {} ## 可配置测试参数，首次使用读取。
 
 ## 读取唯一奖励配置；未定参数只作为开发测试值。
@@ -97,6 +100,10 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		## 新号开局奖励房：一次效果三选一，惊喜I由效果池教学例外补入。
 		_add_effect(loot, 3, false, false)
 		((loot["items"] as Array).back() as Dictionary)["tutorial_surprise"] = true
+		return loot
+	if tier == "opening":
+		## 老档开局奖励房：三选一，选定后才生成具体奖励。
+		_add_opening_choice(loot, rng)
 		return loot
 	var tiers: Dictionary = config().get("tiers", {})
 	if not tiers.has(tier):
@@ -351,6 +358,58 @@ static func claim_item(room_key: String, item_id: String) -> bool:
 	entry["claimed"] = true
 	return true
 
+## 领取开局补给的一个选项：源石锭与惊喜I立即到账，藏品和效果池列入本房清单。
+static func claim_opening(room_key: String, item_id: String, option: String) -> bool:
+	var entry: Dictionary = _item(room_key, item_id)
+	if entry.is_empty() or str(entry["kind"]) != "opening_choice" or bool(entry["claimed"]) or bool(entry["abandoned"]) or not (entry["options"] as Array).has(option):
+		return false
+	var loot: Dictionary = GameState.chapter4_loot[room_key]
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = int(loot["seed"]) + 104729
+	var rules: Dictionary = opening_rules()
+	match option:
+		OPENING_FIXED:
+			if not GameState.has_effect("w", "surprise"):
+				GameState.grant_effect(OPENING_SURPRISE)
+			GameState.originium_ingots += int(rules.get("surprise_ingots", 0))
+		"ingots":
+			GameState.originium_ingots += opening_ingots()
+		"common":
+			for _index: int in range(int(rules.get("common_collectibles", 0))):
+				_add_collectible(loot, rng, false, true, "普通")
+		"rare":
+			for _index: int in range(int(rules.get("rare_collectibles", 0))):
+				_add_collectible(loot, rng, false, true, "稀有")
+		"effects":
+			for _index: int in range(int(rules.get("effect_picks", 0))):
+				_add_effect(loot, int(rules.get("effect_size", 3)), false, false)
+	entry["claimed"] = true
+	entry["selected_option"] = option
+	return true
+
+## 老档开局补给参数。
+static func opening_rules() -> Dictionary:
+	return config().get("opening_choice", {}) as Dictionary
+
+## 纯源石锭选项按危机等级递增；公式已含难度，不再套用危机源石锭倍率。
+static func opening_ingots() -> int:
+	var rules: Dictionary = opening_rules()
+	return int(rules.get("base_ingots", 0)) + int(rules.get("ingots_per_crisis", 0)) * CrisisLevel.current()
+
+## 开局补给选项的按钮文案。
+static func opening_label(option: String) -> String:
+	var rules: Dictionary = opening_rules()
+	match option:
+		OPENING_FIXED:
+			return "%s + %d 源石锭" % [effect_label(OPENING_SURPRISE), int(rules.get("surprise_ingots", 0))]
+		"ingots":
+			return "%d 源石锭" % opening_ingots()
+		"common":
+			return "%d 件随机普通藏品" % int(rules.get("common_collectibles", 0))
+		"rare":
+			return "%d 件随机稀有藏品" % int(rules.get("rare_collectibles", 0))
+	return "%d 次效果三选一" % int(rules.get("effect_picks", 0))
+
 ## 离开时放弃未领取项目，保留抽取缓存和已领取记录以防重试刷奖。
 static func abandon(room_key: String) -> void:
 	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
@@ -418,6 +477,29 @@ static func pool_type_for_size(size: int) -> String:
 		return EffectPoolEngine.POOL_HIGH
 	return EffectPoolEngine.POOL_BUILD
 
+## 固定一项加两项随机，随房间清单冻结，重试不重抽；对应藏品已抽空的选项不进候选。
+static func _add_opening_choice(loot: Dictionary, rng: RandomNumberGenerator) -> void:
+	var pool: Array[String] = []
+	for option: String in OPENING_POOL:
+		if _opening_offerable(option, int(loot.get("chapter", 1))):
+			pool.append(option)
+	var options: Array[String] = [OPENING_FIXED]
+	for _index: int in range(mini(2, pool.size())):
+		options.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	var entry: Dictionary = _add(loot, "opening_choice", false)
+	entry["options"] = options
+
+## 藏品选项要求本层可投放的同稀有度藏品足够发放。
+static func _opening_offerable(option: String, chapter: int) -> bool:
+	var rarity: String = {"common": "普通", "rare": "稀有"}.get(option, "")
+	if rarity.is_empty():
+		return true
+	var count: int = 0
+	for row: Dictionary in CollectibleCatalog.reward_rows("general", chapter):
+		if str(row.get("rarity", "")) == rarity and CollectibleCatalog.reward_weight(row) > 0.0:
+			count += 1
+	return count >= int(opening_rules().get(option + "_collectibles", 1))
+
 ## 基础及据点币合并展示，特殊币单独展示。
 static func _add_currency(loot: Dictionary, amount: int, special: bool) -> void:
 	var entry: Dictionary = _add(loot, "currency", special)
@@ -431,8 +513,8 @@ static func _add_crisis_collectibles(loot: Dictionary, tier: String, chapter: in
 		_add_collectible(loot, crisis_rng, false, true)
 		((loot["items"] as Array).back() as Dictionary)["source"] = "crisis"
 
-## 从未拥有的非重复藏品与可重复藏品中随机选择，池耗尽时回退热水壶；distinct 时跳过同页已列的藏品。
-static func _add_collectible(loot: Dictionary, rng: RandomNumberGenerator, special: bool, distinct: bool = false) -> void:
+## 从未拥有的非重复藏品与可重复藏品中随机选择，池耗尽时回退热水壶；distinct 时跳过同页已列的藏品，rarity 非空时只抽该稀有度。
+static func _add_collectible(loot: Dictionary, rng: RandomNumberGenerator, special: bool, distinct: bool = false, rarity: String = "") -> void:
 	var listed: Dictionary = {}
 	if distinct:
 		for item: Dictionary in loot.get("items", []):
@@ -442,7 +524,7 @@ static func _add_collectible(loot: Dictionary, rng: RandomNumberGenerator, speci
 	var weight_total: float = 0.0
 	for row: Dictionary in CollectibleCatalog.reward_rows("general", int(loot.get("chapter", CollectibleCatalog.current_chapter()))):
 		var weight: float = CollectibleCatalog.reward_weight(row)
-		if listed.has(str(row["collectible_id"])):
+		if listed.has(str(row["collectible_id"])) or (not rarity.is_empty() and str(row.get("rarity", "")) != rarity):
 			continue
 		if weight > 0.0:
 			candidates.append(row)

@@ -1,17 +1,34 @@
 ## ===== 开始界面：ARKDAYS! 标题、三人立绘与主菜单 =====
 ## W 居中正脸、弑君者在左侧侧脸、碎骨在右侧正面空手站立；全部复用现行角色像素帧放大绘制。
+## 当前存档达成过结局“不可原谅”时换成黄昏荒原，切换存档时背景与音乐随之切换：W 侧坐在残骸上、米莎蹲在倒地的小兵身旁、弑君者带三名小兵站在远处，背景是源石结晶；
+## W 的坐姿由 _tools/assets/pack_title_dusk.py 从现行帧重摆，发梢衣摆由风力着色器驱动。
 ## 菜单：新游戏 / 继续游戏 / 管理存档 / 设置 / 退出游戏；五份独立进度档案。
 ## 键盘、手柄与鼠标都可操作。
 extends Control
 
 const W_FRAMES: SpriteFrames = preload("res://resources/animation/squad/w_frames.tres")
 const KINGSLAYER_FRAMES: SpriteFrames = preload("res://resources/animation/squad/kingslayer_frames.tres")
+const MISHA_FRAMES: SpriteFrames = preload("res://resources/animation/squad/misha_frames.tres")
+const SOLDIER_FRAMES: SpriteFrames = preload("res://resources/animation/reunion/reunion_soldier_frames.tres")
 const SKULL_FRAMES: SpriteFrames = preload("res://resources/animation/reunion/reunion_skullshatterer_frames.tres")
 const SKULL_VISUAL: Script = preload("res://scene/ui/title_skull_visual.gd")
 const SETTINGS_MENU: Script = preload("res://scene/ui/settings_menu.gd")
 const SCREEN: Vector2 = Vector2(1152.0, 648.0)
 const GROUND_Y: float = 474.0 ## 三人脚底所在的地平线。
 const MOTE_COUNT: int = 46
+const DUSK_SKY: Array[String] = ["e8863c", "ee9440", "f2a148", "f6b052", "f9bf5f", "fccc6e", "fdd87f", "fee295"] ## 黄昏天空，自上而下。
+const DUSK_SUN: Vector2 = Vector2(800.0, 262.0) ## 黄昏太阳中心。
+const DUSK_TINT: Color = Color(1.0, 0.9, 0.8) ## 夕照下的角色色调。
+const DUSK_DISTANT_TINT: Color = Color(1.0, 0.8, 0.62) ## 远处人物，略融进暮色。
+const DUSK_PATIENT: Vector2 = Vector2(764.0, 474.0) ## 米莎面前倒地小兵的落地点。
+const DUSK_NEAR_TINT: Color = Color(0.92, 0.72, 0.58) ## 前景残骸与结晶。
+const DUSK_FAR_TINT: Color = Color(0.98, 0.62, 0.36, 0.9) ## 远处结晶，融进暮色。
+const DUSK_ROOF_Y: float = 372.0 ## W 坐着的残骸顶面。
+const DUSK_PROPS: String = "res://resources/texture/floor5/props/%s.png" ## 第五层现成残骸与结晶。
+const DUSK_GROUND: Texture2D = preload("res://resources/texture/floor5/wasteland_static.png")
+const DUSK_W: Texture2D = preload("res://resources/texture/title/dusk_w.png")
+const DUSK_W_WIND: Texture2D = preload("res://resources/texture/title/dusk_w_wind.png")
+const WIND_SHADER: Shader = preload("res://scene/ui/title_wind.gdshader")
 
 var _menu_buttons: Array[Button] = []
 var _continue_button: Button = null
@@ -33,10 +50,14 @@ var _crisis_current: Label = null ## 滚轮中间：当前选中等级。
 var _crisis_next: Button = null ## 滚轮下方：下一级（未解锁时只显示不可选）。
 var _actors: Array[Node2D] = [] ## 立绘根节点（呼吸起伏用）。
 var _actor_base_scale: Array[Vector2] = []
+var _quiet_breath_actors: Array[Node2D] = [] ## 黄昏远景小队仅保留轻微呼吸。
 var _clock: float = 0.0
 var _motes: Array[Vector3] = [] ## x, y, 速度。
 var _fade: ColorRect = null
 var _return_focus: Control = null
+var _dusk: bool = false ## 当前存档达成过结局“不可原谅”时显示黄昏画面。
+var _cast: Node2D = null ## 人物与布景的容器，排在标题菜单之下，切换存档时整体重建。
+var _ground_actors: Array[Node2D] = [] ## 黄昏画面中站在地面、需要落影的角色。
 
 
 func _ready() -> void:
@@ -50,11 +71,15 @@ func _ready() -> void:
 	var saves: Node = get_node_or_null("/root/SaveManager")
 	if saves != null:
 		saves.call("ensure_active_slot")
+	_dusk = _dusk_unlocked()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 20261016
 	for index: int in range(MOTE_COUNT):
 		_motes.append(Vector3(rng.randf_range(0.0, SCREEN.x), rng.randf_range(0.0, SCREEN.y), rng.randf_range(6.0, 22.0)))
-	_build_trio()
+	_cast = Node2D.new()
+	_cast.name = "Cast"
+	add_child(_cast)
+	_build_cast()
 	_build_title()
 	_build_menu()
 	_build_overlays()
@@ -72,6 +97,38 @@ func _ready() -> void:
 	MenuStyle.focus_later(_menu_buttons[0])
 
 
+## 按当前存档摆放人物与布景。
+func _build_cast() -> void:
+	if _dusk:
+		_build_dusk_cast()
+	else:
+		_build_trio()
+
+
+## 存档切换后对齐背景与音乐；同一画面不重建，同一首曲子不重播。
+func _refresh_theme() -> void:
+	var dusk: bool = _dusk_unlocked()
+	if dusk != _dusk:
+		_dusk = dusk
+		for child: Node in _cast.get_children():
+			_cast.remove_child(child)
+			child.queue_free()
+		_actors.clear()
+		_actor_base_scale.clear()
+		_ground_actors.clear()
+		_quiet_breath_actors.clear()
+		_build_cast()
+	var audio: Node = get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.call("play_campaign_bgm", self)
+
+
+## 与开始界面音乐共用同一判定。
+func _dusk_unlocked() -> bool:
+	var saves: Node = get_node_or_null("/root/SaveManager")
+	return saves != null and bool(saves.call("title_theme_unlocked"))
+
+
 ## ===== 背景 =====
 
 func _process(delta: float) -> void:
@@ -85,13 +142,27 @@ func _process(delta: float) -> void:
 		_motes[index] = mote
 	## 三人各自错相轻微呼吸，脚底锚点不动。
 	for index: int in range(_actors.size()):
-		var breath: float = 1.0 + sin(_clock * TAU / 2.4 + float(index) * 1.7) * 0.012
+		var amplitude: float = 0.003 if _actors[index] in _quiet_breath_actors else 0.012
+		var breath: float = 1.0 + sin(_clock * TAU / 2.4 + float(index) * 1.7) * amplitude
 		_actors[index].scale = Vector2(_actor_base_scale[index].x, _actor_base_scale[index].y * breath)
 	queue_redraw()
 
 
-## 分层夜色、身后圆月、地平线与浮尘；全部硬边色块，保持像素风。
+## 背景、浮尘与扫描线；全部硬边色块，保持像素风。
 func _draw() -> void:
+	if _dusk:
+		_draw_dusk()
+	else:
+		_draw_night()
+	for mote: Vector3 in _motes:
+		var flicker: float = 0.35 + 0.25 * sin(_clock * 2.0 + mote.x)
+		draw_rect(Rect2(Vector2(roundf(mote.x), roundf(mote.y)), Vector2(2.0, 2.0)), Color(0.95, 0.75, 0.4, flicker))
+	for line: int in range(0, int(SCREEN.y), 4):
+		draw_rect(Rect2(0.0, float(line), SCREEN.x, 1.0), Color(0, 0, 0, 0.08))
+
+
+## 分层夜色、身后圆月与地平线。
+func _draw_night() -> void:
 	var bands: Array[Color] = [Color("07080c"), Color("0a0c12"), Color("0d1018"), Color("10141e"), Color("141925"), Color("181e2b")]
 	var band_height: float = GROUND_Y / float(bands.size())
 	for index: int in range(bands.size()):
@@ -120,11 +191,33 @@ func _draw() -> void:
 		draw_set_transform(Vector2(actor.position.x, GROUND_Y + 4.0), 0.0, Vector2(1.0, 0.22))
 		draw_circle(Vector2.ZERO, 70.0, Color(0, 0, 0, 0.55))
 	draw_set_transform(Vector2.ZERO)
-	for mote: Vector3 in _motes:
-		var flicker: float = 0.35 + 0.25 * sin(_clock * 2.0 + mote.x)
-		draw_rect(Rect2(Vector2(roundf(mote.x), roundf(mote.y)), Vector2(2.0, 2.0)), Color(0.95, 0.75, 0.4, flicker))
-	for line: int in range(0, int(SCREEN.y), 4):
-		draw_rect(Rect2(0.0, float(line), SCREEN.x, 1.0), Color(0, 0, 0, 0.08))
+
+
+## 橘黄天空、落日、远丘与荒原地面。
+func _draw_dusk() -> void:
+	var band_height: float = GROUND_Y / float(DUSK_SKY.size())
+	for index: int in range(DUSK_SKY.size()):
+		draw_rect(Rect2(0.0, band_height * float(index), SCREEN.x, band_height + 1.0), Color(DUSK_SKY[index]))
+	draw_circle(DUSK_SUN, 150.0, Color(1.0, 0.95, 0.7, 0.16))
+	draw_circle(DUSK_SUN, 112.0, Color(1.0, 0.96, 0.75, 0.22))
+	draw_circle(DUSK_SUN, 80.0, Color("fff0b8"))
+	draw_circle(DUSK_SUN, 66.0, Color("fff8d8"))
+	draw_colored_polygon(PackedVector2Array([Vector2(0, 474), Vector2(0, 404), Vector2(150, 372), Vector2(330, 410), Vector2(520, 388), Vector2(760, 420), Vector2(980, 380), Vector2(1152, 410), Vector2(1152, 474)]), Color("e9a052"))
+	draw_colored_polygon(PackedVector2Array([Vector2(0, 474), Vector2(0, 440), Vector2(260, 426), Vector2(560, 446), Vector2(860, 424), Vector2(1152, 442), Vector2(1152, 474)]), Color("d98846"))
+	var tile: float = 64.0
+	var row: float = GROUND_Y
+	while row < SCREEN.y:
+		var column: float = 0.0
+		while column < SCREEN.x:
+			draw_texture_rect_region(DUSK_GROUND, Rect2(column, row, tile, tile), Rect2(0.0, 0.0, 16.0, 16.0), Color(0.86, 0.6, 0.42))
+			column += tile
+		row += tile
+	draw_rect(Rect2(0.0, 520.0, SCREEN.x, SCREEN.y - 520.0), Color(0.2, 0.09, 0.06, 0.72))
+	## 夕阳在右，影子拖向左侧。
+	for actor: Node2D in _ground_actors:
+		draw_set_transform(Vector2(actor.position.x - 34.0, GROUND_Y + 4.0), 0.0, Vector2(1.5, 0.14))
+		draw_circle(Vector2.ZERO, 48.0, Color(0.25, 0.1, 0.05, 0.4))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## ===== 三人立绘 =====
@@ -137,25 +230,98 @@ func _build_trio() -> void:
 	var w: Node2D = _sprite_actor(W_FRAMES, &"idle_down", 214.0)
 	w.position = Vector2(SCREEN.x * 0.5, GROUND_Y + 6.0)
 	for actor: Node2D in [kingslayer, skull, w]:
-		add_child(actor)
+		_cast.add_child(actor)
 		_actors.append(actor)
 		_actor_base_scale.append(actor.scale)
 
 
-## 普通角色：按首帧实际像素高度放大到目标高度，脚底对齐节点原点。
-func _sprite_actor(frames: SpriteFrames, animation: StringName, height: float) -> Node2D:
+## 黄昏画面：远处结晶与弑君者小队、现成残骸，W 用重摆立绘并随风摆动，米莎定格在救援动作的下蹲帧、面对倒地小兵。
+func _build_dusk_cast() -> void:
+	for far: Array in [["crystal_tall_2", 96.0, 420.0, 3.0], ["crystal_tall_0", 620.0, 428.0, 3.0], ["crystal_tall_1", 1064.0, 424.0, 3.0], ["crystal_tall_3", 868.0, 436.0, 2.0], ["crystal_low_1", 470.0, 440.0, 2.0]]:
+		_dusk_prop(str(far[0]), Vector2(float(far[1]), float(far[2])), float(far[3]), DUSK_FAR_TINT)
+	var kingslayer: Node2D = _sprite_actor(KINGSLAYER_FRAMES, &"idle_down", 84.0)
+	_add_dusk_actor(kingslayer, Vector2(532.0, 450.0), DUSK_DISTANT_TINT)
+	_quiet_breath_actors.append(kingslayer)
+	var spots: Array[Vector2] = [Vector2(478.0, 454.0), Vector2(586.0, 452.0), Vector2(438.0, 444.0)]
+	for index: int in range(spots.size()):
+		var soldier: Node2D = _sprite_actor(SOLDIER_FRAMES, &"move", 56.0, 0)
+		soldier.name = "Actor_soldier_%d" % index
+		_add_dusk_actor(soldier, spots[index], DUSK_DISTANT_TINT)
+		_quiet_breath_actors.append(soldier)
+	_dusk_prop("crystal_tall_0", Vector2(1092.0, 486.0), 4.0, DUSK_NEAR_TINT)
+	_dusk_prop("wreck_helicopter", Vector2(930.0, 490.0), 4.0, DUSK_NEAR_TINT)
+	_dusk_prop("crystal_low_0", Vector2(70.0, 488.0), 4.0, DUSK_NEAR_TINT)
+	_dusk_prop("wreck_transport", Vector2(280.0, 490.0), 4.0, DUSK_NEAR_TINT)
+	var w: Sprite2D = _wind_actor("Actor_dusk_w", DUSK_W, DUSK_W_WIND, 2.25, 80.0, 0.0)
+	w.position = Vector2(262.0, DUSK_ROOF_Y)
+	var misha: Node2D = _sprite_actor(MISHA_FRAMES, &"rescue", 92.0, 1)
+	_add_dusk_actor(misha, Vector2(668.0, GROUND_Y), DUSK_TINT)
+	_ground_actors.append(misha)
+	var patient: Node2D = _sprite_actor(SOLDIER_FRAMES, &"death", 56.0, 0)
+	patient.name = "Actor_prone_soldier"
+	patient.scale.x *= -1.0
+	_add_dusk_actor(patient, DUSK_PATIENT, DUSK_TINT)
+
+
+## 黄昏角色入场并加入呼吸起伏。
+func _add_dusk_actor(actor: Node2D, spot: Vector2, tint: Color) -> void:
+	actor.position = spot
+	actor.modulate = tint
+	_cast.add_child(actor)
+	_actors.append(actor)
+	_actor_base_scale.append(actor.scale)
+
+
+## 现成残骸或结晶：底边中点落在 foot，整数倍放大保持像素。
+func _dusk_prop(prop: String, foot: Vector2, factor: float, tint: Color) -> void:
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.name = "Prop_" + prop
+	sprite.texture = load(DUSK_PROPS % prop) as Texture2D
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.centered = false
+	sprite.offset = Vector2(-float(sprite.texture.get_width()) * 0.5, -float(sprite.texture.get_height()))
+	sprite.position = foot
+	sprite.scale = Vector2(factor, factor)
+	sprite.modulate = tint
+	_cast.add_child(sprite)
+
+
+## 重摆立绘：节点原点落在 128 画布的 (64, anchor_y)，风力着色器不改变节点变换。
+func _wind_actor(actor_name: String, texture: Texture2D, wind: Texture2D, factor: float, anchor_y: float, seed: float) -> Sprite2D:
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.name = actor_name
+	sprite.texture = texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.centered = false
+	sprite.offset = Vector2(-64.0, -anchor_y)
+	sprite.scale = Vector2(factor, factor)
+	sprite.modulate = DUSK_TINT
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = WIND_SHADER
+	material.set_shader_parameter("wind_mask", wind)
+	material.set_shader_parameter("seed", seed)
+	sprite.material = material
+	_cast.add_child(sprite)
+	return sprite
+
+
+## 普通角色：按所用帧实际像素高度放大到目标高度，脚底对齐节点原点；指定 pose 时定格在该帧，否则播放动画。
+func _sprite_actor(frames: SpriteFrames, animation: StringName, height: float, pose: int = -1) -> Node2D:
 	var holder: Node2D = Node2D.new()
 	holder.name = "Actor_" + str(animation)
 	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
 	sprite.sprite_frames = frames
 	sprite.centered = false
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var used: Rect2i = frames.get_frame_texture(animation, 0).get_image().get_used_rect()
+	var used: Rect2i = frames.get_frame_texture(animation, maxi(pose, 0)).get_image().get_used_rect()
 	var factor: float = height / float(maxi(used.size.y, 1))
 	sprite.offset = Vector2(-(float(used.position.x) + float(used.size.x) * 0.5), -float(used.end.y))
 	holder.scale = Vector2(factor, factor)
 	holder.add_child(sprite)
-	sprite.play(animation)
+	sprite.animation = animation
+	sprite.frame = maxi(pose, 0)
+	if pose < 0:
+		sprite.play(animation)
 	return holder
 
 
@@ -470,6 +636,7 @@ func _choose_slot(slot: int) -> void:
 	if not bool(_saves().call(method, slot)):
 		_ask("存档 %d 无法读取或创建。" % (slot + 1), Callable())
 		return
+	_refresh_theme()
 	_close_slots()
 
 
@@ -563,6 +730,7 @@ func _ask_delete(slot: int) -> void:
 ## 删除后仍保留管理页，允许全部删除后立即新建空槽。
 func _delete_slot(slot: int) -> void:
 	_saves().call("delete_slot", slot)
+	_refresh_theme()
 	_refresh_menu()
 	_set_main_active(false)
 	_rebuild_slots()
