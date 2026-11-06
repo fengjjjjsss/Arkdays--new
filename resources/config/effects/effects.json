@@ -637,6 +637,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth"
@@ -687,6 +690,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth"
@@ -908,6 +914,9 @@
           "min_crisis": 2
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -946,6 +955,9 @@
           "min_crisis": 3
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -984,6 +996,9 @@
           "min_crisis": 3
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1190,6 +1205,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1228,6 +1246,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1288,6 +1309,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1329,6 +1353,9 @@
           "min_crisis": 4
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1387,6 +1414,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1423,6 +1453,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1521,6 +1554,9 @@
           "min_crisis": 5
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -1599,6 +1635,9 @@
           }
         }
       ],
+      "requires": {
+      "w_surprise": 1
+      },
       "allowed_pool_types": [
         "build",
         "growth",
@@ -3632,7 +3671,7 @@
     },
     {
       "kind": "numeric",
-      "max_direct_drop_level": 3,
+      "max_direct_drop_level": 4,
       "tags": [
         "纯数值",
         "攻击"
@@ -3737,7 +3776,7 @@
     },
     {
       "kind": "numeric",
-      "max_direct_drop_level": 3,
+      "max_direct_drop_level": 5,
       "tags": [
         "纯数值",
         "防御"
@@ -3835,7 +3874,7 @@
     },
     {
       "kind": "numeric",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "纯数值",
         "防御"
@@ -3903,7 +3942,7 @@
     },
     {
       "kind": "numeric",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "纯数值",
         "资源"
@@ -3953,7 +3992,7 @@
     },
     {
       "kind": "numeric",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "纯数值",
         "资源"
@@ -4003,7 +4042,7 @@
     },
     {
       "kind": "numeric",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "纯数值",
         "护盾"
@@ -4053,7 +4092,7 @@
     },
     {
       "kind": "core",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 3,
       "tags": [
         "机制",
         "破防",
@@ -4152,7 +4191,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "高台",
@@ -4226,7 +4265,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "高台",
@@ -4299,7 +4338,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "高台",
@@ -4485,7 +4524,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 3,
       "tags": [
         "机制",
         "经济",
@@ -4582,7 +4621,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "资源",
@@ -4644,7 +4683,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "高台",
@@ -4920,7 +4959,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 3,
       "tags": [
         "机制",
         "攻击"
@@ -4996,7 +5035,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "攻击"
@@ -5072,7 +5111,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "攻击"
@@ -5167,7 +5206,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "攻击"
@@ -5222,7 +5261,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 3,
       "tags": [
         "机制",
         "高台",
@@ -5301,7 +5340,7 @@
     {
       "min_chapter": 4,
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "召唤"
@@ -5374,7 +5413,7 @@
     },
     {
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
+      "max_direct_drop_level": 2,
       "tags": [
         "机制",
         "暴击",

@@ -6,7 +6,7 @@
 
 等级状态为完整覆盖，参数不是逐级增量。名称、说明、稀有度、参数和启用均只改效果表；系列名、角色、前置、标签、权重与章节改系列表。稀有度修改会自动重算阶段与候选池；启用仍是独立开关。`扩展`为JSON对象，通常留空对象；可覆盖短说明、阶段、章节、危机门槛（`min_crisis`，0—5，本局等级未达到时该级不进入任何候选、升级或授予）和候选池。新增机制或新参数仍需游戏代码支持，不能只填表。
 
-系列表扩展保存kind、max_direct_drop_level、tags、base_weight等实际配置；requires是系列ID到最低等级的映射；excludes列出本局互斥系列。元数据保留概率表、角色名称、参数白名单等全局配置；_schema.note记录当前维护表的生成来源。JSON单元格不能含裸竖线；文字中的竖线写`&#124;`。
+系列表扩展保存kind、max_direct_drop_level、tags、base_weight等实际配置；requires是系列ID到最低等级的映射；excludes列出本局互斥系列。max_direct_drop_level是不持有低等级时可直接刷出的最高等级：碎骨入队晚，除稀有度4外的等级都可直出，稀有度4仍须逐级；W的候选不满足前置或逐级时不刷出，由对应低级效果代替（缺小丑盒子时代替为惊喜I）。元数据保留概率表、角色名称、参数白名单等全局配置；_schema.note记录当前维护表的生成来源。JSON单元格不能含裸竖线；文字中的竖线写`&#124;`。
 
 ## 全局元数据
 
@@ -21,24 +21,24 @@
 | w_attack | w | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0} |
 | w_defense | w | 防御 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0} |
 | w_magic_resistance | w | 法抗 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0} |
-| w_capacity | w | 扩容 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| w_recharge | w | 充能 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
+| w_capacity | w | 扩容 | {"w_surprise":1} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
+| w_recharge | w | 充能 | {"w_surprise":1} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
 | w_shield | w | 厚盾 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0} |
 | w_surprise | w | 惊喜 | {} | {"kind":"core","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_shock | w | 震荡 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","晕眩","爆炸"],"base_weight":1.0} |
-| w_support_alpha | w | 支援阿尔法 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0} |
-| w_support_beta | w | 支援贝塔 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0} |
+| w_shock | w | 震荡 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","晕眩","爆炸"],"base_weight":1.0} |
+| w_support_alpha | w | 支援阿尔法 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0} |
+| w_support_beta | w | 支援贝塔 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0} |
 | w_expert | w | 专家 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","防御"],"base_weight":1.0} |
 | w_sneak_shot | w | 奇袭 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0} |
-| w_bounty | w | 赏金 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0} |
-| w_jackpot | w | 大奖 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","资源"],"base_weight":1.0} |
-| w_decoy | w | 诱饵 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","召唤"],"base_weight":1.0} |
-| w_recycle | w | 回收 | {} | {"excludes":["w_shapeshift"],"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","资源"],"base_weight":1.0} |
-| w_aftermath | w | 余波 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","爆炸"],"base_weight":1.0} |
-| w_lightfoot | w | 轻装 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","位移"],"base_weight":1.0} |
+| w_bounty | w | 赏金 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0} |
+| w_jackpot | w | 大奖 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","资源"],"base_weight":1.0} |
+| w_decoy | w | 诱饵 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","召唤"],"base_weight":1.0} |
+| w_recycle | w | 回收 | {"w_surprise":1} | {"excludes":["w_shapeshift"],"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","资源"],"base_weight":1.0} |
+| w_aftermath | w | 余波 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","爆炸"],"base_weight":1.0} |
+| w_lightfoot | w | 轻装 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","位移"],"base_weight":1.0} |
 | w_fuse | w | 引信 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_smoke | w | 烟尘 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0} |
-| w_arts_infusion | w | 技艺灌注 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
+| w_smoke | w | 烟尘 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0} |
+| w_arts_infusion | w | 技艺灌注 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
 | w_relay | w | 接力 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
 | w_compatriots | w | 同胞 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
 | w_rooftop | w | 揭瓦 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","隐匿"],"base_weight":1.0} |
@@ -73,35 +73,35 @@
 | ks_overcrit | kingslayer | 超会心 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["纯数值","暴击"],"base_weight":1.0} |
 | ks_raiders | kingslayer | 奇兵 | {"ks_usurp":1} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤","隐匿"],"base_weight":1.0} |
 | ks_challenger | kingslayer | 挑战者 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","攻击","暴击"],"base_weight":1.0} |
-| sk_attack | skull | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0} |
-| sk_defense | skull | 防御 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0} |
-| sk_magic_resistance | skull | 法抗 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0} |
-| sk_capacity | skull | 扩容 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| sk_recharge | skull | 充能 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| sk_shield | skull | 厚盾 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0} |
-| sk_bone_slash | skull | 骨斩 | {} | {"kind":"core","max_direct_drop_level":1,"tags":["机制","破防","爆炸"],"base_weight":1.0} |
-| sk_ambush | skull | 伏击 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","隐匿"],"base_weight":1.0} |
-| sk_camouflage | skull | 迷彩 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","防御"],"base_weight":1.0} |
-| sk_withdrawal | skull | 撤收 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
+| sk_attack | skull | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":4,"tags":["纯数值","攻击"],"base_weight":1.0} |
+| sk_defense | skull | 防御 | {} | {"kind":"numeric","max_direct_drop_level":5,"tags":["纯数值","防御"],"base_weight":1.0} |
+| sk_magic_resistance | skull | 法抗 | {} | {"kind":"numeric","max_direct_drop_level":2,"tags":["纯数值","防御"],"base_weight":1.0} |
+| sk_capacity | skull | 扩容 | {} | {"kind":"numeric","max_direct_drop_level":2,"tags":["纯数值","资源"],"base_weight":1.0} |
+| sk_recharge | skull | 充能 | {} | {"kind":"numeric","max_direct_drop_level":2,"tags":["纯数值","资源"],"base_weight":1.0} |
+| sk_shield | skull | 厚盾 | {} | {"kind":"numeric","max_direct_drop_level":2,"tags":["纯数值","护盾"],"base_weight":1.0} |
+| sk_bone_slash | skull | 骨斩 | {} | {"kind":"core","max_direct_drop_level":3,"tags":["机制","破防","爆炸"],"base_weight":1.0} |
+| sk_ambush | skull | 伏击 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","隐匿"],"base_weight":1.0} |
+| sk_camouflage | skull | 迷彩 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","防御"],"base_weight":1.0} |
+| sk_withdrawal | skull | 撤收 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","位移"],"base_weight":1.0} |
 | sk_mobility_alpha | skull | 机动阿尔法 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
 | sk_mobility_beta | skull | 机动贝塔 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
 | sk_mobility_gamma | skull | 机动伽马 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","破防","位移"],"base_weight":1.0} |
-| sk_wide | skull | 广域 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0} |
-| sk_hunting_ground | skull | 猎场 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","资源","控制"],"base_weight":1.0} |
-| sk_high_ground | skull | 制高 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","控制"],"base_weight":1.0} |
+| sk_wide | skull | 广域 | {} | {"kind":"mechanic","max_direct_drop_level":3,"tags":["机制","经济","资源"],"base_weight":1.0} |
+| sk_hunting_ground | skull | 猎场 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","资源","控制"],"base_weight":1.0} |
+| sk_high_ground | skull | 制高 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","控制"],"base_weight":1.0} |
 | sk_scavenge | skull | 搜刮 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0} |
 | misha_bone | misha | 骨肉 | {} | {"kind":"core","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |
 | sk_landing | skull | 落地 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","控制"],"base_weight":1.0} |
 | sk_ricochet | skull | 抛物 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸","高台"],"base_weight":1.0} |
 | sk_pilfer | skull | 顺手牵羊 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","经济"],"base_weight":1.0} |
-| sk_bayonet | skull | 刺阵 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_burning_blade | skull | 灼刃 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_molten_grenade | skull | 熔弹 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
+| sk_bayonet | skull | 刺阵 | {} | {"kind":"mechanic","max_direct_drop_level":3,"tags":["机制","攻击"],"base_weight":1.0} |
+| sk_burning_blade | skull | 灼刃 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","攻击"],"base_weight":1.0} |
+| sk_molten_grenade | skull | 熔弹 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","攻击"],"base_weight":1.0} |
 | sk_mount_gun | skull | 架枪 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_supply | skull | 军需 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_redeployment | skull | 转进 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","爆炸"],"base_weight":1.0} |
-| sk_reunion | skull | 余烬行军 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
-| sk_flashburst | skull | 瞬爆 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","暴击","爆炸"],"base_weight":1.0} |
+| sk_supply | skull | 军需 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","攻击"],"base_weight":1.0} |
+| sk_redeployment | skull | 转进 | {} | {"kind":"mechanic","max_direct_drop_level":3,"tags":["机制","高台","爆炸"],"base_weight":1.0} |
+| sk_reunion | skull | 余烬行军 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","召唤"],"base_weight":1.0} |
+| sk_flashburst | skull | 瞬爆 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","暴击","爆炸"],"base_weight":1.0} |
 | sk_heavy_shell | skull | 重炮 | {"sk_flashburst":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","爆炸"],"base_weight":1.0} |
 | sk_heavy_blade | skull | 重刃 | {"sk_flashburst":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","控制"],"base_weight":1.0} |
 | sk_vantage | skull | 优势枪位 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","攻击"],"base_weight":1.0} |

@@ -37,6 +37,9 @@ var _line_from: Vector2 = Vector2(INF, INF) ## 缓存时自身位置；移动超
 var _line_to: Vector2 = Vector2(INF, INF) ## 缓存时目标位置；移动超过阈值即重测。
 const LINE_CACHE_SECONDS: float = 0.1 ## 起手视线最长复用时间。
 const LINE_CACHE_SLACK: float = 6.0 ## 双方位移不超过此距离（px）才复用视线结果。
+const IDLE_POSE_DELAY: float = 0.25 ## 站定这么久才换待机动画，队形微调不闪动作。
+const IDLE_MAX_SPEED: float = 4.0 ## 实际位移速度低于此值算站定（被挡住原地蹬腿也算）。
+var _still_seconds: float = 0.0 ## 已连续站定的秒数。
 const ALLY_RING_COLOR: Color = Color(0.35, 1.0, 0.45, 0.85) ## 第五层我方脚下绿环（与主控蓝环同形同线宽）。
 const MELEE_LEASH: float = 128.0 ## 敌方地面近战离开阵位截击的最大距离（以自身槽位为圆心）。
 const ROAD_HALF_WIDTH: float = 24.0 ## 路线走廊中线到边缘的距离（三格走廊）。
@@ -840,6 +843,9 @@ func _sync_animation() -> void:
 		return
 	if animated_sprite.animation == &"attack" and animated_sprite.is_playing():
 		return
+	if _holds_idle_pose():
+		animated_sprite.play(actor_data.idle_animation)
+		return
 	if animated_sprite.sprite_frames.has_animation(&"move"):
 		animated_sprite.play(&"move")
 		if velocity.length() < 1.0:
@@ -848,6 +854,16 @@ func _sync_animation() -> void:
 		_sync_air_facing()
 	elif absf(velocity.x) > 1.0:
 		animated_sprite.flip_h = (velocity.x > 0.0) if actor_data.attack_faces_left else (velocity.x < 0.0)
+
+## 配了待机动画的单位站定片刻后切过去；一迈步立即回到行走。
+func _holds_idle_pose() -> bool:
+	if actor_data.idle_animation == &"" or not animated_sprite.sprite_frames.has_animation(actor_data.idle_animation):
+		return false
+	if velocity.length() >= 1.0 and get_real_velocity().length() >= IDLE_MAX_SPEED:
+		_still_seconds = 0.0
+		return false
+	_still_seconds += get_physics_process_delta_time()
+	return _still_seconds >= IDLE_POSE_DELAY
 
 ## 飞行单位交战时朝向目标、否则朝向航向；分量过小不转身，转身后短暂保持。
 func _sync_air_facing() -> void:

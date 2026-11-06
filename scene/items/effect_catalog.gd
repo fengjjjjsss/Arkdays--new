@@ -365,6 +365,17 @@ static func reset_cache() -> void:
 static func description_of(series_id: String, level: int) -> String:
 	return str(level_row(series_id, level).get("description", ""))
 
+## 直出高等级时跳过的低等级说明（由低到高，每行「名称：说明」），供详情栏补全；已持有的等级与纯数值系列不列，数值系列每级说明自成一体。
+static func skipped_level_lines(series_id: String, owned_level: int, level: int) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	if str(series_row(series_id).get("kind", "")) == KIND_NUMERIC:
+		return lines
+	for value: Variant in levels_of(series_id):
+		var lower: int = int(value)
+		if lower > owned_level and lower < level:
+			lines.append("%s：%s" % [display_of(series_id, lower), description_of(series_id, lower)])
+	return lines
+
 ## 简洁提示省去后台数值；没有专属短文案时沿用选择说明。
 static func summary_of(series_id: String, level: int) -> String:
 	var row: Dictionary = level_row(series_id, level)

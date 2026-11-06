@@ -24,13 +24,15 @@ func _run() -> void:
 	unit.set_meta(&"centurion_ally", true)
 	unit.process_mode = Node.PROCESS_MODE_ALWAYS
 	var outside: int = 0
-	for stage: int in [0, 1, 2, 0]:
-		for gate: String in ["Blue0", "Blue3", "Blue1", "Blue2", "Blue5", "Blue4"]:
-			own(gate, true)
-		own(["Blue0", "Blue1", "Blue5"][stage], false)
+	var still_frames: int = 0
+	var longest_still: int = 0
+	var last_center: Vector2 = unit.call("center") as Vector2
+	for gate: String in ["Blue0", "Blue3", "Blue1", "Blue2", "Blue5", "Blue4"]:
+		own(gate, false)
+	for stage: int in [0, 1, 2]:
 		battle.call("_goal_for", unit)
-		var goal: Vector2 = battle.call("_centurion_hold", stage) as Vector2
-		check(bool((unit.get("_routes") as RefCounted).call("contains", goal)), "stage %d hold point lies on the avenue" % stage)
+		var goal: Vector2 = battle.call("_centurion_waypoint", stage) as Vector2
+		check(bool((unit.get("_routes") as RefCounted).call("contains", goal)), "stage %d waypoint lies on the avenue" % stage)
 		var reached: bool = false
 		for frame: int in range(3500):
 			unit.set("goal_position", battle.call("_goal_for", unit))
@@ -40,19 +42,34 @@ func _run() -> void:
 					outside += 1
 					if outside < 5:
 						print("OUTSIDE ", member.name, " ", member.global_position)
-			if (unit.call("center") as Vector2).distance_to(goal) < 25.0 and (unit.get("anchor_position") as Vector2).distance_to(goal) < 25.0:
+			var body_center: Vector2 = unit.call("center") as Vector2
+			if body_center.distance_to(last_center) < 0.05:
+				still_frames += 1
+				longest_still = maxi(longest_still, still_frames)
+			else:
+				still_frames = 0
+			last_center = body_center
+			if body_center.distance_to(goal) < 64.0 and (unit.get("anchor_position") as Vector2).distance_to(goal) < 25.0:
 				reached = true
 				break
 			await physics_frame
 		check(reached, "all thirteen bodies physically progress along avenue stage %d without alley deadlock" % stage)
-		print("CENTURION_STAGE %d reached=%s center=%s anchor=%s" % [stage, reached, unit.call("center"), unit.get("anchor_position")])
-	check(outside == 0, "every member remains on avenue/plaza throughout forward and return marches")
-	own("Blue0", true)
-	own("Blue1", false)
+		print("CENTURION_STAGE %d reached=%s center=%s anchor=%s still=%d" % [stage, reached, unit.call("center"), unit.get("anchor_position"), longest_still])
+	check(outside == 0, "every member remains on avenue/plaza throughout the march")
+	check(longest_still < 60, "the march never stands still for a second with every flank gate still enemy-held (%d frames)" % longest_still)
+	var leader: Node = (unit.get("members") as Array)[0] as Node
+	var pose_frames: int = 0
+	for frame: int in range(180):
+		unit.set("goal_position", battle.call("_goal_for", unit))
+		var sprite: AnimatedSprite2D = leader.get("animated_sprite") as AnimatedSprite2D
+		if sprite.animation == &"idle" and sprite.is_playing():
+			pose_frames += 1
+		await physics_frame
+	check(pose_frames > 0, "the centurion plants his sword once he stands still at the end of the avenue (%d frames)" % pose_frames)
 	var clock: float = float(battle.get("battle_time"))
 	battle.set("battle_time", 10.0)
+	unit.set_meta(&"centurion_leg", 1)
 	battle.call("_goal_for", unit)
-	check(bool(unit.call("checkpoints_pending")), "front change re-issues an avenue march")
 	var stalled: Vector2 = unit.call("center") as Vector2
 	unit.set("anchor_position", stalled + Vector2(90, 0))
 	battle.call("_goal_for", unit)

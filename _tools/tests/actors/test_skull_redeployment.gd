@@ -146,7 +146,7 @@ func _data() -> void:
 	_check(int(EffectCatalog.rarity("sk_redeployment", 1)) == 1 and int(EffectCatalog.rarity("sk_redeployment", 2)) == 2 and int(EffectCatalog.rarity("sk_redeployment", 3)) == 3, "稀有度 1 / 2 / 3")
 	_check(is_equal_approx(EffectCatalog.stat("sk_redeployment", 3, "redeploy_fire_bonus"), 0.2) and is_equal_approx(EffectCatalog.stat("sk_redeployment", 3, "redeploy_grenade_radius_scale"), 1.25) and is_equal_approx(EffectCatalog.stat("sk_redeployment", 3, "redeploy_grenade_refund"), 1.0), "III 继承 I/II")
 	var request: Dictionary = {"stage": "final", "chapter": 2, "pool_type": "build", "unlocked": {"w": false, "kingslayer": false, "skull": true}, "role_effects": {"skull": {}}}
-	_check(_ids(request).has("sk_redeployment_1") and not _ids(request).has("sk_redeployment_2"), "I 不要求机动/迷彩；II 需 I")
+	_check(_ids(request).has("sk_redeployment_1") and _ids(request).has("sk_redeployment_2"), "I 不要求机动/迷彩；II 可直出")
 
 ## 转进I：下台完成才开窗口、只强化地面普通枪弹、台上照常流逝、重复刷新不叠。
 func _level_one() -> void:

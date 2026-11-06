@@ -107,7 +107,7 @@ func _data() -> void:
 	_check(EffectCatalog.stat("sk_camouflage", 2, "elevated_defense_penalty") == 0.0 and is_equal_approx(EffectCatalog.stat("sk_camouflage", 3, "elevated_defense_penalty"), 1.0) and is_equal_approx(EffectCatalog.stat("sk_camouflage", 3, "elevated_magic_resistance_penalty"), 1.0), "只有 III 带防御-1、法抗-1")
 	var request: Dictionary = {"stage": "late", "chapter": 2, "pool_type": "build", "unlocked": {"w": false, "kingslayer": false, "skull": true}, "role_effects": {"skull": {}}}
 	var ids: Array[String] = _ids(request)
-	_check(ids.has("sk_camouflage_1") and not ids.has("sk_camouflage_2"), "I 不依赖伏击/骨斩；II 需要先有 I")
+	_check(ids.has("sk_camouflage_1") and ids.has("sk_camouflage_2") and not ids.has("sk_camouflage_3"), "I 不依赖伏击/骨斩；II 可直出；III 需逐级")
 	request["role_effects"] = {"skull": {"sk_camouflage": 1}}
 	_check(_ids(request).has("sk_camouflage_2"), "已有 I 可出 II")
 	## 已有 II，开启高阶池与 Lv4，前三层仍不出 III

@@ -13,6 +13,7 @@ const URGENT_MARGIN: float = 0.2 ## 维持期内只有领先这么多（局势�
 const MORALE_DECAY: float = 0.015 ## 战果士气每秒向0回归。
 const MORALE_LIMIT: float = 0.3 ## 战果士气上下限。
 const CENTRAL_EMERGENCY: float = 0.55 ## 中央门威胁超过此值时立即转入防御或决战。
+const CENTRAL_BREACH: float = 0.6 ## 中央门占领进度达到此比例即将失守：无视评分与维持期强制决战，低于此比例才恢复常规评估。
 const OFF_MENU: float = 0.5 ## 不在当前态势菜单内的战术折算权重。
 ## 每种态势的战术菜单：战术类型 -> 权重（乘在候选分数上）；“保存资源”不加权。
 const MENUS: Dictionary = {
@@ -98,10 +99,14 @@ func update(snapshot: Dictionary, ledger: DoctorLedger) -> bool:
 		if float(scores[key]) > float(scores[best]):
 			best = key
 	var central: float = 0.0
+	var breached: bool = false
 	for raw: Variant in snapshot.get("gates", []) as Array:
 		var gate: Dictionary = raw as Dictionary
 		if bool(gate["central"]) and not bool(gate["captured"]):
 			central = DoctorTactics.gate_threat(gate)
+			breached = float(gate["progress"]) >= CENTRAL_BREACH
+	if breached:
+		return _switch("decisive", now)
 	if central > CENTRAL_EMERGENCY and posture not in ["defense", "decisive"]:
 		best = "decisive" if float(scores["decisive"]) > float(scores["defense"]) else "defense"
 		return _switch(best, now)

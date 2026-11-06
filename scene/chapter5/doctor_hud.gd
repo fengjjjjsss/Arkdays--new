@@ -1,4 +1,4 @@
-## ===== 博士HUD：博士态势半身像、指令气泡、生命条、费用/额度、24槽部署名册（情报分级遮蔽）、红色冷却遮罩、费用不足变暗与对白字幕 =====
+## ===== 博士HUD：博士态势半身像、指令气泡、生命条、费用/额度、23槽部署名册（情报分级遮蔽）、红色冷却遮罩、费用不足变暗与对白字幕 =====
 ## 情报：0 只有半身像、生命条与指令气泡（费用机制与回费单位改由开战剧情 chapter5_doctor_intro 交代）；1 编制；2 冷却与状态、额度；3 下次费用；4 当前费用与实际回复速度。
 ## 未知内容不画、不高亮、无提示框；名册按初始费用从低到高排列；头像取实际队长素材首帧，只裁一次并缓存；只在数值变化时改文本。
 ## 接管插曲：不画博士本人与额度，蓝色时间条替换生命条，名册在时间条下居中。
@@ -7,7 +7,7 @@ extends CanvasLayer
 const PIXEL_FONT: Font = preload("res://resources/font/IPix.ttf")
 const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres")
 const CARD_SIZE: Vector2 = Vector2(28, 28) ## 单张槽卡尺寸。
-const BAR_WIDTH: float = 720.0 ## 血条与单行24槽名册共用宽度。
+const BAR_WIDTH: float = 720.0 ## 血条与单行23槽名册共用宽度。
 const PORTRAIT_SCRIPT: Script = preload("res://scene/chapter5/doctor_portrait.gd")
 const REFRESH_SECONDS: float = 0.1 ## 卡片刷新间隔（冷却秒数低频更新）。
 const COOLDOWN_TINT: Color = Color(0.85, 0.08, 0.08, 0.55) ## 半透明红色冷却遮罩。
@@ -58,7 +58,7 @@ func setup(controller: Node, dialogue: Node) -> void:
 	_grid = GridContainer.new()
 	_grid.name = "DoctorRoster"
 	_grid.position = Vector2(0, 120)
-	_grid.columns = 24
+	_grid.columns = 23
 	_grid.add_theme_constant_override("h_separation", 2)
 	_grid.add_theme_constant_override("v_separation", 2)
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE

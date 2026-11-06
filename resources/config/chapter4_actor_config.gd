@@ -13,6 +13,7 @@ class_name Chapter4ActorConfig
 @export var attacks_enabled: bool = true ## Yaoguai never attacks.
 @export var visual_scale: float = 0.9 ## 小型人形约23.4px，独立于源图分辨率。
 @export var visual_offset: Vector2 = Vector2.ZERO ## 按素材脚锚点对齐逻辑位置，不移动碰撞体。
+@export var idle_animation: StringName = &"" ## 站定后循环的待机动画（如百夫长插剑呼吸）；留空则停在行走帧。
 @export var formation_spacing: float = 20.0 ## Slot spacing.
 
 @export var hair_variants: Array[SpriteFrames] = [] ## Hair-only variants, chosen once per actor.

@@ -1,4 +1,4 @@
-## ===== 博士部署名册：17种编制、24个独立槽位、价格曲线与加载校验（JSON为唯一真源） =====
+## ===== 博士部署名册：17种编制、23个独立槽位、价格曲线与加载校验（JSON为唯一真源） =====
 ## 只服务博士关底与接管插曲；不并入第五层普通波次、反扑或堡垒卫队的模板池。
 ## 每种编制带两类标签：roles 为配兵匹配用的战术角色；function/position 为功能说明与合适站位，决定落点与命令。
 extends RefCounted
@@ -7,7 +7,7 @@ class_name Chapter5DoctorRoster
 const PATH: String = "res://resources/config/chapter5_doctor_roster.json"
 const FORBIDDEN_TEMPLATES: Array[String] = ["strong_group_heli1_police4"] ## H 不进入博士名册。
 const EXPECTED_DEFINITIONS: int = 17 ## 确认表的编制种数。
-const EXPECTED_SLOTS: int = 24 ## 7种双槽 + 10种单槽。
+const EXPECTED_SLOTS: int = 23 ## 6种双槽 + 11种单槽。
 ## 合适站位：face 贴脸（落在我方单位身边缠斗）/ line 阵线（落在计划目标上顶线守点）/
 ## rear 后排（落在威胁后方射程边缘，保持距离火力压制，不突入阵线）/ back 后方（远离交战经营）。
 const POSITIONS: Array[String] = ["face", "line", "rear", "back"]

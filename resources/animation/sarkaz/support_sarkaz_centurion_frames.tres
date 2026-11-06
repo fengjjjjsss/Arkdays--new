@@ -229,4 +229,5 @@ region = Rect2(2496, 64, 64, 64)
 [resource]
 animations = [{"frames": [{"duration": 1.0, "texture": SubResource("r1_24")}, {"duration": 1.0, "texture": SubResource("r1_25")}, {"duration": 1.0, "texture": SubResource("r1_26")}, {"duration": 1.0, "texture": SubResource("r1_27")}, {"duration": 1.0, "texture": SubResource("r1_28")}, {"duration": 1.0, "texture": SubResource("r1_29")}, {"duration": 1.0, "texture": SubResource("r1_30")}, {"duration": 1.0, "texture": SubResource("r1_31")}], "loop": true, "name": &"move", "speed": 14.0},
 {"frames": [{"duration": 1.0, "texture": SubResource("f11")}], "loop": false, "name": &"attack", "speed": 4.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("f15")}], "loop": false, "name": &"death", "speed": 2.0}]
+{"frames": [{"duration": 1.0, "texture": SubResource("f15")}], "loop": false, "name": &"death", "speed": 2.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("r1_32")}, {"duration": 1.0, "texture": SubResource("r1_33")}, {"duration": 1.0, "texture": SubResource("r1_34")}, {"duration": 1.0, "texture": SubResource("r1_35")}, {"duration": 1.0, "texture": SubResource("r1_36")}, {"duration": 1.0, "texture": SubResource("r1_37")}, {"duration": 1.0, "texture": SubResource("r1_38")}, {"duration": 1.0, "texture": SubResource("r1_39")}], "loop": true, "name": &"idle", "speed": 5.0}]

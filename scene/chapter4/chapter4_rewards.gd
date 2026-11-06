@@ -431,7 +431,11 @@ static func effect_description(effect_id: String) -> String:
 	if effect_id.begins_with(FALLBACK_PREFIX):
 		return "攻速 +0.1%，移速 +0.1%。可重复叠加。"
 	var row: Dictionary = EffectCatalog.effect_row(effect_id)
-	return EffectCatalog.description_of(str(row.get("series_id", "")), int(row.get("level", 0)))
+	var series_id: String = str(row.get("series_id", ""))
+	var level: int = int(row.get("level", 0))
+	var text: String = EffectCatalog.description_of(series_id, level)
+	var lower: PackedStringArray = EffectCatalog.skipped_level_lines(series_id, GameState.owned_effect_level(str(row.get("character", "")), series_id), level)
+	return text if lower.is_empty() else "%s\n\n低级效果：\n%s" % [text, "\n".join(lower)]
 
 ## 藏品名称读取配置。
 static func collectible_label(collectible_id: String) -> String:

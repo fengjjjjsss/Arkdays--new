@@ -12,6 +12,8 @@
 ##   * special5（实际5候选）：保持 P5 之前的旧算法逐项不变——旧槽位、稀有度保底、
 ##     高阶槽倍率与同池同角色0.8降权；候选仍按请求的 pool_type（现有调用均为 high_build）。
 ## 两条路径共用硬资格过滤（章节、解锁、前置、覆盖式等级、Lv4开关与楼层上限）和同一份角色饿死计数。
+## 普通路径里前置不合法的候选：W 改投对应低级效果（抽中引信而没有惊喜I时出惊喜I），其余角色直接不进池；
+## 五选一的稀有度保底不能被低级效果顶替，不合法候选一律不进池。
 extends RefCounted
 class_name EffectPoolEngine
 
@@ -21,6 +23,7 @@ const POOL_HIGH: String = "high_build" ## 旧五选一高阶池：成员逐条�
 const STRATEGY_STANDARD: String = "standard" ## 普通3/4候选的唯一抽样流程
 const STRATEGY_SPECIAL5: String = "special5" ## 现有五选一的旧生成流程
 const SPECIAL_POOL_SIZE: int = 5 ## 实际候选数达到它才走旧五选一
+const PREREQ_SUBSTITUTE_ROLES: Array[String] = ["w"] ## 这些角色的不合法候选改投对应低级效果，占位权重保留在所抽稀有度档。
 
 ## 连续两池未出现后轻微补偿，最高1.3倍；不强制指定角色。
 const STARVATION_FACTORS: Array[float] = [1.0,1.15,1.3]
@@ -121,7 +124,7 @@ static func _generate_standard(request: Dictionary, rng: RandomNumberGenerator) 
 	var enabled4: bool = lv4_open(request)
 	var unlocked: Dictionary = request.get("unlocked",{})
 	var starvation: Dictionary = _copy(request.get("starvation",{}))
-	var candidates: Array[Dictionary] = _build_candidates(stage,POOL_BUILD,unlocked,request.get("role_effects",{}),enabled4,chapter,int(request.get("max_rarity",0)))
+	var candidates: Array[Dictionary] = _build_candidates(stage,POOL_BUILD,unlocked,request.get("role_effects",{}),enabled4,chapter,int(request.get("max_rarity",0)),true)
 	var chosen: Array[String] = []
 	var log: Array[String] = []
 	for slot_index: int in range(size):
@@ -192,10 +195,15 @@ static func _generate_special5(request: Dictionary, rng: RandomNumberGenerator) 
 
 ## 列出合法候选（领取资格检查与预览用）；按请求 size 选同一路径的资格池，缺 size 视为普通三选一。
 static func candidate_weights(request: Dictionary) -> Array:
-	var candidates: Array[Dictionary] = _build_candidates(str(request.get("stage","chapter1")),eligibility_pool(request),request.get("unlocked",{}),request.get("role_effects",{}),lv4_open(request),int(request.get("chapter",0)),int(request.get("max_rarity",0)))
+	var candidates: Array[Dictionary] = _build_candidates(str(request.get("stage","chapter1")),eligibility_pool(request),request.get("unlocked",{}),request.get("role_effects",{}),lv4_open(request),int(request.get("chapter",0)),int(request.get("max_rarity",0)),strategy_of(request) == STRATEGY_STANDARD)
 	var result: Array = []
+	var seen: Dictionary = {}
 	for row: Dictionary in candidates:
-		result.append({"effect_id":row["effect_id"],"label":EffectCatalog.effect_label(str(row["effect_id"])),"rarity":row["rarity"],"weight":1.0})
+		var id: String = str(row["effect_id"])
+		if seen.has(id):
+			continue
+		seen[id] = true
+		result.append({"effect_id":id,"label":EffectCatalog.effect_label(id),"rarity":int(EffectCatalog.effect_row(id).get("rarity",0)),"weight":1.0})
 	return result
 
 
@@ -208,11 +216,12 @@ static func weight_for(effect_id: String, _request: Dictionary, _drawn_tags: Arr
 
 ## Eligibility Filter（§十九 第 4 步）：解锁、阶段、稀有度开放、前置/顺序、池类型、是否进池。
 ## max_rarity > 0 时只保留不高于该稀有度的等级（第一层只投放稀有度1）。
+## allow_stand_ins 时 W 的不合法候选仍占一行，但 effect_id 换成对应低级效果、rarity 保留所抽档位，后续抽取与同系列排除无需区分。
 static func _build_candidates(stage: String, pool_type: String, unlocked: Dictionary,
-		role_effects: Dictionary, lv4_enabled: bool, chapter: int = 0, max_rarity: int = 0) -> Array[Dictionary]:
+		role_effects: Dictionary, lv4_enabled: bool, chapter: int = 0, max_rarity: int = 0, allow_stand_ins: bool = false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var stage_index: int = EffectCatalog.stage_index(stage)
-	var ceiling: int = int(STAGE_DIRECT_CEILING.get(stage, 1))
+	var rules: Dictionary = {"stage_index": EffectCatalog.stage_index(stage), "ceiling": int(STAGE_DIRECT_CEILING.get(stage, 1)),
+		"pool_type": pool_type, "lv4_enabled": lv4_enabled, "chapter": chapter, "max_rarity": max_rarity}
 	for series_key: Variant in EffectCatalog.all_series_ids():
 		var series_id: String = str(series_key)
 		var series: Dictionary = EffectCatalog.series_row(series_id)
@@ -221,58 +230,114 @@ static func _build_candidates(stage: String, pool_type: String, unlocked: Dictio
 		var character: String = str(series.get("character", ""))
 		if not bool(unlocked.get(character, false)):
 			continue
-		if not _requirements_met(series, role_effects.get(character, {}) as Dictionary):
+		var owned: Dictionary = role_effects.get(character, {}) as Dictionary
+		if _excluded(series, owned):
+			continue
+		var requirements_met: bool = _missing_requirement(series, owned).is_empty()
+		var substitutes: bool = allow_stand_ins and PREREQ_SUBSTITUTE_ROLES.has(character)
+		if not requirements_met and not substitutes:
 			continue ## 跨系列硬前置（引信要先有小丑盒子）未满足：整条系列不进候选
-		var direct: int = int(series.get("max_direct_drop_level", 1))
-		var max_direct: int = mini(direct, ceiling)
-		var current: int = int((role_effects.get(character, {}) as Dictionary).get(series_id, 0))
+		var current: int = int(owned.get(series_id, 0))
 		for level_value: Variant in EffectCatalog.levels_of(series_id):
 			var level: int = int(level_value)
 			if level <= current:
 				continue ## 覆盖式：已有更高/同级不再出
-			## 追赶区（≤ 阶段上限）可直出；投资区与核心系列必须严格 +1
-			if level > max_direct and level != current + 1:
-				continue
-			var row: Dictionary = EffectCatalog.level_row(series_id, level)
+			var row: Dictionary = _offered_row(series_id, level, rules)
 			if row.is_empty():
 				continue
-			## 永久解锁：正式存档局中未解锁的系列/等级不进入候选（非正式局恒为开放，探针结果不变）。
-			if not PermanentUnlocks.effect_available(series_id, level):
-				continue
-			## 危机门槛：本局等级未达到的等级不进入候选。
-			if not EffectCatalog.crisis_allowed(series_id, level):
-				continue
-			var rarity: int = int(row.get("rarity", 0))
-			if rarity <= 0 or (max_rarity > 0 and rarity > max_rarity):
-				continue
-			if rarity >= 4 and (not lv4_enabled or chapter in [1, 2, 3]):
-				continue ## Lv4 只在请求开启且第四层起投放
-			if not lv4_enabled and not bool(row.get("pool_enabled", true)):
-				continue
-			if int(row.get("min_stage", 1)) > stage_index:
-				continue ## 稀有度没到开放的阶段
-			var pools: Array = row.get("allowed_pool_types", [])
-			if not pools.has(pool_type):
-				continue
 			## 复制一份再标注（catalog 的行是共享缓存，绝不能就地改）
-			var annotated: Dictionary = row.duplicate()
+			var annotated: Dictionary = {}
+			if requirements_met and _level_reachable(series_id, level, current, rules):
+				annotated = row.duplicate()
+			elif substitutes and (not requirements_met or str(series.get("kind", "")) != EffectCatalog.KIND_NUMERIC):
+				var stand_in: Dictionary = _stand_in_row(series_id, level - 1, owned, rules)
+				if stand_in.is_empty():
+					continue
+				annotated = stand_in.duplicate()
+				annotated["rarity"] = row["rarity"]
+				annotated["stands_in_for"] = row["effect_id"]
+			else:
+				continue
 			annotated["owned"] = current > 0
 			result.append(annotated)
 	return result
 
 
-## 跨系列硬前置与本局互斥：只做资格过滤，不改任何概率。
-static func _requirements_met(series: Dictionary, owned: Dictionary) -> bool:
-	for excluded: Variant in series.get("excludes", []):
-		if int(owned.get(str(excluded), 0)) > 0:
-			return false
-	var needs: Variant = series.get("requires", {})
-	if not (needs is Dictionary):
+## 单个等级本身是否开放投放（不看持有状态）：永久解锁、危机门槛、稀有度上限、Lv4开关、阶段与池类型；不开放返回空表。
+static func _offered_row(series_id: String, level: int, rules: Dictionary) -> Dictionary:
+	var row: Dictionary = EffectCatalog.level_row(series_id, level)
+	if row.is_empty() or not _level_open(series_id, level):
+		return {}
+	var rarity: int = int(row.get("rarity", 0))
+	var max_rarity: int = int(rules["max_rarity"])
+	if rarity <= 0 or (max_rarity > 0 and rarity > max_rarity):
+		return {}
+	var lv4_enabled: bool = bool(rules["lv4_enabled"])
+	## Lv4 只在请求开启且第四层起投放
+	if rarity >= 4 and (not lv4_enabled or int(rules["chapter"]) in [1, 2, 3]):
+		return {}
+	if not lv4_enabled and not bool(row.get("pool_enabled", true)):
+		return {}
+	## 稀有度没到开放的阶段
+	if int(row.get("min_stage", 1)) > int(rules["stage_index"]):
+		return {}
+	var pools: Array = row.get("allowed_pool_types", [])
+	return row if pools.has(str(rules["pool_type"])) else {}
+
+
+## 永久解锁与本局危机门槛：两者都放行才算开放（非正式局永久解锁恒为开放，探针结果不变）。
+static func _level_open(series_id: String, level: int) -> bool:
+	return PermanentUnlocks.effect_available(series_id, level) and EffectCatalog.crisis_allowed(series_id, level)
+
+
+## 追赶区（≤ 阶段上限）可直出；投资区与核心系列必须严格 +1。
+## 直出跳过的低等级也须开放，不能借高等级绕过低等级的解锁与危机门槛。
+static func _level_reachable(series_id: String, level: int, current: int, rules: Dictionary) -> bool:
+	if level == current + 1:
 		return true
-	for key: Variant in (needs as Dictionary).keys():
-		if int(owned.get(str(key), 0)) < int((needs as Dictionary)[key]):
+	if level > mini(int(EffectCatalog.series_row(series_id).get("max_direct_drop_level", 1)), int(rules["ceiling"])):
+		return false
+	for lower: int in range(current + 1, level):
+		if not EffectCatalog.level_row(series_id, lower).is_empty() and not _level_open(series_id, lower):
 			return false
 	return true
+
+
+## 不合法候选的替代：前置缺失时沿前置链找到缺的系列，否则取本系列 top_level 以下最高的合法等级；都不合法返回空表。
+static func _stand_in_row(series_id: String, top_level: int, owned: Dictionary, rules: Dictionary) -> Dictionary:
+	var series: Dictionary = EffectCatalog.series_row(series_id)
+	if series.is_empty() or int(series.get("min_chapter", 0)) > int(rules["chapter"]) or _excluded(series, owned):
+		return {}
+	var missing: Dictionary = _missing_requirement(series, owned)
+	if not missing.is_empty():
+		return _stand_in_row(str(missing["series"]), int(missing["level"]), owned, rules)
+	var current: int = int(owned.get(series_id, 0))
+	for level: int in range(top_level, current, -1):
+		if _level_reachable(series_id, level, current, rules):
+			var row: Dictionary = _offered_row(series_id, level, rules)
+			if not row.is_empty():
+				return row
+	return {}
+
+
+## 本局互斥：已持有互斥系列时这条系列彻底不进候选，也不改投其他效果。
+static func _excluded(series: Dictionary, owned: Dictionary) -> bool:
+	for excluded: Variant in series.get("excludes", []):
+		if int(owned.get(str(excluded), 0)) > 0:
+			return true
+	return false
+
+
+## 第一条未满足的跨系列硬前置 {series, level}；全部满足返回空表。只做资格判断，不改任何概率。
+static func _missing_requirement(series: Dictionary, owned: Dictionary) -> Dictionary:
+	var needs: Variant = series.get("requires", {})
+	if not (needs is Dictionary):
+		return {}
+	for key: Variant in (needs as Dictionary).keys():
+		var minimum: int = int((needs as Dictionary)[key])
+		if int(owned.get(str(key), 0)) < minimum:
+			return {"series": str(key), "level": minimum}
+	return {}
 
 
 ## 连续未出现的角色轻量加权（0/1次=1.0、2次=1.15、3次及以上=1.3），不强制占槽。

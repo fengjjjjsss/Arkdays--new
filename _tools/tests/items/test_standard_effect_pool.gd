@@ -45,6 +45,48 @@ func _maxed_roles(roles: Array[String]) -> Dictionary:
 	return table
 
 
+## 前置规则：W 的不合法候选改投低级效果，碎骨可直出稀有度3以内的高等级，弑君者维持逐级。
+func _prerequisite_cases() -> void:
+	var none: Dictionary = {"w": {}, "kingslayer": {}, "skull": {}}
+	var surprise_pools: int = 0
+	var illegal: int = 0
+	var repeats: int = 0
+	for seed_value: int in range(400):
+		var seen: Dictionary = {}
+		for id: Variant in _gen(_request(4, 4, none), seed_value)["effect_ids"]:
+			var row: Dictionary = EffectCatalog.effect_row(str(id))
+			var series: String = str(row["series_id"])
+			if seen.has(series):
+				repeats += 1
+			seen[series] = true
+			if str(row["character"]) == "w" and not (EffectCatalog.series_row(series).get("requires", {}) as Dictionary).is_empty():
+				illegal += 1
+			if id == "w_surprise_1":
+				surprise_pools += 1
+	check(illegal == 0, "W effects that need the clown box never appear before Surprise I (%d)" % illegal)
+	check(repeats == 0, "stand-ins respect the no-repeat series rule (%d)" % repeats)
+	check(surprise_pools >= 200, "blocked W rolls turn into Surprise I, so it is easy to find later (%d of 400 pools)" % surprise_pools)
+	print("PREREQ surprise pools %d/400" % surprise_pools)
+	var boxed: Dictionary = {"w": {"w_surprise": 1}, "kingslayer": {}, "skull": {}}
+	var ids: Array[String] = _ids(_request(3, 4, boxed))
+	check(ids.has("w_decoy_1") and not ids.has("w_decoy_2") and not ids.has("w_surprise_3"), "W upgrades stay strict; a skipped level is replaced by the legal lower level")
+	var decoy_lower: bool = false
+	for entry: Dictionary in EffectPoolEngine._build_candidates("final", EffectPoolEngine.POOL_BUILD, _all(), boxed, false, 4, 0, true):
+		if str(entry.get("stands_in_for", "")) == "w_decoy_2":
+			decoy_lower = str(entry["effect_id"]) == "w_decoy_1" and int(entry["rarity"]) == 3
+	check(decoy_lower, "a blocked Decoy II roll offers Decoy I from the rarity tier it was drawn in")
+	var chained: Array[Dictionary] = EffectPoolEngine._build_candidates("final", EffectPoolEngine.POOL_BUILD, _all(), none, false, 4, 0, true)
+	check(chained.any(func(entry: Dictionary) -> bool: return str(entry.get("stands_in_for", "")) == "w_handoff_1" and str(entry["effect_id"]) == "w_surprise_1"), "prerequisite chains resolve to the first missing effect")
+	check(not _ids(_request(3, 1, none, {"max_rarity": 1})).has("w_surprise_1"), "a stand-in still obeys the floor rarity cap")
+	var open: Array[String] = _ids(_request(3, 4, none, {"lv4_enabled": true}))
+	check(open.has("sk_bone_slash_3") and open.has("sk_ambush_2") and open.has("sk_camouflage_2"), "skull can draw higher levels directly because it joins late")
+	check(not open.has("sk_bone_slash_4") and not open.has("sk_ambush_3"), "skull rarity 4 levels still need the level below")
+	check(not open.has("sk_high_ground_2"), "a direct drop cannot skip a crisis-locked lower level")
+	check(not open.has("ks_wolf_fang_2") and not open.has("ks_raiders_1"), "kingslayer keeps its strict prerequisites without stand-ins")
+	check(EffectCatalog.skipped_level_lines("sk_bone_slash", 0, 3).size() == 2 and EffectCatalog.skipped_level_lines("sk_bone_slash", 1, 3).size() == 1 and EffectCatalog.skipped_level_lines("sk_bone_slash", 2, 3).is_empty(), "details list only the levels the direct drop skipped")
+	check(EffectCatalog.skipped_level_lines("sk_attack", 0, 3).is_empty(), "numeric levels stand alone in the details")
+
+
 ## 普通请求（第四层奖励沿用 stage=final）。
 func _request(size: int, chapter: int = 4, role_effects: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
 	var request: Dictionary = {"chapter": chapter, "stage": "final", "pool_type": EffectPoolEngine.POOL_BUILD, "size": size, "role_effects": role_effects, "unlocked": _all(), "lv4_enabled": false, "starvation": {}}
@@ -83,6 +125,7 @@ func _run() -> void:
 	_test_starvation_updates()
 	_test_shortage()
 	_test_rarity_distribution()
+	_prerequisite_cases()
 	_test_lv4_switch()
 	_report_shares()
 	print("STANDARD_POOL_CHECKS=%d FAILURES=%d" % [checks, failures])
@@ -274,7 +317,7 @@ func _test_shortage() -> void:
 		_check(ids.size() == series.size(), "只剩%d个系列时返回%d项不补位（实际%d）" % [series.size(), series.size(), ids.size()])
 
 
-## C：受控输入下第一位稀有度符合基础概率（各档都有合法候选）；章节表沿用既有阶段表。
+## C：受控输入下第一位抽到的稀有度档符合基础概率（各档都有合法候选；W 的低级代替效果仍算所抽档位）；章节表沿用既有阶段表。
 func _test_rarity_distribution() -> void:
 	var cases: Array = [[4, true, [10.0, 70.0, 18.0, CrisisLevel.floor4_rarity4_weight()]], [2, false, [10.0, 72.0, 18.0, 0.0]]]
 	for spec: Array in cases:
@@ -283,8 +326,8 @@ func _test_rarity_distribution() -> void:
 		var counts: Array[int] = [0, 0, 0, 0, 0]
 		var trials: int = 20000
 		for index: int in range(trials):
-			var first: String = str((_gen(request, 100000 + index)["effect_ids"] as Array)[0])
-			counts[int(_field(first, "rarity"))] += 1
+			var first: String = str((_gen(request, 100000 + index)["log"] as Array)[0])
+			counts[int(first.split("稀有度")[1].split(" ")[0])] += 1
 		var weights: Array = spec[2]
 		var total: float = 0.0
 		for value: Variant in weights:

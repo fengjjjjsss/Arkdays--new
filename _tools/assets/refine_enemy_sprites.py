@@ -826,7 +826,7 @@ def build_centurion():
     (ANIM / 'sarkaz/enemy_sarkaz_centurion_frames.tres').write_text(cent_frames_text(
         '[gd_resource type="SpriteFrames" format=3 uid="uid://dvn2jovtj8vm2"]', texture, animations), encoding='utf-8', newline='\n')
     support = [('move', walk_ids('right'), True, CENT_WALK_FPS), ('attack', ['f11'], False, 4.0),
-               ('death', ['f15'], False, 2.0)]
+               ('death', ['f15'], False, 2.0), ('idle', ['r1_%d' % (32 + k) for k in range(8)], True, CENT_IDLE_FPS)]
     (ANIM / 'sarkaz/support_sarkaz_centurion_frames.tres').write_text(cent_frames_text(
         '[gd_resource type="SpriteFrames" format=3]', texture, support), encoding='utf-8', newline='\n')
     actions = {d: row1[i * 8:(i + 1) * 8] for i, d in enumerate(CENT_DIRS)}

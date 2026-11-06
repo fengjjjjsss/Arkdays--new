@@ -17,7 +17,10 @@ const AVENUE: Array[String] = ["avenue_west", "avenue_mid", "avenue_east"] ## �
 const AVENUE_GATES: Array = [["Blue0", "Blue3"], ["Blue1", "Blue2"], ["Blue5", "Blue4"]] ## 各据点上下分兵目标（先北后南）。
 const LANE_SPAWN: float = 40.0 ## 中央红门上下两路的出生纵向偏移（门高十格）。
 const LANE_OFFSET: float = 28.0 ## 上下两路沿街道检查点的纵向错开，避免同批队伍汇成一团。
-const HOLD_REACH: float = 112.0 ## 百夫长镇守点迎敌半径；目标须站在大道上或紧贴大道。
+const HOLD_REACH: float = 112.0 ## 百夫长走到大道尽头后的镇守迎敌半径；目标须站在大道上或紧贴大道。
+const ENGAGE_REACH: float = 72.0 ## 百夫长行军途中前方这段距离内有敌人才转入迎战。
+const ENGAGE_BEHIND: float = 24.0 ## 行军途中身后超过此距离的敌人不回头，交给成员边走边打。
+const LEG_ARRIVAL: float = 24.0 ## 行军锚离路点这么近就算走完这一段。
 const ROAD_REACH: float = 24.0 ## 敌人离最近大道格不超过此距离才算百夫长可接敌。
 const STALL_SECONDS: float = 3.0 ## 百夫长行军中整队中心这么久几乎不动即重置锚点与路径。
 const PERF_INTERVAL_MS: int = 5000 ## 开发期性能日志的写入间隔（真实毫秒）。
@@ -271,76 +274,52 @@ func _support_gate_goal(unit: Chapter4Unit, door: Chapter4Door) -> Vector2:
 	unit.priority_target = null
 	return door.global_position
 
-## 百夫长始终镇守街道：根据上下蓝门门权选最前沿未控制段，镇守点压到该段待攻蓝门一侧的大道边，
-## 到点后清理镇守点附近站在大道上的敌人（沿大道走过去打），不追到边路；行军卡住时重置锚点。
+## 百夫长沿中央大道由西向东逐段稳步推进，不看两侧门权、不回头；走完一段立刻接下一段，最后在东段镇守。
+## 前方大道上有敌人时走过去打，清掉就继续走；行军卡住时重置锚点。
 func _centurion_avenue_goal(unit: Chapter4Unit) -> Vector2:
 	_install_centurion_routes(unit)
-	var front: int = AVENUE.size() - 1
-	for stage: int in range(AVENUE.size()):
-		var contested: bool = false
-		for raw: Variant in AVENUE_GATES[stage] as Array:
-			var door: Chapter4Door = _door_by_id(str(raw))
-			if door != null and not door.captured:
-				contested = true
-		if contested:
-			front = stage
-			break
-	var hold: Vector2 = _centurion_hold(front)
-	var previous: Vector2 = unit.get_meta(&"centurion_hold", Vector2(INF, INF)) as Vector2
-	if int(unit.get_meta(&"centurion_front", -1)) != front or not previous.is_finite() or previous.distance_to(hold) >= 1.0:
-		unit.set_meta(&"centurion_front", front)
-		unit.set_meta(&"centurion_hold", hold)
-		unit.set_tactical_route(PackedVector2Array([hold]), "hold_key")
-		unit.set("_anchor_path", PackedVector2Array())
+	var last: int = AVENUE.size() - 1
+	var leg: int = int(unit.get_meta(&"centurion_leg", 0))
+	var waypoint: Vector2 = _centurion_waypoint(leg)
+	while leg < last and unit.anchor_position.distance_to(waypoint) <= LEG_ARRIVAL:
+		leg += 1
+		unit.set_meta(&"centurion_leg", leg)
 		unit.set("_path_left", 0.0)
-		unit.remove_meta(&"centurion_stall")
-	unit.advance_checkpoints()
-	if unit.checkpoints_pending():
-		_unstick_centurion(unit)
-		unit.objective_position = hold
-		unit.priority_target = null
-		return hold
-	unit.remove_meta(&"centurion_stall")
-	return _centurion_engage(unit, hold)
-
-## 镇守点：该段离街道据点最近的未占蓝门方向，取据点到该门最近大道格的六成处；全段已占时取据点。
-func _centurion_hold(stage: int) -> Vector2:
-	var base: Vector2 = _avenue_point(stage)
-	if not base.is_finite() or _centurion_routes == null:
-		return base
-	var target: Chapter4Door = null
-	var best: float = INF
-	for raw: Variant in AVENUE_GATES[stage] as Array:
-		var door: Chapter4Door = _door_by_id(str(raw))
-		if door == null or door.captured:
-			continue
-		var distance: float = base.distance_squared_to(door.global_position)
-		if distance < best:
-			best = distance
-			target = door
-	if target == null:
-		return _centurion_routes.call("nearest_road", base) as Vector2
-	var edge: Vector2 = _centurion_routes.call("nearest_road", target.global_position) as Vector2
-	return _centurion_routes.call("nearest_road", base.lerp(edge, 0.6)) as Vector2
-
-## 镇守点半径内站在大道上（或紧贴大道）的最近敌人：沿大道走到它脚下的路格迎战；没有则回镇守点。
-func _centurion_engage(unit: Chapter4Unit, hold: Vector2) -> Vector2:
+		waypoint = _centurion_waypoint(leg)
 	unit.tactical_mode = "hold_key"
-	unit.objective_position = hold
+	unit.objective_position = waypoint
 	unit.priority_target = null
+	var arrived: bool = leg == last and unit.anchor_position.distance_to(waypoint) <= LEG_ARRIVAL
+	var target: Node2D = _centurion_blocker(unit, arrived)
+	if target != null:
+		unit.priority_target = weakref(target)
+		unit.remove_meta(&"centurion_stall")
+		return _centurion_routes.call("nearest_road", target.global_position) as Vector2
+	if arrived:
+		unit.remove_meta(&"centurion_stall")
+	else:
+		_unstick_centurion(unit)
+	return waypoint
+
+## 大道路点：街道据点投到最近的可走路格。
+func _centurion_waypoint(leg: int) -> Vector2:
+	return _centurion_routes.call("nearest_road", _avenue_point(leg)) as Vector2
+
+## 该迎战的最近敌人：须站在大道上或紧贴大道；行军途中只看前方，镇守时四周都看。空中与台上目标不拦路。
+func _centurion_blocker(unit: Chapter4Unit, holding: bool) -> Node2D:
+	var center: Vector2 = unit.center()
+	var reach: float = HOLD_REACH if holding else ENGAGE_REACH
 	var hostiles: Array[Node2D] = []
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var actor: Node2D = node as Node2D
-		if actor == null or actor.get("is_dead") == true or actor.global_position.distance_to(hold) > HOLD_REACH:
+		if actor == null or actor.get("is_dead") == true or actor.get("is_air") == true or actor.get("on_platform") == true:
+			continue
+		if actor.global_position.distance_to(center) > reach or (not holding and actor.global_position.x < center.x - ENGAGE_BEHIND):
 			continue
 		var road: Vector2 = _centurion_routes.call("nearest_road", actor.global_position) as Vector2
 		if road.distance_to(actor.global_position) <= ROAD_REACH:
 			hostiles.append(actor)
-	var target: Node2D = Chapter4Tactics.nearest_friendly(hold, hostiles, HOLD_REACH)
-	if target == null:
-		return hold
-	unit.priority_target = weakref(target)
-	return _centurion_routes.call("nearest_road", target.global_position) as Vector2
+	return Chapter4Tactics.nearest_friendly(center, hostiles, reach)
 
 ## 行军中整队中心连续数秒几乎不动（被身体、残骸或成员互卡）：锚点拉回实际中心所在路格并重新寻路。
 func _unstick_centurion(unit: Chapter4Unit) -> void:
@@ -367,6 +346,7 @@ func _install_centurion_routes(unit: Chapter4Unit) -> void:
 		_centurion_routes = load("res://scene/chapter5/centurion_avenue_routes.gd").new() as RefCounted
 		_centurion_routes.call("setup", _room)
 	unit.set_meta(&"centurion_road_only", true)
+	unit.set_tactical_route(PackedVector2Array(), "hold_key")
 	unit.set("_routes", _centurion_routes)
 	unit.set("_anchor_path", PackedVector2Array())
 	unit.set("_path_left", 0.0)

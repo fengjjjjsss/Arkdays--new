@@ -298,6 +298,9 @@ func _emit_bullet(direction: Vector2) -> void:
 	bullet.set("size_multiplier", 0.5 if actor.get("team") == "enemy" else 1.0)
 	bullet.set("art_scale", 3.0 if _data.actor_id == "police_ranged" else 2.0)
 	bullet.hit_radius = 4.0 if _data.actor_id == "police_ranged" else 3.0
+	if _data.actor_id in ["armored_car", "helicopter"]:
+		bullet.set("art_scale", bullet.get("HEAVY_ART_SCALE"))
+		bullet.hit_radius = float(bullet.get("HEAVY_HIT_RADIUS"))
 	bullet.speed = 115.0 if _data.actor_id == "weilong" else _data.projectile_speed
 	bullet.max_lifetime = 2.8 if _data.actor_id == "weilong" else maxf(1, _data.attack_range / bullet.speed + 0.5)
 	bullet.shooter_ref = weakref(actor)

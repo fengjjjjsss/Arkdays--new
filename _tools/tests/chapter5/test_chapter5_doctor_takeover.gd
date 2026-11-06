@@ -118,7 +118,7 @@ func hud_cases(doctor: Node, hud: Node) -> void:
 		prices.append(ledger.roster.price(str(ledger.slot(str(slot_id))["definition_id"]), 0))
 	var sorted: Array[int] = prices.duplicate()
 	sorted.sort()
-	check(prices == sorted and prices.size() == 10, "the roster runs from cheapest to dearest %s" % str(prices))
+	check(prices == sorted and prices.size() == 9, "the roster runs from cheapest to dearest %s" % str(prices))
 	check(is_equal_approx(grid.position.x * 2.0 + float(prices.size()) * 30.0 - 2.0, 720.0), "the roster sits centred under the time bar")
 	ledger.cost = 0.0
 	ledger.reserved_cost = 0.0

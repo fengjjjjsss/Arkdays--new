@@ -34,10 +34,11 @@ func deploy(ledger: DoctorLedger, slot_id: String, formation_id: int, members: i
 		ids.append(formation_id * 100 + index)
 	return ledger.commit(reservation, formation_id, ids, formation_id * 100, guards)
 
-## 名册：17种24槽、无H、价格曲线、队长槽。
+## 名册：17种23槽、无H、价格曲线、队长槽。
 func roster_cases() -> void:
 	check(roster.errors.is_empty(), "default roster validates (%s)" % ", ".join(roster.errors))
-	check(roster.definitions.size() == 17 and roster.slot_layout().size() == 24, "17 definitions and 24 slots")
+	check(roster.definitions.size() == 17 and roster.slot_layout().size() == 23, "17 definitions and 23 slots")
+	check(roster.slot_layout().filter(func(slot: Dictionary) -> bool: return str(slot["definition_id"]) == "D").size() == 1, "elite hounds occupy a single roster slot")
 	var doubles: int = 0
 	for entry: Dictionary in roster.definitions:
 		check(str(entry["template"]) != "strong_group_heli1_police4", "H stays out of the roster")
@@ -45,7 +46,7 @@ func roster_cases() -> void:
 			doubles += 1
 		var members: Array = entry["roster"] as Array
 		check(str(members[int(entry["leader_slot"])]) == str(entry["leader_actor"]), str(entry["id"]) + " leader slot binds the named captain")
-	check(doubles == 7, "seven definitions have two slots")
+	check(doubles == 6, "six definitions have two slots")
 	var tagged: bool = true
 	for entry: Dictionary in roster.definitions:
 		tagged = tagged and str(entry.get("position", "")) in Chapter5DoctorRoster.POSITIONS and not str(entry.get("function", "")).is_empty()
@@ -317,6 +318,14 @@ func strategy_cases() -> void:
 	(raid["gates"] as Array)[1] = {"id": "Blue6", "captured": false, "central": true, "point": Vector2(1000, 408), "progress": 0.5, "friendly_near": 6, "doctor_near": 0, "hostile_near": 0}
 	steady.update(raid, ledger)
 	check(steady.posture in ["defense", "decisive"], "a central emergency switches at once (%s)" % steady.posture)
+	var breach: Dictionary = raid.duplicate(true)
+	((breach["gates"] as Array)[1] as Dictionary)["progress"] = 0.65
+	steady.posture = "defense"
+	steady.update(breach, ledger)
+	check(steady.posture == "decisive", "a central gate about to fall forces the decisive stand even from defense inside the dwell window (%s)" % steady.posture)
+	breach["time"] = 40.0
+	steady.update(breach, ledger)
+	check(steady.posture == "decisive", "the decisive stand holds while the central gate stays near capture (%s)" % steady.posture)
 	var morale: DoctorStrategy = DoctorStrategy.new()
 	morale.update(base, ledger)
 	var calm: float = float(morale.assess(base, ledger)[morale.posture])

@@ -441,7 +441,7 @@ func _data() -> void:
 	_check(is_equal_approx(EffectCatalog.stat("w_decoy", 2, "decoy_seconds"), EffectCatalog.stat("w_decoy", 1, "decoy_seconds")), "诱饵II 未列明参数保持原值")
 	_check(str(EffectCatalog.level_row("w_fuse", 1).get("display", "")) == "引信I" and str(EffectCatalog.level_row("w_decoy", 2).get("display", "")) == "诱饵II", "正式名称带等级")
 	_check((EffectCatalog.series_row("w_fuse").get("requires", {}) as Dictionary).get("w_surprise", 0) == 1, "引信前置：需要小丑盒子（惊喜I）")
-	_check(not EffectCatalog.series_row("w_decoy").has("requires"), "诱饵沿用原资格，不新增跨系列前置")
+	_check((EffectCatalog.series_row("w_decoy").get("requires", {}) as Dictionary).get("w_surprise", 0) == 1, "诱饵前置：需要小丑盒子（惊喜I）")
 
 ## 候选资格：没有盒子不出引信；有盒子才出 I；II 必须已有 I。
 
@@ -452,7 +452,7 @@ func _eligibility() -> void:
 	none["role_effects"] = {"w": {}}
 	var ids: Array[String] = _candidate_ids(none)
 	_check(not ids.has("w_fuse_1") and not ids.has("w_fuse_2"), "没有惊喜I 时候选里没有引信")
-	_check(ids.has("w_decoy_1") and not ids.has("w_decoy_2"), "诱饵I 照常可出、II 需要先有 I")
+	_check(not ids.has("w_decoy_1") and not ids.has("w_decoy_2") and ids.has("w_surprise_1"), "没有惊喜I 时诱饵不出，由惊喜I 代替")
 	var boxed: Dictionary = base.duplicate(true)
 	boxed["role_effects"] = {"w": {"w_surprise": 1}}
 	ids = _candidate_ids(boxed)

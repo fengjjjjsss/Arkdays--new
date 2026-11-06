@@ -99,10 +99,11 @@ func _data() -> void:
 	_check(EffectCatalog.stat("sk_withdrawal", 1, "withdrawal_grenade_window") == 0.0 and is_equal_approx(EffectCatalog.stat("sk_withdrawal", 2, "withdrawal_grenade_window"), 2.0), "只有 II 带2秒下台返还窗口")
 	var request: Dictionary = {"stage": "final", "chapter": 2, "pool_type": "build", "unlocked": {"w": false, "kingslayer": false, "skull": true}, "role_effects": {"skull": {}}}
 	var ids: Array[String] = _ids(request)
-	_check(ids.has("sk_withdrawal_1") and not ids.has("sk_withdrawal_2"), "I 无跨系列前置；II 需要先有 I")
+	_check(ids.has("sk_withdrawal_1") and ids.has("sk_withdrawal_2"), "I 无跨系列前置；II 可直出")
 	request["role_effects"] = {"skull": {"sk_withdrawal": 1}}
 	_check(_ids(request).has("sk_withdrawal_2"), "已有 I 可出 II")
-	_check(not bool(_gs.call("grant_effect", "sk_withdrawal_2")), "不能跳过 I 直接获得 II")
+	_check(bool(_gs.call("grant_effect", "sk_withdrawal_2")), "碎骨可跳过 I 直接获得 II")
+	(_gs.call("get_role_effects", "skull") as Dictionary).erase("sk_withdrawal")
 
 ## 候选 effect_id。
 func _ids(request: Dictionary) -> Array[String]:
