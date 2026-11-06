@@ -159,7 +159,7 @@ func _detail_ui() -> void:
 	await process_frame
 	_check(flavor.text == "[b]原样[/b]" and flavor is Label, "背景是纯文本控件，BBCode 原样显示不解析")
 	host.queue_free()
-	## 真实B面板：藏品条目传入背景，键盘焦点同样显示。
+	## 真实B面板：藏品详情不显示背景小字。
 	_own(["C048", "C005"])
 	var panel: Node = root.get_node("CharacterPanel")
 	panel.call("_open")
@@ -177,7 +177,7 @@ func _detail_ui() -> void:
 		var panel_flavor: Label = panel_body.get_node_or_null("RewardDetailLayer/RewardDetails/Body/Flavor") as Label
 		if id == "C048":
 			seen += 1
-			_check(panel_flavor != null and panel_flavor.visible and panel_flavor.text == str(FLAVORS["C048"]), "真实B面板 C048 详情显示背景")
+			_check(panel_flavor != null and not panel_flavor.visible, "真实B面板 C048 详情不显示背景")
 		elif id == "C005":
 			seen += 1
 			_check(panel_flavor != null and not panel_flavor.visible, "真实B面板旧藏品不显示背景")
@@ -197,7 +197,7 @@ func _detail_ui() -> void:
 		loot_button.focus_entered.emit()
 		await process_frame
 		var loot_flavor: Label = overlay.get_node_or_null("RewardDetailLayer/RewardDetails/Body/Flavor") as Label
-		_check(loot_flavor != null and loot_flavor.visible and loot_flavor.text == str(FLAVORS["C053"]), "真实搜刮详情显示背景")
+		_check(loot_flavor != null and not loot_flavor.visible, "真实搜刮详情不显示背景")
 	loot_ui.call("close_loot")
 	(_gs.get("chapter4_loot") as Dictionary).erase(key)
 	_own([])

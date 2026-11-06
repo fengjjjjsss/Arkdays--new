@@ -143,7 +143,7 @@ func _check_resources() -> void:
 				_check(names[0] == "百夫长" and joined.contains("认输"), "第三章结尾百夫长先认输")
 				_check(joined.contains("罗德岛") and joined.contains("龙门"), "百夫长给出罗德岛在龙门的情报")
 			"chapter4_intro":
-				for word: String in ["罗德岛", "龙门", "整合运动", "红门", "蓝门", "支援", "占下", "夺回", "全占下"]:
+				for word: String in ["罗德岛", "龙门", "部下", "红门", "蓝门", "支援", "占下", "夺回", "全占下"]:
 					_check(joined.contains(word), "第四章开场教学含 %s" % word)
 
 ## Expected Boss portrait bytes come directly from each character's real front frames.

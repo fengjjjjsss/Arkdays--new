@@ -11,7 +11,7 @@ text = "博士亲自接手这一战了，看上面的时间条。"
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
 speaker = "弑君者"
-text = "时间走完他就不再投兵。先收拾扛旗的。"
+text = "时间走完他就撤了，保持警惕。"
 
 [resource]
 script = ExtResource("1_script")

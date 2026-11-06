@@ -26,7 +26,7 @@ const REUSED_ROSTERS: Dictionary = {
 
 ## 第五层新增与显式占位编制；order 固定前后排（盾在前，炮在后）。
 ## c5_interlude_* 只由第五层插曲白名单替换自然波槽位使用，不进 CODES、自然波、反扑或堡垒卫队。
-## doctor=true 只属博士部署名册（旗手队）；ally=true 是关底百夫长驰援的我方编制，均不进任何敌方或默认支援池。
+## doctor=true 只属博士部署名册（执旗手队）；ally=true 是关底百夫长驰援的我方编制，均不进任何敌方或默认支援池。
 const TEMPLATES: Dictionary = {
 "c5_weak_squad_mortar_cover5": {"name":"迫击炮掩护小队", "category":"weak_squad", "formation":"grid", "front":true,
 	"order":["police_melee","police_melee","c5_police_mortar","c5_police_mortar"]},
@@ -66,7 +66,7 @@ const TEMPLATES: Dictionary = {
 "c5_support_shield": {"name":"盾炮掩护", "category":"support", "formation":"loose", "order":["support_defender","support_reunion_mortar","support_reunion_mortar"]},
 "c5_support_mortar": {"name":"迫击支援", "category":"support", "formation":"loose", "order":["c5_support_mortar","support_defender","support_reunion_mortar"]},
 "c5_support_antiair": {"name":"对空火力", "category":"support", "formation":"loose", "order":["support_sarkaz_archer","support_sarkaz_archer","support_defender"]},
-"c5_doctor_flag3": {"name":"旗手队", "category":"weak_squad", "formation":"loose", "doctor":true,
+"c5_doctor_flag3": {"name":"执旗手队", "category":"weak_squad", "formation":"loose", "doctor":true,
 	"order":["c5_flag_bearer","rhodes_melee","rhodes_melee"]},
 "c5_centurion_ally13": {"name":"百夫长驰援", "category":"support", "formation":"loose", "ally":true,
 	"order":["support_sarkaz_centurion","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_archer","support_sarkaz_archer","support_sarkaz_caster","support_sarkaz_caster"]}

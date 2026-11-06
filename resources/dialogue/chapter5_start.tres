@@ -36,7 +36,7 @@ text = "罗德岛的人......没有伤害过我。"
 [sub_resource type="Resource" id="Line_7"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "姐，先跟紧我。"
+text = "先跟紧我。"
 
 [resource]
 script = ExtResource("1_script")

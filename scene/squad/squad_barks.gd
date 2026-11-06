@@ -3,7 +3,7 @@ class_name SquadBarks
 
 ## ===== 按战斗事件触发的头顶台词，减少持续输出时的重复喊话 =====
 const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres")
-const W_LINES: Array[String] = ["BOOM！！hhhhh~", "是谁会抽中大奖呢？", "可别被自己的血呛到了", "哈~吉~马~路~哟~", "喜欢我指甲 的颜色吗？"]
+const W_LINES: Array[String] = ["BOOM！！hhhhh~", "是谁会抽中大奖呢？", "可别被自己的血呛到了", "哈~吉~马~路~哟~", "喜欢我指甲 的颜色吗？", "任务简报都是废纸"]
 const KINGSLAYER_LINES: Array[String] = ["哭泣吧，那是你的遗言", "我将杀死冠冕", "小心烟雾", "危险，闪开！", "怨恨吧"]
 const SKULL_LINES: Array[String] = ["等着我，米莎", "仇恨滋生仇恨......", "这一次，我不会退后。", "整合运动，继续前进。"]
 const SHARED_LINES: Array[String] = ["干得漂亮", "小心些", "我来救援"]
@@ -311,7 +311,7 @@ func _attack_line(member: Node2D, index: int) -> String:
 	if member.get("role_id") == "skullshatterer":
 		var line: String = SKULL_LINES[_rng.randi_range(0, SKULL_LINES.size() - 1)]
 		return SKULL_MISHA_LINE if line == SKULL_LINES[0] and is_instance_valid(_misha) and not bool(_misha.call("is_carried")) else line
-	return _kingslayer_attack_line() if member.get("role_id") == "kingslayer" else W_LINES[[1, 2, 3][index % 3]]
+	return _kingslayer_attack_line() if member.get("role_id") == "kingslayer" else W_LINES[[1, 2, 3, 5][index % 4]]
 
 ## 特殊战斗事件按角色选台词，碎骨不借用W的喊话。
 func _role_event_line(member: Node2D, w_line: String, king_line: String, skull_index: int) -> String:

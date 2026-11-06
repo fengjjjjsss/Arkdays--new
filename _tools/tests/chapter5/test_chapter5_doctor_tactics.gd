@@ -88,12 +88,12 @@ func reset_jobs() -> void:
 	(doctor.get("jobs") as Array).clear()
 	doctor.set("plan", {})
 
-## 开局低威胁低费：先补旗手经济，落在远离我方的后方。
+## 开局低威胁低费：先补执旗手经济，落在远离我方的后方。
 func opening_case() -> void:
 	await enter()
 	place_squad([Vector2(168, 408), Vector2(180, 420), Vector2(160, 396)])
 	check(ledger().cost < 1.0, "the doctor starts with no cost (%.2f after the first frames)" % ledger().cost)
-	ledger().cost = 20.0 ## 开局0费，攒到旗手价格后再决策。
+	ledger().cost = 20.0 ## 开局0费，攒到执旗手价格后再决策。
 	var jobs: Array = decide()
 	check(plan_type() == "economy", "opening chooses economy (%s)" % plan_type())
 	check(jobs.size() == 1 and str(jobs[0]["definition_id"]) == "flag", "the first deployment is a flag squad")
@@ -248,7 +248,7 @@ func misc_cases() -> void:
 	var hud: Node = doctor.get("hud") as Node
 	check(str(hud.call("debug_text")).contains("计划"), "the debug view explains the current plan")
 
-## 态势落地：决战撤回旗手；猎杀命令越过小兵直扑队员；我方小兵按F键号令跟随队员或镇守已占蓝门。
+## 态势落地：决战撤回执旗手；猎杀命令越过小兵直扑队员；我方小兵按F键号令跟随队员或镇守已占蓝门。
 func posture_cases() -> void:
 	await enter()
 	place_squad([Vector2(168, 408), Vector2(180, 420), Vector2(160, 396)])

@@ -32,7 +32,7 @@ var centurion_requested: bool = false ## 百夫长只请求一次。
 var centurion_reason: String = "" ## 首个满足的触发条件。
 var _slot_index: Dictionary = {} ## 槽ID -> slots 下标。
 var _reservation_serial: int = 0 ## 预留ID自增。
-var _flag_cycles: Dictionary = {} ## 旗手编队实例ID -> 技能周期。
+var _flag_cycles: Dictionary = {} ## 执旗手编队实例ID -> 技能周期。
 var _texas_casts: Dictionary = {} ## 已结算的德克萨斯施放键。
 
 ## 用名册初始化：初费、全部槽 READY。
@@ -67,8 +67,8 @@ func available_cost() -> float:
 func available_quota() -> int:
 	return quota_cap() - quota_used - reserved_quota
 
-## 推进战斗钟：费用回复（溢出丢弃）、槽冷却与旗手周期；返回本步旗手回费流水。
-## stunned_flags：本帧被控的旗手编队ID，其技能钟冻结。
+## 推进战斗钟：费用回复（溢出丢弃）、槽冷却与执旗手周期；返回本步执旗手回费流水。
+## stunned_flags：本帧被控的执旗手编队ID，其技能钟冻结。
 func advance(delta: float, stunned_flags: Array = []) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if delta <= 0.0:
@@ -201,7 +201,7 @@ func update_formation(formation_id: int, leader_alive: bool, alive_members: int,
 		return false
 	if not leader_alive and not bool(record["leader_dead"]):
 		record["leader_dead"] = true
-		_flag_cycles.erase(formation_id) ## 旗手阵亡：未结算周期作废，不补发。
+		_flag_cycles.erase(formation_id) ## 执旗手阵亡：未结算周期作废，不补发。
 	if leader_alive:
 		return false
 	var threshold: int = 0
@@ -291,7 +291,7 @@ func texas_skill(formation_id: int, cast_key: String) -> float:
 	_texas_casts[cast_key] = true
 	return add_cost(float(roster.income.get("texas_skill_refund", 12.0)), "texas")
 
-## 旗手周期：准备3秒 -> 10秒内每1.25秒回1费共8次 -> 冷却15秒 -> 再次施放；按剩余时长逐段推进，大delta不漏次。
+## 执旗手周期：准备3秒 -> 10秒内每1.25秒回1费共8次 -> 冷却15秒 -> 再次施放；按剩余时长逐段推进，大delta不漏次。
 func _advance_flag(formation_id: int, delta: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var cycle: Dictionary = _flag_cycles[formation_id]
@@ -325,7 +325,7 @@ func _advance_flag(formation_id: int, delta: float) -> Array[Dictionary]:
 				cycle["ticks"] = 0
 	return events
 
-## 旗手技能状态快照（HUD/测试）；无记录返回空字典。
+## 执旗手技能状态快照（HUD/测试）；无记录返回空字典。
 func flag_cycle(formation_id: int) -> Dictionary:
 	return (_flag_cycles.get(formation_id, {}) as Dictionary).duplicate()
 

@@ -6,17 +6,17 @@
 [sub_resource type="Resource" id="Line_1"]
 script = ExtResource("2_line")
 speaker = "弑君者"
-text = "防线破了，蓝门都在我们手里。"
+text = "防线破了。"
 
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "博士的棋，下完了~"
+text = "好机会"
 
 [sub_resource type="Resource" id="Line_3"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "姐就在中央蓝门后面。"
+text = "米莎就在蓝门后面。"
 
 [sub_resource type="Resource" id="Line_4"]
 script = ExtResource("2_line")

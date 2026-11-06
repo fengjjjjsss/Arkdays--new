@@ -148,7 +148,7 @@
 - C059 只保护当前主控，免疫整次致命伤害并还原受击前生命、护盾与血盾；按房间身份每份每房一次，队伍共享，切人与同房重进不刷新；先于孤注等角色保命判断，失败才倒地。C060 只作用于队友救援完成，1.5为起身基础生命，不吃治疗增益、不超上限，清场起身与 C058 仍为1血。
 - C061 只改上限，获得时站立队员当前生命直接+1（非治疗事件），倒地与零血行动者不变；护盾上限沿用既有下限1，超出截断。C063 按每名敌人实际晕眩时间每满1秒结算1点法术伤害，刚晕眩不立即结算，晕眩结束清空不足1秒的进度。C064 仅在新发生倒地的瞬间触发（含主控），冷却由全队共享、换房清零，同帧多人倒地只触发一次；伤害无视防御与法抗，不算队伍攻击事件。
 - C066 只认队员真实受击（生命或护盾实际减少）后4秒内的下一次普攻命中，以该队员为圆心斩击周围敌人；每名队员独立6秒冷却，不算队伍攻击事件，原本未破防的存活敌人施加一次破防；援军与友方支援不触发，复写纸复制不重复触发。第四层Boss以整场陈／星熊用时结算掉率，并在共享血池归零时判定。
-- 背景小字由其他字段的 `flavor_text` 控制，只在完整藏品详情独立显示。图标从 `icon_path` 引用，世界像素采样与现有 Atlas/独立图资源保持。
+- 背景小字由其他字段的 `flavor_text` 保存，当前不在任何界面显示。图标从 `icon_path` 引用，世界像素采样与现有 Atlas/独立图资源保持。
 
 运行时入口是 `scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd`，角色命中与切人由既有事件钩子接入。离线表测试：`python _tools/data/test_collectible_table.py`；数值一致不代表自然游玩平衡。功能回归见 `_tools/tests/items/test_collectibles.gd`、`test_collectible_links.gd`、`test_collectible_pools.gd`、`test_collectible_boss_drops.gd`、`test_p2_collectibles.gd`、`test_pickup_collectibles.gd`、`test_survival_collectibles.gd`，统一验证流程见[开发指南](development_guide.md)。
 

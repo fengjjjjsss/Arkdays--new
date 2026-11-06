@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Line_1"]
 script = ExtResource("2_line")
 speaker = "弑君者"
-text = "查到了。博士是从石棺里挖出来的，醒来什么都不记得。"
+text = "情报说博士是从石棺里挖出来的，醒来什么都不记得。"
 
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
@@ -21,23 +21,18 @@ text = "挺方便的，不是吗？"
 [sub_resource type="Resource" id="Line_4"]
 script = ExtResource("2_line")
 speaker = "弑君者"
-text = "可这几天罗德岛的每一步调度，都是他批的。"
+text = "石棺......"
 
 [sub_resource type="Resource" id="Line_5"]
 script = ExtResource("2_line")
-speaker = "W"
-text = "什么都不记得的人，棋倒是一步不差~"
+speaker = "弑君者"
+text = "可这几天罗德岛的每一步调度，都是他批的。"
 
 [sub_resource type="Resource" id="Line_6"]
 script = ExtResource("2_line")
-speaker = "弑君者"
-text = "你好像很了解他。"
-
-[sub_resource type="Resource" id="Line_7"]
-script = ExtResource("2_line")
 speaker = "W"
-text = "那张棋盘上，我也站过。"
+text = "什么都不记得的人，脑子倒挺好用"
 
 [resource]
 script = ExtResource("1_script")
-lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5"), SubResource("Line_6"), SubResource("Line_7")])
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5"), SubResource("Line_6")])

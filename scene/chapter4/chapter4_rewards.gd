@@ -382,7 +382,7 @@ static func collectible_label(collectible_id: String) -> String:
 static func collectible_description(collectible_id: String) -> String:
 	return str(_collectible(collectible_id).get("description", ""))
 
-## 藏品背景小字读取配置（只用于完整详情，规则摘要与结算列表不拼接）。
+## 藏品背景小字读取配置（只保留在数据里，当前不在任何界面显示）。
 static func collectible_flavor(collectible_id: String) -> String:
 	return str(_collectible(collectible_id).get("flavor_text", ""))
 

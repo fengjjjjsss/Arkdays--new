@@ -11,7 +11,7 @@ text = "罗德岛管事的是谁？"
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "台面上是个小姑娘。真正下棋的，是个叫博士的家伙。"
+text = "台面上是个小姑娘。幕后是个叫博士的家伙。"
 
 [sub_resource type="Resource" id="Line_3"]
 script = ExtResource("2_line")
@@ -26,7 +26,7 @@ text = "长什么样？"
 [sub_resource type="Resource" id="Line_5"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "谁知道呢~兜帽一拉，脸都不露。"
+text = "一直带着兜帽不露脸的那位。"
 
 [resource]
 script = ExtResource("1_script")

@@ -36,7 +36,7 @@
     "red_protect_wide": 176.0
   },
   "definitions": [
-    {"id": "flag", "code": "旗", "name": "旗手队", "template": "c5_doctor_flag3", "function": "回费经营，远离交战", "position": "back", "roles": ["income"], "quota": 1, "first": 12, "step": 4, "cooldown": 30.0, "slots": 2, "leader_slot": 0, "leader_actor": "c5_flag_bearer", "placement": "ground"},
+    {"id": "flag", "code": "旗", "name": "执旗手队", "template": "c5_doctor_flag3", "function": "回费经营，远离交战", "position": "back", "roles": ["income"], "quota": 1, "first": 12, "step": 4, "cooldown": 30.0, "slots": 2, "leader_slot": 0, "leader_actor": "c5_flag_bearer", "placement": "ground"},
     {"id": "P", "code": "P", "name": "警员小队", "template": "weak_squad_police4", "function": "廉价近远混编杂兵，填线与夺门", "position": "line", "roles": ["melee", "cheap"], "quota": 1, "first": 8, "step": 2, "cooldown": 15.0, "slots": 2, "leader_slot": 0, "leader_actor": "police_melee", "placement": "ground"},
     {"id": "R", "code": "R", "name": "罗德岛小队", "template": "strong_squad_rhodes5", "function": "近远混编步兵，正面推进", "position": "line", "roles": ["melee", "ranged"], "quota": 1, "first": 12, "step": 3, "cooldown": 20.0, "slots": 2, "leader_slot": 0, "leader_actor": "rhodes_melee", "placement": "ground"},
     {"id": "G", "code": "G", "name": "罗德岛集群", "template": "weak_group_rhodes11", "function": "大型步兵集群，顶住阵线", "position": "line", "roles": ["melee", "ranged", "line"], "quota": 3, "first": 22, "step": 5, "cooldown": 35.0, "slots": 2, "leader_slot": 8, "leader_actor": "rhodes_elite", "placement": "ground"},
@@ -70,9 +70,9 @@
       "angelina": "安洁莉娜，支援就位！"
     },
     "tactic": {
-      "economy": "旗手就位，开始补给。",
+      "economy": "执旗手已就位。",
       "save_gate": "守住那扇门！",
-      "central": "中央大门不能丢，全员回防！",
+      "central": "全员回防！",
       "recapture": "把蓝门夺回来！",
       "push": "稳步推进，压上去！",
       "fire_support": "火力支援，覆盖前方！",
@@ -81,33 +81,33 @@
       "red_raid": "绕到他们后方去！",
       "counter": "大家准备好，全面反击！",
       "all_out": "大家准备好，全面反击！",
-      "guard_income": "保护旗手！",
+      "guard_income": "保护执旗手",
       "regroup": "撤下来重整，别硬拼。",
       "redeploy": "调整部署，转向目标！",
       "fortify": "加固据点，别给他们可乘之机。",
-      "screen": "拦在他们和大门之间！",
-      "fallback": "放弃那里，退守下一道门！",
+      "screen": "切断兵线！",
+      "fallback": "先放弃那里，退守吧",
       "flank": "从侧翼绕过去！",
-      "hunt_squad": "目标是他们的小队，两路夹击！",
+      "hunt_squad": "目标是带头的，两路夹击！",
       "ambush": "在他们必经之路上埋伏。",
-      "snipe": "远程火力，压制他们的小队！",
+      "snipe": "远程火力，压制精英小队！",
       "intercept": "截住他们的援军！",
-      "last_stand": "中央大门，死守到底！"
+      "last_stand": "死守到底！"
     },
     "posture": {
-      "economy": "养精蓄锐，先把补给经营起来。",
+      "economy": "养精蓄锐，先攒攒经济。",
       "defense": "稳住战线，往薄弱的地方增援。",
       "counter": "时机到了，夺回主动权！",
-      "hunt": "绕开小兵，直接找他们的小队。",
-      "decisive": "孤注一掷——守住中央，全员压上！"
+      "hunt": "绕开杂兵，集火高威胁单位。",
+      "decisive": "要孤注一掷了吗......"
     },
     "profile_read": "看清他们的打法了。",
     "profile": {
-      "horde": "他们兵多，截断援军，用炮火压住人群。",
+      "horde": "他们人多，截断援军，用炮火压住人群。",
       "blast": "别扎堆，散开部署——他们的爆破很麻烦。",
-      "burst": "他们专打精锐，先别把干员送上去，用人数消耗。",
-      "vantage": "他们占着高处，换空中和炮火。",
-      "evasive": "抓不住他们的小队，守好大门。",
+      "burst": "他们专打精锐，先别把干员送上去，用人数消耗他们的状态。",
+      "vantage": "他们占着高处，空中力量火力压制。",
+      "evasive": "抓不住领袖，那就专心守点。",
       "sturdy": "他们太硬了，不必硬拼，去抢门和补给。"
     }
   }

@@ -6,17 +6,17 @@
 [sub_resource type="Resource" id="Line_1"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "是啊，大家都听他的。陛下也是。"
+text = "是啊，大家都听他的。殿下也是。"
 
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
 speaker = "弑君者"
-text = "陛下？"
+text = "殿下？"
 
 [sub_resource type="Resource" id="Line_3"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "没什么~一个把后背交给他的人而已。"
+text = "没什么，一个把后背交给他的人而已。"
 
 [sub_resource type="Resource" id="Line_4"]
 script = ExtResource("2_line")
@@ -31,7 +31,7 @@ text = "你想说什么。"
 [sub_resource type="Resource" id="Line_6"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "我什么都没说哦~"
+text = "......没什么"
 
 [sub_resource type="Resource" id="Line_7"]
 script = ExtResource("2_line")

@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Line_1"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "那支小队是冲我姐来的！"
+text = "那支小队是冲米莎来的！"
 
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")

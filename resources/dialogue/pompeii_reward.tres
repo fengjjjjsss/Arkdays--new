@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Line_1"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "前面就是庞贝那家伙的地盘了，先在这儿整备一下。"
+text = "前面似乎挺危险，先在这儿整备一下。"
 
 [sub_resource type="Resource" id="Line_2"]
 script = ExtResource("2_line")
@@ -16,19 +16,9 @@ text = "这里留着一件遗物，带上它再出发。"
 [sub_resource type="Resource" id="Line_3"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "遗物会伴随我们走完整趟路，效果全队共享。"
-
-[sub_resource type="Resource" id="Line_4"]
-script = ExtResource("2_line")
-speaker = "W"
 text = "想找新的战斗招数，就去搜刮战场，或看看商店的货。"
-
-[sub_resource type="Resource" id="Line_5"]
-script = ExtResource("2_line")
-speaker = "W"
-text = "东西收好了？那就走吧，别让庞贝等急了。"
 
 [resource]
 script = ExtResource("1_script")
-lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5")])
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
 note = "备战房：W 介绍遗物与搜刮"

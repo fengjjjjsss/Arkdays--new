@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1")
 actor_id = "c5_flag_bearer"
-display_name = "罗德岛旗手"
+display_name = "罗德岛执旗手"
 max_hp = 18
 move_speed = 34.0
 defense = 1.0

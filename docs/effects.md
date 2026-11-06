@@ -155,8 +155,8 @@
 | w_expert | 3 | 专家III | 4 | W免疫爆炸伤害 | {"explosion_cap":0.0,"explosive_target_bias":1.0} | true | {} |
 | w_sneak_shot | 1 | 奇袭I | 2 | 隐匿期间攻击速度降低，但子弹命中时有较低概率产生爆炸 | {"sneak_shot_chance":0.15,"sneak_shot_radius":40.0,"sneak_shot_damage":1.0,"stealth_fire_rate_scale":0.85} | true | {} |
 | w_sneak_shot | 2 | 奇袭II | 3 | 提高奇袭的爆炸概率 | {"sneak_shot_chance":0.3,"sneak_shot_radius":40.0,"sneak_shot_damage":1.0,"stealth_fire_rate_scale":0.85} | true | {} |
-| w_bounty | 1 | 赏金I | 2 | W的爆炸击杀敌人时，小幅提高道具掉落概率 | {"drop_chance_bonus":0.15} | true | {} |
-| w_bounty | 2 | 赏金II | 3 | 进一步提高道具掉落概率 | {"drop_chance_bonus":0.3} | true | {} |
+| w_bounty | 1 | 赏金I | 2 | W的爆炸击杀敌人时，极小幅提高道具掉落概率 | {"drop_chance_bonus":0.15} | true | {} |
+| w_bounty | 2 | 赏金II | 3 | 提高道具掉落概率 | {"drop_chance_bonus":0.3} | true | {} |
 | w_bounty | 3 | 赏金III | 4 | 进一步提高爆炸击杀的掉落概率，并有概率掉落双份道具 | {"drop_chance_bonus":0.3,"double_drop_chance":0.35} | true | {} |
 | w_jackpot | 1 | 大奖 | 3 | 小丑盒子爆炸后，随机掉落一件道具或…… | {"jackpot_pool_size":6.0,"jackpot_elite_chance":0.5,"jackpot_elite_drop_count":2.0} | true | {} |
 | w_decoy | 1 | 诱饵I | 2 | 小丑盒子吸引附近敌人的注意，但可能被敌人拆除 | {"decoy_radius":160.0,"decoy_seconds":3.0,"decoy_damageable":1.0,"decoy_hit_interval":0.75} | true | {} |
@@ -208,7 +208,7 @@
 | ks_raid | 1 | 绕袭I | 1 | 翻滚穿过敌人或成功躲避弹幕后，提高下一次攻击的暴击率 | {"dodge_crit_chance":0.2} | true | {} |
 | ks_raid | 2 | 绕袭II | 2 | 同时提高下一次攻击的暴击伤害 | {"dodge_crit_chance":0.2,"dodge_crit_damage":0.15} | true | {} |
 | ks_raid | 3 | 绕袭III | 3 | 被翻滚穿过的敌人晕眩2秒，并进一步提高暴击率 | {"dodge_crit_chance":0.3,"dodge_crit_damage":0.15,"dodge_stun_seconds":2.0} | true | {"min_crisis":2} |
-| ks_exploit_alpha | 1 | 乘危阿尔法 | 2 | 暴击击杀晕眩敌人时，刷新或立即结束附近其他敌人的晕眩 | {"stun_refresh_radius":120.0,"stun_end_chance":0.5} | true | {"min_crisis":3} |
+| ks_exploit_alpha | 1 | 乘危阿尔法 | 2 | 暴击击杀晕眩敌人时，重置或立即结束附近其他敌人的晕眩 | {"stun_refresh_radius":120.0,"stun_end_chance":0.5} | true | {"min_crisis":3} |
 | ks_exploit_beta | 1 | 乘危贝塔 | 2 | 暴击破防敌人时，使其晕眩0.5秒 | {"crit_break_stun":0.5} | true | {} |
 | ks_assassin | 1 | 暗杀I | 2 | 隐匿状态下攻击+1 | {"stealth_damage":1.0} | true | {} |
 | ks_assassin | 2 | 暗杀II | 4 | 隐匿状态下进一步提高暴击率和暴击伤害 | {"stealth_damage":1.0,"stealth_crit_chance":0.25,"stealth_crit_damage":0.25} | true | {} |
@@ -220,7 +220,7 @@
 | ks_hunt | 2 | 追猎II | 2 | 击杀猎物后最近敌人自动成为新猎物；翻滚穿过当前猎物使狂暴暂时失效2秒 | {"prey_on_roll":1.0,"prey_chain":1.0,"prey_enrage":1.0,"suppress_enrage_seconds":2.0} | true | {} |
 | ks_hunt | 3 | 追猎III | 3 | 击杀猎物获得2秒隐匿；隐匿期间翻滚穿过猎物，使隐匿延长1秒 | {"prey_on_roll":1.0,"prey_chain":1.0,"prey_stealth_seconds":2.0,"stealth_extend_seconds":1.0,"prey_enrage":1.0,"suppress_enrage_seconds":2.0} | true | {} |
 | ks_last_stand | 1 | 孤注I | 3 | 生命值≤1时，翻滚的无敌时间和位移距离大幅增加 | {"low_hp_dodge_scale":1.6,"low_hp_protection_scale":1.6} | true | {} |
-| ks_last_stand | 2 | 孤注II | 4 | 生命归零后继续行动4秒，每次击杀延长1秒；期间无法获得护盾和治疗，最终倒地，救援时长翻倍 | {"low_hp_dodge_scale":1.6,"low_hp_protection_scale":1.6,"last_stand_seconds":4.0,"kill_extend_seconds":1.0,"rescue_duration_scale":2.0} | true | {} |
+| ks_last_stand | 2 | 孤注II | 4 | 生命归零后继续行动4秒，每次击杀延长1秒；期间无法获得护盾和治疗，倒地后救援时长翻倍 | {"low_hp_dodge_scale":1.6,"low_hp_protection_scale":1.6,"last_stand_seconds":4.0,"kill_extend_seconds":1.0,"rescue_duration_scale":2.0} | true | {} |
 | ks_grace | 1 | 擦弹 | 1 | 翻滚成功躲避弹幕后，小幅减少下一次翻滚冷却 | {"dodge_cd_discount":0.5} | true | {} |
 | ks_sheath | 1 | 收刀 | 1 | 击杀敌人后，短时间内移动速度提高 | {"kill_speed_bonus":0.2,"kill_speed_seconds":3.0} | true | {} |
 | ks_provoke | 1 | 挑衅 | 2 | 抵消、反射子弹或翻滚躲避攻击时，使攻击来源短时间内优先攻击弑君者 | {"taunt_radius":160.0,"taunt_seconds":2.5} | true | {} |
@@ -268,7 +268,7 @@
 | sk_bone_slash | 1 | 骨斩I | 2 | 近战攻击和榴弹伤害施加1级破防 | {"break_levels":1.0} | true | {} |
 | sk_bone_slash | 2 | 骨斩II | 2 | 同时施加2秒减速 | {"break_levels":1.0,"break_slow_seconds":2.0,"break_slow_multiplier":0.6} | true | {} |
 | sk_bone_slash | 3 | 骨斩III | 3 | 榴弹命中已破防敌人时破防等级额外+1；技能储存为空时刺刀也获得此效果 | {"break_levels":1.0,"break_slow_seconds":2.0,"break_slow_multiplier":0.6,"grenade_break_up":1.0} | true | {} |
-| sk_bone_slash | 4 | 骨斩IV | 4 | 榴弹伤害+2；破防敌人死亡时向最多3名附近破防敌人发射榴弹；充能时间+1秒 | {"break_levels":1.0,"break_slow_seconds":2.0,"break_slow_multiplier":0.6,"grenade_break_up":1.0,"grenade_damage_bonus":2.0,"chain_grenade_on_break_death":1.0,"grenade_recharge_penalty":1.0} | true | {} |
+| sk_bone_slash | 4 | 骨斩IV | 4 | 榴弹伤害+2；破防敌人死亡时向最多3名附近破防敌人发射榴弹；技能充能时间+1秒 | {"break_levels":1.0,"break_slow_seconds":2.0,"break_slow_multiplier":0.6,"grenade_break_up":1.0,"grenade_damage_bonus":2.0,"chain_grenade_on_break_death":1.0,"grenade_recharge_penalty":1.0} | true | {} |
 | sk_ambush | 1 | 伏击I | 1 | 登上高台时获得5秒隐匿 | {"ambush_stealth_seconds":5.0} | true | {} |
 | sk_ambush | 2 | 伏击II | 2 | 从高台下落或转移至其他高台时，同样获得5秒隐匿 | {"ambush_stealth_seconds":5.0,"ambush_dismount_stealth_seconds":5.0} | true | {} |
 | sk_ambush | 3 | 伏击III | 4 | 受到攻击而解除隐匿状态时，抵消该次攻击造成的伤害 | {"ambush_stealth_seconds":5.0,"ambush_dismount_stealth_seconds":5.0,"ambush_negate_damage":1.0} | true | {} |
@@ -321,12 +321,12 @@
 | sk_long_blade | 2 | 长刃II | 2 | 近战攻击距离+20%，攻击速度略微降低 | {"blade_range_bonus":0.2,"blade_attack_penalty":0.08} | true | {} |
 | sk_long_blade | 3 | 长刃III | 3 | 近战攻击距离+40%，攻击速度略微降低 | {"blade_range_bonus":0.4,"blade_attack_penalty":0.12} | true | {} |
 | w_substitute | 1 | 替身I | 2 | 小丑盒子有25%概率为W分担一半伤害 | {"substitute_chance":0.25,"substitute_share":0.5} | true | {} |
-| w_substitute | 2 | 替身II | 3 | 保留概率分担；W受到致命伤害时，小丑盒子代为承受并损坏 | {"substitute_chance":0.25,"substitute_share":0.5,"substitute_lethal":1} | true | {} |
+| w_substitute | 2 | 替身II | 3 | W受到致命伤害时，小丑盒子代为承受并损坏 | {"substitute_chance":0.25,"substitute_share":0.5,"substitute_lethal":1} | true | {} |
 | w_shapeshift | 1 | 换形 | 2 | W按R可与小丑盒子交换位置 | {"swap_cooldown":5} | true | {} |
 | w_shrapnel | 1 | 破片I | 1 | 小丑盒子爆炸时向四周发射一圈子弹 | {"shrapnel_count":8} | true | {} |
 | w_shrapnel | 2 | 破片II | 2 | 小丑盒子爆炸时向四周发射更多子弹 | {"shrapnel_count":16} | true | {} |
 | w_shelter | 1 | 荫蔽 | 2 | 支援部队也能享受小丑盒子的支援，包括负面效果 | {"support_allies":1} | true | {} |
-| w_wacky_gun | 1 | 妙妙枪 | 4 | W随机发射游戏中任一种投射物，但小丑盒子存在上限变为1 | {"random_projectiles":1,"box_limit":1} | true | {} |
+| w_wacky_gun | 1 | 妙妙枪 | 4 | W将随机射出任意子弹，但小丑盒子存在上限变为1 | {"random_projectiles":1,"box_limit":1} | true | {} |
 | w_sprint | 1 | 疾走I | 1 | 移动速度+5% | {"move_speed_bonus":0.05} | true | {} |
 | w_sprint | 2 | 疾走II | 2 | 移动速度+10% | {"move_speed_bonus":0.1} | true | {} |
 | w_sprint | 3 | 疾走III | 4 | 移动速度+20% | {"move_speed_bonus":0.2} | true | {} |
@@ -336,8 +336,8 @@
 | sk_sprint | 1 | 疾走I | 1 | 移动速度+5% | {"move_speed_bonus":0.05} | true | {} |
 | sk_sprint | 2 | 疾走II | 2 | 移动速度+10% | {"move_speed_bonus":0.1} | true | {} |
 | sk_sprint | 3 | 疾走III | 4 | 移动速度+20% | {"move_speed_bonus":0.2} | true | {} |
-| misha_bone | 1 | 骨肉I | 2 | 米莎救援倒地队员，速度为正常的一半，优先救援碎骨 | {} | false | {} |
-| misha_bone | 2 | 骨肉II | 3 | 米莎同时拾取附近掉落物，一次一个交给主控 | {} | false | {} |
+| misha_bone | 1 | 骨肉I | 2 | 米莎可以救援倒地队员 | {} | false | {} |
+| misha_bone | 2 | 骨肉II | 3 | 米莎同时拾取附近掉落物交给主控 | {} | false | {} |
 | misha_bone | 3 | 骨肉III | 4 | 米莎同时用榴弹炮辅助战斗，榴弹等同碎骨打出 | {} | false | {} |
 | ks_thorns | 1 | 荆棘I | 3 | 免疫低于防御力的物理伤害，并向攻击者反弹0.5法术伤害 | {"thorns_spell":0,"thorns_damage":0.5} | true | {} |
 | ks_thorns | 2 | 荆棘II | 4 | 低于防御力的法术伤害也可免疫，反弹伤害提高至1 | {"thorns_spell":1,"thorns_damage":1} | true | {} |

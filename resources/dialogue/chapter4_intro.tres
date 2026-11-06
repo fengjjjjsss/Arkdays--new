@@ -16,7 +16,7 @@ text = "哎呀，对手一下多了一整座城。"
 [sub_resource type="Resource" id="Line_3"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "也有好消息：我的整合运动部下到龙门了。"
+text = "也有好消息：我的部下到龙门了。"
 
 [sub_resource type="Resource" id="Line_4"]
 script = ExtResource("2_line")
@@ -31,12 +31,12 @@ text = "蓝门是敌方据点，敌人从那里涌出来。"
 [sub_resource type="Resource" id="Line_6"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "护着支援走进蓝门，人够了就能占下。"
+text = "把弟兄们送进去，就能直接占下来"
 
 [sub_resource type="Resource" id="Line_7"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "占下的门归我们，也会派出支援~"
+text = "占下的门归我们，也会派出支援"
 
 [sub_resource type="Resource" id="Line_8"]
 script = ExtResource("2_line")

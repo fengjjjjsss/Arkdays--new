@@ -6,7 +6,7 @@
 ## 编制站位（名册 position）决定落点与命令：贴脸落在目标附近我方单位身边并进攻；后排落在威胁后方射程边缘、
 ## 以火力支援命令保持距离开火；阵线与后方按计划距离带落在目标附近并执行计划命令。
 ## 每帧只推进费用/冷却/预警/落地与编队状态；门权、击溃等事件标 dirty 合并到下一次提前决策。
-## mode="boss"：关底完整名册；mode="takeover"：教学接管，只用小编制与旗手、限时、不碰原房胜负。
+## mode="boss"：关底完整名册；mode="takeover"：教学接管，只用小编制与执旗手、限时、不碰原房胜负。
 extends Node
 class_name DoctorController
 
@@ -51,7 +51,7 @@ var _plan_serial: int = 0 ## 计划ID自增。
 var _definitions: Dictionary = {} ## 允许使用的编制（接管模式缩小）。
 var _texas_links: Dictionary = {} ## 德克萨斯实例ID -> 编队实例ID（防重复连接）。
 var _texas_casts: Dictionary = {} ## 德克萨斯实例ID -> 施放计数。
-var _flag_marks: Dictionary = {} ## 旗手实例ID -> 旗帜节点。
+var _flag_marks: Dictionary = {} ## 执旗手实例ID -> 旗帜节点。
 var _last_decapitate: float = -INF ## 上次斩首出兵的战斗钟。
 var _rejected_landings: Array[Dictionary] = [] ## 近期失败的编制/落点；避免下一轮重复相同的无效空降。
 var _downed_seen: int = 0 ## 上一轮快照中倒地的队员数（倒地增加记为猎杀/压制得手）。
@@ -457,7 +457,7 @@ func _wake_member(ref: WeakRef) -> void:
 
 ## ===== 回费单位 =====
 
-## 旗手旗帜：最小补充的旗杆与旗面，挂在真实旗手身上随其移动与释放。
+## 执旗手旗帜：最小补充的旗杆与旗面，挂在真实执旗手身上随其移动与释放。
 func _attach_flag(leader: Enemy) -> void:
 	var flag: FlagMark = FlagMark.new()
 	flag.name = "DoctorFlag"
@@ -465,7 +465,7 @@ func _attach_flag(leader: Enemy) -> void:
 	leader.add_child(flag)
 	_flag_marks[leader.get_instance_id()] = weakref(flag)
 
-## 旗手一次回费：旗面闪光与 +1 飘字。
+## 执旗手一次回费：旗面闪光与 +1 飘字。
 func _flag_pulse(formation_id: int, applied: float) -> void:
 	var leader: Node = _leader(formation_id)
 	if leader == null:
@@ -573,7 +573,7 @@ func _announce_profile(just_read: bool) -> void:
 	if dialogue != null and not text.is_empty():
 		dialogue.call("say", text, 1, "profile", false)
 
-## 态势切换：博士宣告新态势；转入决战即放弃长期经营，撤回全部旗手回收费用与额度。
+## 态势切换：博士宣告新态势；转入决战即放弃长期经营，撤回全部执旗手回收费用与额度。
 func _on_posture_changed(previous: String) -> void:
 	decision_log.append({"time": ledger.time, "event": "posture", "plan": strategy.posture, "note": "%s -> %s" % [previous, strategy.posture]})
 	_trim_log()
@@ -1036,7 +1036,7 @@ class DeployGhost extends Node2D:
 				draw_circle(foot + Vector2(0.0, -size * 0.75), size * 0.22, tint)
 				draw_rect(Rect2(foot + Vector2(-size * 0.2, -size * 0.55), Vector2(size * 0.4, size * 0.55)), tint)
 
-## 旗手旗帜：竖杆与方形旗面，回费时短暂发亮。
+## 执旗手旗帜：竖杆与方形旗面，回费时短暂发亮。
 class FlagMark extends Node2D:
 	var color: Color = Color.WHITE ## 旗面颜色。
 	var _glow: float = 0.0 ## 回费闪光剩余。

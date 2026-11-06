@@ -26,12 +26,12 @@ text = "龙门......那可不好闯。"
 [sub_resource type="Resource" id="Line_5"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "米莎......也在那里吗。"
+text = "米莎也在那里吗。"
 
 [sub_resource type="Resource" id="Line_6"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "那就去龙门，这回轮到我们上门了~"
+text = "那就去龙门，这回轮到我们上门了"
 
 [resource]
 script = ExtResource("1_script")

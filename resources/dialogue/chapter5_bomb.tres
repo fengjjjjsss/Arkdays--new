@@ -21,7 +21,7 @@ text = "前面就是博士的防线。打进去之后，你打算怎么办？"
 [sub_resource type="Resource" id="Line_4"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "杀了他。他不死，追兵就不会停，我姐就一天也安稳不了。"
+text = "杀了他。他不死，追兵就不会停，大家就一天也安稳不了。"
 
 [sub_resource type="Resource" id="Line_5"]
 script = ExtResource("2_line")
@@ -36,7 +36,7 @@ text = "这是......"
 [sub_resource type="Resource" id="Line_7"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "我最好的作品。按下去，它就不会停了~"
+text = "我最好的作品。按下去，它就不会停了"
 
 [sub_resource type="Resource" id="Line_8"]
 script = ExtResource("2_line")

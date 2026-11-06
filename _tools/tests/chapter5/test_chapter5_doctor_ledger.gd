@@ -146,7 +146,7 @@ func routing_cases() -> void:
 	check(ledger.quota_used == quota - 1 and str(ledger.slot(p)["state"]) == DoctorLedger.READY and ledger.losses.size() == 3, "departure frees quota without cooldown or a loss record")
 	check(ledger.loss_penalty(str(ledger.losses[0]["region"]), "nothing") >= 0.0, "loss penalty is finite")
 
-## 旗手：3秒后首技能，10秒内每1.25秒1费共8次，15秒冷却；被控冻结；阵亡作废；大delta不漏不补。
+## 执旗手：3秒后首技能，10秒内每1.25秒1费共8次，15秒冷却；被控冻结；阵亡作废；大delta不漏不补。
 func flag_cases() -> void:
 	var ledger: DoctorLedger = fresh()
 	ledger.cost = 20.0
@@ -189,7 +189,7 @@ func flag_cases() -> void:
 	capped.advance(5.0)
 	check(is_equal_approx(capped.cost, 99.0), "flag overflow at the cap is discarded, not banked")
 
-## 本账本旗手入账次数。
+## 本账本执旗手入账次数。
 func _flag_income(ledger: DoctorLedger) -> int:
 	var count: int = 0
 	for entry: Dictionary in ledger.income_log:

@@ -434,7 +434,7 @@ func _rebuild_collectibles() -> void:
 		if not status_text.is_empty():
 			description += "\n" + status_text
 		var detail_ui: Script = load("res://scene/ui/reward_detail_ui.gd") as Script
-		detail_ui.call("attach", _panel, button, title, description, color, Chapter4Rewards.collectible_flavor(collectible_id))
+		detail_ui.call("attach", _panel, button, title, description, color)
 
 
 ## 只保留已解锁角色与当前持有藏品，刷新属性不重建焦点条目。

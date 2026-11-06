@@ -16,7 +16,7 @@ text = "按 E 消耗一格储能，发动大范围斩击。"
 [sub_resource type="Resource" id="Line_3"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "靠近高台按 space 登台。台上方向键五连发，WASD 移动准心。"
+text = "靠近高台按 space 登台。然后使用WASD 移动准心。"
 
 [sub_resource type="Resource" id="Line_4"]
 script = ExtResource("2_line")

@@ -12,7 +12,7 @@ const TEXT_FONT_SIZE: int = 22 ## 规则正文字号，与暂停菜单按钮同�
 const POPUP_WIDTH: float = 360.0 ## 正文最小宽度；22px 字号下保证每行约15字。
 const FLAVOR_GAP: int = 8 ## 规则正文与背景小字之间的真实间距。
 
-## 每个宿主只保留一个详情窗，鼠标与键盘共用；flavor 只有藏品完整详情传入，角色效果保持默认空值。
+## 每个宿主只保留一个详情窗，鼠标与键盘共用；flavor 是可选小字，当前藏品与角色效果都不传。
 static func attach(host: Control, target: Control, title: String, description: String, color: Color, flavor: String = "") -> void:
 	target.focus_mode = Control.FOCUS_ALL
 	target.mouse_entered.connect(_show.bind(host, target, title, description, color, flavor))

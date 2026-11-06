@@ -31,12 +31,12 @@ text = "都是为了感染者，为什么要互相开枪？"
 [sub_resource type="Resource" id="Line_6"]
 script = ExtResource("2_line")
 speaker = "W"
-text = "好问题。下次你隔着枪口问问他们~"
+text = "好问题。下次你隔着枪口问问他们"
 
 [sub_resource type="Resource" id="Line_7"]
 script = ExtResource("2_line")
 speaker = "碎骨"
-text = "别听她的。姐，你待在我身后就好。"
+text = "别听她的。你待在我身后就好。"
 
 [resource]
 script = ExtResource("1_script")

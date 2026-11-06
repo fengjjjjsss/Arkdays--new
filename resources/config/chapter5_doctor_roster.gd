@@ -13,7 +13,7 @@ const EXPECTED_SLOTS: int = 24 ## 7种双槽 + 10种单槽。
 const POSITIONS: Array[String] = ["face", "line", "rear", "back"]
 
 var economy: Dictionary = {} ## 初费、每秒回复、上限、额度与夺回回费。
-var income: Dictionary = {} ## 旗手技能周期与德克萨斯回费。
+var income: Dictionary = {} ## 执旗手技能周期与德克萨斯回费。
 var gates: Dictionary = {} ## 中央门ID、小门/中央门占领需求与首次扣血。
 var deployment: Dictionary = {} ## 预警、落地、提交超时、决策间隔与红门保护半径。
 var dialogue: Dictionary = {} ## 点名与战术台词。

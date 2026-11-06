@@ -348,7 +348,7 @@ static func status_text(collectible_id: String) -> String:
 		return "没有可复制的藏品。" if copied.is_empty() else "已复制：%s。" % str(row(copied).get("display_name", copied))
 	return ""
 
-## 藏品背景小字（只用于完整详情的灰色小字，不并入规则正文）；无字段为空。
+## 藏品背景小字（只保留在数据里，当前不在任何界面显示）；无字段为空。
 static func flavor_text(collectible_id: String) -> String:
 	return str(row(collectible_id).get("flavor_text", ""))
 

@@ -182,7 +182,7 @@ func show_loot() -> void:
 					DETAILS.attach(_overlay, button, Chapter4Rewards.effect_label(growth_id), Chapter4Rewards.effect_description(growth_id), growth_color)
 			elif kind == "collectible":
 				button.icon = load(Chapter4Rewards.collectible_icon(str(item["collectible_id"]))) as Texture2D
-				DETAILS.attach(_overlay, button, Chapter4Rewards.collectible_label(str(item["collectible_id"])), Chapter4Rewards.collectible_description(str(item["collectible_id"])), Color("f3ca64"), Chapter4Rewards.collectible_flavor(str(item["collectible_id"])))
+				DETAILS.attach(_overlay, button, Chapter4Rewards.collectible_label(str(item["collectible_id"])), Chapter4Rewards.collectible_description(str(item["collectible_id"])), Color("f3ca64"))
 		button.add_theme_constant_override("icon_max_width", 32)
 	if _box.get_child_count() == 0:
 		_description("已领取完毕")
