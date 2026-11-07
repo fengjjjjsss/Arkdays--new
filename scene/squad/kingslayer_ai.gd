@@ -291,7 +291,7 @@ func _try_emergency_dodge() -> bool:
 
 ## 安全直线路径突进，只在落点进入刀圈且不贴脸时使用。
 func _try_offensive_dodge() -> bool:
-	if not is_instance_valid(_combat_target) or _combat_target.is_dead or _combat_target.is_queued_for_deletion() or _offense_left > 0.0 or _target.dodge_time_left > 0.0 or _target.is_rescuing or cover_active:
+	if not is_instance_valid(_combat_target) or _combat_target.is_dead or _combat_target.is_queued_for_deletion() or _combat_target.reflects_attacks() or _offense_left > 0.0 or _target.dodge_time_left > 0.0 or _target.is_rescuing or cover_active:
 		return false
 	var radius: float = _attack_radius()
 	var offset: Vector2 = _combat_target.global_position - _target.global_position
@@ -411,8 +411,10 @@ func _active_telegraphs() -> Array[Floor2Telegraph]:
 			continue
 		hazards.append(hazard)
 	return hazards
-## 立即爆炸的致死斩击需已有保护，否则把自爆虫交给远程伙伴处理。
+## 立即爆炸的致死斩击需已有保护，否则把自爆虫交给远程伙伴处理；刀光会扫到反伤敌人时也收刀。
 func _melee_safe_to_commit() -> bool:
+	if _blade_reaches_reflector():
+		return false
 	if _target.dodge_protection_left >= 0.2 or _target.is_invincible and _target.invincible_time_left >= 0.2:
 		return true
 	var damage: float = _target.get_attack_damage()
@@ -422,6 +424,18 @@ func _melee_safe_to_commit() -> bool:
 			if distance <= _attack_radius() and distance <= enemy.config.explode_radius + 8.0 and not _can_finish_explosive(enemy):
 				return false
 	return true
+## 刀圈持续判定，普通刀与突刺只看已起手的真实方向；未起刀时旧方向不算，免得卡住砍别的敌人。
+func _blade_reaches_reflector() -> bool:
+	if _target._attack_elapsed < 0.0 and _target.attack_override != SquadActor.AttackOverride.SPIN:
+		return false
+	for enemy: Enemy in _scan_enemies():
+		if not enemy.reflects_attacks():
+			continue
+		var reach: float = _target.get_thrust_target_radius(enemy) if _target.attack_override == SquadActor.AttackOverride.THRUST else _target._melee_body_reach(enemy)
+		if _target._attack_contains(enemy.global_position - _target.global_position, reach):
+			return true
+	return false
+
 ## 无队友时可用护盾或安全生命代价清自爆虫，再利用真实受击保护。
 func _can_finish_explosive(enemy: Enemy) -> bool:
 	if _target.dodge_protection_left >= 0.2 or _target.is_invincible and _target.invincible_time_left >= 0.2 or _in_last_stand():
@@ -442,6 +456,6 @@ func _unsafe_finishing_target(enemy: Enemy) -> bool:
 	return enemy.current_hp <= damage and not _can_finish_explosive(enemy)
 
 
-## AI不自动锁定隐匿敌人，真实近战范围命中保持独立判定。
+## AI不自动锁定隐匿或反伤中的敌人，真实近战范围命中保持独立判定。
 func _can_target_enemy(enemy: Enemy) -> bool:
-	return enemy != null and not enemy.is_stealthed() and _target.can_attack_enemy(enemy)
+	return enemy != null and not enemy.is_stealthed() and not enemy.reflects_attacks() and _target.can_attack_enemy(enemy)

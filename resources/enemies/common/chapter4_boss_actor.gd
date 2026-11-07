@@ -615,6 +615,10 @@ func _effect(kind: String) -> void:
 func is_centurion_invulnerable() -> bool:
 	return not active or arrival_active or transition_left > 0.0
 
+## 星熊荆棘期间逐击反伤，供队友AI回避。
+func reflects_attacks() -> bool:
+	return boss_role == "hoshiguma" and thorns_left > 0.0
+
 ## 所有原有Player命中入口转到有来源的统一结算。
 func _take_damage(amount: float, source: Player = null, damage_kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0) -> void:
 	receive_boss_damage(amount, source, damage_kind, ignore_defense, defense_scale)

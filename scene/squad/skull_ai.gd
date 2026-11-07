@@ -92,6 +92,8 @@ func _choose_enemy() -> Enemy:
 	var best: Enemy = null
 	var score: float = INF
 	for enemy: Enemy in _scan_enemies():
+		if enemy.reflects_attacks():
+			continue
 		var value: float = _target.global_position.distance_to(enemy.global_position)
 		## 距离乘最低倍率仍不优于当前最佳，就不必做对线与视线射线判断，结果不变。
 		if value * BEST_SCORE_FACTOR >= score:

@@ -77,6 +77,24 @@ func _run() -> void:
 	_check(not bool(_skull.get("_infinite_grenades")), "真实计时强化到期退出无限模式")
 	_check(int(_skull.get("grenade_charges")) >= 0 and int(_skull.get("grenade_charges")) <= 2, "真实AI到期后仅使用有限库存")
 	print("SKULL_AI_AUTO_METRICS sky_grenades=%d target_hp=%.1f finite_stock=%d" % [_sky_grenades - sky_before, enemy.get("current_hp"), _skull.get("grenade_charges")])
+	var skull_ai: Node = null
+	for ai: Node in _room.get("_ais"):
+		if ai.get_script() == load("res://scene/squad/skull_ai.gd"):
+			skull_ai = ai
+	var hoshi: Node2D = (load("res://resources/enemies/common/enemy_hoshiguma.tscn") as PackedScene).instantiate() as Node2D
+	_room.add_child(hoshi)
+	hoshi.set_physics_process(false)
+	hoshi.set("active", true)
+	hoshi.set("arrival_active", false)
+	var skull_point: Vector2 = _skull.get("global_position") as Vector2
+	hoshi.global_position = skull_point + Vector2(24, 0)
+	enemy.global_position = skull_point + Vector2(0, 150)
+	await physics_frame
+	hoshi.set("thorns_left", 6.0)
+	_check(skull_ai.call("_choose_enemy") == enemy, "碎骨绕开反伤星熊改打其他敌人")
+	hoshi.set("thorns_left", 0.0)
+	_check(skull_ai.call("_choose_enemy") == hoshi, "反伤结束碎骨恢复攻击更近的星熊")
+	hoshi.queue_free()
 	_room.queue_free()
 	await process_frame
 	for channel: Node in root.find_children("*", "AudioStreamPlayer", true, false):

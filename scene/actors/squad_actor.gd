@@ -318,7 +318,7 @@ func _update_melee(delta: float) -> void:
 	var distance: float = radius
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
-		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy):
+		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy) or enemy.reflects_attacks():
 			continue
 		var candidate: float = global_position.distance_to(enemy.global_position)
 		var extra_reach: float = get_thrust_target_radius(enemy) if attack_override == AttackOverride.THRUST else _melee_body_reach(enemy)

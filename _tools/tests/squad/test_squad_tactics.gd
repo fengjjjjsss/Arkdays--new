@@ -141,6 +141,7 @@ func _run() -> void:
 	await _test_low_pressure_pursuit()
 	await _test_spiral_rotation()
 	await _test_empowered_offense()
+	await _test_reflecting_boss()
 	_room.queue_free()
 	await process_frame
 	print("SQUAD_TACTICS_%s: checks=%d failures=%d" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
@@ -313,6 +314,77 @@ func _test_attack_directions() -> void:
 		target.queue_free()
 		await process_frame
 		await physics_frame
+
+## 星熊反伤期间队友不选她、不朝她起刀，刀光扫到时收刀；反伤结束恢复。
+func _test_reflecting_boss() -> void:
+	for enemy: Node in get_nodes_in_group(&"enemy"):
+		enemy.queue_free()
+	await process_frame
+	await physics_frame
+	_w.call("reset_member")
+	_k.call("reset_member")
+	_w.set_physics_process(false)
+	_k.set_physics_process(false)
+	_w.set("is_controlled", false)
+	_k.set("is_controlled", false)
+	_wa.call("reset_brain")
+	_ka.call("reset_brain")
+	_wa.call("_ensure_target")
+	var support: Node = _wa.get("_support")
+	support.set("target_body", _w)
+	support.call("_prepare", 0.1)
+	_ka.call("_prepare", 0.1)
+	var hoshi: Node2D = (load("res://resources/enemies/common/enemy_hoshiguma.tscn") as PackedScene).instantiate() as Node2D
+	hoshi.position = Vector2(140, 104)
+	_room.add_child(hoshi)
+	hoshi.set_physics_process(false)
+	hoshi.set("active", true)
+	hoshi.set("arrival_active", false)
+	_k.position = Vector2(140.0 - float(_k.call("get_attack_radius")) - 2.0, 104.0)
+	_w.position = Vector2(60, 104)
+	await physics_frame
+	_check(not bool(hoshi.call("reflects_attacks")), "未开荆棘的星熊不算反伤")
+	hoshi.set("thorns_left", 6.0)
+	_check(bool(hoshi.call("reflects_attacks")), "星熊荆棘期间标记反伤")
+	_check(_wa.call("_best_tactical_enemy", _k, false) == null, "W不把反伤星熊当作走位目标")
+	_wa.set("_fire_target", hoshi)
+	_wa.set("_fire_lock_left", 1.0)
+	_check(_wa.call("_choose_fire_target", _k, null) == null, "W开反伤后立即放弃已锁定的星熊")
+	_ka.set("_combat_target", hoshi)
+	_ka.set("_lock_left", 1.0)
+	_ka.call("_choose_combat_target")
+	_check(_ka.get("_combat_target") == null, "弑君者开反伤后立即放弃已锁定的星熊")
+	_k.set("_attack_cooldown", 0.0)
+	_k.set("_attack_elapsed", -1.0)
+	_k.set("ai_allow_melee", true)
+	_k.call("_update_melee", 0.016)
+	_check(float(_k.get("_attack_elapsed")) < 0.0, "弑君者不朝刀距内的反伤星熊自动起刀")
+	_k.set("_attack_dir", Vector2.RIGHT)
+	_check(bool(_ka.call("_melee_safe_to_commit")), "未起刀时旧方向不阻止砍其他敌人")
+	_k.set("_attack_elapsed", 0.0)
+	_check(not bool(_ka.call("_melee_safe_to_commit")), "已起手的刀光会扫到反伤星熊时收刀")
+	_k.set("_attack_dir", Vector2.LEFT)
+	_check(bool(_ka.call("_melee_safe_to_commit")), "背向反伤星熊的刀不受影响")
+	_k.set("_attack_elapsed", -1.0)
+	var normal_override: Variant = _k.get("attack_override")
+	_k.set("attack_override", ((_k.get_script() as GDScript).get_script_constant_map()["AttackOverride"] as Dictionary)["SPIN"])
+	_check(not bool(_ka.call("_melee_safe_to_commit")), "刀圈覆盖反伤星熊时暂停结算")
+	_k.set("attack_override", normal_override)
+	hoshi.set("thorns_left", 0.0)
+	_check(_wa.call("_best_tactical_enemy", _k, false) == hoshi, "反伤结束W恢复攻击星熊")
+	_ka.call("reset_brain")
+	_ka.call("_prepare", 0.1)
+	_ka.call("_choose_combat_target")
+	_check(_ka.get("_combat_target") == hoshi, "反伤结束弑君者恢复攻击星熊")
+	_k.set("_attack_cooldown", 0.0)
+	_k.set("ai_allow_melee", true)
+	_k.call("_update_melee", 0.016)
+	_check(float(_k.get("_attack_elapsed")) >= 0.0, "反伤结束弑君者恢复自动起刀")
+	hoshi.queue_free()
+	await process_frame
+	await physics_frame
+	_w.call("reset_member")
+	_k.call("reset_member")
 
 ## 低压力余敌换位与危险时禁追，使用实际角色/地图和敌人。
 func _test_low_pressure_pursuit() -> void:

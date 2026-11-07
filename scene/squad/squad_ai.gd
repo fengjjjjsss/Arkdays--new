@@ -115,7 +115,7 @@ func _bomb_worth_placing(actor: SquadActor) -> bool:
 	var origin: Vector2 = actor.w_box_aim if actor.is_elevated else actor.global_position ## 揭瓦：台上按准心评估
 	var nearby: int = 0
 	for enemy: Enemy in _support._scan_enemies():
-		if origin.distance_to(enemy.global_position) <= 85.0 and not enemy.is_air:
+		if origin.distance_to(enemy.global_position) <= 85.0 and not enemy.is_air and not enemy.reflects_attacks():
 			nearby += 1
 	if nearby < (2 if actor.is_elevated else 3):
 		return false
@@ -159,7 +159,7 @@ func _aim_rooftop_box(actor: SquadActor) -> Enemy:
 	var best: Enemy = null
 	var best_gap: float = SquadActor.W_AIM_RANGE
 	for enemy: Enemy in _support._scan_enemies():
-		if enemy.is_air:
+		if enemy.is_air or enemy.reflects_attacks():
 			continue
 		var gap: float = actor.global_position.distance_to(enemy.global_position)
 		if gap <= best_gap:
@@ -184,6 +184,8 @@ func _best_tactical_enemy(partner: SquadActor, require_sight: bool) -> Enemy:
 	var best: Enemy = null
 	var best_score: float = INF
 	for enemy: Enemy in _support._scan_enemies():
+		if enemy.reflects_attacks():
+			continue
 		var distance: float = _target.global_position.distance_to(enemy.global_position)
 		if require_sight and distance > SHOOT_RANGE:
 			continue
@@ -206,7 +208,7 @@ func _best_tactical_enemy(partner: SquadActor, require_sight: bool) -> Enemy:
 ## 威胁目标防抖：原目标仍存活时，新目标的评分须好 25% 以上才换，避免两名距离相近的敌人逐帧互换。
 func _sticky_threat(candidate: Enemy, partner: SquadActor) -> Enemy:
 	var previous: Enemy = _threat_previous
-	var valid: bool = is_instance_valid(previous) and not previous.is_dead and not previous.is_queued_for_deletion()
+	var valid: bool = is_instance_valid(previous) and not previous.is_dead and not previous.is_queued_for_deletion() and not previous.reflects_attacks()
 	if valid and candidate != null and candidate != previous:
 		if _support._enemy_priority(candidate, partner) > _support._enemy_priority(previous, partner) * 0.75:
 			candidate = previous
@@ -264,7 +266,7 @@ func _safe_finishing_shot(enemy: Enemy, partner: SquadActor) -> bool:
 	return true
 ## 短时集中火力；目标死亡、失去视线或快速敌人迫近时立即重选。
 func _choose_fire_target(partner: SquadActor, threat: Enemy) -> Enemy:
-	var valid: bool = is_instance_valid(_fire_target) and not _fire_target.is_dead and not _fire_target.is_queued_for_deletion() and not (_fire_target.has_method("is_centurion_invulnerable") and _fire_target.call("is_centurion_invulnerable"))
+	var valid: bool = is_instance_valid(_fire_target) and not _fire_target.is_dead and not _fire_target.is_queued_for_deletion() and not (_fire_target.has_method("is_centurion_invulnerable") and _fire_target.call("is_centurion_invulnerable")) and not _fire_target.reflects_attacks()
 	var urgent: bool = threat != null and threat.config != null and threat.config.move_speed >= 90.0 and _target.global_position.distance_to(threat.global_position) < 45.0
 	if valid and _fire_lock_left > 0.0 and not urgent and _shot_lines_up(_fire_target) and _safe_finishing_shot(_fire_target, partner):
 		return _fire_target
