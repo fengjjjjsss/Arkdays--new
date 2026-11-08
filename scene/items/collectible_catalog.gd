@@ -170,14 +170,18 @@ static func reward_weight(entry: Dictionary) -> float:
 static func clear_heal(tier: String) -> float:
 	return stat("clear_heal") + (stat("hard_clear_heal") if tier in ["hard", "extreme"] else 0.0)
 
-## 只修改地图基础货币：C004 加成与 C028 倍率全部相乘后只向下取整一次。
+## 只修改地图基础货币：C028 按难度倍率相乘后只向下取整一次；C004 改由 occupation_bonus 另算。
 static func base_ingots(base: int, tier: String) -> int:
 	var multiplier: float = 1.0
-	if has_owned("C004"):
-		multiplier += float(parameter("C004", tier + "_multiplier_bonus", 0.0))
 	if has_owned("C028"):
 		multiplier *= float(parameter("C028", tier + "_multiplier", 1.0))
 	return maxi(0, int(floor(float(base) * multiplier + 0.000001)))
+
+## C004：难图／高难把基础与据点源石锭合计后，按倍率另给一笔（向下取整）；全占领特殊、清房与精英击杀不计。
+static func occupation_bonus(total: int, tier: String) -> int:
+	if not has_owned("C004") or total <= 0:
+		return 0
+	return maxi(0, int(floor(float(total) * float(parameter("C004", tier + "_multiplier_bonus", 0.0)) + 0.000001)))
 
 ## 防御惩罚（正数，调用方在自身下限截断之后直接减去）：C054 全队常驻 + C027 仅非主控。
 static func defense_penalty(role: String) -> float:

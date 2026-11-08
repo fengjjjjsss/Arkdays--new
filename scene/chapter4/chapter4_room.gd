@@ -263,7 +263,7 @@ func _apply_collectible_clear() -> void:
 				(actor as Player).receive_healing(amount, false)
 	## 第四层Boss的清房奖励金已计入搜刮源石锭；只有不发搜刮的第五层关底在这里直接发放。
 	if str(loot.get("tier", "")) == "boss" and int(loot.get("chapter", 4)) >= 5:
-		GameState.originium_ingots += int(loot.get("clear_bonus_ingots", 0))
+		GameState.add_ingots(int(loot.get("clear_bonus_ingots", 0)), "关底清房奖励金", "", loot_key)
 	# lint:ignore node_ref — mainline_level动态安装，实际清房回归覆盖。
 	var squad: Node = get_node_or_null("MainlineSquad")
 	if squad != null:

@@ -53,6 +53,23 @@ func bank_path(slot: int) -> String:
 	return "%s/slot_%d_bank.cfg" % [save_dir, slot]
 
 
+## 该槽位最近一局结束时的源石锭流水（下一局结束覆盖）。
+func ingot_ledger_path(slot: int) -> String:
+	return "%s/slot_%d_last_run_ingots.txt" % [save_dir, slot]
+
+
+## 本局结束时把源石锭流水写到槽位旁，玩家反馈经济异常时可直接取用。
+func _write_ingot_ledger(state: Node) -> void:
+	if active_slot < 0:
+		return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(save_dir))
+	var file: FileAccess = FileAccess.open(ingot_ledger_path(active_slot), FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(str(state.call("ingot_ledger_text")))
+	file.close()
+
+
 ## 槽位里是否有可用的进度档案（旧版本的当局存档视为空槽）。
 func has_slot(slot: int) -> bool:
 	return not _read(slot).is_empty()
@@ -221,7 +238,7 @@ func delete_slot(slot: int) -> void:
 	if slot < 0 or slot >= SLOT_COUNT:
 		return
 	_unlocks().call("forget_profile", slot_path(slot))
-	for path: String in [slot_path(slot), bank_path(slot), bank_path(slot) + ".tmp", run_path(slot), run_path(slot) + ".tmp"]:
+	for path: String in [slot_path(slot), bank_path(slot), bank_path(slot) + ".tmp", run_path(slot), run_path(slot) + ".tmp", ingot_ledger_path(slot)]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if active_slot == slot:
@@ -412,6 +429,7 @@ func end_run(victory: bool) -> void:
 	var state: Node = _state()
 	var room: Node = get_tree().current_scene
 	pending_summary = build_summary(state, room, victory)
+	_write_ingot_ledger(state)
 	state.set("run_timer_active", false)
 	state.call("reset_run")
 	get_tree().paused = false

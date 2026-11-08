@@ -88,12 +88,12 @@
     {
       "collectible_id": "C004",
       "display_name": "旧军饷",
-      "rarity": "普通",
-      "description": "困难地图基础源石锭+20%，高难地图+40%。",
+      "rarity": "稀有",
+      "description": "困难地图的基础与据点源石锭合计后额外+10%，高难地图+20%。",
       "effect_type": "base_ingots",
       "effect_parameters": {
-        "hard_multiplier_bonus": 0.2,
-        "extreme_multiplier_bonus": 0.4
+        "hard_multiplier_bonus": 0.1,
+        "extreme_multiplier_bonus": 0.2
       },
       "enabled": true,
       "icon_path": "res://resources/texture/collectibles/c004.tres",
@@ -122,6 +122,7 @@
         "heal_bonus": 0.5
       },
       "enabled": true,
+      "acquisition_pool": "shop",
       "icon_path": "res://resources/texture/collectibles/c006.tres",
       "unique": true,
       "phase": 1
@@ -227,13 +228,15 @@
     {
       "collectible_id": "C014",
       "display_name": "乌萨斯旧报",
-      "rarity": "普通",
-      "description": "击杀精英敌人时额外获得3源石锭。",
+      "rarity": "稀有",
+      "description": "击杀精英敌人时有75%概率额外获得1源石锭。",
       "effect_type": "elite_kill",
       "effect_parameters": {
-        "elite_kill_ingots": 3
+        "elite_kill_ingots": 1,
+        "elite_kill_chance": 0.75
       },
       "enabled": true,
+      "acquisition_pool": "shop",
       "icon_path": "res://resources/texture/collectibles/c014.tres",
       "unique": true,
       "phase": 1
@@ -262,6 +265,7 @@
         "discount": 0.1
       },
       "enabled": true,
+      "acquisition_pool": "shop",
       "icon_path": "res://resources/texture/collectibles/c016.tres",
       "unique": true,
       "phase": 3
@@ -276,6 +280,7 @@
         "discount": 0.1
       },
       "enabled": true,
+      "acquisition_pool": "shop",
       "icon_path": "res://resources/texture/collectibles/c017.tres",
       "unique": true,
       "phase": 3
@@ -313,11 +318,11 @@
       "collectible_id": "C020",
       "display_name": "萨卡兹钱币",
       "rarity": "普通",
-      "description": "清空战斗房间后，有20%概率额外获得10源石锭。",
+      "description": "清空战斗房间后，有25%概率额外获得5源石锭。",
       "effect_type": "clear_lottery",
       "effect_parameters": {
-        "chance": 0.2,
-        "ingots": 10
+        "chance": 0.25,
+        "ingots": 5
       },
       "enabled": true,
       "icon_path": "res://resources/texture/collectibles/c020.tres",
@@ -327,7 +332,7 @@
     {
       "collectible_id": "C021",
       "display_name": "博士终端",
-      "rarity": "稀有",
+      "rarity": "普通",
       "description": "切换主控后，新主控技能冷却减少1秒。",
       "effect_type": "switch_cooldown",
       "effect_parameters": {
@@ -636,7 +641,7 @@
     {
       "collectible_id": "C040",
       "display_name": "怀表",
-      "rarity": "稀有",
+      "rarity": "普通",
       "description": "切换主控后，新主控无敌0.6秒。",
       "effect_type": "switch_invulnerability",
       "effect_parameters": {
@@ -708,7 +713,7 @@
         "support_interval_reduction": 2
       },
       "enabled": true,
-      "acquisition_pool": "general",
+      "acquisition_pool": "shop",
       "min_chapter": 4,
       "icon_path": "res://resources/texture/collectibles/c044.png",
       "unique": true,

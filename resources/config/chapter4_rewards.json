@@ -16,7 +16,7 @@
     },
     "hard": {
       "base_ingots": 12,
-      "point_ingots": 3,
+      "point_ingots": 2,
       "five_chance": 0.15,
       "special_ingots": 8,
       "special_size": 5,

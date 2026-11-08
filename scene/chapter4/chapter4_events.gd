@@ -89,7 +89,7 @@ static func wash(key: String, role: String, series: String) -> bool:
 		return false
 	levels.erase(series)
 	GameState.role_effect_levels[role] = levels
-	GameState.originium_ingots -= cost
+	GameState.add_ingots(-cost, "事件拆除效果", series, key)
 	_checkpoint_effects()
 	state(key)["last_notice"] = "已拆除该系列，花费%d源石锭" % cost
 	return true
@@ -158,7 +158,7 @@ static func draw(key: String, actor: Node, forced_kind: String = "", chapter: in
 			break
 	if not forced_kind.is_empty() and OS.has_feature("debug") and weights.has(forced_kind):
 		kind = forced_kind
-	GameState.originium_ingots -= price
+	GameState.add_ingots(-price, "抽奖投币", "", key)
 	record["draws"] = int(record["draws"]) + 1
 	var result: Dictionary = {"kind":kind,"ordinal":record["draws"],"cost":price}
 	if kind == "jackpot":

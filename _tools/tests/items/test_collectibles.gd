@@ -193,6 +193,11 @@ func _elite(room: Node2D, faction: String = "enemy") -> Node:
 
 ## A replayed room grants an elite only once, while unowned deaths never consume ledger IDs.
 func _elite_ledger() -> void:
+	## 概率固定为必中，单独验证账本；失败判定另在末尾检查。
+	var params: Dictionary = CollectibleCatalog.row("C014")["effect_parameters"] as Dictionary
+	var saved_chance: float = float(params.get("elite_kill_chance", 1.0))
+	params["elite_kill_chance"] = 1.0
+	var each: int = roundi(float(params["elite_kill_ingots"]))
 	state.reset_run()
 	_own(["C014"])
 	var birth: String = ""
@@ -205,10 +210,10 @@ func _elite_ledger() -> void:
 		else:
 			_check(str(actor.get("_collectible_birth_id")) == birth, "new room replay assigns same elite birth identity")
 		actor.call("_take_damage",1000.0)
-		_check(int(state.originium_ingots) == 3 and state.collectible_elite_claims.size() == 1, "C014 death and replay ledger credit exactly once")
+		_check(int(state.originium_ingots) == each and state.collectible_elite_claims.size() == 1, "C014 death and replay ledger credit exactly once")
 		actor.call("_grant_collectible_kill_reward")
 		support.call("_die")
-		_check(int(state.originium_ingots) == 3, "duplicate and support deaths give no additional elite currency")
+		_check(int(state.originium_ingots) == each, "duplicate and support deaths give no additional elite currency")
 		state.restore_room_checkpoint()
 		await _release(room)
 	state.reset_run()
@@ -219,11 +224,11 @@ func _elite_ledger() -> void:
 	_own(["C014"])
 	room = await _room("normal_1")
 	_elite(room).call("_die")
-	_check(int(state.originium_ingots) == 3, "newly owned C014 can credit previously unowned death on retry")
+	_check(int(state.originium_ingots) == each, "newly owned C014 can credit previously unowned death on retry")
 	var removed: Node = _elite(room)
 	removed.queue_free()
 	await process_frame
-	_check(int(state.originium_ingots) == 3, "debug removal does not credit elite kill")
+	_check(int(state.originium_ingots) == each, "debug removal does not credit elite kill")
 	state.jump_to_level(27)
 	_check(state.collectible_elite_claims.size() == 1, "jump preserves elite reward ledger")
 	await _release(room)
@@ -238,30 +243,45 @@ func _elite_ledger() -> void:
 		legacy.set("config",config)
 		room.add_child(legacy)
 		legacy.call("_take_damage",1000.0)
-		_check(int(state.originium_ingots) == 3 and state.collectible_elite_claims.size() == 1, "ordinary Enemy elite death uses same persistent retry ledger")
+		_check(int(state.originium_ingots) == each and state.collectible_elite_claims.size() == 1, "ordinary Enemy elite death uses same persistent retry ledger")
 		await _release(room)
+	state.reset_run()
+	_own(["C014"])
+	params["elite_kill_chance"] = 0.0
+	room = await _room("normal_1")
+	_elite(room).call("_die")
+	_check(int(state.originium_ingots) == 0 and state.collectible_elite_claims.size() == 1, "C014 failed roll still consumes birth claim")
+	params["elite_kill_chance"] = 1.0
+	state.restore_room_checkpoint()
+	await _release(room)
+	room = await _room("normal_1")
+	_elite(room).call("_die")
+	_check(int(state.originium_ingots) == 0, "retry cannot reroll a failed C014 chance")
+	await _release(room)
+	params["elite_kill_chance"] = saved_chance
 
 ## Combine clear healing once, round only base money, and freeze lottery through retry.
 func _settlement() -> void:
 	state.reset_run()
 	_own(["C001","C004","C006","C007","C015","C018","C020"])
-	_check(CollectibleCatalog.base_ingots(7,"hard") == 8 and CollectibleCatalog.base_ingots(7,"extreme") == 9 and CollectibleCatalog.base_ingots(7,"normal") == 7, "C004 floors base-only multiplier")
+	_check(CollectibleCatalog.base_ingots(20,"hard") == 20 and CollectibleCatalog.occupation_bonus(20,"hard") == 2 and CollectibleCatalog.occupation_bonus(9,"hard") == 0 and CollectibleCatalog.occupation_bonus(7,"extreme") == 1 and CollectibleCatalog.occupation_bonus(30,"normal") == 0, "C004 floors a separate bonus on base plus points")
 	_check(CollectibleCatalog.clear_heal("normal") == 0.5 and CollectibleCatalog.clear_heal("hard") == 1.0 and state.collectible_heal_amount(1.0,false) == 1.5, "C001 C007 healing bases merge before single C006 bonus")
 	var lottery: Dictionary = {}
 	for seed_value: int in range(64):
 		var key: String = "money:%d" % seed_value
 		var loot: Dictionary = rewards.ensure_loot(key,"hard",2,4,seed_value)
 		var rules: Dictionary = rewards.config()["tiers"]["hard"]
-		var expected: int = CollectibleCatalog.base_ingots(int(rules["base_ingots"]),"hard")+2*(int(rules["point_ingots"])+1)+int(loot["clear_bonus_ingots"])
+		var occupied: int = CollectibleCatalog.base_ingots(int(rules["base_ingots"]),"hard")+2*(int(rules["point_ingots"])+1)
+		var expected: int = occupied+CollectibleCatalog.occupation_bonus(occupied,"hard")+int(loot["clear_bonus_ingots"])
 		var money: Dictionary = {}
 		for item: Dictionary in rewards.items(key):
 			if item["kind"] == "currency" and not bool(item["special"]):
 				money = item
 		_check(int(money["amount"]) == expected, "C004 C018 C015 C020 exact settlement formula")
-		_check(int(loot["clear_bonus_ingots"]) in [5,15], "C015 guaranteed five and C020 finite ten lottery")
+		_check(int(loot["clear_bonus_ingots"]) in [5,10], "C015 guaranteed five and C020 finite five lottery")
 		lottery[int(loot["clear_bonus_ingots"])] = true
 		_check(rewards.ensure_loot(key,"hard",0,4,seed_value+999) == loot, "lottery and capture snapshot never reroll")
-	_check(lottery.has(5) and lottery.has(15), "bounded lottery coverage includes hit and miss")
+	_check(lottery.has(5) and lottery.has(10), "bounded lottery coverage includes hit and miss")
 	var room: Node2D = await _room("hard_1")
 	for actor: Node in room.get_node("MainlineSquad").get("members"):
 		actor.set("current_hp",0.5)

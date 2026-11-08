@@ -237,7 +237,7 @@ func _test_currency_gradient(state: Node) -> void:
 			check(backend.call("ensure_loot", key, tier, 0, 0, 99, chapter) == loot, "cached amounts cannot reroll")
 	state.set("collectibles", {"C004": 1, "C028": 1})
 	var boosted: Dictionary = backend.call("ensure_loot", "gradient:boosted", "extreme", 0, 0, 42, 2)
-	check(int(boosted["base_ingots"]) == 36, "floor two 13 times 1.4 times 2 rounded once")
+	check(int(boosted["base_ingots"]) == 26 and int(boosted["c004_ingots"]) == 5, "floor two base 13 doubled by C028, C004 adds 20% of the total")
 	var suppressed: Dictionary = backend.call("ensure_loot", "gradient:suppressed", "normal", 0, 0, 42, 1)
 	check(int(suppressed["base_ingots"]) == 0, "C028 still suppresses normal base currency")
 	state.call("reset_run")

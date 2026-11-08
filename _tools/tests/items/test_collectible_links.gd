@@ -84,7 +84,7 @@ func _catalog() -> void:
 	_check(not CollectibleCatalog.has_owned("C019") and CollectibleCatalog.has_owned("C013"), "force-owned disabled items never count as owned")
 	## 池规模按最高危机等级计数，危机门槛另见 test_permanent_unlocks。
 	state.crisis_level = CrisisLevel.max_level()
-	_check(CollectibleCatalog.reward_rows().size() == 47, "three owned general items excluded; shop/boss exclusive and deferred items not drawn")
+	_check(CollectibleCatalog.reward_rows().size() == 45, "owned general item excluded; shop/boss exclusive and deferred items not drawn")
 	_check(is_equal_approx(float(CollectibleCatalog.parameter("C022", "radius", 0.0)), 96.0), "C022 radius is configured data")
 
 ## C021: real switches cut the new leader's running skill recharge by one second, clamped.
@@ -410,7 +410,7 @@ func _contract() -> void:
 	_own(["C028"])
 	_check(CollectibleCatalog.base_ingots(20, "extreme") == 40 and CollectibleCatalog.base_ingots(8, "normal") == 0 and CollectibleCatalog.base_ingots(12, "hard") == 12, "C028 doubles extreme, zeroes normal, keeps hard")
 	_own(["C004", "C028"])
-	_check(CollectibleCatalog.base_ingots(20, "extreme") == 56 and CollectibleCatalog.base_ingots(7, "extreme") == 19 and CollectibleCatalog.base_ingots(12, "hard") == 14 and CollectibleCatalog.base_ingots(8, "normal") == 0, "C004 and C028 multiply then floor once")
+	_check(CollectibleCatalog.base_ingots(20, "extreme") == 40 and CollectibleCatalog.base_ingots(7, "extreme") == 14 and CollectibleCatalog.base_ingots(12, "hard") == 12 and CollectibleCatalog.base_ingots(8, "normal") == 0 and CollectibleCatalog.occupation_bonus(40, "extreme") == 8, "C028 alone scales base; C004 adds its bonus afterwards")
 	_own(["C028", "C018", "C015"])
 	var rules: Dictionary = rewards.config()["tiers"]["normal"]
 	var loot: Dictionary = rewards.ensure_loot("contract:normal", "normal", 2, 2, 17)

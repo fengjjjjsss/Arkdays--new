@@ -164,7 +164,8 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	var point_ingots: int = int(rules.get("point_ingots", 0)) + int(CollectibleCatalog.stat("point_ingots"))
 	loot["base_ingots"] = base_ingots
 	loot["point_ingots"] = CrisisLevel.scale_ingots(int(loot["captured"]) * point_ingots)
-	_add_currency(loot, base_ingots + int(loot["point_ingots"]) + int(loot["clear_bonus_ingots"]), false)
+	loot["c004_ingots"] = CollectibleCatalog.occupation_bonus(base_ingots + int(loot["point_ingots"]), tier)
+	_add_currency(loot, base_ingots + int(loot["point_ingots"]) + int(loot["c004_ingots"]) + int(loot["clear_bonus_ingots"]), false)
 	var all_captured: bool = total > 0 and int(loot["captured"]) == total
 	loot["all_captured"] = all_captured
 	if not all_captured:
@@ -341,11 +342,11 @@ static func claim_item(room_key: String, item_id: String) -> bool:
 				members.append(member)
 			GameState.capture_squad_checkpoint(members,GameState.squad_controlled_role)
 	elif entry["kind"] == "currency":
-		GameState.originium_ingots += int(entry["amount"])
+		GameState.add_ingots(int(entry["amount"]), _currency_source(room_key, entry), _currency_detail(room_key, entry), room_key)
 	elif entry["kind"] == "misha_growth":
 		## 列出后又靠效果选择升满时，这一项折成源石锭。
 		if not MishaState.grow():
-			GameState.originium_ingots += int(entry["amount"])
+			GameState.add_ingots(int(entry["amount"]), "米莎满级折算", "", room_key)
 	elif entry["kind"] == "collectible":
 		var collectible_id: String = str(entry["collectible_id"])
 		var row: Dictionary = _collectible(collectible_id)
@@ -357,6 +358,28 @@ static func claim_item(room_key: String, item_id: String) -> bool:
 		return false
 	entry["claimed"] = true
 	return true
+
+## 搜刮源石锭的流水来源：插曲、米莎、事件、全占领特殊与普通搜刮分开记。
+static func _currency_source(room_key: String, entry: Dictionary) -> String:
+	var source: String = str(entry.get("source", ""))
+	if source == "interlude":
+		return "战斗插曲"
+	if source == "misha_seize":
+		return "米莎夺取"
+	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
+	if str(loot.get("tier", "")) == "event":
+		return "事件奖励"
+	if bool(entry.get("special", false)):
+		return "全占领特殊"
+	return "搜刮"
+
+## 普通搜刮拆出层、难度、基础、据点与清房加成，便于核对异常收入。
+static func _currency_detail(room_key: String, entry: Dictionary) -> String:
+	var loot: Dictionary = GameState.chapter4_loot.get(room_key, {})
+	var detail: String = "第%d层 %s" % [int(loot.get("chapter", 0)), str(loot.get("tier", ""))]
+	if not bool(entry.get("special", false)) and loot.has("base_ingots") and str(entry.get("source", "")).is_empty():
+		detail += " 基础%d 据点%d/%d得%d 旧军饷%d 清房%d" % [int(loot.get("base_ingots", 0)), int(loot.get("captured", 0)), int(loot.get("total", 0)), int(loot.get("point_ingots", 0)), int(loot.get("c004_ingots", 0)), int(loot.get("clear_bonus_ingots", 0))]
+	return detail
 
 ## 领取开局补给的一个选项：源石锭与惊喜I立即到账，藏品和效果池列入本房清单。
 static func claim_opening(room_key: String, item_id: String, option: String) -> bool:
@@ -371,9 +394,9 @@ static func claim_opening(room_key: String, item_id: String, option: String) -> 
 		OPENING_FIXED:
 			if not GameState.has_effect("w", "surprise"):
 				GameState.grant_effect(OPENING_SURPRISE)
-			GameState.originium_ingots += int(rules.get("surprise_ingots", 0))
+			GameState.add_ingots(int(rules.get("surprise_ingots", 0)), "开局补给", "惊喜I固定项", room_key)
 		"ingots":
-			GameState.originium_ingots += opening_ingots()
+			GameState.add_ingots(opening_ingots(), "开局补给", "源石锭选项", room_key)
 		"common":
 			for _index: int in range(int(rules.get("common_collectibles", 0))):
 				_add_collectible(loot, rng, false, true, "普通")

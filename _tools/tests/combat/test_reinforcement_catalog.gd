@@ -63,11 +63,11 @@ func _collectibles(state: Node) -> void:
 			var candidates: Array[Dictionary] = CollectibleCatalog.reward_rows(source, chapter)
 			for id: String in ["C044", "C045"]:
 				var found: bool = candidates.any(func(row: Dictionary) -> bool: return str(row["collectible_id"]) == id)
-				_check(found == (chapter >= 4), "reinforcement relic source chapter isolation")
+				_check(found == (chapter >= 4 and (id != "C044" or source == "shop")), "reinforcement relic source chapter isolation")
 	for id: String in ["C044", "C045"]:
 		var row: Dictionary = CollectibleCatalog.row(id)
 		_check(bool(row.get("unique", false)) and bool(row.get("enabled", false)) and int(row.get("min_chapter", 0)) == 4, "relic unique enabled and chapter restricted")
-		_check(str(row.get("acquisition_pool", "")) == "general" and load(str(row["icon_path"])) is Texture2D, "relic general source and loadable icon")
+		_check(str(row.get("acquisition_pool", "")) == ("shop" if id == "C044" else "general") and load(str(row["icon_path"])) is Texture2D, "relic source pool and loadable icon")
 	## 目录规模随新藏品增长，这里只断言两件遗物带来的差值。
 	var general_open: int = CollectibleCatalog.reward_rows("general", 4).size()
 	var shop_open: int = CollectibleCatalog.reward_rows("shop", 4).size()
@@ -75,7 +75,7 @@ func _collectibles(state: Node) -> void:
 	for role: String in ["w", "kingslayer", "skull"]:
 		_check(is_equal_approx(state.collectible_stat("support_interval_reduction", role), 2.0), "dispatch order reduces shared interval two seconds")
 		_check(is_equal_approx(state.collectible_stat("support_squad_extra_members", role), 1.0), "roster expands every role squad by one")
-	_check(CollectibleCatalog.reward_rows("general", 4).size() == general_open - 2 and CollectibleCatalog.reward_rows("shop", 4).size() == shop_open - 2, "owned new relics cannot repeat")
+	_check(CollectibleCatalog.reward_rows("general", 4).size() == general_open - 1 and CollectibleCatalog.reward_rows("shop", 4).size() == shop_open - 2, "owned new relics cannot repeat")
 	state.collectibles.clear()
 	var fixture: Node = Node.new()
 	root.add_child(fixture)
@@ -88,7 +88,7 @@ func _collectibles(state: Node) -> void:
 	fixture.scene_file_path = "res://scene/chapter4/chapter4_normal_1.tscn"
 	_check(CollectibleCatalog.current_chapter() == 4 and CollectibleCatalog.reward_rows().size() == general_open, "real fourth layer reward enables both relics")
 	fixture.scene_file_path = ""
-	_check(CollectibleCatalog.current_chapter() == 0 and CollectibleCatalog.reward_rows().size() == general_open - 2, "unknown scene conservatively excludes restricted relics")
+	_check(CollectibleCatalog.current_chapter() == 0 and CollectibleCatalog.reward_rows().size() == general_open - 1, "unknown scene conservatively excludes restricted relics")
 	current_scene = null
 	fixture.free()
 

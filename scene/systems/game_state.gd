@@ -12,7 +12,13 @@ var chapter4_bank_run: Dictionary = {} ## 存钱限额、故障和提款次数�
 var chapter4_events: Dictionary = {} ## room loot_key -> 事件交易与抽奖账本；重试保留，新局清空。
 var chapter4_shops: Dictionary = {} ## 房间商店库存、购买和刷新记录，本局重试保留。
 var chapter4_loot: Dictionary = {} ## room_key -> 冻结据点、清单、候选与领取记录；重试保留。
-var originium_ingots: int = 0 ## 本局源石锭，跨房与重试保留，新局清零。
+var originium_ingots: int = 0: set = _set_originium_ingots ## 本局源石锭，跨房与重试保留，新局清零；每次变动都记入流水。
+var ingot_ledger: Array[String] = [] ## 本局源石锭流水，每笔为“来源、说明、变动、余额、房间、秒数”的制表符行；随中断局保存，新局清零。
+const INGOT_LEDGER_LIMIT: int = 4000 ## 流水条数上限，超出丢弃最早记录。
+var _ingot_source: String = "" ## 下一次变动的来源，记账后清空。
+var _ingot_detail: String = "" ## 下一次变动的补充说明。
+var _ingot_room: String = "" ## 下一次变动的房间身份，空时取当前场景。
+var _ingot_ledger_muted: bool = false ## 新局清零、跳关与读档恢复时不记流水。
 var collectibles: Dictionary = {} ## 全队藏品 id -> 数量，独立于角色 Build。
 var collectible_boss_claims: Dictionary = {} ## Boss本局战斗掉落判定，重试不回滚。
 var collectible_insurance_rooms: Dictionary = {} ## 入房护盾已发身份，检查点重建不重复补盾。
@@ -86,7 +92,10 @@ func reset_run() -> void:
 	chapter4_shops.clear()
 	chapter4_events.clear()
 	chapter4_bank_run.clear()
+	_ingot_ledger_muted = true
 	originium_ingots = 0
+	_ingot_ledger_muted = false
+	ingot_ledger.clear()
 	collectibles.clear()
 	collectible_elite_claims.clear()
 	collectible_boss_claims.clear()
@@ -118,6 +127,73 @@ func reset_run() -> void:
 	squad_support_order = "attack"
 	_challenger_bosses.clear()
 	suspended_effect_roles.clear()
+
+## 带来源的源石锭增减：正数为收入、负数为支出；room 为空时记当前场景。
+func add_ingots(amount: int, source: String, detail: String = "", room: String = "") -> void:
+	_ingot_source = source
+	_ingot_detail = detail
+	_ingot_room = room
+	originium_ingots += amount
+
+## 源石锭唯一落值入口：先算变动再写流水，来源标签用后即清。
+func _set_originium_ingots(value: int) -> void:
+	var delta: int = value - originium_ingots
+	originium_ingots = value
+	var source: String = _ingot_source
+	var detail: String = _ingot_detail
+	var room: String = _ingot_room
+	_ingot_source = ""
+	_ingot_detail = ""
+	_ingot_room = ""
+	if delta == 0 or _ingot_ledger_muted:
+		return
+	if source.is_empty():
+		source = "未标注"
+		detail = _ingot_caller()
+	if room.is_empty():
+		room = _ingot_scene()
+	ingot_ledger.append("%s\t%s\t%+d\t%d\t%s\t%.0f" % [source, detail, delta, value, room, run_play_seconds])
+	if ingot_ledger.size() > INGOT_LEDGER_LIMIT:
+		ingot_ledger.remove_at(0)
+
+## 未标注来源时取调用方脚本与函数名（仅调试构建有调用栈，发布版留空）。
+func _ingot_caller() -> String:
+	for frame: Dictionary in get_stack():
+		var source_path: String = str(frame.get("source", ""))
+		if not source_path.ends_with("game_state.gd"):
+			return "%s:%s" % [source_path.get_file(), str(frame.get("function", ""))]
+	return ""
+
+## 当前场景文件名，作为未指明房间时的位置。
+func _ingot_scene() -> String:
+	if not is_inside_tree() or get_tree().current_scene == null:
+		return ""
+	return get_tree().current_scene.scene_file_path.get_file().get_basename()
+
+## 流水文本：先按来源汇总收入与支出，再列逐笔明细，供结算落盘与诊断脚本读取。
+func ingot_ledger_text() -> String:
+	var income: Dictionary = {}
+	var spent: Dictionary = {}
+	var order: Array[String] = []
+	for line: String in ingot_ledger:
+		var parts: PackedStringArray = line.split("\t")
+		if parts.size() < 3:
+			continue
+		var source: String = parts[0]
+		var delta: int = parts[2].trim_prefix("+").to_int()
+		if not order.has(source):
+			order.append(source)
+		if delta > 0:
+			income[source] = int(income.get(source, 0)) + delta
+		else:
+			spent[source] = int(spent.get(source, 0)) - delta
+	var lines: Array[String] = ["源石锭流水  当前余额 %d  共 %d 笔" % [originium_ingots, ingot_ledger.size()], "", "来源\t收入\t支出"]
+	for source: String in order:
+		lines.append("%s\t%d\t%d" % [source, int(income.get(source, 0)), int(spent.get(source, 0))])
+	lines.append("")
+	lines.append("来源\t说明\t变动\t余额\t房间\t秒数")
+	lines.append_array(ingot_ledger)
+	return "\n".join(lines) + "\n"
 
 ## Save health when walking through the existing level gate.
 func save_player_state(hp: float, shield: float, role_state: Dictionary = {}) -> void:
@@ -208,6 +284,7 @@ func jump_to_level(level_index: int) -> void:
 	var kept_events: Dictionary = chapter4_events.duplicate(true)
 	var kept_loot: Dictionary = chapter4_loot.duplicate(true)
 	var kept_ingots: int = originium_ingots
+	var kept_ledger: Array[String] = ingot_ledger.duplicate()
 	var kept_collectibles: Dictionary = collectibles.duplicate(true)
 	var kept_elite_claims: Dictionary = collectible_elite_claims.duplicate(true)
 	var kept_boss_claims: Dictionary = collectible_boss_claims.duplicate(true)
@@ -231,7 +308,10 @@ func jump_to_level(level_index: int) -> void:
 	chapter4_shops = kept_shops
 	chapter4_events = kept_events
 	chapter4_loot = kept_loot
+	_ingot_ledger_muted = true
 	originium_ingots = kept_ingots
+	_ingot_ledger_muted = false
+	ingot_ledger.assign(kept_ledger)
 	collectibles = kept_collectibles
 	collectible_elite_claims = kept_elite_claims
 	collectible_boss_claims = kept_boss_claims
@@ -694,7 +774,7 @@ func claim_collectible_entry_shield(room_path: String) -> bool:
 const RUN_SAVE_FIELDS: Array[String] = [
 	"current_level_index", "floor1_parallel_path", "campaign_dialogue_seen",
 	"early_floor_route_state", "chapter4_route_state", "chapter5_route_state", "floor5_route_state", "chapter4_bank_run", "chapter4_events",
-	"chapter4_shops", "chapter4_loot", "originium_ingots", "collectibles",
+	"chapter4_shops", "chapter4_loot", "originium_ingots", "ingot_ledger", "collectibles",
 	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "collectible_run_state", "chapter4_fallback_counts", "role_max_health_bonus",
 	"player_hp", "player_shield", "damage_bonus", "speed_bonus",
 	"fire_bonus", "explosion_resistance", "skill_capacity_upgrade", "shield_capacity_upgrade",
@@ -737,6 +817,7 @@ func import_run_state(data: Dictionary) -> bool:
 	if not validate_run_state(data):
 		return false
 	reset_run()
+	_ingot_ledger_muted = true
 	for field: String in RUN_SAVE_FIELDS:
 		if not data.has(field):
 			continue
@@ -748,5 +829,6 @@ func import_run_state(data: Dictionary) -> bool:
 			set(field, (value as Dictionary).duplicate(true))
 		else:
 			set(field, value)
+	_ingot_ledger_muted = false
 	_migrate_long_blade()
 	return true

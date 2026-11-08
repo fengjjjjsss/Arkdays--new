@@ -28,7 +28,7 @@ static func ensure_shop(room_key: String, seed: int) -> Dictionary:
 	var shop: Dictionary = {"room_key": room_key, "seed": seed, "refresh_count": 0, "goods": []}
 	_shops()[room_key] = shop
 	if CollectibleCatalog.has_owned("C013"):
-		GameState.originium_ingots += int(CollectibleCatalog.parameter("C013", "ingots", 0))
+		GameState.add_ingots(int(CollectibleCatalog.parameter("C013", "ingots", 0)), "C013入店", "", room_key)
 	_stock(shop)
 	return shop
 
@@ -101,7 +101,7 @@ static func buy(room_key: String, id: String) -> bool:
 		CollectibleCatalog.grant(collectible_id)
 	else:
 		return false
-	GameState.originium_ingots -= cost
+	GameState.add_ingots(-cost, "商店购买", kind, room_key)
 	PermanentUnlocks.on_shop_spent(cost)
 	good["sold"] = true
 	return true
@@ -169,7 +169,7 @@ static func claim_effect(room_key: String, id: String, effect_id: String) -> boo
 				legal = true
 		if not legal or not GameState.grant_effect(effect_id):
 			return false
-	GameState.originium_ingots -= cost
+	GameState.add_ingots(-cost, "商店效果", effect_id, room_key)
 	PermanentUnlocks.on_shop_spent(cost)
 	good["sold"] = true
 	good["selected_effect"] = effect_id
@@ -190,7 +190,7 @@ static func wash_effect(role: String, series: String) -> bool:
 	var saved: Dictionary = GameState.room_checkpoint.get("role_effects", {})
 	if saved.has(normalized):
 		(saved[normalized] as Dictionary).erase(series)
-	GameState.originium_ingots -= wash_price()
+	GameState.add_ingots(-wash_price(), "商店移除效果", series)
 	PermanentUnlocks.on_shop_spent(wash_price())
 	GameState.apply_collectible_capacity()
 	return true
@@ -219,7 +219,7 @@ static func deposit(amount: int) -> bool:
 		return false
 	if not ShopProgress.add(1):
 		return false
-	GameState.originium_ingots -= 1
+	GameState.add_ingots(-1, "存钱罐存入")
 	run["deposited"] = int(run.get("deposited", 0)) + 1
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	if not run.has("seed_value"):
@@ -248,7 +248,7 @@ static func withdraw() -> bool:
 		return false
 	if not ShopProgress.take(withdrawal_cost()):
 		return false
-	GameState.originium_ingots += 1
+	GameState.add_ingots(1, "存钱罐提取", "罐内扣%d" % withdrawal_cost())
 	run["withdrawals"] = withdrawals + 1
 	return true
 
@@ -283,7 +283,7 @@ static func refresh(room_key: String) -> bool:
 	var price: int = refresh_price(room_key)
 	if shop.is_empty() or GameState.originium_ingots < price:
 		return false
-	GameState.originium_ingots -= price
+	GameState.add_ingots(-price, "商店刷新", "", room_key)
 	if price > 0:
 		PermanentUnlocks.on_shop_spent(price)
 	shop["refresh_count"] = int(shop["refresh_count"]) + 1

@@ -998,7 +998,7 @@ func _assign_collectible_birth_id() -> void:
 	_collectible_birth_id = "%s:%d:%d:%s:%d" % [room_identity, int(gs.get("current_level_index")), int(route_state.get("seed_value",0)), signature, ordinal]
 
 
-## 精英敌军实际死亡一次性发锭；跨重试账本阻止重生敌人重复发放。
+## 精英敌军实际死亡一次性判定发锭；先登记出生身份再按概率判定，重试不能重掷。
 ## Chapter4Actor 在其 defeated 信号前也调用此入口，共用标记避免重复发放。
 func _grant_collectible_kill_reward() -> void:
 	if _collectible_kill_reward_settled or is_dead or not is_elite or not is_in_group(&"enemy"):
@@ -1014,7 +1014,11 @@ func _grant_collectible_kill_reward() -> void:
 	if claims.has(_collectible_birth_id):
 		return
 	claims[_collectible_birth_id] = true
-	gs.set("originium_ingots", int(gs.get("originium_ingots")) + amount)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash("%s|%d|C014" % [_collectible_birth_id, BattleInterlude.run_salt()])
+	if rng.randf() >= clampf(CollectibleCatalog.owned_parameter("C014", "elite_kill_chance", 1.0), 0.0, 1.0):
+		return
+	gs.call("add_ingots", amount, "C014精英击杀", str(name))
 
 
 ## C022：真实敌方精英死亡只触发一次附近虚弱；开发清除（queue_free）与支援死亡不经过这里。
