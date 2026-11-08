@@ -465,7 +465,11 @@ func _play(room: Node2D, mode: String) -> void:
 			_spawned_actors += actors
 			var suspended: Array = []
 			for gate: Variant in planned["rosters"]:
-				var slots: int = (planned["rosters"][gate] as Array).size()
+				## 干员Boss集团改为空降，不随波次从蓝门出兵，不计入该门槽数。
+				var slots: int = 0
+				for planned_template: Variant in (planned["gates"] as Dictionary).get(gate, []):
+					if not str(planned_template).begins_with("c5_boss_"):
+						slots += 1
 				if slots == 0 or int(present.get(str(gate), 0)) == slots:
 					continue
 				suspended.append(str(gate))

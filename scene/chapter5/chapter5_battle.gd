@@ -11,6 +11,8 @@
 ##     友门首批自然援军等 opening_support_delay 秒（战斗钟，剧情冻结与暂停时不走）。
 ##   - 博士接口（关底与教学接管共用）：可选挂一个 DoctorController，随战斗帧推进；博士编队按命令行动、
 ##     计入敌方双预算与最终清敌，但不加入活动批次、不锁固定波；结束时博士停止部署。
+##   - 干员Boss空降（Chapter5BossDrops）：波次里的干员Boss集团不走蓝门，出波时跳过，
+##     改按第3波／第2扇蓝门失守（高难第二个为第5波／第4扇）从天而降；未落地前不判清敌胜利。
 extends Chapter4Battle
 class_name Chapter5Battle
 
@@ -44,6 +46,7 @@ var doctor: DoctorController = null ## 可选博士指挥（关底或接管插�
 var doctor_duration: float = 0.0 ## 博士指挥时长；0 表示持续到战斗结束（关底）。
 var opening_hostile_delay: float = 2.0 ## 开战到敌方驻军/首波/堡垒/博士入场的等待（秒）；工具战场的调度测试置0。
 var opening_support_delay: float = 5.0 ## 开战到友门首批援军入场的等待（秒）。
+var boss_drops: Chapter5BossDrops = Chapter5BossDrops.new() ## 难图／高难干员Boss集团的空降调度。
 
 ## 第五层独立规则资源；第四层默认值不被改写。
 func _init() -> void:
@@ -67,6 +70,7 @@ func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_
 			var fortress: Chapter5Fortress = child as Chapter5Fortress
 			fortresses.append(fortress)
 			fortress.fortress_destroyed.connect(_on_fortress_destroyed)
+	boss_drops.setup(self, room_waves)
 
 ## 开战：第1波装载并开始开场计时；驻军、堡垒与博士按开场等待入场，我方只等友门援军计时。
 func _start_next_wave() -> void:
@@ -133,6 +137,7 @@ func step(delta: float) -> void:
 	_resolve_frame_events()
 	if completed:
 		return
+	boss_drops.step(delta)
 	_process_fortress_sorties()
 	_schedule_hostile_batch(hostile_delta)
 	if doctor != null and not completed:
@@ -180,6 +185,8 @@ func _on_ownership_changed(door: Chapter4Door, captured: bool) -> void:
 	door.pending_units.clear() ## 失守门本波未出配置暂停；夺回从下一预定波恢复。
 	if captured:
 		occupation_events += 1
+		if door.initial_blue:
+			boss_drops.note_gate_lost(door.gate_id)
 		_frame_events.append({"key": "capture:" + door.gate_id, "kind": "capture", "gate": door.gate_id, "serial": _event_serial})
 		_event_serial += 1
 	if doctor != null and door.initial_blue:
@@ -264,7 +271,7 @@ func _schedule_hostile_batch(delta: float) -> void:
 		_advance_planned_wave()
 		_gap_left = rules.batch_gap_seconds
 	if response_queue.is_empty() and _current_wave_index >= room_waves.size():
-		if hostile_target_count() == 0:
+		if hostile_target_count() == 0 and not boss_drops.pending():
 			finish("clear")
 		return
 	_gap_left -= delta
@@ -291,7 +298,7 @@ func apply_interlude(task: Node) -> bool:
 				return false
 	return super.apply_interlude(task)
 
-## 当前预定波整批出生；占领门本波休止；预算不足整批暂缓，不截断 roster。
+## 当前预定波整批出生；占领门本波休止；预算不足整批暂缓，不截断 roster；干员Boss集团槽留给空降。
 func _deploy_wave() -> void:
 	var wave: Dictionary = room_waves[_current_wave_index]
 	var deployment: Array[Dictionary] = []
@@ -301,6 +308,8 @@ func _deploy_wave() -> void:
 		var seeds: Array = (wave.get("seeds", {}) as Dictionary).get(door.gate_id, []) as Array
 		for index: int in range(door.pending_units.size()):
 			var template_id: String = door.pending_units[index]
+			if boss_drops.owns(template_id):
+				continue
 			var roster: Array = rosters[index] if index < rosters.size() else Chapter5UnitCatalog.roster(template_id, 0)
 			deployment.append({"template": template_id, "door": door, "roster": roster, "slot": index, "seed": int(seeds[index]) if index < seeds.size() else (str(_room.get("room_id")) + door.gate_id + str(_current_wave_index) + str(index)).hash()})
 			actors += roster.size()
@@ -596,12 +605,14 @@ func debug_clear_room() -> void:
 				node.queue_free()
 	response_queue.clear()
 	_frame_events.clear()
+	boss_drops.stop()
 	finish("debug")
 
-## 结束时停止所有未释放卫队；博士停止部署并撤销未提交事务。
+## 结束时停止所有未释放卫队与在途Boss空降；博士停止部署并撤销未提交事务。
 func finish(reason: String) -> void:
 	if completed:
 		return
+	boss_drops.stop()
 	if doctor != null:
 		doctor.stop(reason)
 	for fortress: Chapter5Fortress in fortresses:

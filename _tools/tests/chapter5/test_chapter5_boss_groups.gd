@@ -1,4 +1,4 @@
-## ===== 第五层Boss集团：真实成员、专用数值、伤害与生命周期回归 =====
+## ===== 第五层Boss集团：真实成员、专用数值、伤害、生命周期与难图空降回归 =====
 extends "res://_tools/tests/support/test_harness.gd"
 
 var CATALOG: Script = null ## autoload初始化后加载，避免提前解析Player依赖。
@@ -246,6 +246,117 @@ func _test_map_spawns() -> void:
 					unit.queue_free()
 					await process_frame
 
+## 实例化真实第五层地图，冻结自动战斗，只手动推进空降调度。
+func _open_map(id: String) -> Variant:
+	if is_instance_valid(room):
+		room.queue_free()
+		await process_frame
+	room = (load("res://scene/chapter5/chapter5_" + id + ".tscn") as PackedScene).instantiate() as Node2D
+	root.add_child(room)
+	current_scene = room
+	var battle: Variant = room.get_node("WaveSpawner")
+	battle.enabled = false
+	battle.set_process(false)
+	for member: Node in get_nodes_in_group("player"):
+		member.set_physics_process(false)
+	await physics_frame
+	return battle
+
+## 推进空降调度若干秒（每步0.1秒），返回本次是否新增落地。
+func _drive_drops(battle: Variant, seconds: float) -> bool:
+	var drops: Variant = battle.get("boss_drops")
+	var before: int = int(drops.get("landed"))
+	for step: int in range(int(seconds * 10.0)):
+		drops.call("step", 0.1)
+		await process_frame
+	return int(drops.get("landed")) > before
+
+## 已落地的空降集团。
+func _dropped_units(battle: Variant) -> Array:
+	var result: Array = []
+	for unit: Variant in battle.get("units"):
+		if is_instance_valid(unit) and unit.has_meta(&"chapter5_boss_drop"):
+			result.append(unit)
+	return result
+
+## 难图／高难：Boss集团登记为空降、出波跳过；门失守与波次触发、落点不在红门保护区。
+func _test_drops() -> void:
+	var expected: Dictionary = {"hard_1": 1, "hard_2": 1, "hard_3": 1, "hard_4": 1, "extreme_1": 2, "extreme_2": 2, "extreme_3": 2}
+	for id: String in expected:
+		var battle: Variant = await _open_map(id)
+		var drops: Variant = battle.get("boss_drops")
+		var plan: Array = drops.get("plan")
+		_check(plan.size() == int(expected[id]), id + " registers every boss group as an airdrop (%d)" % plan.size())
+		for entry: Dictionary in plan:
+			_check(bool(drops.call("owns", str(entry["template"]))), id + " wave deployment skips " + str(entry["template"]))
+		_check(str(drops.call("trigger_reason", 0)).is_empty(), id + " no airdrop before wave 3 or two lost gates")
+	## 难图：第2扇蓝门失守即空降到失守门附近，并去夺回该门。
+	var hard: Variant = await _open_map("hard_1")
+	var hard_drops: Variant = hard.get("boss_drops")
+	var lost: Array[String] = []
+	for door: Variant in room.get("door_list"):
+		if bool(door.get("initial_blue")) and lost.size() < 2:
+			door.set("captured", true)
+			hard_drops.call("note_gate_lost", str(door.get("gate_id")))
+			lost.append(str(door.get("gate_id")))
+	_check(str(hard_drops.call("trigger_reason", 0)) == "gate", "hard: second lost blue gate triggers the airdrop")
+	_check(await _drive_drops(hard, 4.0), "hard: boss group lands after the sky descent")
+	var landed: Array = _dropped_units(hard)
+	_check(landed.size() == 1 and str(landed[0].get("template_id")) == "c5_boss_eyjafjalla_group", "hard: exactly the planned boss group landed")
+	if landed.size() == 1:
+		_check(str(landed[0].get_meta(&"chapter5_source", "")) == "boss_drop", "hard: airdrop tagged boss_drop")
+		_check(str(landed[0].get("response_gate_id")) == lost[1], "hard: gate-triggered airdrop goes to retake the lost gate")
+		var placement: Variant = hard_drops.get("placement")
+		_check(str(placement.call("members_check", landed[0].members)).is_empty(), "hard: every member outside red zones and walls")
+	_check(not bool(hard_drops.call("pending")), "hard: nothing left to drop")
+	## 难图出波：Boss槽不随第5波出兵。
+	hard.set("_current_wave_index", 3)
+	hard.call("_advance_planned_wave")
+	hard.call("_deploy_wave")
+	var wave_bosses: int = 0
+	for unit: Variant in hard.get("units"):
+		if is_instance_valid(unit) and str(unit.get_meta(&"chapter5_source", "")) == "wave" and str(unit.get("template_id")).begins_with("c5_boss_"):
+			wave_bosses += 1
+	_check(wave_bosses == 0, "hard: wave 5 no longer sends the boss group through a blue gate")
+	## 高难：第3波开始降第一个，第5波开始才降第二个。
+	var extreme: Variant = await _open_map("extreme_1")
+	var extreme_drops: Variant = extreme.get("boss_drops")
+	for member: Node in get_nodes_in_group("player"):
+		member.set_physics_process(false)
+	extreme.set("_current_wave_index", 2)
+	_check(str(extreme_drops.call("trigger_reason", 0)) == "wave", "extreme: wave 3 triggers the first airdrop")
+	_check(await _drive_drops(extreme, 4.0), "extreme: first boss group lands")
+	_check(int(extreme_drops.get("landed")) == 1, "extreme: second airdrop waits")
+	extreme.set("_current_wave_index", 3)
+	_check(not await _drive_drops(extreme, 1.0), "extreme: wave 4 does not trigger the second airdrop")
+	extreme.set("_current_wave_index", 4)
+	_check(await _drive_drops(extreme, 4.0), "extreme: wave 5 triggers the second airdrop")
+	var pair: Array = _dropped_units(extreme)
+	_check(pair.size() == 2 and str(pair[0].get("template_id")) == "c5_boss_chen_group" and str(pair[1].get("template_id")) == "c5_boss_hoshiguma_group", "extreme: two airdrops follow the original wave order")
+	## 高难：第4扇蓝门失守同样可提前触发第二次。
+	var early: Variant = await _open_map("extreme_2")
+	var early_drops: Variant = early.get("boss_drops")
+	early.set("_current_wave_index", 2)
+	await _drive_drops(early, 4.0)
+	var gates: int = 0
+	for door: Variant in room.get("door_list"):
+		if bool(door.get("initial_blue")) and gates < 4:
+			early_drops.call("note_gate_lost", str(door.get("gate_id")))
+			gates += 1
+	_check(str(early_drops.call("trigger_reason", 1)) == "gate", "extreme: fourth lost blue gate triggers the second airdrop")
+	## 全占门暂停：在途虚影撤回，不落地。
+	var hold: Variant = await _open_map("hard_2")
+	hold.set("_current_wave_index", 2)
+	var hold_drops: Variant = hold.get("boss_drops")
+	hold_drops.call("step", 0.1)
+	var started: bool = not (hold_drops.get("job") as Dictionary).is_empty()
+	for door: Variant in room.get("door_list"):
+		if bool(door.get("initial_blue")):
+			door.set("captured", true)
+	hold.set("full_capture_hold", true)
+	await _drive_drops(hold, 3.0)
+	_check(started and (hold_drops.get("job") as Dictionary).is_empty() and int(hold_drops.get("landed")) == 0, "full capture cancels the in-flight airdrop")
+
 ## 顺序执行，保持测试房隔离。
 func _run() -> void:
 	root.get_node("GameState").call("reset_run")
@@ -256,6 +367,7 @@ func _run() -> void:
 	await _test_orbit()
 	await _test_factory()
 	await _test_map_spawns()
+	await _test_drops()
 	room.queue_free()
 	await process_frame
 	root.get_node("AudioManager").call("stop_bgm")
