@@ -49,7 +49,7 @@ func _run() -> void:
 	state_node.chapter4_shops.clear()
 	state_node.collectibles.clear()
 	_check(bank.total() == 0, "isolated bank starts empty")
-	## 新档无存钱罐解锁：每店刷新按10×斐波那契递增，换店重置。
+	## 新档无存钱罐解锁：刷新按10×斐波那契递增，换店继续累计。
 	shop.ensure_shop("new_save_refresh", 5)
 	var new_save_paid: Array[int] = []
 	for step: int in range(5):
@@ -59,14 +59,14 @@ func _run() -> void:
 		new_save_paid.append(price)
 	_check(new_save_paid == [10, 10, 20, 30, 50], "new save fibonacci refresh prices")
 	shop.ensure_shop("new_save_other", 6)
-	_check(shop.refresh_price("new_save_other") == 10, "refresh price resets per shop")
+	_check(shop.refresh_price("new_save_other") == 80, "refresh price carries across shops")
 	state_node.originium_ingots = 10000
 	state_node.chapter4_shops.clear()
 	_check(not shop.deposit(10001), "insufficient deposit rejected")
 	_check(not FileAccess.file_exists(temporary), "failed deposit leaves no file")
 	_bank_cases(shop, bank, state_node, temporary)
 	var previous: int = 0
-	for target: int in [0, 50, 100, 200, 350, 500]:
+	for target: int in [0, 25, 50, 75, 100, 125, 150]:
 		if target > previous:
 			_check(bank.add(target - previous), "isolated unlock fixture")
 			_check(bank.total() == target, "dynamic UI observes deposit without reload")
@@ -149,7 +149,7 @@ func _run() -> void:
 	state_node.merge_role_effects(state_node.room_checkpoint["role_effects"])
 	_check(state_node.get_effect_level("w", "w_attack") == 0, "retry cannot resurrect wash")
 	before = state_node.originium_ingots
-	## 已达500档：首刷免费，之后按基数5×斐波那契递增，不限次数。
+	## 已达150档：首刷免费，之后按基数5×斐波那契递增，不限次数。
 	_check(shop.refresh_price("transactions") == 0, "first refresh free after unlock")
 	_check(shop.refresh("transactions") and state_node.originium_ingots == before, "free refresh no debit")
 	_check(int(shop.state("transactions")["refresh_count"]) == 1, "refresh count saved")
@@ -163,6 +163,10 @@ func _run() -> void:
 	state_node.originium_ingots = shop.refresh_price("transactions") - 1
 	_check(not shop.refresh("transactions"), "unaffordable refresh rejected")
 	state_node.originium_ingots = 1000
+	shop.ensure_shop("transactions_next", 766)
+	_check(shop.refresh_price("transactions_next") == 0, "each shop still gets one free refresh")
+	_check(shop.refresh("transactions_next") and shop.refresh_price("transactions_next") == 25, "paid refresh price carries across shops")
+	state_node.originium_ingots = 1000
 	for id: String in ["C013", "C016", "C017"]:
 		catalog.row(id)["enabled"] = true
 		state_node.collectibles[id] = 1
@@ -171,6 +175,29 @@ func _run() -> void:
 	shop.ensure_shop("entry_bonus", 2)
 	_check(state_node.originium_ingots == before + 5, "C013 once per room")
 	_check(shop.price({"kind": "effect", "base_price": 16}) == 14, "effect discount")
+	_check(is_equal_approx(shop.cheap_bias("C003", 1), 2.0) and is_equal_approx(shop.cheap_bias("C058", 3), 0.5) and is_equal_approx(shop.cheap_bias("C058", 4), 1.0) and is_equal_approx(shop.cheap_bias("C058", 0), 1.0), "floors one to three favour cheap collectibles")
+	_check(shop.price({"kind": "shield", "base_price": 40, "sale": 0.8}) == 32 and shop.price({"kind": "health", "base_price": 11, "sale": 0.6}) == 6 and shop.price({"kind": "collectible", "base_price": 40, "sale": 0.8}) == 28, "sale stacks with C017 and floors once")
+	var sale_counts: Dictionary = {}
+	var sale_total: int = 0
+	for sale_seed: int in range(400):
+		var sale_key: String = "sale_%d" % sale_seed
+		shop.ensure_shop(sale_key, sale_seed * 31 + 7)
+		for good: Dictionary in shop.goods(sale_key):
+			var tag: String = str(snappedf(float(good.get("sale", 1.0)), 0.01))
+			sale_counts[tag] = int(sale_counts.get(tag, 0)) + 1
+			sale_total += 1
+		_check(shop.goods(sale_key) == shop.goods(sale_key), "sale is fixed in the stock snapshot")
+	var rate8: float = float(sale_counts.get("0.8", 0)) / float(sale_total)
+	var rate6: float = float(sale_counts.get("0.6", 0)) / float(sale_total)
+	_check(rate8 > 0.12 and rate8 < 0.18 and rate6 > 0.06 and rate6 < 0.10, "150 tier: about 15%% of goods at 80%% and 8%% at 60%% (got %.3f / %.3f)" % [rate8, rate6])
+	_check(str(bank.features()["sales"]) != str(shop.config()["sales"]) and float(((shop.config()["sales"] as Array)[1] as Dictionary)["chance"]) == 0.1, "base sale odds stay 10%/5% below the 150 tier")
+	var tier_prices: Array = []
+	for floor_index: int in [1, 2, 3, 4, 5]:
+		tier_prices.append([shop.base_price_for("health", floor_index), shop.base_price_for("shield", floor_index), shop.base_price_for("effect3", floor_index), shop.base_price_for("effect4", floor_index), shop.base_price_for("effect5", floor_index), shop.collectible_price("C058", floor_index), shop.collectible_price("C003", floor_index)])
+	_check(tier_prices == [[5, 4, 10, 16, 24, 26, 16], [5, 4, 10, 16, 24, 26, 16], [8, 7, 16, 24, 32, 40, 30], [8, 7, 16, 24, 32, 40, 30], [11, 10, 24, 32, 44, 56, 46]], "shop prices rise on floors three and five")
+	for row: Dictionary in catalog.reward_rows("shop"):
+		var listed: int = shop.collectible_price(str(row["collectible_id"]), 1)
+		_check(listed >= 16 and listed <= 26 and (shop.config()["collectible_prices"] as Dictionary).has(str(row["collectible_id"])), "every shop collectible has its own 16-26 price")
 	_check(shop.price({"kind": "collectible", "base_price": 18}) == 16, "collectible discount")
 	state_node.chapter4_bank_run.clear()
 	bank.set_save_path(temporary + "/missing/bank.cfg")
@@ -179,7 +206,7 @@ func _run() -> void:
 	_check(not shop.deposit(1) and state_node.originium_ingots == before, "write failure leaves wallet untouched")
 	bank.set_save_path(temporary)
 	bank.reload()
-	_check(bank.total() == 500, "failed alternate save leaves existing bank")
+	_check(bank.total() == 150, "failed alternate save leaves existing bank")
 	var clone: Array = shop.goods("entry_bonus")
 	clone[0]["sold"] = true
 	_check(not bool(shop.goods("entry_bonus")[0]["sold"]), "UI copy cannot mutate")

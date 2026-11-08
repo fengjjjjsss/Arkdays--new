@@ -156,7 +156,7 @@ func show_shop() -> void:
 	var refresh_price: int = int(_shop().refresh_price(room_key))
 	var refresh: Button = _button("刷新商品    %s" % ("免费" if refresh_price == 0 else "%d 源石锭" % refresh_price))
 	refresh.pressed.connect(_refresh_goods)
-	DETAILS.attach(_overlay, refresh, "刷新商品", "更换本店商品。同一间商店每次刷新价格递增。", Color("71b8ff"))
+	DETAILS.attach(_overlay, refresh, "刷新商品", "更换本店商品。每次刷新价格递增，换店后继续累计。", Color("71b8ff"))
 	refresh.disabled = GameState.originium_ingots < refresh_price
 	var wash: Button = _button("移除一个效果    %d 源石锭" % int(_shop().wash_price()))
 	wash.pressed.connect(show_wash)
@@ -190,7 +190,9 @@ func _goods_button(item: Dictionary) -> void:
 		texture = load(Chapter4Rewards.collectible_icon(collectible_id)) as Texture2D
 		color = Color("f3ca64")
 	var sold: bool = bool(item.get("sold", false))
-	var button: Button = _button("%s    %d 源石锭%s" % [label, int(item.get("price", 0)), "    已售出" if sold else ""])
+	var sale: float = float(item.get("sale", 1.0))
+	var sale_text: String = "    %d折" % roundi(sale * 10.0) if sale < 1.0 and not sold else ""
+	var button: Button = _button("%s    %d 源石锭%s%s" % [label, int(item.get("price", 0)), sale_text, "    已售出" if sold else ""])
 	button.name = str(item.get("id", ""))
 	button.icon = texture
 	button.add_theme_constant_override("icon_max_width", 32)

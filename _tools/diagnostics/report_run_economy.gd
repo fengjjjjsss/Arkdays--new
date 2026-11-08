@@ -269,7 +269,7 @@ func _shop_room(tally: Dictionary, key: String) -> void:
 		if str(good.get("kind", "")) == "effect":
 			tally["shop_effect_slots"] = int(tally["shop_effect_slots"]) + 1
 	_buy_all(tally, key)
-	## 刷新价格同店递增：刷完仍留得下一件三选一效果的钱才刷。
+	## 刷新价格跨店累计递增：刷完仍留得下一件三选一效果的钱才刷。
 	while int(gs.get("originium_ingots")) >= int(shop.call("refresh_price", key)) + 10:
 		var wallet: int = int(gs.get("originium_ingots"))
 		if not bool(shop.call("refresh", key)):

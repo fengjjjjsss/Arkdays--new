@@ -48,9 +48,36 @@ static func _good(room_key: String, id: String) -> Dictionary:
 			return good
 	return {}
 
+## 按层取价目：取不超过当前层的最高档（第一、二层用基础价，第三、四层用"3"档，第五层用"5"档）。
+static func _floor_entry(table: Dictionary, floor_index: int) -> Variant:
+	var best: int = 0
+	var result: Variant = null
+	for key: Variant in table:
+		var tier: int = int(str(key))
+		if tier <= floor_index and tier > best:
+			best = tier
+			result = table[key]
+	return result
+
+## 回血、护盾与效果商品的本层基础价；未配置的层沿用prices。
+static func base_price_for(kind: String, floor_index: int) -> int:
+	var fallback: int = int(config().get("prices", {}).get(kind, 1))
+	var entry: Variant = _floor_entry(config().get("floor_prices", {}), floor_index)
+	if entry is Dictionary:
+		return int((entry as Dictionary).get(kind, fallback))
+	return fallback
+
+## 藏品本层基础价：逐件定价（缺省用prices.collectible），第三层起再加层加价。
+static func collectible_price(collectible_id: String, floor_index: int) -> int:
+	var value: int = int(config().get("collectible_prices", {}).get(collectible_id, config().get("prices", {}).get("collectible", 18)))
+	var bonus: Variant = _floor_entry(config().get("collectible_floor_bonus", {}), floor_index)
+	if bonus != null:
+		value += int(bonus)
+	return value
+
 ## 折扣按购买时持有藏品动态计算，单次向下取整。
 static func price(good: Dictionary) -> int:
-	var value: float = float(good.get("base_price", 0))
+	var value: float = float(good.get("base_price", 0)) * clampf(float(good.get("sale", 1.0)), 0.0, 1.0)
 	if str(good.get("kind", "")) == "effect" and CollectibleCatalog.has_owned("C016"):
 		value *= 1.0 - float(CollectibleCatalog.parameter("C016", "discount", 0.0))
 	elif str(good.get("kind", "")) == "collectible" and CollectibleCatalog.has_owned("C017"):
@@ -259,15 +286,13 @@ static func bank_status() -> Dictionary:
 	var deposited: int = int(run.get("deposited", 0))
 	return {"deposited": deposited, "jammed": bool(run.get("jammed", false)), "withdrawals": int(run.get("withdrawals", 0)), "remaining": maxi(0, int(config().get("bank", {}).get("max_deposit", 18)) - deposited), "balance": int(data["balance"]), "lifetime": int(data["lifetime"]), "current_cost": withdrawal_cost()}
 
-## 本店下一次刷新价格：基数×斐波那契(1、1、2、3、5……)，同店递增、换店重置；存钱罐可额外送一次免费首刷、降基数。
+## 本局下一次刷新价格：基数×斐波那契(1、1、2、3、5……)，按本局所有商店已付费刷新次数累计，换店不重置；存钱罐可让每店额外送一次免费首刷、降基数。
 static func refresh_price(room_key: String = "") -> int:
 	var features: Dictionary = ShopProgress.features()
-	var count: int = int(state(room_key).get("refresh_count", 0))
-	if bool(features.get("free_first_refresh", false)):
-		if count == 0:
-			return 0
-		## 免费那次是额外赠送，不占用递增序列。
-		count -= 1
+	var free_first: bool = bool(features.get("free_first_refresh", false))
+	if free_first and int(state(room_key).get("refresh_count", 0)) == 0:
+		return 0
+	var count: int = paid_refreshes(free_first)
 	var base: int = maxi(1, int(features.get("refresh_base", config().get("prices", {}).get("refresh", 10))))
 	var previous: int = 0
 	var current: int = 1
@@ -276,6 +301,15 @@ static func refresh_price(room_key: String = "") -> int:
 		previous = current
 		current = next
 	return base * current
+
+## 本局所有商店已付费的刷新次数；每店的免费首刷是额外赠送，不占用递增序列。
+static func paid_refreshes(free_first: bool) -> int:
+	var total: int = 0
+	for shop: Variant in _shops().values():
+		if shop is Dictionary:
+			var count: int = int((shop as Dictionary).get("refresh_count", 0))
+			total += maxi(0, count - 1) if free_first else count
+	return total
 
 ## 刷新不限次数，会替换未售出商品与候选，每次次数及seed保留在房间状态。
 static func refresh(room_key: String) -> bool:
@@ -301,6 +335,7 @@ static func _stock(shop: Dictionary) -> void:
 	if CollectibleCatalog.has_owned("C038"):
 		count += maxi(0, int(CollectibleCatalog.parameter("C038", "extra_slots", 0)))
 	var membership: Dictionary = config().get("membership", {})
+	var floor_index: int = CollectibleCatalog.current_chapter() ## 商品价按建库存时所在层定档。
 	var list: Array[Dictionary] = []
 	var reserved: Array[String] = []
 	for index: int in range(count):
@@ -308,7 +343,7 @@ static func _stock(shop: Dictionary) -> void:
 		## 两格固定效果栏占据普通商品之后的序号，会员额外槽顺延两位。
 		var ordinal: int = index + 2 if extra else index
 		if index == base_count:
-			list.append_array(_fixed_effect_goods(shop, weights, bool(features["effect5"]), base_count))
+			list.append_array(_fixed_effect_goods(shop, weights, bool(features["effect5"]), base_count, floor_index))
 		var slot_weights: Dictionary = membership.get("weights", weights) if extra else weights
 		var keys: Array[String] = ["health", "shield", "collectible", "effect3", "effect4"]
 		if extra:
@@ -325,27 +360,43 @@ static func _stock(shop: Dictionary) -> void:
 			if roll < 0:
 				selected = key
 				break
-		var good: Dictionary = {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal], "ordinal": ordinal, "kind": selected, "sold": false, "size": 0, "collectible_id": "", "base_price": int(config().get("prices", {}).get(selected, 1))}
+		var good: Dictionary = {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal], "ordinal": ordinal, "kind": selected, "sold": false, "size": 0, "collectible_id": "", "base_price": base_price_for(selected, floor_index)}
 		if selected.begins_with("effect"):
 			good["kind"] = "effect"
 			good["size"] = int(selected.trim_prefix("effect"))
 		elif selected == "collectible":
-			good["collectible_id"] = _roll_collectible(rng, reserved, extra)
+			good["collectible_id"] = _roll_collectible(rng, reserved, extra, floor_index)
 			reserved.append(str(good["collectible_id"]))
+			good["base_price"] = collectible_price(str(good["collectible_id"]), floor_index)
 		list.append(good)
 	if count == base_count:
-		list.append_array(_fixed_effect_goods(shop, weights, bool(features["effect5"]), base_count))
+		list.append_array(_fixed_effect_goods(shop, weights, bool(features["effect5"]), base_count, floor_index))
+	_roll_sales(shop, list)
 	shop["goods"] = list
 
+## 打折：每件商品按sales配置依次判定（如5%六折、10%八折；存钱罐150档改用features里的更高概率），独立随机源，不扰动商品抽取；折扣写入库存快照，刷新才会重判。
+static func _roll_sales(shop: Dictionary, list: Array[Dictionary]) -> void:
+	var sales: Array = ShopProgress.features().get("sales", config().get("sales", []))
+	for good: Dictionary in list:
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = hash("%d|%d|%d|sale" % [int(shop["seed"]), int(shop["refresh_count"]), int(good["ordinal"])])
+		var roll: float = rng.randf()
+		for entry: Variant in sales:
+			var sale: Dictionary = entry as Dictionary
+			roll -= float(sale.get("chance", 0.0))
+			if roll < 0.0:
+				good["sale"] = float(sale.get("multiplier", 1.0))
+				break
+
 ## 两格固定效果栏：第一格候选数按权重抽取，第二格固定为效果三选一，序号依次占用ordinal与ordinal+1。
-static func _fixed_effect_goods(shop: Dictionary, weights: Dictionary, effect5: bool, ordinal: int) -> Array[Dictionary]:
-	var weighted: Dictionary = _fixed_effect_good(shop, weights, effect5, ordinal)
-	var three: Dictionary = {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal + 1], "ordinal": ordinal + 1, "kind": "effect", "sold": false, "size": 3, "collectible_id": "", "base_price": int(config().get("prices", {}).get("effect3", 1)), "fixed_effect": true}
+static func _fixed_effect_goods(shop: Dictionary, weights: Dictionary, effect5: bool, ordinal: int, floor_index: int) -> Array[Dictionary]:
+	var weighted: Dictionary = _fixed_effect_good(shop, weights, effect5, ordinal, floor_index)
+	var three: Dictionary = {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal + 1], "ordinal": ordinal + 1, "kind": "effect", "sold": false, "size": 3, "collectible_id": "", "base_price": base_price_for("effect3", floor_index), "fixed_effect": true}
 	var result: Array[Dictionary] = [weighted, three]
 	return result
 
 ## 权重效果栏：普通商品之外再给一格效果，候选数按本店现行权重在效果档中抽取；独立随机源，不扰动其余商品。
-static func _fixed_effect_good(shop: Dictionary, weights: Dictionary, effect5: bool, ordinal: int) -> Dictionary:
+static func _fixed_effect_good(shop: Dictionary, weights: Dictionary, effect5: bool, ordinal: int, floor_index: int) -> Dictionary:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (int(shop["seed"]) ^ 0x45464658) + int(shop["refresh_count"]) * 1000003
 	var keys: Array[String] = ["effect3", "effect4"]
@@ -361,27 +412,37 @@ static func _fixed_effect_good(shop: Dictionary, weights: Dictionary, effect5: b
 		if roll < 0:
 			selected = key
 			break
-	return {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal], "ordinal": ordinal, "kind": "effect", "sold": false, "size": int(selected.trim_prefix("effect")), "collectible_id": "", "base_price": int(config().get("prices", {}).get(selected, 1)), "fixed_effect": true}
+	return {"id": "shop_%d_%d" % [int(shop["refresh_count"]), ordinal], "ordinal": ordinal, "kind": "effect", "sold": false, "size": int(selected.trim_prefix("effect")), "collectible_id": "", "base_price": base_price_for(selected, floor_index), "fixed_effect": true}
 
 ## 从未拥有、未预留的正式藏品随机，耗尽才提供可重复热水壶。
-static func _roll_collectible(rng: RandomNumberGenerator, reserved: Array[String], prefer_rare: bool = false) -> String:
+static func _roll_collectible(rng: RandomNumberGenerator, reserved: Array[String], prefer_rare: bool = false, floor_index: int = 0) -> String:
 	var rows: Array[Dictionary] = []
 	var total: float = 0.0
 	for row: Dictionary in CollectibleCatalog.reward_rows("shop"):
 		if not reserved.has(str(row["collectible_id"])):
 			rows.append(row)
-			total += _collectible_weight(row, prefer_rare)
+			total += _collectible_weight(row, prefer_rare, floor_index)
 	var roll: float = rng.randf() * total
 	for row: Dictionary in rows:
-		roll -= _collectible_weight(row, prefer_rare)
+		roll -= _collectible_weight(row, prefer_rare, floor_index)
 		if roll < 0:
 			return str(row["collectible_id"])
 	return "hot_water_kettle"
 
-## 会员额外槽只调整稀有权重，普通槽保持原有分布。
-static func _collectible_weight(row: Dictionary, prefer_rare: bool) -> float:
+## 会员额外槽只调整稀有权重；前几层再按藏品基础价偏向低价，其余保持原有分布。
+static func _collectible_weight(row: Dictionary, prefer_rare: bool, floor_index: int = 0) -> float:
 	var multiplier: float = 1.0
 	if prefer_rare:
 		var multipliers: Dictionary = config().get("membership", {}).get("rarity_multipliers", {})
 		multiplier = maxf(0.0, float(multipliers.get(str(row.get("rarity", "普通")), 1.0)))
-	return CollectibleCatalog.reward_weight(row) * multiplier
+	return CollectibleCatalog.reward_weight(row) * multiplier * cheap_bias(str(row.get("collectible_id", "")), floor_index)
+
+## 低价偏好倍率：在max_floor及以下的层，按基础价在cheap_price～dear_price间线性插值cheap_weight～dear_weight；其余层为1。
+static func cheap_bias(collectible_id: String, floor_index: int) -> float:
+	var bias: Dictionary = config().get("early_cheap_bias", {})
+	if bias.is_empty() or floor_index < 1 or floor_index > int(bias.get("max_floor", 0)):
+		return 1.0
+	var cheap: float = float(bias.get("cheap_price", 16))
+	var dear: float = float(bias.get("dear_price", 26))
+	var t: float = clampf((float(collectible_price(collectible_id, 1)) - cheap) / maxf(1.0, dear - cheap), 0.0, 1.0)
+	return maxf(0.0, lerpf(float(bias.get("cheap_weight", 1.0)), float(bias.get("dear_weight", 1.0)), t))

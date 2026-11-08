@@ -10,6 +10,23 @@
     "wash": 8,
     "refresh": 10
   },
+  "floor_prices": {
+    "3": {"health": 8, "shield": 7, "effect3": 16, "effect4": 24, "effect5": 32},
+    "5": {"health": 11, "shield": 10, "effect3": 24, "effect4": 32, "effect5": 44}
+  },
+  "sales": [{"chance": 0.05, "multiplier": 0.6}, {"chance": 0.1, "multiplier": 0.8}],
+  "early_cheap_bias": {"max_floor": 3, "cheap_price": 16, "dear_price": 26, "cheap_weight": 2.0, "dear_weight": 0.5},
+  "collectible_floor_bonus": {"3": 14, "5": 30},
+  "collectible_prices": {
+    "C001": 18, "C002": 17, "C003": 16, "C004": 22, "C005": 22, "C006": 18, "C007": 17, "C008": 20,
+    "C009": 22, "C010": 18, "C011": 20, "C012": 20, "C013": 18, "C014": 20, "C015": 24, "C016": 18,
+    "C017": 18, "C018": 18, "C020": 18, "C021": 17, "C022": 22, "C023": 17, "C024": 23, "C025": 22,
+    "C026": 17, "C027": 24, "C028": 22, "C029": 23, "C030": 25, "C031": 22, "C032": 20, "C033": 22,
+    "C038": 22, "C039": 24, "C040": 18, "C041": 22, "C042": 23, "C043": 18, "C044": 22, "C045": 22,
+    "C046": 16, "C047": 20, "C048": 17, "C049": 18, "C050": 18, "C051": 20, "C052": 20, "C053": 24,
+    "C054": 25, "C055": 22, "C056": 22, "C057": 22, "C058": 26, "C059": 26, "C060": 17, "C061": 23,
+    "C063": 21, "C064": 22, "C065": 24, "hot_water_kettle": 16
+  },
   "weights": {
     "health": 20,
     "shield": 20,
@@ -28,14 +45,14 @@
   },
   "bank_unlocks": [
     {
-      "threshold": 50,
+      "threshold": 25,
       "label": "首次刷新免费",
       "features": {
         "free_first_refresh": true
       }
     },
     {
-      "threshold": 100,
+      "threshold": 50,
       "label": "更多商品",
       "features": {
         "stock_min": 5,
@@ -43,26 +60,33 @@
       }
     },
     {
-      "threshold": 200,
+      "threshold": 75,
       "label": "更好商品",
       "features": {
         "effect5": true
       }
     },
     {
-      "threshold": 350,
+      "threshold": 100,
       "label": "刷新需要的金额更少",
       "features": {
         "refresh_base": 5
       }
     },
     {
-      "threshold": 500,
+      "threshold": 125,
       "label": "更多且更好商品",
       "features": {
         "stock_min": 6,
         "stock_max": 7,
         "better": true
+      }
+    },
+    {
+      "threshold": 150,
+      "label": "更多折扣",
+      "features": {
+        "sales": [{"chance": 0.08, "multiplier": 0.6}, {"chance": 0.15, "multiplier": 0.8}]
       }
     }
   ],
