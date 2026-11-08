@@ -96,17 +96,6 @@ tactics_notes = {
 "spawn": [22.0, 8.0],
 "spawn_clear_5x5": false
 },
-"Blue3": {
-"cell": [22.0, 26.0],
-"player_path_cells": 30.0,
-"post_route": "squad_doctrine",
-"role": "flank",
-"route": ["sw_island", "front_south"],
-"route_cells": 20.0,
-"second_approach": true,
-"spawn": [22.0, 23.0],
-"spawn_clear_5x5": true
-},
 "Blue4": {
 "cell": [32.0, 13.0],
 "player_path_cells": 31.0,
@@ -117,17 +106,6 @@ tactics_notes = {
 "second_approach": true,
 "spawn": [32.0, 16.0],
 "spawn_clear_5x5": true
-},
-"Blue5": {
-"cell": [32.0, 18.0],
-"player_path_cells": 32.0,
-"post_route": "hold_key",
-"role": "flank",
-"route": ["center", "sw_island", "west_mid"],
-"route_cells": 37.0,
-"second_approach": true,
-"spawn": [32.0, 21.0],
-"spawn_clear_5x5": false
 },
 "Blue6": {
 "cell": [39.0, 8.0],
@@ -206,9 +184,7 @@ waves = Array[Dictionary]([{
 "Blue0": ["strong_squad_weilong2"],
 "Blue1": [],
 "Blue2": ["strong_squad_arts_master1_yaoguai4"],
-"Blue3": [],
 "Blue4": ["weak_squad_police4"],
-"Blue5": [],
 "Blue6": ["strong_squad_rhodes5"],
 "Blue7": []
 },
@@ -218,9 +194,7 @@ waves = Array[Dictionary]([{
 "Blue0": [Array[String](["weilong", "weilong"])],
 "Blue1": [],
 "Blue2": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue3": [],
 "Blue4": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])],
-"Blue5": [],
 "Blue6": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue7": []
 },
@@ -228,9 +202,7 @@ waves = Array[Dictionary]([{
 "Blue0": [57000.0],
 "Blue1": [],
 "Blue2": [57002.0],
-"Blue3": [],
 "Blue4": [57004.0],
-"Blue5": [],
 "Blue6": [57006.0],
 "Blue7": []
 }
@@ -239,9 +211,7 @@ waves = Array[Dictionary]([{
 "Blue0": ["c5_strong_group_elite_air8"],
 "Blue1": [],
 "Blue2": [],
-"Blue3": [],
 "Blue4": ["strong_phalanx_mixed8"],
-"Blue5": [],
 "Blue6": [],
 "Blue7": ["strong_squad_arts_master1_yaoguai4"]
 },
@@ -251,9 +221,7 @@ waves = Array[Dictionary]([{
 "Blue0": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [],
 "Blue2": [],
-"Blue3": [],
 "Blue4": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
-"Blue5": [],
 "Blue6": [],
 "Blue7": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])]
 },
@@ -261,20 +229,16 @@ waves = Array[Dictionary]([{
 "Blue0": [57020.0],
 "Blue1": [],
 "Blue2": [],
-"Blue3": [],
 "Blue4": [57024.0],
-"Blue5": [],
 "Blue6": [],
 "Blue7": [57027.0]
 }
 }, {
 "gates": {
 "Blue0": [],
-"Blue1": [],
+"Blue1": ["c5_strong_squad_hound_elite6"],
 "Blue2": ["strong_group_heli1_police4"],
-"Blue3": ["c5_strong_squad_hound_elite6"],
 "Blue4": [],
-"Blue5": [],
 "Blue6": [],
 "Blue7": []
 },
@@ -282,21 +246,17 @@ waves = Array[Dictionary]([{
 "name": "03 · 火力压制",
 "rosters": {
 "Blue0": [],
-"Blue1": [],
+"Blue1": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
 "Blue2": [Array[String](["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"])],
-"Blue3": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
 "Blue4": [],
-"Blue5": [],
 "Blue6": [],
 "Blue7": []
 },
 "seeds": {
 "Blue0": [],
-"Blue1": [],
+"Blue1": [57033.0],
 "Blue2": [57032.0],
-"Blue3": [57033.0],
 "Blue4": [],
-"Blue5": [],
 "Blue6": [],
 "Blue7": []
 }
@@ -305,9 +265,7 @@ waves = Array[Dictionary]([{
 "Blue0": [],
 "Blue1": ["c5_strong_group_elite_air11"],
 "Blue2": [],
-"Blue3": [],
-"Blue4": [],
-"Blue5": ["c5_strong_group_elite_car6"],
+"Blue4": ["c5_strong_group_elite_car6"],
 "Blue6": [],
 "Blue7": ["strong_squad_rhodes5"]
 },
@@ -317,9 +275,7 @@ waves = Array[Dictionary]([{
 "Blue0": [],
 "Blue1": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue2": [],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue4": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
 "Blue6": [],
 "Blue7": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])]
 },
@@ -327,9 +283,7 @@ waves = Array[Dictionary]([{
 "Blue0": [],
 "Blue1": [57041.0],
 "Blue2": [],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [57045.0],
+"Blue4": [57045.0],
 "Blue6": [],
 "Blue7": [57047.0]
 }
@@ -338,9 +292,7 @@ waves = Array[Dictionary]([{
 "Blue0": ["c5_boss_angelina_group"],
 "Blue1": [],
 "Blue2": [],
-"Blue3": [],
 "Blue4": ["strong_group_heli1_weilong2_arts_master2"],
-"Blue5": [],
 "Blue6": ["c5_strong_squad_mortar_suppress5"],
 "Blue7": []
 },
@@ -350,9 +302,7 @@ waves = Array[Dictionary]([{
 "Blue0": [Array[String](["enemy_angelina", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [],
 "Blue2": [],
-"Blue3": [],
 "Blue4": [Array[String](["helicopter", "weilong", "weilong", "arts_master", "arts_master"])],
-"Blue5": [],
 "Blue6": [Array[String](["c5_police_mortar", "c5_police_mortar", "c5_police_mortar", "c5_police_mortar"])],
 "Blue7": []
 },
@@ -360,9 +310,7 @@ waves = Array[Dictionary]([{
 "Blue0": [57050.0],
 "Blue1": [],
 "Blue2": [],
-"Blue3": [],
 "Blue4": [57054.0],
-"Blue5": [],
 "Blue6": [57056.0],
 "Blue7": []
 }
@@ -371,9 +319,7 @@ checkpoint_routes = {
 "Blue0": ["front_north", "west_mid"],
 "Blue1": ["front_south", "west_mid"],
 "Blue2": ["nw_island", "front_north"],
-"Blue3": ["sw_island", "front_south"],
 "Blue4": ["center", "nw_island", "west_mid"],
-"Blue5": ["center", "sw_island", "west_mid"],
 "Blue6": ["north_mid", "north_arc", "front_north"],
 "Blue7": ["south_mid", "south_arc", "front_south"]
 }
