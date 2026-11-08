@@ -1,40 +1,8 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://51prkioksd8w"]
 
-[ext_resource type="Texture2D" path="res://resources/texture/floor4/enemies/lungmen_police_melee_move.png" id="move"]
-[ext_resource type="Texture2D" path="res://resources/texture/floor4/enemies/lungmen_police_melee_attack.png" id="attack"]
-[ext_resource type="Texture2D" path="res://resources/texture/floor4/enemies/lungmen_police_melee_down.png" id="down"]
-
-[sub_resource type="AtlasTexture" id="move_0"]
-atlas = ExtResource("move")
-region = Rect2(0, 0, 232, 232)
-
-[sub_resource type="AtlasTexture" id="move_1"]
-atlas = ExtResource("move")
-region = Rect2(232, 0, 232, 232)
-
-[sub_resource type="AtlasTexture" id="move_2"]
-atlas = ExtResource("move")
-region = Rect2(464, 0, 232, 232)
-
-[sub_resource type="AtlasTexture" id="move_3"]
-atlas = ExtResource("move")
-region = Rect2(696, 0, 232, 232)
-
-[sub_resource type="AtlasTexture" id="move_4"]
-atlas = ExtResource("move")
-region = Rect2(928, 0, 232, 232)
-
-[sub_resource type="AtlasTexture" id="move_5"]
-atlas = ExtResource("move")
-region = Rect2(1160, 0, 232, 232)
-
-[sub_resource type="AtlasTexture" id="move_6"]
-atlas = ExtResource("move")
-region = Rect2(1392, 0, 232, 232)
-
-[sub_resource type="AtlasTexture" id="move_7"]
-atlas = ExtResource("move")
-region = Rect2(1624, 0, 232, 232)
+[ext_resource type="Texture2D" uid="uid://xojoeyl04bhs" path="res://resources/texture/floor4/enemies/lungmen_police_melee_attack.png" id="attack"]
+[ext_resource type="Texture2D" uid="uid://bmus18jkraush" path="res://resources/texture/floor4/enemies/lungmen_police_melee_down.png" id="down"]
+[ext_resource type="Texture2D" uid="uid://b2ydbg7pb4dde" path="res://resources/texture/floor4/enemies/lungmen_police_melee_move.png" id="move"]
 
 [sub_resource type="AtlasTexture" id="attack_0"]
 atlas = ExtResource("attack")
@@ -84,9 +52,112 @@ region = Rect2(464, 0, 232, 232)
 atlas = ExtResource("down")
 region = Rect2(696, 0, 232, 232)
 
+[sub_resource type="AtlasTexture" id="move_0"]
+atlas = ExtResource("move")
+region = Rect2(0, 0, 232, 232)
+
+[sub_resource type="AtlasTexture" id="move_1"]
+atlas = ExtResource("move")
+region = Rect2(232, 0, 232, 232)
+
+[sub_resource type="AtlasTexture" id="move_2"]
+atlas = ExtResource("move")
+region = Rect2(464, 0, 232, 232)
+
+[sub_resource type="AtlasTexture" id="move_3"]
+atlas = ExtResource("move")
+region = Rect2(696, 0, 232, 232)
+
+[sub_resource type="AtlasTexture" id="move_4"]
+atlas = ExtResource("move")
+region = Rect2(928, 0, 232, 232)
+
+[sub_resource type="AtlasTexture" id="move_5"]
+atlas = ExtResource("move")
+region = Rect2(1160, 0, 232, 232)
+
+[sub_resource type="AtlasTexture" id="move_6"]
+atlas = ExtResource("move")
+region = Rect2(1392, 0, 232, 232)
+
+[sub_resource type="AtlasTexture" id="move_7"]
+atlas = ExtResource("move")
+region = Rect2(1624, 0, 232, 232)
+
 [resource]
-animations = [
-{"frames": [{"duration": 1.0, "texture": SubResource("move_0")}, {"duration": 1.0, "texture": SubResource("move_1")}, {"duration": 1.0, "texture": SubResource("move_2")}, {"duration": 1.0, "texture": SubResource("move_3")}, {"duration": 1.0, "texture": SubResource("move_4")}, {"duration": 1.0, "texture": SubResource("move_5")}, {"duration": 1.0, "texture": SubResource("move_6")}, {"duration": 1.0, "texture": SubResource("move_7")}], "loop": true, "name": &"move", "speed": 10.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("attack_0")}, {"duration": 1.0, "texture": SubResource("attack_1")}, {"duration": 1.0, "texture": SubResource("attack_2")}, {"duration": 1.0, "texture": SubResource("attack_3")}, {"duration": 1.0, "texture": SubResource("attack_4")}, {"duration": 1.0, "texture": SubResource("attack_5")}, {"duration": 1.0, "texture": SubResource("attack_6")}, {"duration": 1.0, "texture": SubResource("attack_7")}], "loop": false, "name": &"attack", "speed": 10.0},
-{"frames": [{"duration": 1.0, "texture": SubResource("down_0")}, {"duration": 1.0, "texture": SubResource("down_1")}, {"duration": 1.0, "texture": SubResource("down_2")}, {"duration": 1.0, "texture": SubResource("down_3")}], "loop": false, "name": &"down", "speed": 10.0}
-]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("attack_7")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("down_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("down_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("down_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("down_3")
+}],
+"loop": 0,
+"name": &"down",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("move_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("move_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("move_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("move_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("move_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("move_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("move_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("move_7")
+}],
+"loop": 1,
+"name": &"move",
+"speed": 10.0
+}]
