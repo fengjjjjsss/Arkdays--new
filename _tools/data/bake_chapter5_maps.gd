@@ -82,6 +82,9 @@ func _encounter(d: Dictionary) -> Resource:
 		var seeds: Dictionary = {}
 		var count: int = 0
 		for gate_index: int in range(gate_count):
+			## 删减掉的蓝门保留序号但不建门，波次里也不留它的空键。
+			if bool((d["blue"][gate_index] as Dictionary).get("removed", false)):
+				continue
 			gates["Blue%d" % gate_index] = []
 			rosters["Blue%d" % gate_index] = []
 			seeds["Blue%d" % gate_index] = []
@@ -205,6 +208,9 @@ func _scene(d: Dictionary, encounter: Resource) -> Node2D:
 		_add(platform, preview)
 	for index: int in range((d["blue"] as Array).size()):
 		var gate: Dictionary = d["blue"][index] as Dictionary
+		## 删减掉的蓝门（任务书 GATE_TRIM）不建门组，其余门名不变。
+		if bool(gate.get("removed", false)):
+			continue
 		var door: Node2D = _door("Blue%d" % index, gate["cell"] as Array, true, Vector2(float(gate["offset"][0]), float(gate["offset"][1])) * 16.0)
 		door.set_meta(&"response_role", str(gate["role"]))
 		_widen(door, int(gate.get("columns", 3)))

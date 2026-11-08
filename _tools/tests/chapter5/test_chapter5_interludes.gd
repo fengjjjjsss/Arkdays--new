@@ -767,7 +767,7 @@ func _test_cancellations() -> void:
 	var room: Node2D = await _new_room("c5_hard_2")
 	var battle: Node = room.get_node("WaveSpawner")
 	var task: Node = room.get_node("BattleInterlude")
-	_capture(_door(room, "Blue4"), 600000)
+	_capture(_door(room, "Blue2"), 600000)
 	await _frames(2)
 	_deploy(battle, _row_wave("f5_hard_2_rush_w2"))
 	_check(_unit(room) == null and int(task.get("spawned_count")) == 0, "captured gate suppresses the interlude slot")

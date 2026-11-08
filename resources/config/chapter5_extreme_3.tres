@@ -7,7 +7,7 @@ script = ExtResource("1_bovdk")
 tier = "extreme"
 garrisons = Array[Dictionary]([{
 "code": "M",
-"gate": "Blue2",
+"gate": "Blue6",
 "hold": [488.0, 568.0],
 "id": "G1",
 "roster": Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]),
@@ -40,7 +40,7 @@ garrisons = Array[Dictionary]([{
 }])
 interlude_candidates = Array[Dictionary]([{
 "code": "T",
-"gate": "Blue7",
+"gate": "Blue11",
 "interlude": "elite_supply_convoy",
 "replaces": "c5_strong_group_elite_car6",
 "slot": 0,
@@ -123,17 +123,6 @@ tactics_notes = {
 "spawn": [33.0, 11.0],
 "spawn_clear_5x5": true
 },
-"Blue1": {
-"cell": [43.0, 19.0],
-"player_path_cells": 18.0,
-"post_route": "hold_key",
-"role": "front",
-"route": ["ne_quarter", "east_gap", "core"],
-"route_cells": 22.0,
-"second_approach": true,
-"spawn": [43.0, 16.0],
-"spawn_clear_5x5": true
-},
 "Blue10": {
 "cell": [55.0, 39.0],
 "player_path_cells": 44.0,
@@ -156,50 +145,6 @@ tactics_notes = {
 "spawn": [8.0, 39.0],
 "spawn_clear_5x5": false
 },
-"Blue2": {
-"cell": [28.0, 33.0],
-"player_path_cells": 17.0,
-"post_route": "hold_key",
-"role": "front",
-"route": ["south_field", "south_gap", "core"],
-"route_cells": 19.0,
-"second_approach": true,
-"spawn": [31.0, 33.0],
-"spawn_clear_5x5": false
-},
-"Blue3": {
-"cell": [17.0, 25.0],
-"player_path_cells": 18.0,
-"post_route": "hold_key",
-"role": "front",
-"route": ["sw_quarter", "west_gap", "core"],
-"route_cells": 32.0,
-"second_approach": true,
-"spawn": [17.0, 22.0],
-"spawn_clear_5x5": true
-},
-"Blue4": {
-"cell": [30.0, 5.0],
-"player_path_cells": 19.0,
-"post_route": "hold_key",
-"role": "flank",
-"route": ["north_road", "nw_quarter", "west_gap"],
-"route_cells": 39.0,
-"second_approach": true,
-"spawn": [30.0, 8.0],
-"spawn_clear_5x5": true
-},
-"Blue5": {
-"cell": [51.0, 9.0],
-"player_path_cells": 36.0,
-"post_route": "hold_key",
-"role": "flank",
-"route": ["ne_quarter", "east_ruins", "east_gap"],
-"route_cells": 35.0,
-"second_approach": true,
-"spawn": [48.0, 9.0],
-"spawn_clear_5x5": false
-},
 "Blue6": {
 "cell": [34.0, 40.0],
 "player_path_cells": 24.0,
@@ -210,17 +155,6 @@ tactics_notes = {
 "second_approach": true,
 "spawn": [34.0, 37.0],
 "spawn_clear_5x5": true
-},
-"Blue7": {
-"cell": [10.0, 30.0],
-"player_path_cells": 30.0,
-"post_route": "hold_key",
-"role": "flank",
-"route": ["west_south", "west_ruins", "west_gap"],
-"route_cells": 34.0,
-"second_approach": true,
-"spawn": [13.0, 30.0],
-"spawn_clear_5x5": false
 },
 "Blue8": {
 "cell": [5.0, 6.0],
@@ -246,8 +180,8 @@ tactics_notes = {
 }
 },
 "interludes": [{
-"evac_gate": "Blue11",
-"gate": "Blue7",
+"evac_gate": "Blue8",
+"gate": "Blue11",
 "id": "f5_extreme_3_convoy_w3",
 "replaces": "c5_strong_group_elite_car6",
 "route": ["west_south"],
@@ -317,60 +251,36 @@ room_id = "c5_extreme_3"
 waves = Array[Dictionary]([{
 "gates": {
 "Blue0": ["strong_phalanx_mixed8"],
-"Blue1": [],
 "Blue10": [],
 "Blue11": [],
-"Blue2": [],
-"Blue3": ["c5_weak_squad_mortar_cover5"],
-"Blue4": [],
-"Blue5": [],
 "Blue6": ["c5_strong_phalanx_shell_cover6"],
-"Blue7": [],
-"Blue8": [],
+"Blue8": ["c5_weak_squad_mortar_cover5"],
 "Blue9": ["strong_squad_rhodes5"]
 },
 "hostile_count": 23.0,
 "name": "01 · 接敌展开",
 "rosters": {
 "Blue0": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
-"Blue1": [],
 "Blue10": [],
 "Blue11": [],
-"Blue2": [],
-"Blue3": [Array[String](["police_melee", "police_melee", "c5_police_mortar", "c5_police_mortar"])],
-"Blue4": [],
-"Blue5": [],
 "Blue6": [Array[String](["c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "police_ranged", "police_ranged"])],
-"Blue7": [],
-"Blue8": [],
+"Blue8": [Array[String](["police_melee", "police_melee", "c5_police_mortar", "c5_police_mortar"])],
 "Blue9": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])]
 },
 "seeds": {
 "Blue0": [61000.0],
-"Blue1": [],
 "Blue10": [],
 "Blue11": [],
-"Blue2": [],
-"Blue3": [61003.0],
-"Blue4": [],
-"Blue5": [],
 "Blue6": [61006.0],
-"Blue7": [],
-"Blue8": [],
+"Blue8": [61003.0],
 "Blue9": [61009.0]
 }
 }, {
 "gates": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": ["c5_strong_squad_mortar_suppress5"],
-"Blue11": [],
-"Blue2": ["c5_strong_squad_breach5"],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [],
-"Blue6": [],
-"Blue7": ["c5_strong_group_elite_car6"],
+"Blue11": ["c5_strong_group_elite_car6"],
+"Blue6": ["c5_strong_squad_breach5"],
 "Blue8": [],
 "Blue9": []
 },
@@ -378,134 +288,80 @@ waves = Array[Dictionary]([{
 "name": "02 · 侧翼交错",
 "rosters": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": [Array[String](["c5_police_mortar", "c5_police_mortar", "c5_police_mortar", "c5_police_mortar"])],
-"Blue11": [],
-"Blue2": [Array[String](["c5_shelled_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_shelled_elite"])],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [],
-"Blue6": [],
-"Blue7": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue11": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue6": [Array[String](["c5_shelled_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_shelled_elite"])],
 "Blue8": [],
 "Blue9": []
 },
 "seeds": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": [61030.0],
-"Blue11": [],
-"Blue2": [61022.0],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [],
-"Blue6": [],
-"Blue7": [61027.0],
+"Blue11": [61027.0],
+"Blue6": [61022.0],
 "Blue8": [],
 "Blue9": []
 }
 }, {
 "gates": {
-"Blue0": ["c5_strong_group_elite_air8"],
-"Blue1": [],
+"Blue0": ["c5_strong_group_elite_air8", "strong_phalanx_mixed8"],
 "Blue10": [],
 "Blue11": ["strong_squad_rhodes5"],
-"Blue2": [],
-"Blue3": [],
-"Blue4": ["strong_phalanx_mixed8"],
-"Blue5": [],
 "Blue6": [],
-"Blue7": [],
 "Blue8": [],
 "Blue9": []
 },
 "hostile_count": 21.0,
 "name": "03 · 火力压制",
 "rosters": {
-"Blue0": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue1": [],
+"Blue0": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]), Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
 "Blue10": [],
 "Blue11": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue2": [],
-"Blue3": [],
-"Blue4": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
-"Blue5": [],
 "Blue6": [],
-"Blue7": [],
 "Blue8": [],
 "Blue9": []
 },
 "seeds": {
-"Blue0": [61030.0],
-"Blue1": [],
+"Blue0": [61030.0, 61034.0],
 "Blue10": [],
 "Blue11": [61041.0],
-"Blue2": [],
-"Blue3": [],
-"Blue4": [61034.0],
-"Blue5": [],
 "Blue6": [],
-"Blue7": [],
 "Blue8": [],
 "Blue9": []
 }
 }, {
 "gates": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": [],
-"Blue11": [],
-"Blue2": [],
-"Blue3": ["c5_boss_eyjafjalla_group"],
-"Blue4": [],
-"Blue5": ["c5_strong_group_elite_car6"],
+"Blue11": ["c5_boss_eyjafjalla_group"],
 "Blue6": [],
-"Blue7": [],
 "Blue8": ["c5_strong_group_elite_air8"],
-"Blue9": []
+"Blue9": ["c5_strong_group_elite_car6"]
 },
 "hostile_count": 23.0,
 "name": "04 · 主力投入",
 "rosters": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": [],
-"Blue11": [],
-"Blue2": [],
-"Blue3": [Array[String](["enemy_eyjafjalla", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "arts_master", "arts_master", "arts_master", "arts_master"])],
-"Blue4": [],
-"Blue5": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
+"Blue11": [Array[String](["enemy_eyjafjalla", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "rhodes_caster_elite", "arts_master", "arts_master", "arts_master", "arts_master"])],
 "Blue6": [],
-"Blue7": [],
 "Blue8": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue9": []
+"Blue9": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])]
 },
 "seeds": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": [],
-"Blue11": [],
-"Blue2": [],
-"Blue3": [61063.0],
-"Blue4": [],
-"Blue5": [61055.0],
+"Blue11": [61063.0],
 "Blue6": [],
-"Blue7": [],
 "Blue8": [61058.0],
-"Blue9": []
+"Blue9": [61055.0]
 }
 }, {
 "gates": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": ["strong_phalanx_mixed8"],
 "Blue11": [],
-"Blue2": [],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [],
 "Blue6": ["c5_boss_angelina_group"],
-"Blue7": [],
 "Blue8": [],
 "Blue9": ["weak_group_rhodes11"]
 },
@@ -513,44 +369,26 @@ waves = Array[Dictionary]([{
 "name": "05 · 战线转折",
 "rosters": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])],
 "Blue11": [],
-"Blue2": [],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [],
 "Blue6": [Array[String](["enemy_angelina", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue7": [],
 "Blue8": [],
 "Blue9": [Array[String](["rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_elite"])]
 },
 "seeds": {
 "Blue0": [],
-"Blue1": [],
 "Blue10": [61070.0],
 "Blue11": [],
-"Blue2": [],
-"Blue3": [],
-"Blue4": [],
-"Blue5": [],
 "Blue6": [61066.0],
-"Blue7": [],
 "Blue8": [],
 "Blue9": [61069.0]
 }
 }])
 checkpoint_routes = {
 "Blue0": ["north_field", "north_gap", "core"],
-"Blue1": ["ne_quarter", "east_gap", "core"],
 "Blue10": ["south_road", "se_quarter", "south_gap"],
 "Blue11": ["west_south", "sw_quarter", "south_gap"],
-"Blue2": ["south_field", "south_gap", "core"],
-"Blue3": ["sw_quarter", "west_gap", "core"],
-"Blue4": ["north_road", "nw_quarter", "west_gap"],
-"Blue5": ["ne_quarter", "east_ruins", "east_gap"],
 "Blue6": ["south_field", "se_quarter", "east_gap"],
-"Blue7": ["west_south", "west_ruins", "west_gap"],
 "Blue8": ["north_road", "north_field", "north_gap"],
 "Blue9": ["ne_quarter", "north_field", "north_gap"]
 }

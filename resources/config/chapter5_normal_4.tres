@@ -106,17 +106,6 @@ tactics_notes = {
 "spawn": [32.0, 6.0],
 "spawn_clear_5x5": false
 },
-"Blue4": {
-"cell": [39.0, 19.0],
-"player_path_cells": 36.0,
-"post_route": "squad_doctrine",
-"role": "flank",
-"route": ["mid_node", "bend_south", "south_road"],
-"route_cells": 31.0,
-"second_approach": true,
-"spawn": [39.0, 16.0],
-"spawn_clear_5x5": true
-},
 "Blue5": {
 "cell": [49.0, 23.0],
 "player_path_cells": 70.0,
@@ -192,8 +181,7 @@ waves = Array[Dictionary]([{
 "Blue0": ["c5_strong_squad_hound_elite6"],
 "Blue1": [],
 "Blue2": ["weak_squad_police4"],
-"Blue3": [],
-"Blue4": ["c5_weak_squad_mortar_cover5"],
+"Blue3": ["c5_weak_squad_mortar_cover5"],
 "Blue5": [],
 "Blue6": []
 },
@@ -203,8 +191,7 @@ waves = Array[Dictionary]([{
 "Blue0": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
 "Blue1": [],
 "Blue2": [Array[String](["police_melee", "police_melee", "police_ranged", "police_ranged"])],
-"Blue3": [],
-"Blue4": [Array[String](["police_melee", "police_melee", "c5_police_mortar", "c5_police_mortar"])],
+"Blue3": [Array[String](["police_melee", "police_melee", "c5_police_mortar", "c5_police_mortar"])],
 "Blue5": [],
 "Blue6": []
 },
@@ -212,8 +199,7 @@ waves = Array[Dictionary]([{
 "Blue0": [54000.0],
 "Blue1": [],
 "Blue2": [54002.0],
-"Blue3": [],
-"Blue4": [54004.0],
+"Blue3": [54004.0],
 "Blue5": [],
 "Blue6": []
 }
@@ -223,7 +209,6 @@ waves = Array[Dictionary]([{
 "Blue1": ["c5_strong_squad_breach5"],
 "Blue2": [],
 "Blue3": ["c5_strong_phalanx_shell_cover6"],
-"Blue4": [],
 "Blue5": ["strong_squad_rhodes5"],
 "Blue6": []
 },
@@ -234,7 +219,6 @@ waves = Array[Dictionary]([{
 "Blue1": [Array[String](["c5_shelled_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_bomber_elite", "c5_shelled_elite"])],
 "Blue2": [],
 "Blue3": [Array[String](["c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "c5_shelled_elite", "police_ranged", "police_ranged"])],
-"Blue4": [],
 "Blue5": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue6": []
 },
@@ -243,7 +227,6 @@ waves = Array[Dictionary]([{
 "Blue1": [54011.0],
 "Blue2": [],
 "Blue3": [54013.0],
-"Blue4": [],
 "Blue5": [54015.0],
 "Blue6": []
 }
@@ -253,7 +236,6 @@ waves = Array[Dictionary]([{
 "Blue1": [],
 "Blue2": ["c5_strong_squad_hound_elite6"],
 "Blue3": [],
-"Blue4": [],
 "Blue5": ["c5_strong_group_elite_car6"],
 "Blue6": ["strong_phalanx_mixed8"]
 },
@@ -264,7 +246,6 @@ waves = Array[Dictionary]([{
 "Blue1": [],
 "Blue2": [Array[String](["c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite", "c5_hound_elite"])],
 "Blue3": [],
-"Blue4": [],
 "Blue5": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
 "Blue6": [Array[String](["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"])]
 },
@@ -273,7 +254,6 @@ waves = Array[Dictionary]([{
 "Blue1": [],
 "Blue2": [54032.0],
 "Blue3": [],
-"Blue4": [],
 "Blue5": [54035.0],
 "Blue6": [54036.0]
 }
@@ -283,7 +263,6 @@ waves = Array[Dictionary]([{
 "Blue1": ["strong_squad_rhodes5"],
 "Blue2": [],
 "Blue3": ["strong_group_heli1_police4"],
-"Blue4": [],
 "Blue5": [],
 "Blue6": []
 },
@@ -294,7 +273,6 @@ waves = Array[Dictionary]([{
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue2": [],
 "Blue3": [Array[String](["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"])],
-"Blue4": [],
 "Blue5": [],
 "Blue6": []
 },
@@ -303,7 +281,6 @@ waves = Array[Dictionary]([{
 "Blue1": [54041.0],
 "Blue2": [],
 "Blue3": [54043.0],
-"Blue4": [],
 "Blue5": [],
 "Blue6": []
 }
@@ -313,7 +290,6 @@ checkpoint_routes = {
 "Blue1": ["south_road", "west_main"],
 "Blue2": ["bend_south", "south_road", "west_main"],
 "Blue3": ["mid_north", "center_north", "west_back"],
-"Blue4": ["mid_node", "bend_south", "south_road"],
 "Blue5": ["east_bay", "bend_north", "mid_north"],
 "Blue6": ["evac", "bend_north", "mid_east"]
 }

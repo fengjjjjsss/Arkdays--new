@@ -143,11 +143,6 @@ points = PackedVector2Array(568, 520, 568, 472, 632, 472)
 width = 4.0
 default_color = Color(0.9, 0.12, 0.12, 0.7)
 
-[node name="road_28" type="Line2D" parent="." unique_id=1020606374]
-points = PackedVector2Array(568, 520, 600, 520)
-width = 4.0
-default_color = Color(0.9, 0.12, 0.12, 0.7)
-
 [node name="road_29" type="Line2D" parent="." unique_id=593001947]
 points = PackedVector2Array(568, 520, 568, 568)
 width = 4.0

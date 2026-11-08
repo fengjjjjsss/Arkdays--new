@@ -622,6 +622,55 @@ for _design in DATA:
     _scaling.add_platform_cover(_design, geometry)
 
 
+# Blue gate trim: captured blue gates pay the room's outpost coins, so floor 5's 6-12 gates paid far more than
+# floor 4's 4-6. Every floor-5 battle map now keeps at most six initial blue gates. A removed gate keeps its index
+# (BlueN names stay stable, leaving gaps) and is marked removed; its wave slots move to the listed kept gate
+# (after that gate's own slots, seeds unchanged) and its garrison guards the listed kept gate. The saved scenes,
+# route networks and encounters were edited the same way; wave rosters and totals are unchanged.
+GATE_TRIM = {
+    'normal_1': dict(remove=[1]),
+    'normal_2': dict(remove=[5], moves={(2, 5): 4}),
+    'normal_4': dict(remove=[4], moves={(0, 4): 3}),
+    'hard_1': dict(remove=[0, 7], moves={(0, 0): 4, (3, 7): 6}, garrisons={0: 4}),
+    'hard_2': dict(remove=[3, 4, 5], moves={(0, 3): 2, (1, 4): 2, (0, 5): 6, (2, 5): 6, (4, 5): 6}),
+    'hard_3': dict(remove=[3, 5], moves={(2, 3): 1, (3, 5): 4}),
+    'hard_4': dict(remove=[1, 3, 5], moves={(1, 1): 4, (3, 3): 0, (4, 5): 4}, garrisons={5: 4}),
+    'extreme_1': dict(remove=[1, 2, 5, 6], moves={(0, 2): 4, (3, 2): 4, (2, 5): 3, (4, 5): 7}),
+    'extreme_2': dict(remove=[2, 4, 6, 7], moves={(0, 2): 0, (3, 2): 0, (0, 6): 5, (4, 6): 9, (1, 7): 9}, garrisons={2: 0, 4: 3}),
+    'extreme_3': dict(remove=[1, 2, 3, 4, 5, 7], moves={(1, 2): 6, (0, 3): 8, (3, 3): 11, (2, 4): 0, (3, 5): 9, (1, 7): 11},
+                      garrisons={2: 6}),
+}
+for _design in DATA:
+    _trim = GATE_TRIM.get(_design['id'])
+    if not _trim:
+        continue
+    _gone = set(_trim['remove'])
+    _moves = _trim.get('moves', {})
+    _garrison_moves = _trim.get('garrisons', {})
+    for _gi in _gone:
+        _design['blue'][_gi] = dict(_design['blue'][_gi], removed=True)
+    _slot_map = {}
+    _waves = []
+    for _wi, _wave in enumerate(_design['waves']):
+        _stay = [(gi, code) for gi, code in _wave if gi not in _gone]
+        _moved = [(_moves[(_wi, gi)], code, gi) for gi, code in _wave if gi in _gone]
+        for _target, _code, _source in _moved:
+            _slot_map[(_wi, _source, _code)] = _target
+        _waves.append(_stay + [(target, code) for target, code, _ in _moved])
+    assert set(_moves) == {(wi, source) for wi, source, _ in _slot_map}, _design['id']
+    _design['waves'] = _waves
+    assert all(gi not in _gone or gi in _garrison_moves for gi, _, _ in _design['garrisons']), _design['id']
+    _design['garrisons'] = [(_garrison_moves.get(gi, gi), code, hold) for gi, code, hold in _design['garrisons']]
+    _design['interludes'] = [(wave, _slot_map.get((wave, gate, code), gate), code) for wave, gate, code in _design['interludes']]
+    _design['routes'] = {key: value for key, value in _design['routes'].items() if key not in _gone}
+    TABLE[_design['id']]['blue'] = len(_design['blue']) - len(_gone)
+
+
+def active_blue(d):
+    """(index, gate) pairs of the initial blue gates still on the map (trimmed gates keep their index)."""
+    return [(index, g) for index, g in enumerate(d['blue']) if not g.get('removed')]
+
+
 def flood(cells, start):
     seen = {start}
     queue = deque([start])
@@ -726,7 +775,7 @@ def fortress_wreck_rect(x, y):
 def spawn_protection_zones(d):
     """Mirror DestructibleWreck.overlaps_spawn_protection: (label, point px, radius px, owner fortress id or None)."""
     zones = []
-    for index, g in enumerate(d['blue']):
+    for index, g in active_blue(d):
         zones.append(('Blue%d spawn' % index, ((g['cell'][0] + g['offset'][0]) * 16 + 8, (g['cell'][1] + g['offset'][1]) * 16 + 8), 20.0, None))
     for index, r in enumerate(d['red']):
         zones.append(('Red%d spawn' % index, ((r[0] + 1) * 16 + 8, r[1] * 16 + 8), 20.0, None)) ## Red doors spawn 16px to the right.
@@ -798,8 +847,16 @@ def validate(d, report):
     if tuple(d['size']) != table['size']:
         failures.append('size')
     for key, count in (('blue', table['blue']), ('red', table['red']), ('platforms', table['platforms'])):
-        if len(d[key]) != count:
-            failures.append('%s count %d != %d' % (key, len(d[key]), count))
+        present = len(active_blue(d)) if key == 'blue' else len(d[key])
+        if present != count:
+            failures.append('%s count %d != %d' % (key, present, count))
+    if len(active_blue(d)) > 6 and d['id'] != 'boss':
+        failures.append('more than six initial blue gates')
+    for wave in d['waves']:
+        if any(d['blue'][gi].get('removed') for gi, _ in wave):
+            failures.append('a wave slot uses a removed blue gate')
+    if any(d['blue'][gi].get('removed') for gi, _, _ in d['garrisons']):
+        failures.append('a garrison guards a removed blue gate')
     if sum(1 for f in d['fortresses'] if f[1] == 'steel') != table['steel'] or sum(1 for f in d['fortresses'] if f[1] == 'sandstone') != table['sand']:
         failures.append('fortress counts')
     if len(d['waves']) != table['waves']:
@@ -820,7 +877,7 @@ def validate(d, report):
     if reach != walkable:
         failures.append('disconnected walkable cells: %d' % len(walkable - reach))
     critical = {'player': player}
-    for index, g in enumerate(d['blue']):
+    for index, g in active_blue(d):
         critical['B%d' % index] = tuple(g['cell'])
         spawn = (g['cell'][0] + g['offset'][0], g['cell'][1] + g['offset'][1])
         critical['B%d_spawn' % index] = spawn
@@ -896,9 +953,9 @@ def validate(d, report):
                                checkpoints=[k for k, v in d['checkpoints'].items() if tuple(v) in seen]))
     # Routes: main (phalanx/group) >= 4 wide, squads >= 2 wide; two distinct approaches per blue gate.
     gate_notes = {}
-    for index, g in enumerate(d['blue']):
+    for index, g in active_blue(d):
         spawn = (g['cell'][0] + g['offset'][0], g['cell'][1] + g['offset'][1])
-        codes = [c for wave in d['waves'] for gi, c in wave if gi == index] + [c for gi, c, _ in d['garrisons'] if gi == index]
+        codes =[c for wave in d['waves'] for gi, c in wave if gi == index] + [c for gi, c, _ in d['garrisons'] if gi == index]
         big = any(CATEGORY[c] != 'squad' for c in codes)
         route = d['routes'].get(index, [])
         if big and not 1 <= len(route) <= 3:
@@ -930,7 +987,7 @@ def validate(d, report):
                                             route=route, route_cells=length, post_route='hold_key' if big else 'squad_doctrine',
                                             second_approach=alternative, player_path_cells=len(main))
     # Not all gates covered from one spot and not collinear.
-    gates = [tuple(g['cell']) for g in d['blue']]
+    gates = [tuple(g['cell']) for _, g in active_blue(d)]
     samples = [p for p in walkable if p[0] % 2 == 0 and p[1] % 2 == 0]
     for p in samples:
         if all(math.dist(p, g) * 16 <= 240 and visible(walls | props, p, g) for g in gates):
@@ -978,7 +1035,7 @@ def validate_interludes(d, report):
             g = d['blue'][gate]
             previous = (g['cell'][0] + g['offset'][0], g['cell'][1] + g['offset'][1])
             evac_index = int(str(row.get('evac_gate', 'Blue-1'))[4:])
-            if evac_index == gate or not 0 <= evac_index < len(d['blue']):
+            if evac_index == gate or not 0 <= evac_index < len(d['blue']) or d['blue'][evac_index].get('removed'):
                 failures.append('interlude %s evac gate' % row['id'])
                 continue
             e = d['blue'][evac_index]
@@ -1030,7 +1087,7 @@ def preview(d):
         door = (math.floor(x + 2 + vec[0] * 3.5), math.floor(y + 1.5 + vec[1] * 3.5))
         draw.rectangle((door[0] * scale, door[1] * scale, door[0] * scale + scale - 1, door[1] * scale + scale - 1), outline=(255, 0, 0))
         draw.text((x * scale + 2, y * scale + 2), fid, fill=(255, 255, 255))
-    for index, g in enumerate(d['blue']):
+    for index, g in active_blue(d):
         x, y = g['cell']
         draw.rectangle((x * scale - scale, y * scale, x * scale + 2 * scale - 1, y * scale + scale - 1), fill=(60, 110, 230))
         sx, sy = x + g['offset'][0], y + g['offset'][1]
@@ -1053,7 +1110,7 @@ def export(report):
     registry = []
     for d in DATA:
         registry.append(dict(id='c5_' + d['id'], design_id=d['id'], title='5-NO.%02d · %s' % (d['number'], d['title']), tier=d['tier'],
-                             kind=d['kind'], blue_gates=len(d['blue']), red_gates=len(d['red']),
+                             kind=d['kind'], blue_gates=len(active_blue(d)), red_gates=len(d['red']),
                              scene_path='res://scene/chapter5/chapter5_%s.tscn' % d['id'],
                              encounter_path='res://resources/config/chapter5_%s.tres' % d['id'], user_authored_layout=False,
                              layout_source='baked once by _tools/data/bake_chapter5_maps.gd; the saved scene is the geometry source'))

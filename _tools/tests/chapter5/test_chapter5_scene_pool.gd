@@ -6,17 +6,17 @@ extends SceneTree
 const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
 ## 设计文档第2节与第5节数字；size 是按图缩到 65%/75%/81.25%/85% 后的实际画布（见 _tools/data/chapter5_map_scaling.py）。
 const TABLE: Dictionary = {
-"c5_normal_1": {"size": Vector2i(52, 34), "blue": 7, "red": 2, "platforms": 6, "steel": 1, "sandstone": 1, "waves": 4, "actors": 61, "garrison": 14, "peaks": [8, 16, 16, 21]},
-"c5_normal_2": {"size": Vector2i(51, 37), "blue": 7, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 63, "garrison": 12, "peaks": [13, 17, 16, 17]},
+"c5_normal_1": {"size": Vector2i(52, 34), "blue": 6, "red": 2, "platforms": 6, "steel": 1, "sandstone": 1, "waves": 4, "actors": 61, "garrison": 14, "peaks": [8, 16, 16, 21]},
+"c5_normal_2": {"size": Vector2i(51, 37), "blue": 6, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 63, "garrison": 12, "peaks": [13, 17, 16, 17]},
 "c5_normal_3": {"size": Vector2i(52, 32), "blue": 6, "red": 2, "platforms": 6, "steel": 0, "sandstone": 0, "waves": 4, "actors": 60, "garrison": 9, "peaks": [11, 15, 15, 19]},
-"c5_normal_4": {"size": Vector2i(65, 29), "blue": 7, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 60, "garrison": 14, "peaks": [14, 16, 20, 10]},
-"c5_hard_1": {"size": Vector2i(58, 41), "blue": 8, "red": 2, "platforms": 8, "steel": 1, "sandstone": 1, "waves": 5, "actors": 82, "garrison": 16, "peaks": [19, 10, 10, 21, 22]},
-"c5_hard_2": {"size": Vector2i(54, 33), "blue": 9, "red": 2, "platforms": 8, "steel": 2, "sandstone": 0, "waves": 5, "actors": 101, "garrison": 10, "peaks": [21, 16, 19, 16, 29]},
-"c5_hard_3": {"size": Vector2i(47, 31), "blue": 8, "red": 2, "platforms": 7, "steel": 1, "sandstone": 0, "waves": 5, "actors": 96, "garrison": 15, "peaks": [16, 21, 11, 22, 26]},
-"c5_hard_4": {"size": Vector2i(63, 41), "blue": 9, "red": 1, "platforms": 9, "steel": 1, "sandstone": 2, "waves": 5, "actors": 81, "garrison": 20, "peaks": [14, 13, 19, 17, 18]},
-"c5_extreme_1": {"size": Vector2i(63, 42), "blue": 10, "red": 2, "platforms": 9, "steel": 2, "sandstone": 1, "waves": 5, "actors": 118, "garrison": 20, "peaks": [23, 18, 29, 12, 36]},
-"c5_extreme_2": {"size": Vector2i(72, 28), "blue": 10, "red": 1, "platforms": 9, "steel": 1, "sandstone": 1, "waves": 6, "actors": 117, "garrison": 26, "peaks": [19, 13, 12, 31, 14, 28]},
-"c5_extreme_3": {"size": Vector2i(62, 45), "blue": 12, "red": 2, "platforms": 10, "steel": 2, "sandstone": 2, "waves": 5, "actors": 116, "garrison": 26, "peaks": [23, 15, 21, 23, 34]}}
+"c5_normal_4": {"size": Vector2i(65, 29), "blue": 6, "red": 1, "platforms": 7, "steel": 0, "sandstone": 1, "waves": 4, "actors": 60, "garrison": 14, "peaks": [14, 16, 20, 10]},
+"c5_hard_1": {"size": Vector2i(58, 41), "blue": 6, "red": 2, "platforms": 8, "steel": 1, "sandstone": 1, "waves": 5, "actors": 82, "garrison": 16, "peaks": [19, 10, 10, 21, 22]},
+"c5_hard_2": {"size": Vector2i(54, 33), "blue": 6, "red": 2, "platforms": 8, "steel": 2, "sandstone": 0, "waves": 5, "actors": 101, "garrison": 10, "peaks": [21, 16, 19, 16, 29]},
+"c5_hard_3": {"size": Vector2i(47, 31), "blue": 6, "red": 2, "platforms": 7, "steel": 1, "sandstone": 0, "waves": 5, "actors": 96, "garrison": 15, "peaks": [16, 21, 11, 22, 26]},
+"c5_hard_4": {"size": Vector2i(63, 41), "blue": 6, "red": 1, "platforms": 9, "steel": 1, "sandstone": 2, "waves": 5, "actors": 81, "garrison": 20, "peaks": [14, 13, 19, 17, 18]},
+"c5_extreme_1": {"size": Vector2i(63, 42), "blue": 6, "red": 2, "platforms": 9, "steel": 2, "sandstone": 1, "waves": 5, "actors": 118, "garrison": 20, "peaks": [23, 18, 29, 12, 36]},
+"c5_extreme_2": {"size": Vector2i(72, 28), "blue": 6, "red": 1, "platforms": 9, "steel": 1, "sandstone": 1, "waves": 6, "actors": 117, "garrison": 26, "peaks": [19, 13, 12, 31, 14, 28]},
+"c5_extreme_3": {"size": Vector2i(62, 45), "blue": 6, "red": 2, "platforms": 10, "steel": 2, "sandstone": 2, "waves": 5, "actors": 116, "garrison": 26, "peaks": [23, 15, 21, 23, 34]}}
 ## 缩编后按难度的池合计（预定波波数/演员、开场驻军、堡垒）。
 const TIER_TOTALS: Dictionary = {"normal": {"maps": 4, "waves": 16, "actors": 244, "garrison": 49, "fortresses": 4},
 "hard": {"maps": 4, "waves": 20, "actors": 360, "garrison": 61, "fortresses": 8},

@@ -38,7 +38,7 @@ tile_map_data = PackedByteArray("AAAAAAAAAAABAAgAAAABAAAAAAAAAAQAAAACAAAAAAAFAAQ
 tile_set = ExtResource("3_o0773")
 
 [node name="DynamicMapDetails" type="TileMapLayer" parent="." unique_id=1054454219]
-tile_map_data = PackedByteArray("AAAeAAwAAQAAAAAAAAAnACQAAQAAAAAAAAAuABAAAQAAAAIAAAAMABMAAQAAAAIAAAADAAMAAQAAAAQAAAA6AAMAAQAAAAUAAAA6ACoAAQAAAAUAAAADACoAAQAAAAQAAAAfABMAAQAAAAMAAAAwACIAAQAAAAcAAAAkAAYAAQAAAAYAAAAjAAsAAwAAAAAAAQAkAAsAAwAAAAAAAQAlAAsAAwAAAAAAAQAqABMAAwAAAAAAAQArABMAAwAAAAAAAQAsABMAAwAAAAAAAQAbACEAAwAAAAAAAQAcACEAAwAAAAAAAQAdACEAAwAAAAAAAQAQABkAAwAAAAAAAQARABkAAwAAAAAAAQASABkAAwAAAAAAAQAdAAUAAwAAAAAAAQAeAAUAAwAAAAAAAQAfAAUAAwAAAAAAAQAyAAkAAwAAAAAAAQAzAAkAAwAAAAAAAQA0AAkAAwAAAAAAAQAhACgAAwAAAAAAAQAiACgAAwAAAAAAAQAjACgAAwAAAAAAAQAJAB4AAwAAAAAAAQAKAB4AAwAAAAAAAQALAB4AAwAAAAAAAQAEAAYAAwAAAAAAAQAFAAYAAwAAAAAAAQAGAAYAAwAAAAAAAQA2AAYAAwAAAAAAAQA3AAYAAwAAAAAAAQA4AAYAAwAAAAAAAQA2ACcAAwAAAAAAAQA3ACcAAwAAAAAAAQA4ACcAAwAAAAAAAQAEACcAAwAAAAAAAQAFACcAAwAAAAAAAQAGACcAAwAAAAAAAQAYABQAAwAAAAAAAAAZABQAAwAAAAAAAAAaABQAAwAAAAAAAAAYABkAAwAAAAAAAAAZABkAAwAAAAAAAAAaABkAAwAAAAAAAAA=")
+tile_map_data = PackedByteArray("AAAeAAwAAQAAAAAAAAAnACQAAQAAAAAAAAAuABAAAQAAAAIAAAAMABMAAQAAAAIAAAADAAMAAQAAAAQAAAA6AAMAAQAAAAUAAAA6ACoAAQAAAAUAAAADACoAAQAAAAQAAAAfABMAAQAAAAMAAAAwACIAAQAAAAcAAAAkAAYAAQAAAAYAAAAjAAsAAwAAAAAAAQAkAAsAAwAAAAAAAQAlAAsAAwAAAAAAAQAhACgAAwAAAAAAAQAiACgAAwAAAAAAAQAjACgAAwAAAAAAAQAEAAYAAwAAAAAAAQAFAAYAAwAAAAAAAQAGAAYAAwAAAAAAAQA2AAYAAwAAAAAAAQA3AAYAAwAAAAAAAQA4AAYAAwAAAAAAAQA2ACcAAwAAAAAAAQA3ACcAAwAAAAAAAQA4ACcAAwAAAAAAAQAEACcAAwAAAAAAAQAFACcAAwAAAAAAAQAGACcAAwAAAAAAAQAYABQAAwAAAAAAAAAZABQAAwAAAAAAAAAaABQAAwAAAAAAAAAYABkAAwAAAAAAAAAZABkAAwAAAAAAAAAaABkAAwAAAAAAAAA=")
 tile_set = ExtResource("3_o0773")
 
 [node name="Props" type="Node2D" parent="." unique_id=1602675565]
@@ -174,53 +174,11 @@ gate_id = "Blue0"
 spawn_offset = Vector2(-48, 0)
 metadata/response_role = "front"
 
-[node name="Blue1" type="Node2D" parent="." unique_id=1992720568]
-position = Vector2(696, 312)
-script = ExtResource("17_cbyis")
-gate_id = "Blue1"
-spawn_offset = Vector2(0, -48)
-metadata/response_role = "front"
-
-[node name="Blue2" type="Node2D" parent="." unique_id=1243440897]
-position = Vector2(456, 536)
-script = ExtResource("17_cbyis")
-gate_id = "Blue2"
-spawn_offset = Vector2(48, 0)
-metadata/response_role = "front"
-
-[node name="Blue3" type="Node2D" parent="." unique_id=1244373622]
-position = Vector2(280, 408)
-script = ExtResource("17_cbyis")
-gate_id = "Blue3"
-spawn_offset = Vector2(0, -48)
-metadata/response_role = "front"
-
-[node name="Blue4" type="Node2D" parent="." unique_id=191207558]
-position = Vector2(488, 88)
-script = ExtResource("17_cbyis")
-gate_id = "Blue4"
-spawn_offset = Vector2(0, 48)
-metadata/response_role = "flank"
-
-[node name="Blue5" type="Node2D" parent="." unique_id=594511194]
-position = Vector2(824, 152)
-script = ExtResource("17_cbyis")
-gate_id = "Blue5"
-spawn_offset = Vector2(-48, 0)
-metadata/response_role = "flank"
-
 [node name="Blue6" type="Node2D" parent="." unique_id=1521117854]
 position = Vector2(552, 648)
 script = ExtResource("17_cbyis")
 gate_id = "Blue6"
 spawn_offset = Vector2(0, -48)
-metadata/response_role = "flank"
-
-[node name="Blue7" type="Node2D" parent="." unique_id=1465890759]
-position = Vector2(168, 488)
-script = ExtResource("17_cbyis")
-gate_id = "Blue7"
-spawn_offset = Vector2(48, 0)
 metadata/response_role = "flank"
 
 [node name="Blue8" type="Node2D" parent="." unique_id=507760582]
