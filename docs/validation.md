@@ -2,6 +2,8 @@
 
 本页维护可复现验证入口、证据边界及尚未完成的验收。运行目录为 `D:/myproject/arkdays-new`，输出统一写 `D:/myproject/_artifacts/<topic>/`；实际代码、配置和本次命令输出优先于历史报告。旧通过数量、旧窗口截图和旧平衡样本不表示当前工作区已经重新通过。
 
+首层敌人美术：`python _tools/assets/pack_floor1_enemies.py` 从保留源图重建，深浅底预览和三帧循环输出到项目外 `_artifacts/floor1_enemies/`。`godot --headless --path . --script res://_tools/tests/combat/test_floor1_visual_density.gd` 验证新图帧尺寸、精英轮廓、庞贝攻击后恢复、自爆显示范围及二／五层旧图隔离；它不替代自然游玩和平衡验收。
+
 ## 基础检查
 
 纯文档改动运行：

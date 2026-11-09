@@ -1,0 +1,58 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://resources/texture/floor1/slug.png" id="1_y30uo"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_084sb"]
+atlas = ExtResource("1_y30uo")
+region = Rect2(0, 640, 128, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rop7p"]
+atlas = ExtResource("1_y30uo")
+region = Rect2(128, 640, 128, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vbw2n"]
+atlas = ExtResource("1_y30uo")
+region = Rect2(256, 640, 128, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aatat"]
+atlas = ExtResource("1_y30uo")
+region = Rect2(0, 384, 128, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8w311"]
+atlas = ExtResource("1_y30uo")
+region = Rect2(128, 384, 128, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j8aql"]
+atlas = ExtResource("1_y30uo")
+region = Rect2(256, 384, 128, 128)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_084sb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rop7p")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vbw2n")
+}],
+"loop": 1,
+"name": &"death",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aatat")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8w311")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j8aql")
+}],
+"loop": 1,
+"name": &"move",
+"speed": 5.0
+}]

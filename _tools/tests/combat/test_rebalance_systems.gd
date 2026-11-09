@@ -33,12 +33,12 @@ func _run() -> void:
 	await physics_frame
 
 	_test_config_contract()
-	_test_elite_configs()
+	await _test_elite_configs()
 	await _test_pierce()
 	await _test_shockwave()
 	await _test_slow_field()
 	_test_timed_damage_and_regen()
-	_test_audio_contract()
+	await _test_audio_contract()
 	await _test_elite_death_does_not_softlock()
 	await _test_exit_guide()
 	await _test_boss_hud()
@@ -49,10 +49,16 @@ func _run() -> void:
 	await _test_special_floor_footsteps()
 	_test_drop_pool_layers()
 	_test_speed_budget()
-	_test_chapter1_ui_parity()
+	await _test_chapter1_ui_parity()
 
 	_world.queue_free()
 	await process_frame
+	## 退出前释放音频播放引用，让无窗口测试的音频线程完成收尾。
+	for node: Node in root.find_children("*", "AudioStreamPlayer", true, false):
+		var player: AudioStreamPlayer = node as AudioStreamPlayer
+		player.stop()
+		player.stream = null
+	await create_timer(0.1).timeout
 	print("REBALANCE_%s: %d checks, %d failures"
 		% ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
 	quit(0 if _failures == 0 else 1)
@@ -234,7 +240,7 @@ func _test_boss_low_hp_glow() -> void:
 	boss.set("current_hp", 20)
 	boss.call("_check_glow", 0.2)
 	var flame: Node2D = boss.get_node_or_null("PhaseFlame") as Node2D
-	_expect(flame != null and flame.is_in_group("pompeii_flame"), "半血转阶段后点燃深红火焰")
+	_expect(flame != null and flame.is_in_group("pompeii_flame"), "半血转阶段后点燃持续火焰")
 	boss.call("_check_glow", 0.2)
 	_expect(get_nodes_in_group("pompeii_flame").size() == 1, "火焰重复更新不重复创建")
 	var checkpoint: Marker2D = Marker2D.new()
@@ -289,7 +295,12 @@ func _test_elite_configs() -> void:
 		_expect(is_equal_approx(float(elite.get("damage_multiplier")), float(expected[2])),
 			path + " 精英伤害倍率")
 		var sprite: AnimatedSprite2D = elite.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-		_expect(sprite != null and sprite.scale.x > 1.0, path + " 精英体型放大")
+		## 按实际世界画布验证倍率，兼容首层四倍密度图集。
+		var world_width: float = 0.0
+		if sprite != null and sprite.sprite_frames != null:
+			world_width = sprite.sprite_frames.get_frame_texture(&"move", 0).get_width() * sprite.scale.x
+		var config: Resource = elite.get("config") as Resource
+		_expect(is_equal_approx(world_width, 32.0 * float(config.get("elite_scale"))), path + " 精英世界体型倍率")
 		_expect(elite.get_node_or_null("EliteOutline") != null, path + " 精英残影节点存在")
 		elite.queue_free()
 		await process_frame

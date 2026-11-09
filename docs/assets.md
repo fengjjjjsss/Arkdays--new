@@ -16,7 +16,7 @@
 
 | 范围 | 现行源与运行输出 | 重建入口／来源记录 |
 |---|---|---|
-| 第一层既有瓦片、敌人与庞贝 | `resources/texture/tiles_basic.png`、`tiles_dynamic.png`、既有敌人和动画资源；敌人场景由 `EnemyPaths.scene_path()` 获取 | 既有仓库素材为基线；没有为整套旧素材补造统一授权或生成历史。庞贝特效由现行 PixelFx 与 Boss 脚本维护 |
+| 第一层瓦片、敌人与庞贝 | 瓦片沿用 `resources/texture/tiles_basic.png`、`tiles_dynamic.png`；敌人源图在 `art_source/generated/floor1/`，输出 `resources/texture/floor1/` 与 `resources/animation/floor1/` | `_tools/assets/pack_floor1_enemies.py`；[提示词与来源](../art_source/generated/floor1/source.json)、[逐帧打包清单](../art_source/generated/floor1/pack_manifest.json)。庞贝特效仍由 PixelFx 与 Boss 脚本维护 |
 | 米莎 | 用户参考图 `art_source/references/floor5/misha/reference.jpg`；Q版像素源图在 `art_source/generated/floor5/misha/*_pixel.png`（提示词见 `pixel_animations.json`），同目录普通比例图只作设定参考。输出 `resources/texture/squad/misha.png`、`resources/animation/squad/misha_frames.tres` | `_tools/assets/pack_misha_assets.py`；[打包清单](../art_source/generated/floor5/misha/pack_manifest.json)。源图为白底放大图，脚本抠底并中值采样到58px身高（W为64px）。头与围巾按方向共用一帧；左右行走的腿是脚本重画的派生动作，远腿压暗，源图迈步看不出两腿交叉；举炮、救援裁短躯干以对齐头身比，救援必须矮于站姿；三个侧向动作只有朝右，运行时翻转。榴弹炮不进图集，由 `misha_actor.gd` 复用碎骨的 `GUN_PIXELS` 绘制 |
 | W／弑君者／碎骨 | `art_source/sources/w_move_source.png`、`kingslayer_move_source.png`、用户新版 `kingslayer_attack_source.png`、旧翻滚 `kingslayer_source.png`、`reunion_source_v2.png`；修复行走/站姿在 `art_source/generated/squad/`。输出 `resources/texture/squad/`、`resources/animation/squad/`；碎骨沿用 floor2 纹理与 reunion 动画路径 | `_tools/assets/pack_squad_assets.py`，可 `--only kingslayer`；[队伍源清单](../art_source/sources/squad_assets.json)、[运行清单](squad_asset_manifest.json) |
 | 第二层整合敌人／切尔诺伯格地形 | `art_source/sources/reunion_source_v2.png`、`chernobog_source.png`；`art_source/references/floor2/`。输出 `resources/texture/floor2/`、`resources/animation/reunion/` | `_tools/assets/floor2_assets.py`（先读调用方式；会写资源/下载参考），[资产清单](floor2_asset_manifest.json)、[参考来源](../art_source/references/floor2/sources.json)。碎骨在现行 squad 清单存在时转用64px打包，不能退回旧32px |
@@ -44,6 +44,8 @@
 陈/星熊468px画布（原256px布局×1.83，审定的陈正面修补坐标经 `k()` 换算）、本体117纹素、脚锚(234,292)、统一96色；运行缩放0.25，世界体型29.25px。陈只保留单马尾，星熊上攻保留用户确认的单角；陈右走是镜像，星熊左右走分别提取。没有独立斜向攻击，不得复制改名冒充。上下补攻为生成派生动作。四名干员Boss为352px画布、根锚(176,263)、待机本体117纹素（运行时 `SOURCE_BODY_HEIGHT` 换算回世界体型），左右五动作各8帧；原生无Move的三人用骨骼重编行走，安洁莉娜骑杖飞行。非倒地动作腿段最近邻压缩到0.8、脚锚不动；四人头部骨骼及其发饰子树统一放大1.25倍，保留原身体倍率，世界待机体型接近陈，输出作sigma 0.35轻度锐化并维持二值透明。打包和像素审计可用 `OPERATOR_BOSS_PREVIEW` 指向项目外预览目录；外观参数改变须全动作重建。能天使技能为明确自编持枪动作，非原版过载模式还原。
 
 第五层以第一层低噪像素地面为主要参考，低饱和大色块、规整矩形工事、少碎屑，不用满地颗粒与破边；晶簇允许不规则高耸。敌方军警炮兵保持白灰头盔、黑甲蓝肩灯；我方整合运动炮兵由 `_tools/assets/build_reunion_mortar.py` 复用32px小兵身体并替换持炮动作，输出 `resources/texture/floor2/reunion_mortar.png` 与整合运动动画，两个友方炮兵配置共用；余烬行军的三名暴徒复用第二层 `reunion_rioter_frames.tres`，配置为 `support_rioter.tres`，原生32px缩放1.0；重装位复用第三层黑甲大盾兵 `enemy_sarkaz_shieldman_frames.tres`，援军配置 `support_defender.tres` 使用0.25缩放，保持原生128px画布的世界像素尺度；精英载具沿用原型动作加暗红识别条。源图保留，运行二值透明、统一脚锚与尺度；动态稳定性和晶簇遮挡仍待长时间实机查看。
+
+首层敌人采用用户指定的中等细节像素风格，保留分层甲壳与晶体，减少碎纹和密集尖刺；庞贝背负带岩石突起的焦黑巨壳，橙黄熔岩沿螺旋壳纹和分岔沟槽蔓延。源图由 ImageGen 重绘三帧移动及死亡表现，并非提取原生动作。普通128px格、脚线88，庞贝256px格、脚线176，均按0.25显示；奖励虫与精英复用对应新图。每张图集最多96色，最近邻采样、二值透明。自爆特效只将既有爆炸图按4倍密度打包，保持原显示范围。旧 `animation/enemy/` 与旧纹理继续供二、五层既有配置使用；不要覆盖旧图或给二层继承的普通场景直接设置0.25缩放。庞贝射击下缩使用初始化后的稳定倍率，暖色呼吸减弱染色以保留熔岩层次。
 
 ## 道具、藏品、家具与特效
 

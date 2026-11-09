@@ -1689,14 +1689,20 @@ func _advance_effect_status(delta: float) -> void:
 func get_prey_damage_bonus() -> float:
 	return 1.0 if _prey_enraged and _prey_suppressed <= 0.0 else 0.0
 
-## Preserve world size while chapter-three source-derived frames carry four times the detail.
+## 保持高密度图集的世界体型，兼顾精英本体与轮廓的倍率。
 func _apply_sprite_density() -> void:
 	if animated_sprite.sprite_frames == null or not animated_sprite.sprite_frames.has_animation(config.move_animation_name):
 		return
 	var frame: AtlasTexture = animated_sprite.sprite_frames.get_frame_texture(config.move_animation_name, 0) as AtlasTexture
-	if frame == null or frame.atlas == null or not frame.atlas.resource_path.begins_with("res://resources/texture/floor3/"):
+	if frame == null or frame.atlas == null:
 		return
-	var density: float = maxf(1.0, frame.region.size.x / 32.0)
+	var atlas_path: String = frame.atlas.resource_path
+	## 首层每个世界像素对应四个纹素，包含世界画布为 64px 的庞贝。
+	var density: float = 4.0
+	if atlas_path.begins_with("res://resources/texture/floor3/"):
+		density = maxf(1.0, frame.region.size.x / 32.0)
+	elif not atlas_path.begins_with("res://resources/texture/floor1/"):
+		return
 	animated_sprite.scale = Vector2.ONE * (config.elite_scale if is_elite else 1.0) / density
 	if _elite_outline != null:
 		_elite_outline.scale = animated_sprite.scale * 1.16

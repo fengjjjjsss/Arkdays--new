@@ -87,12 +87,12 @@ const STUCK_THRESHOLD := 2.5
 const DEATH_EXPLOSION_RADIUS := 45.0
 ## 死亡自爆伤害（心）
 const DEATH_EXPLOSION_DAMAGE := 1.5
-## 半血后持续燃烧的深红像素火焰
+## 半血后沿壳底持续燃烧的橘黄弧形火焰
 const FLAME_SCRIPT: Script = preload("res://scene/effects/pompeii_flame.gd")
 var _phase_flame: Node2D = null
-## 全阶段发光颜色（红 / 黄交替）
-const GLOW_COLOR_RED: Color = Color(1.0, 0.3, 0.25, 1.0)
-const GLOW_COLOR_YELLOW: Color = Color(1.0, 0.9, 0.2, 1.0)
+## 全阶段温和暖色呼吸，保留甲壳与熔岩纹路的明暗层次。
+const GLOW_COLOR_RED: Color = Color(1.0, 0.82, 0.75, 1.0)
+const GLOW_COLOR_YELLOW: Color = Color(1.0, 0.97, 0.85, 1.0)
 ## 四种全道具（死亡必掉）
 const ALL_PICKUPS: Array[String] = [
 	"res://resources/pickups/pickup_shield.tres",
@@ -105,10 +105,14 @@ const ALL_PICKUPS: Array[String] = [
 const BOSS_HUD_SCRIPT: Script = preload("res://scene/ui/boss_hud.gd")
 
 var _hud: CanvasLayer = null
+## 记录图集应用后的缩放，供头部下缩动画恢复。
+var _body_rest_scale: Vector2 = Vector2.ONE
 
 
+## 初始化庞贝，并记录本体的静止缩放。
 func _ready() -> void:
 	super._ready()
+	_body_rest_scale = animated_sprite.scale
 	BOSS_DROPS.begin(self)
 	# 出生防嵌墙（Boss 碰撞半径大，格中心仍可能与边界墙重叠）
 	_ensure_safe_spawn()
@@ -483,8 +487,8 @@ func _play_head_dip() -> void:
 	if sprite == null:
 		return
 	var tween: Tween = create_tween()
-	tween.tween_property(sprite, "scale", Vector2(2.0, 1.7), 0.08)
-	tween.tween_property(sprite, "scale", Vector2(2.0, 2.0), 0.12)
+	tween.tween_property(sprite, "scale", _body_rest_scale * Vector2(1.0, 0.85), 0.08)
+	tween.tween_property(sprite, "scale", _body_rest_scale, 0.12)
 
 
 ## =============================================================================

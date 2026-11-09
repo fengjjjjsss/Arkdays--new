@@ -3,7 +3,7 @@
 [ext_resource type="Shader" uid="uid://cvimlqtp7w2sl" path="res://scene/effects/shaders/blink.gdshader" id="1_shader"]
 [ext_resource type="Script" uid="uid://c6kkimuqetnma" path="res://resources/enemies/common/enemy_ranged.gd" id="2_script"]
 [ext_resource type="Resource" path="res://resources/enemies/common/enemy_ranged.tres" id="3_config"]
-[ext_resource type="SpriteFrames" uid="uid://dfruifbhbhak6" path="res://resources/animation/enemy/enemy_ranged_frames.tres" id="4_frames"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor1/enemy_ranged_frames.tres" id="4_frames"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_f87vc"]
 resource_local_to_scene = true

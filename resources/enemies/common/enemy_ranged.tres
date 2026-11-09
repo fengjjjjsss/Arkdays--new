@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://pa2mlywi6b85"]
 
-[ext_resource type="SpriteFrames" uid="uid://dfruifbhbhak6" path="res://resources/animation/enemy/enemy_ranged_frames.tres" id="1_frames"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor1/enemy_ranged_frames.tres" id="1_frames"]
 [ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="2_script"]
 [ext_resource type="Resource" uid="uid://bf47cxqhin4tg" path="res://resources/pickups/pickup_rapid.tres" id="drop_0"]
 [ext_resource type="Resource" uid="uid://d2gk3iluhbur4" path="res://resources/pickups/pickup_spiral.tres" id="drop_1"]

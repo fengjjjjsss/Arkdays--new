@@ -1,0 +1,545 @@
+{
+  "density": 4,
+  "palette": 96,
+  "sampling": "nearest; alpha threshold 128; shared row scale; centered foot baseline",
+  "provenance": "ImageGen redrawn movement/death poses; original explosion upsampled for density only",
+  "assets": {
+    "slug": {
+      "source": "art_source/generated/floor1/slug.png",
+      "source_sha256": "5a400ab405b098f4b589aabe9530ddf7eb05635ef94c34bc6575f04aff2d6653",
+      "output_sha256": "17140fba0f3f595f28e72b28df8f30939bf983218ed14a9ef561100685a7fff3",
+      "cell": 128,
+      "baseline": 88,
+      "frames": [
+        {
+          "row": 0,
+          "column": 0,
+          "source_crop": [
+            74,
+            90,
+            301,
+            238
+          ],
+          "bounds": [
+            35,
+            50,
+            93,
+            88
+          ],
+          "scale": 0.25660377358490566
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "source_crop": [
+            378,
+            88,
+            617,
+            237
+          ],
+          "bounds": [
+            33,
+            50,
+            94,
+            88
+          ],
+          "scale": 0.25660377358490566
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "source_crop": [
+            697,
+            85,
+            962,
+            237
+          ],
+          "bounds": [
+            30,
+            49,
+            98,
+            88
+          ],
+          "scale": 0.25660377358490566
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "source_crop": [
+            67,
+            328,
+            301,
+            483
+          ],
+          "bounds": [
+            35,
+            49,
+            93,
+            88
+          ],
+          "scale": 0.25
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "source_crop": [
+            372,
+            326,
+            625,
+            483
+          ],
+          "bounds": [
+            32,
+            49,
+            95,
+            88
+          ],
+          "scale": 0.25
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "source_crop": [
+            687,
+            327,
+            959,
+            483
+          ],
+          "bounds": [
+            30,
+            49,
+            98,
+            88
+          ],
+          "scale": 0.25
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "source_crop": [
+            80,
+            605,
+            294,
+            720
+          ],
+          "bounds": [
+            40,
+            62,
+            88,
+            88
+          ],
+          "scale": 0.2222222222222222
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "source_crop": [
+            378,
+            604,
+            612,
+            720
+          ],
+          "bounds": [
+            38,
+            62,
+            90,
+            88
+          ],
+          "scale": 0.2222222222222222
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "source_crop": [
+            700,
+            602,
+            952,
+            719
+          ],
+          "bounds": [
+            36,
+            62,
+            92,
+            88
+          ],
+          "scale": 0.2222222222222222
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "source_crop": [
+            65,
+            805,
+            305,
+            981
+          ],
+          "bounds": [
+            23,
+            29,
+            104,
+            88
+          ],
+          "scale": 0.33707865168539325
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "source_crop": [
+            363,
+            804,
+            628,
+            981
+          ],
+          "bounds": [
+            19,
+            28,
+            108,
+            88
+          ],
+          "scale": 0.33707865168539325
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "source_crop": [
+            683,
+            804,
+            962,
+            982
+          ],
+          "bounds": [
+            17,
+            28,
+            111,
+            88
+          ],
+          "scale": 0.33707865168539325
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "source_crop": [
+            65,
+            1082,
+            301,
+            1227
+          ],
+          "bounds": [
+            33,
+            50,
+            95,
+            88
+          ],
+          "scale": 0.26373626373626374
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "source_crop": [
+            372,
+            1068,
+            629,
+            1227
+          ],
+          "bounds": [
+            30,
+            46,
+            98,
+            88
+          ],
+          "scale": 0.26373626373626374
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "source_crop": [
+            684,
+            1063,
+            957,
+            1227
+          ],
+          "bounds": [
+            28,
+            45,
+            100,
+            88
+          ],
+          "scale": 0.26373626373626374
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "source_crop": [
+            104,
+            1386,
+            269,
+            1465
+          ],
+          "bounds": [
+            41,
+            66,
+            86,
+            88
+          ],
+          "scale": 0.2727272727272727
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "source_crop": [
+            403,
+            1347,
+            605,
+            1465
+          ],
+          "bounds": [
+            36,
+            56,
+            91,
+            88
+          ],
+          "scale": 0.2727272727272727
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "source_crop": [
+            720,
+            1333,
+            938,
+            1465
+          ],
+          "bounds": [
+            34,
+            52,
+            93,
+            88
+          ],
+          "scale": 0.2727272727272727
+        }
+      ]
+    },
+    "ranged": {
+      "source": "art_source/generated/floor1/ranged.png",
+      "source_sha256": "cd75711f5419783c3791b2983a80e269191ca5cbe1e5c3c818994dce13c67e29",
+      "output_sha256": "6947e92e9bed16dd1c8776a495fde3fc727bd98547cf6f110b5e2b5c6702ba43",
+      "cell": 128,
+      "baseline": 88,
+      "frames": [
+        {
+          "row": 0,
+          "column": 0,
+          "source_crop": [
+            71,
+            121,
+            431,
+            408
+          ],
+          "bounds": [
+            19,
+            17,
+            109,
+            88
+          ],
+          "scale": 0.24864864864864866
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "source_crop": [
+            570,
+            137,
+            932,
+            411
+          ],
+          "bounds": [
+            19,
+            20,
+            109,
+            88
+          ],
+          "scale": 0.24864864864864866
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "source_crop": [
+            1086,
+            121,
+            1456,
+            408
+          ],
+          "bounds": [
+            18,
+            17,
+            110,
+            88
+          ],
+          "scale": 0.24864864864864866
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "source_crop": [
+            77,
+            671,
+            435,
+            901
+          ],
+          "bounds": [
+            18,
+            29,
+            110,
+            88
+          ],
+          "scale": 0.2569832402234637
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "source_crop": [
+            595,
+            745,
+            925,
+            896
+          ],
+          "bounds": [
+            21,
+            49,
+            106,
+            88
+          ],
+          "scale": 0.2569832402234637
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "source_crop": [
+            1120,
+            765,
+            1445,
+            890
+          ],
+          "bounds": [
+            22,
+            56,
+            106,
+            88
+          ],
+          "scale": 0.2569832402234637
+        }
+      ]
+    },
+    "pompeii": {
+      "source": "art_source/generated/floor1/pompeii.png",
+      "source_sha256": "7e7b91fa90ae5996865f6fe12d6cf38ed9da97087b8764bcdbcdea068cd67b03",
+      "output_sha256": "e6083d4ca98fa0324ad6668a44877a348715a6521c8bc866baf8ae34f650c1df",
+      "cell": 256,
+      "baseline": 176,
+      "frames": [
+        {
+          "row": 0,
+          "column": 0,
+          "source_crop": [
+            45,
+            88,
+            485,
+            421
+          ],
+          "bounds": [
+            62,
+            77,
+            193,
+            176
+          ],
+          "scale": 0.2975929978118162
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "source_crop": [
+            538,
+            88,
+            979,
+            421
+          ],
+          "bounds": [
+            62,
+            77,
+            193,
+            176
+          ],
+          "scale": 0.2975929978118162
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "source_crop": [
+            1050,
+            88,
+            1507,
+            421
+          ],
+          "bounds": [
+            60,
+            77,
+            196,
+            176
+          ],
+          "scale": 0.2975929978118162
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "source_crop": [
+            103,
+            599,
+            484,
+            929
+          ],
+          "bounds": [
+            69,
+            74,
+            187,
+            176
+          ],
+          "scale": 0.3090909090909091
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "source_crop": [
+            552,
+            660,
+            974,
+            929
+          ],
+          "bounds": [
+            63,
+            93,
+            193,
+            176
+          ],
+          "scale": 0.3090909090909091
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "source_crop": [
+            1050,
+            779,
+            1490,
+            929
+          ],
+          "bounds": [
+            60,
+            130,
+            196,
+            176
+          ],
+          "scale": 0.3090909090909091
+        }
+      ]
+    }
+  }
+}

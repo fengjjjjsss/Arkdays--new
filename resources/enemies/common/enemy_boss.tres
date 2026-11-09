@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyConfig" format=3 uid="uid://bossconfig001"]
 
 [ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="1_cfg"]
-[ext_resource type="SpriteFrames" uid="uid://bossframes001" path="res://resources/animation/enemy/enemy_boss_frames.tres" id="2_frames"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor1/enemy_boss_frames.tres" id="2_frames"]
 [ext_resource type="Resource" uid="uid://cv2gxhkuoc207" path="res://resources/pickups/pickup_speed.tres" id="drop_0"]
 [ext_resource type="Resource" uid="uid://bf47cxqhin4tg" path="res://resources/pickups/pickup_rapid.tres" id="drop_1"]
 [ext_resource type="Resource" uid="uid://d2gk3iluhbur4" path="res://resources/pickups/pickup_spiral.tres" id="drop_2"]
