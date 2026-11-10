@@ -6,7 +6,7 @@ var _failures: int = 0 ## 失败总数。
 const BASE_HP: Dictionary = {
 	"enemy_floor2_basic": 7, "enemy_floor2_bomber": 6, "enemy_floor2_shelled": 10,
 	"enemy_floor2_supply": 5, "enemy_floor2_fast": 6,
-	"enemy_reunion_hound": 6, "enemy_reunion_soldier": 9,
+	"enemy_reunion_hound": 4, "enemy_reunion_soldier": 9,
 	"enemy_reunion_scavenger": 11, "enemy_reunion_rioter": 14,
 	"enemy_reunion_caster": 8, "enemy_reunion_rioter_elite": 14,
 	"enemy_reunion_caster_elite": 8, "enemy_skullshatterer": 164,
@@ -103,7 +103,7 @@ func _run() -> void:
 		_check_enemy(floor2, str(row[0]), int(row[1]))
 	var third: Node = await _open_room("res://scene/chapter3/chapter3_sandridge.tscn")
 	_check(is_equal_approx(float(third.get_meta(&"ordinary_enemy_hp_multiplier")), 2.0), "正式第三层保留2倍普通生命")
-	for row: Array in [["enemy_reunion_hound", 12], ["enemy_reunion_rioter", 28], ["enemy_sarkaz_caster", 13], ["enemy_sarkaz_caster_elite", 22], ["enemy_drone_baoling", 8], ["enemy_drone_weilong", 20], ["enemy_drone_yaoguai", 7]]:
+	for row: Array in [["enemy_reunion_hound", 8], ["enemy_reunion_rioter", 28], ["enemy_sarkaz_caster", 13], ["enemy_sarkaz_caster_elite", 22], ["enemy_drone_baoling", 8], ["enemy_drone_weilong", 20], ["enemy_drone_yaoguai", 7]]:
 		_check_enemy(third, str(row[0]), int(row[1]))
 	var boss_room: Node = await _open_room("res://scene/chapter3/chapter3_heart.tscn")
 	_check(is_equal_approx(float(boss_room.get_meta(&"boss_hp_multiplier")), 1.0), "百夫长终局保留Boss倍率豁免")

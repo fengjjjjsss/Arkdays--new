@@ -11,7 +11,7 @@
 script = ExtResource("1")
 touch_damage = 0.5
 display_name = "猎狗"
-max_hp = 6
+max_hp = 4
 move_speed = 72.0
 collision_radius = 4.0
 enemy_frames = ExtResource("2")

@@ -180,7 +180,7 @@ func _apply_config() -> void:
 	is_elite = config.is_elite
 	damage_multiplier = config.elite_damage_multiplier if is_elite else 1.0
 	var hp_scale: float = config.elite_hp_multiplier if is_elite else 1.0
-	max_hp = maxi(1, roundi(float(_room_base_hp()) * hp_scale))
+	max_hp = maxi(1, roundi(float(config.max_hp) * hp_scale))
 	if _collectible_elite_scaling_applies():
 		max_hp = maxi(1, roundi(float(max_hp) * CollectibleCatalog.elite_health_multiplier()))
 	if not is_elite and config.enemy_type != EnemyConfig.EnemyType.BOSS and config.scales_with_room_multiplier:
@@ -226,19 +226,6 @@ func _collectible_elite_scaling_applies() -> bool:
 	var faction: Variant = get("team")
 	return faction == null or str(faction) == "enemy"
 
-
-## 所属房间按配置文件名登记的基础生命替换值；未登记时沿用共享配置。
-func _room_base_hp() -> int:
-	var key: String = config.resource_path.get_file().get_basename()
-	var ancestor: Node = get_parent()
-	while ancestor != null:
-		if ancestor.has_meta(&"enemy_base_hp_overrides"):
-			var overrides: Dictionary = ancestor.get_meta(&"enemy_base_hp_overrides") as Dictionary
-			if overrides.has(key):
-				return maxi(1, int(overrides[key]))
-			return config.max_hp
-		ancestor = ancestor.get_parent()
-	return config.max_hp
 
 
 ## 只读取本敌人所属战斗房，不修改共享配置或第一层；补给怪明确豁免。

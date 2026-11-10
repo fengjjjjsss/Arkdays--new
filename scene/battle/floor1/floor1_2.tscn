@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://db0ayyl8g7fha" path="res://resources/texture/tiles_basic.png" id="1_tex"]
 [ext_resource type="PackedScene" uid="uid://t1lh7lwx73al" path="res://scene/player.tscn" id="2_player"]
 [ext_resource type="Script" uid="uid://c85r6opfwg2xh" path="res://scene/combat/wave_spawner.gd" id="3_spawner"]
-[ext_resource type="Resource" path="res://resources/config/level_2.tres" id="4_level"]
+[ext_resource type="Resource" path="res://resources/config/battle_level_2.tres" id="4_level"]
 [ext_resource type="Script" uid="uid://buxnx4jrri42t" path="res://scene/ui/ui.gd" id="5_ui"]
 [ext_resource type="Script" uid="uid://bcpwsy6ivyf5b" path="res://scene/world/map2_builder.gd" id="6_builder"]
 [ext_resource type="Script" uid="uid://cbap181knjlpw" path="res://scene/world/level_gate.gd" id="7_gate"]

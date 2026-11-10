@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://k0x6m63nst54" path="res://resources/texture/tiles_dynamic.png" id="2_frw0b"]
 [ext_resource type="PackedScene" uid="uid://t1lh7lwx73al" path="res://scene/player.tscn" id="3_frw0b"]
 [ext_resource type="Script" uid="uid://c85r6opfwg2xh" path="res://scene/combat/wave_spawner.gd" id="4_xwcet"]
-[ext_resource type="Resource" uid="uid://dgkjk2trc4ur4" path="res://resources/config/level_1.tres" id="5_p1ry8"]
+[ext_resource type="Resource" path="res://resources/config/battle_level_1.tres" id="5_p1ry8"]
 [ext_resource type="Script" uid="uid://buxnx4jrri42t" path="res://scene/ui/ui.gd" id="7_ui"]
 [ext_resource type="Script" uid="uid://cbap181knjlpw" path="res://scene/world/level_gate.gd" id="8_gate"]
 [ext_resource type="Script" path="res://scene/world/mainline_level.gd" id="mainline_root"]

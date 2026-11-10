@@ -65,6 +65,23 @@ func _settle() -> void:
 		await create_timer(0.02, true, false, true).timeout
 	check(false, "entry timeout " + current_scene.scene_file_path)
 
+## 房间波次里出现的全部敌人场景名（不含扩展名）。
+func _level_enemies(room: Node) -> Array[String]:
+	var config: Resource = room.get_node("WaveSpawner").get("level_config") as Resource
+	return _level_enemies_of(config.resource_path)
+
+## 关卡配置里出现的全部敌人场景名（不含扩展名）。
+func _level_enemies_of(path: String) -> Array[String]:
+	var names: Array[String] = []
+	var config: Resource = load(path) as Resource
+	for wave: Resource in config.get("waves"):
+		for group: Resource in wave.get("spawn_groups"):
+			for entry: Resource in group.get("spawn_entries"):
+				var packed: PackedScene = entry.get("enemy_scene") as PackedScene
+				if packed != null and not names.has(packed.resource_path.get_file().get_basename()):
+					names.append(packed.resource_path.get_file().get_basename())
+	return names
+
 ## 本房队伍的角色列表；没有队伍时为空。
 func _roles(room: Node) -> Array[String]:
 	var roles: Array[String] = []
@@ -88,6 +105,12 @@ func _battle_floor1_case() -> void:
 			var avenue: String = str(room.get_node("LevelGate").get("next_level_path"))
 			check(avenue in RunMode.FLOOR1_AVENUES, "battle shop leads to one of the parallel avenues: " + avenue)
 	var nest: Node = await _enter("res://scene/floor1/floor1_5.tscn")
+	check(_level_enemies(nest).has("enemy_reunion_hound") and _level_enemies(nest).has("enemy_reunion_scavenger"), "battle floor1 waves add hounds and scavengers")
+	check(not _level_enemies_of("res://resources/config/level_3.tres").has("enemy_reunion_hound"), "story floor1 waves stay unchanged")
+	var hound: Node = (load("res://resources/enemies/reunion/enemy_reunion_hound.tscn") as PackedScene).instantiate()
+	nest.add_child(hound)
+	check(int(hound.get("max_hp")) == 4, "floor1 hound keeps base health without floor-2 numbers: %d" % int(hound.get("max_hp")))
+	hound.queue_free()
 	var ground: TileMapLayer = nest.get_node("GroundTileMapLayer") as TileMapLayer
 	check(ground.get_used_cells().size() == 22 * 16, "southeast nest paints its layout")
 	for index: int in range(1, 5):
