@@ -144,6 +144,20 @@ func _rooms_case() -> void:
 			check(not bool(room.get("standalone_preview")), "the opener loads on the formal route")
 		check(room.get_node_or_null("MainlineSquad") != null, "the trio enters " + room_id)
 		if str(entry["tier"]) in ["normal", "hard", "extreme", "boss"]:
+			check(int(entry["red_gates"]) == 1 and int(entry["blue_gates"]) in [4, 5], "one red gate and four or five blue gates in " + room_id)
+			var details: TileMapLayer = room.get_node("DynamicMapDetails") as TileMapLayer
+			var gate_previews: int = 0
+			for cell: Vector2i in details.get_used_cells():
+				if details.get_cell_source_id(cell) == 3:
+					gate_previews += 1
+			check(details.tile_set.resource_path == "res://resources/layer3_tileset.tres" and details.get_used_cells().size() > 0 and gate_previews == 0, "animated details stay and gate previews give way to real doors in " + room_id)
+			var unknown: Array[String] = []
+			for wave: Dictionary in (room.get("encounter") as Resource).get("waves"):
+				for gate_templates: Variant in (wave["gates"] as Dictionary).values():
+					for template_id: Variant in gate_templates:
+						if not str(template_id).begins_with("l3_"):
+							unknown.append(str(template_id))
+			check(unknown.is_empty(), "waves use only layer 3 rosters in " + room_id + ": " + str(unknown))
 			var battle: Node = room.get_node("WaveSpawner")
 			check((battle.get_script() as Script).resource_path == "res://scene/chapter5/chapter5_battle.gd" and (battle.get("doors") as Array).size() == int(entry["blue_gates"]) + int(entry["red_gates"]), "gate war configured in " + room_id)
 		if str(entry["tier"]) == "boss":
@@ -176,6 +190,15 @@ func _combat_case() -> void:
 	while Time.get_ticks_msec() < deadline and int(battle.call("hostile_actors")) == 0:
 		await process_frame
 	check(int(battle.call("hostile_actors")) > 0, "layer 3 gate war spawns enemies")
+	var baoling: bool = false
+	deadline = Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < deadline and not baoling:
+		for unit: Node in battle.get("units") if battle.get("units") != null else []:
+			for member: Variant in unit.get("members") if unit.get("members") != null else []:
+				if member is Node and str((member as Node).get("actor_data").get("actor_id")) == "baoling":
+					baoling = true
+		await process_frame
+	check(baoling, "Baoling drones join the layer 3 gate war")
 	for step: int in range(2):
 		battle.call("force_complete_current_wave")
 		await process_frame

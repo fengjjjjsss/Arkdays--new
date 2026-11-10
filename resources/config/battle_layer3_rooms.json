@@ -13,8 +13,8 @@
       "id": "l3_normal_1",
       "title": "3-1 废城封锁线",
       "tier": "normal",
-      "blue_gates": 3,
-      "red_gates": 2,
+      "blue_gates": 4,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_normal_1.tscn",
       "encounter_path": "res://resources/config/battle_layer3_normal_1.tres"
     },
@@ -22,7 +22,7 @@
       "id": "l3_normal_2",
       "title": "3-2 排水暗渠",
       "tier": "normal",
-      "blue_gates": 3,
+      "blue_gates": 4,
       "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_normal_2.tscn",
       "encounter_path": "res://resources/config/battle_layer3_normal_2.tres"
@@ -32,7 +32,7 @@
       "title": "3-3 货运堆场",
       "tier": "normal",
       "blue_gates": 4,
-      "red_gates": 2,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_normal_3.tscn",
       "encounter_path": "res://resources/config/battle_layer3_normal_3.tres"
     },
@@ -40,8 +40,8 @@
       "id": "l3_normal_4",
       "title": "3-4 废弃仓库",
       "tier": "normal",
-      "blue_gates": 3,
-      "red_gates": 2,
+      "blue_gates": 4,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_normal_4.tscn",
       "encounter_path": "res://resources/config/battle_layer3_normal_4.tres"
     },
@@ -49,8 +49,8 @@
       "id": "l3_hard_1",
       "title": "3-5 断桥枢纽",
       "tier": "hard",
-      "blue_gates": 4,
-      "red_gates": 2,
+      "blue_gates": 5,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_hard_1.tscn",
       "encounter_path": "res://resources/config/battle_layer3_hard_1.tres"
     },
@@ -59,7 +59,7 @@
       "title": "3-6 冶炼车间",
       "tier": "hard",
       "blue_gates": 4,
-      "red_gates": 2,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_hard_2.tscn",
       "encounter_path": "res://resources/config/battle_layer3_hard_2.tres"
     },
@@ -67,8 +67,8 @@
       "id": "l3_extreme_1",
       "title": "3-7 交错封锁",
       "tier": "extreme",
-      "blue_gates": 4,
-      "red_gates": 2,
+      "blue_gates": 5,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_extreme_1.tscn",
       "encounter_path": "res://resources/config/battle_layer3_extreme_1.tres"
     },
@@ -76,8 +76,8 @@
       "id": "l3_extreme_2",
       "title": "3-8 工业围剿",
       "tier": "extreme",
-      "blue_gates": 4,
-      "red_gates": 2,
+      "blue_gates": 5,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_extreme_2.tscn",
       "encounter_path": "res://resources/config/battle_layer3_extreme_2.tres"
     },
@@ -85,8 +85,8 @@
       "id": "l3_boss_penguin",
       "title": "企鹅物流",
       "tier": "boss",
-      "blue_gates": 4,
-      "red_gates": 2,
+      "blue_gates": 5,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_boss_penguin.tscn",
       "encounter_path": "res://resources/config/battle_layer3_boss_penguin.tres",
       "route_pool": false
@@ -95,8 +95,8 @@
       "id": "l3_boss_volcano",
       "title": "火山学者",
       "tier": "boss",
-      "blue_gates": 4,
-      "red_gates": 2,
+      "blue_gates": 5,
+      "red_gates": 1,
       "scene_path": "res://scene/battle/layer3/layer3_boss_volcano.tscn",
       "encounter_path": "res://resources/config/battle_layer3_boss_volcano.tres",
       "route_pool": false

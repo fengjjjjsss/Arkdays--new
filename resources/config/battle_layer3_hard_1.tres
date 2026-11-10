@@ -6,137 +6,153 @@
 script = ExtResource("1_kyxhb")
 tier = "hard"
 garrisons = Array[Dictionary]([{
-"code": "R",
-"gate": "Blue3",
-"hold": [296.0, 248.0],
+"code": "a",
+"gate": "Blue4",
+"hold": [552.0, 392.0],
 "id": "G0",
-"roster": Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"]),
+"roster": Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"]),
 "seed": 70500,
-"template": "strong_squad_rhodes5"
+"template": "l3_squad_rhodes3"
 }, {
-"code": "L",
-"gate": "Blue2",
-"hold": [408.0, 408.0],
+"code": "b",
+"gate": "Blue3",
+"hold": [552.0, 88.0],
 "id": "G1",
-"roster": Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]),
+"roster": Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"]),
 "seed": 70501,
-"template": "strong_squad_arts_master1_yaoguai4"
+"template": "l3_squad_rhodes4"
 }])
 room_id = "l3_hard_1"
 waves = Array[Dictionary]([{
 "gates": {
-"Blue0": ["strong_squad_rhodes5"],
-"Blue1": ["strong_squad_weilong2"],
-"Blue2": [],
-"Blue3": []
+"Blue0": ["l3_squad_rhodes4"],
+"Blue1": ["l3_squad_yaoguai4"],
+"Blue2": ["l3_squad_baoling3"],
+"Blue3": [],
+"Blue4": []
 },
-"hostile_count": 7.0,
+"hostile_count": 11.0,
 "name": "01 接敌展开",
 "rosters": {
-"Blue0": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue1": [Array[String](["weilong", "weilong"])],
-"Blue2": [],
-"Blue3": []
+"Blue0": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue1": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue2": [Array[String](["baoling", "baoling", "baoling"])],
+"Blue3": [],
+"Blue4": []
 },
 "seeds": {
 "Blue0": [335000.0],
 "Blue1": [335001.0],
-"Blue2": [],
-"Blue3": []
+"Blue2": [335002.0],
+"Blue3": [],
+"Blue4": []
 }
 }, {
 "gates": {
-"Blue0": ["strong_squad_rhodes5"],
-"Blue1": ["strong_squad_arts_master1_yaoguai4"],
-"Blue2": ["strong_squad_weilong2"],
-"Blue3": []
+"Blue0": [],
+"Blue1": ["l3_phalanx_melee5"],
+"Blue2": ["l3_phalanx_sniper5"],
+"Blue3": ["l3_squad_rhodes3"],
+"Blue4": []
 },
-"hostile_count": 12.0,
+"hostile_count": 13.0,
 "name": "02 侧翼交错",
 "rosters": {
-"Blue0": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue1": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue2": [Array[String](["weilong", "weilong"])],
-"Blue3": []
+"Blue0": [],
+"Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
+"Blue2": [Array[String](["rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])],
+"Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])],
+"Blue4": []
 },
 "seeds": {
-"Blue0": [335010.0],
+"Blue0": [],
 "Blue1": [335011.0],
 "Blue2": [335012.0],
-"Blue3": []
+"Blue3": [335013.0],
+"Blue4": []
 }
 }, {
 "gates": {
-"Blue0": ["strong_squad_rhodes5"],
-"Blue1": ["strong_squad_rhodes5"],
-"Blue2": ["strong_squad_arts_master1_yaoguai4"],
-"Blue3": []
+"Blue0": [],
+"Blue1": [],
+"Blue2": ["l3_phalanx_guard6"],
+"Blue3": ["l3_squad_yaoguai4"],
+"Blue4": ["l3_squad_rhodes4"]
 },
-"hostile_count": 15.0,
+"hostile_count": 14.0,
 "name": "03 火力压制",
 "rosters": {
-"Blue0": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue2": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue3": []
+"Blue0": [],
+"Blue1": [],
+"Blue2": [Array[String](["rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_caster", "rhodes_caster", "rhodes_caster"])],
+"Blue3": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue4": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])]
 },
 "seeds": {
-"Blue0": [335020.0],
-"Blue1": [335021.0],
+"Blue0": [],
+"Blue1": [],
 "Blue2": [335022.0],
-"Blue3": []
+"Blue3": [335023.0],
+"Blue4": [335024.0]
 }
 }, {
 "gates": {
-"Blue0": ["weak_group_rhodes11"],
-"Blue1": ["strong_squad_weilong2"],
+"Blue0": ["l3_squad_baoling3"],
+"Blue1": [],
 "Blue2": [],
-"Blue3": []
+"Blue3": ["l3_phalanx_mixed6"],
+"Blue4": ["l3_phalanx_drone8"]
 },
-"hostile_count": 11.0,
+"hostile_count": 17.0,
 "name": "04 主力投入",
 "rosters": {
-"Blue0": [Array[String](["rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_elite"])],
-"Blue1": [Array[String](["weilong", "weilong"])],
+"Blue0": [Array[String](["baoling", "baoling", "baoling"])],
+"Blue1": [],
 "Blue2": [],
-"Blue3": []
+"Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])],
+"Blue4": [Array[String](["weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])]
 },
 "seeds": {
 "Blue0": [335030.0],
-"Blue1": [335031.0],
+"Blue1": [],
 "Blue2": [],
-"Blue3": []
+"Blue3": [335033.0],
+"Blue4": [335034.0]
 }
 }, {
 "gates": {
-"Blue0": ["strong_squad_rhodes5"],
-"Blue1": ["strong_squad_rhodes5"],
-"Blue2": ["strong_squad_weilong2"],
-"Blue3": ["strong_squad_arts_master1_yaoguai4"]
+"Blue0": ["l3_phalanx_melee5"],
+"Blue1": ["l3_squad_yaoguai4"],
+"Blue2": [],
+"Blue3": [],
+"Blue4": ["l3_group_rhodes9"]
 },
-"hostile_count": 17.0,
+"hostile_count": 18.0,
 "name": "05 战线转折",
 "rosters": {
-"Blue0": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue2": [Array[String](["weilong", "weilong"])],
-"Blue3": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])]
+"Blue0": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
+"Blue1": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
+"Blue2": [],
+"Blue3": [],
+"Blue4": [Array[String](["rhodes_elite", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster"])]
 },
 "seeds": {
 "Blue0": [335040.0],
 "Blue1": [335041.0],
-"Blue2": [335042.0],
-"Blue3": [335043.0]
+"Blue2": [],
+"Blue3": [],
+"Blue4": [335044.0]
 }
 }])
 checkpoint_routes = {
 "Blue0": ["center", "west_front"],
 "Blue1": ["north", "west_front"],
 "Blue2": ["south", "west_front"],
-"Blue3": ["center", "west_front"]
+"Blue3": ["north", "west_front"],
+"Blue4": ["south", "west_front"]
 }
 post_route_orders = {
 "group": "hold_key",
 "phalanx": "protect_blue"
 }
-theme = "战斗模式第三层占位编制"
+theme = "战斗模式第三层：罗德岛预备干员与无人机"

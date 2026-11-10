@@ -69,7 +69,28 @@ const TEMPLATES: Dictionary = {
 "c5_doctor_flag3": {"name":"执旗手队", "category":"weak_squad", "formation":"loose", "doctor":true,
 	"order":["c5_flag_bearer","rhodes_melee","rhodes_melee"]},
 "c5_centurion_ally13": {"name":"百夫长驰援", "category":"support", "formation":"loose", "ally":true,
-	"order":["support_sarkaz_centurion","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_archer","support_sarkaz_archer","support_sarkaz_caster","support_sarkaz_caster"]}
+	"order":["support_sarkaz_centurion","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_archer","support_sarkaz_archer","support_sarkaz_caster","support_sarkaz_caster"]},
+## 战斗模式第三层：罗德岛预备干员与妖怪、暴鸰、威龙；人数按第四层同类编制削减（小队4种、方阵5种、集团1种）。
+"l3_squad_rhodes3": {"name":"罗德岛三人小队", "category":"weak_squad", "formation":"loose",
+	"order":["rhodes_melee","rhodes_melee","rhodes_sniper"]},
+"l3_squad_rhodes4": {"name":"罗德岛四人混编", "category":"strong_squad", "formation":"loose",
+	"order":["rhodes_melee","rhodes_defender","rhodes_sniper","rhodes_caster"]},
+"l3_squad_yaoguai4": {"name":"妖怪四机", "category":"weak_squad", "formation":"loose",
+	"order":["yaoguai","yaoguai","yaoguai","yaoguai"]},
+"l3_squad_baoling3": {"name":"暴鸰三机", "category":"strong_squad", "formation":"loose",
+	"order":["baoling","baoling","baoling"]},
+"l3_phalanx_melee5": {"name":"罗德岛近战五人方阵", "category":"weak_phalanx", "formation":"grid",
+	"order":["rhodes_melee","rhodes_melee","rhodes_melee","rhodes_melee","rhodes_melee"]},
+"l3_phalanx_sniper5": {"name":"罗德岛狙击五人方阵", "category":"weak_phalanx", "formation":"grid",
+	"order":["rhodes_sniper","rhodes_sniper","rhodes_sniper","rhodes_sniper","rhodes_sniper"]},
+"l3_phalanx_guard6": {"name":"重装术师六人方阵", "category":"strong_phalanx", "formation":"grid", "front":true,
+	"order":["rhodes_defender","rhodes_defender","rhodes_defender","rhodes_caster","rhodes_caster","rhodes_caster"]},
+"l3_phalanx_mixed6": {"name":"罗德岛六人混编方阵", "category":"strong_phalanx", "formation":"grid",
+	"order":["rhodes_melee","rhodes_melee","rhodes_melee","rhodes_sniper","rhodes_sniper","rhodes_sniper"]},
+"l3_phalanx_drone8": {"name":"威龙妖怪圆阵", "category":"strong_phalanx", "formation":"ring",
+	"order":["weilong","weilong","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai"]},
+"l3_group_rhodes9": {"name":"罗德岛九人集群", "category":"weak_group", "formation":"grid",
+	"order":["rhodes_elite","rhodes_defender","rhodes_defender","rhodes_melee","rhodes_melee","rhodes_sniper","rhodes_sniper","rhodes_caster","rhodes_caster"]}
 }
 
 ## 精英载具改用暗红识别条素材，数值仍走第四层统一精英派生。

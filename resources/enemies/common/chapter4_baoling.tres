@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/drone/enemy_drone_baoling_frames.tres" id="2"]
+[ext_resource type="Script" path="res://resources/pickups/pickup_config.gd" id="pc"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_shield.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_speed.tres" id="drop_1"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "baoling"
+display_name = "暴鸰"
+max_hp = 6
+move_speed = 64.0
+defense = 0
+touch_damage = 0.0
+collision_radius = 4.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = "death"
+explode_on_death = false
+explode_damage = 2.0
+explode_radius = 36.0
+attack_damage = 0.0
+attack_interval = 1.0
+attack_range = 14.0
+ranged = false
+flying = true
+can_mount = false
+attacks_enabled = true
+visual_scale = 0.25
+weapon_mode = "self_destruct"
+fuse_seconds = 0.6
+pickup_drop_chance = 0.05
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1")])
+pickup_drop_weights = Array[float]([4.0, 3.0])

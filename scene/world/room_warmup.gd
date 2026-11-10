@@ -47,6 +47,13 @@ static func floor_actor_ids(path: String) -> Array[String]:
 			templates.append(str(id))
 	elif file.begins_with("chapter4_"):
 		templates = Chapter4UnitCatalog.template_ids()
+	elif file.begins_with("layer3_"):
+		## 战斗模式第三层：本层编制与四位干员单人Boss。
+		for id: Variant in Chapter5UnitCatalog.TEMPLATES:
+			if str(id).begins_with("l3_"):
+				templates.append(str(id))
+		for id: Variant in Chapter5BossCatalog.SOLO_GROUPS:
+			templates.append(str(id))
 	else:
 		return []
 	var result: Array[String] = []
@@ -73,4 +80,8 @@ static func template_actor_ids(template_id: String) -> Array[String]:
 		result.append_array(["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])
 	for value: Variant in Chapter5UnitCatalog.REUSED_ROSTERS.get(template_id, []) as Array:
 		result.append(str(value))
+	if template_id.begins_with("l3_"):
+		for value: String in Chapter5UnitCatalog.roster(template_id, 0):
+			if not result.has(value):
+				result.append(value)
 	return result
