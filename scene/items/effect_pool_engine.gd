@@ -225,7 +225,7 @@ static func _build_candidates(stage: String, pool_type: String, unlocked: Dictio
 	for series_key: Variant in EffectCatalog.all_series_ids():
 		var series_id: String = str(series_key)
 		var series: Dictionary = EffectCatalog.series_row(series_id)
-		if series.is_empty() or int(series.get("min_chapter", 0)) > chapter:
+		if series.is_empty() or RunMode.min_floor_of(series) > chapter:
 			continue
 		var character: String = str(series.get("character", ""))
 		if not bool(unlocked.get(character, false)):
@@ -306,7 +306,7 @@ static func _level_reachable(series_id: String, level: int, current: int, rules:
 ## 不合法候选的替代：前置缺失时沿前置链找到缺的系列，否则取本系列 top_level 以下最高的合法等级；都不合法返回空表。
 static func _stand_in_row(series_id: String, top_level: int, owned: Dictionary, rules: Dictionary) -> Dictionary:
 	var series: Dictionary = EffectCatalog.series_row(series_id)
-	if series.is_empty() or int(series.get("min_chapter", 0)) > int(rules["chapter"]) or _excluded(series, owned):
+	if series.is_empty() or RunMode.min_floor_of(series) > int(rules["chapter"]) or _excluded(series, owned):
 		return {}
 	var missing: Dictionary = _missing_requirement(series, owned)
 	if not missing.is_empty():

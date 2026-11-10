@@ -4,7 +4,7 @@
 
 效果ID为系列ID加下划线和等级（如 `w_surprise_1`），角色见系列表。保持已有ID；停用推荐改启用为 `false`，保留旧存档识别。删除等级行会移除其后续候选资格，但有前置引用时构建拒绝；不要删除已有存档使用的ID。等级允许空缺但不自动重编号。系列已无效果时同时删除系列行。
 
-等级状态为完整覆盖，参数不是逐级增量。名称、说明、稀有度、参数和启用均只改效果表；系列名、角色、前置、标签、权重与章节改系列表。稀有度修改会自动重算阶段与候选池；启用仍是独立开关。`扩展`为JSON对象，通常留空对象；可覆盖短说明、阶段、章节、危机门槛（`min_crisis`，0—5，本局等级未达到时该级不进入任何候选、升级或授予）和候选池。新增机制或新参数仍需游戏代码支持，不能只填表。
+等级状态为完整覆盖，参数不是逐级增量。名称、说明、稀有度、参数和启用均只改效果表；系列名、角色、前置、标签、权重与章节改系列表；`min_chapter`只管剧情模式的章节，战斗模式按层级取`min_layer`，未填时由章节换算为第一个内容不早于该章的层（第3章起为第二层，第4章起为第四层）。稀有度修改会自动重算阶段与候选池；启用仍是独立开关。`扩展`为JSON对象，通常留空对象；可覆盖短说明、阶段、章节、危机门槛（`min_crisis`，0—5，本局等级未达到时该级不进入任何候选、升级或授予）和候选池。新增机制或新参数仍需游戏代码支持，不能只填表。
 
 系列表扩展保存kind、max_direct_drop_level、tags、base_weight等实际配置；requires是系列ID到最低等级的映射；excludes列出本局互斥系列。max_direct_drop_level是不持有低等级时可直接刷出的最高等级：碎骨入队晚，除稀有度4外的等级都可直出，稀有度4仍须逐级；W的候选不满足前置或逐级时不刷出，由对应低级效果代替（缺小丑盒子时代替为惊喜I）。元数据保留概率表、角色名称、参数白名单等全局配置；_schema.note记录当前维护表的生成来源。JSON单元格不能含裸竖线；文字中的竖线写`&#124;`。
 
@@ -40,10 +40,10 @@
 | w_smoke | w | 烟尘 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0} |
 | w_arts_infusion | w | 技艺灌注 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
 | w_relay | w | 接力 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_compatriots | w | 同胞 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
+| w_compatriots | w | 同胞 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
 | w_rooftop | w | 揭瓦 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","隐匿"],"base_weight":1.0} |
 | w_handoff | w | 交接 | {"w_rooftop":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
-| w_mercenary | w | 佣兵 | {"w_compatriots":1} | {"min_chapter":4,"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","经济"],"base_weight":1.0} |
+| w_mercenary | w | 佣兵 | {"w_compatriots":1} | {"min_chapter":4,"min_layer":3,"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","经济"],"base_weight":1.0} |
 | w_white_fuse | w | 白色引线 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸"],"base_weight":1.0} |
 | ks_attack | kingslayer | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0} |
 | ks_defense | kingslayer | 防御 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0} |
@@ -68,10 +68,10 @@
 | ks_blood_blade | kingslayer | 血刃 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
 | ks_intercept | kingslayer | 截击 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","控制"],"base_weight":1.0} |
 | ks_laceration | kingslayer | 裂伤 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| ks_usurp | kingslayer | 夺冕 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
+| ks_usurp | kingslayer | 夺冕 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
 | ks_insight | kingslayer | 看破 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["纯数值","暴击"],"base_weight":1.0} |
 | ks_overcrit | kingslayer | 超会心 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["纯数值","暴击"],"base_weight":1.0} |
-| ks_raiders | kingslayer | 奇兵 | {"ks_usurp":1} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤","隐匿"],"base_weight":1.0} |
+| ks_raiders | kingslayer | 奇兵 | {"ks_usurp":1} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤","隐匿"],"base_weight":1.0} |
 | ks_challenger | kingslayer | 挑战者 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","攻击","暴击"],"base_weight":1.0} |
 | sk_attack | skull | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":4,"tags":["纯数值","攻击"],"base_weight":1.0} |
 | sk_defense | skull | 防御 | {} | {"kind":"numeric","max_direct_drop_level":5,"tags":["纯数值","防御"],"base_weight":1.0} |
@@ -100,12 +100,12 @@
 | sk_mount_gun | skull | 架枪 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
 | sk_supply | skull | 军需 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","攻击"],"base_weight":1.0} |
 | sk_redeployment | skull | 转进 | {} | {"kind":"mechanic","max_direct_drop_level":3,"tags":["机制","高台","爆炸"],"base_weight":1.0} |
-| sk_reunion | skull | 余烬行军 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","召唤"],"base_weight":1.0} |
+| sk_reunion | skull | 余烬行军 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","召唤"],"base_weight":1.0} |
 | sk_flashburst | skull | 瞬爆 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","暴击","爆炸"],"base_weight":1.0} |
 | sk_heavy_shell | skull | 重炮 | {"sk_flashburst":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","爆炸"],"base_weight":1.0} |
 | sk_heavy_blade | skull | 重刃 | {"sk_flashburst":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","控制"],"base_weight":1.0} |
 | sk_vantage | skull | 优势枪位 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","攻击"],"base_weight":1.0} |
-| sk_rally | skull | 感召 | {} | {"min_chapter":4,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
+| sk_rally | skull | 感召 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
 | sk_long_blade | kingslayer | 长刃 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
 
 | w_substitute | w | 替身 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |

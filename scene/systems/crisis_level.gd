@@ -155,13 +155,14 @@ static func roll_extra_collectibles(chapter: int, tier: String, rng: RandomNumbe
 static func description(level: int) -> String:
 	return str(row(level).get("description", ""))
 
-## 左侧说明：从1级逐档列到 level；0级只有“无”。
+## 左侧说明：0级为剧情模式的一句说明；1级起先注明战斗模式，再从1级逐档列到 level。
 static func description_lines(level: int) -> Array[String]:
 	var lines: Array[String] = []
 	var target: int = clamp_level(level)
 	if target == 0:
 		lines.append(description(0))
 		return lines
+	lines.append(str(config().get("battle_hint", "")))
 	for index: int in range(1, target + 1):
 		lines.append("危机%d：%s" % [index, description(index)])
 	return lines
@@ -170,6 +171,10 @@ static func description_lines(level: int) -> Array[String]:
 static func reward_hint() -> String:
 	return str(config().get("reward_hint", ""))
 
-## 界面统一称呼。
+## 界面统一称呼：0级显示为剧情模式。
 static func label(level: int) -> String:
-	return "危机等级 %d" % clamp_level(level)
+	return "剧情模式" if clamp_level(level) == 0 else "危机等级 %d" % clamp_level(level)
+
+## 标题滚轮上的短称呼：0级显示为剧情模式。
+static func short_label(level: int) -> String:
+	return "剧情模式" if clamp_level(level) == 0 else "危机 %d" % clamp_level(level)

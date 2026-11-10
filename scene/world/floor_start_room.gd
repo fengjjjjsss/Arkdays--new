@@ -53,7 +53,7 @@ func _setup() -> void:
 		_show_practice_hint("可直接前往出口 · 可选练习：Q 切换主控，F 切换阵型")
 		_open_exit()
 	elif start_floor == 2 and _guide_seen("floor2_practice"):
-		## 本存档已做过切人/阵型练习：不再显示练习提示，直接开放出口。
+		## 战斗模式不出练习：不显示练习提示，直接开放出口。
 		practice_stage = "done"
 		_open_exit()
 	else:
@@ -66,7 +66,7 @@ func _play_stories(stories: Array[String]) -> void:
 			return
 		await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, story)
 
-## 原碎骨对白结束后开放出口，同时保留可选高台实操（按存档只出现一次）。
+## 原碎骨对白结束后开放出口，同时保留可选高台实操（剧情模式每局出现，战斗模式跳过）。
 func begin_platform_practice() -> void:
 	if _guide_seen("platform_practice"):
 		practice_stage = "done"
@@ -209,12 +209,12 @@ func _welcome_scout() -> void:
 	_show_notice(EventTransactions.scout_return_notice())
 	loot_ui.present_after_clear("", false)
 
-## 本存档是否已出现过该操作练习（没有存档槽位时总是出现）。
+## 操作练习是否视为已做过：剧情模式总是出现，战斗模式一律跳过。
 func _guide_seen(guide_id: String) -> bool:
 	var saves: Node = get_node_or_null("/root/SaveManager")
 	return saves != null and bool(saves.call("guide_seen", guide_id))
 
-## 练习提示一经出现即记入存档，以后各局不再出现。
+## 练习提示一经出现即记入档案（只留记录，是否出现由模式决定）。
 func _mark_guide(guide_id: String) -> void:
 	var saves: Node = get_node_or_null("/root/SaveManager")
 	if saves != null:

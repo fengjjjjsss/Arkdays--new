@@ -12,8 +12,8 @@ const FIRST_ROOM: String = "res://scene/tutorial.tscn"
 const FLOOR_NAMES: Array[String] = ["第一层", "第二层", "第三层"]
 ## 首次击败庞贝后，该档开局奖励房改为开局补给三选一。
 const VETERAN_PROGRESS: String = "boss_pompeii"
-## 操作指引：在某个存档里完整播放过一次后，该档以后的对局不再出现。
-## 只收纯操作教学；带剧情的章首/Boss 对白不在此列，每局照常播放。
+## 操作指引：剧情模式每局完整播放，战斗模式一律不播（见 guide_seen）。
+## 只收纯操作教学；带剧情的章首/Boss 对白不在此列，两种模式每局照常播放。
 const OPERATION_GUIDES: Array[String] = [
 	"floor1_intro", "first_loot_surprise", "tutorial", "hint_floor2_street", "hint_floor2_canal",
 	"ch3_hint_sandridge", "ch3_hint_quarry", "skull_tutorial", "floor2_practice", "platform_practice",
@@ -95,7 +95,7 @@ func slot_info(slot: int) -> Dictionary:
 		"play_seconds": float(data.get("play_seconds", 0.0)),
 		"saved_at": int(data.get("saved_at", data.get("created_at", 0))),
 		"can_continue": can_continue(slot),
-		"crisis_unlocked": int(data.get("crisis_unlocked", CrisisLevel.legacy_profile_unlocked())),
+		"crisis_unlocked": maxi(1, int(data.get("crisis_unlocked", CrisisLevel.legacy_profile_unlocked()))),
 		"room_title": str(_read_run(slot).get("room_title", "")),
 	}
 
@@ -196,6 +196,12 @@ func begin_run(slot: int, crisis: int = -1) -> void:
 	var chosen: int = crisis if crisis >= 0 else int(_unlocks().call("crisis_last"))
 	chosen = clampi(chosen, 0, int(_unlocks().call("crisis_unlocked")))
 	state.set("crisis_level", chosen)
+	## 危机0为剧情模式；危机1起为战斗模式，三人组从初次补给出发。
+	var mode: String = RunMode.for_crisis(chosen)
+	state.set("run_mode", mode)
+	if mode == RunMode.BATTLE:
+		state.set("kingslayer_unlocked", true)
+		state.set("skullshatterer_unlocked", true)
 	_unlocks().call("set_crisis_last", chosen)
 	_ending = false
 	pending_summary.clear()
@@ -203,9 +209,10 @@ func begin_run(slot: int, crisis: int = -1) -> void:
 	_remove_run(slot)
 	_write_selection()
 	state.set("run_timer_active", true)
-	_write_run(FIRST_ROOM, "初始房")
+	var first_room: String = RunMode.first_room(mode, FIRST_ROOM)
+	_write_run(first_room, "初始房" if first_room == FIRST_ROOM else "初次补给")
 	get_tree().paused = false
-	preload("res://scene/world/room_transition.gd").go(FIRST_ROOM)
+	preload("res://scene/world/room_transition.gd").go(first_room)
 
 
 ## 当前档是否有可恢复的中断局；旧进度档案没有本局时返回 false。
@@ -364,8 +371,10 @@ func _notification(what: int) -> void:
 
 ## ===== 档案进度 =====
 
-## 本档是否已首次击败庞贝：开局奖励房改为开局补给三选一。
+## 开局奖励房是否改为开局补给三选一：战斗模式总是如此（保留惊喜I一项），剧情模式需本档已首次击败庞贝。
 func veteran_start() -> bool:
+	if RunMode.is_battle():
+		return true
 	return active_slot >= 0 and float(_unlocks().call("progress_value", VETERAN_PROGRESS)) >= 1.0
 
 
@@ -374,26 +383,15 @@ func title_theme_unlocked() -> bool:
 	return active_slot >= 0 and bool(_unlocks().call("has_mark", ENDING_MARK_PREFIX + TITLE_THEME_ENDING))
 
 
-## 操作指引是否已在本档播放过；没有存档槽位时总是播放。
+## 操作指引是否视为已看过：不再按存档记录判定，剧情模式每局完整播放，战斗模式一律不播。
 func guide_seen(guide_id: String) -> bool:
-	return active_slot >= 0 and guide_id in OPERATION_GUIDES and bool(_unlocks().call("has_mark", "guide:" + guide_id))
+	return guide_id in OPERATION_GUIDES and RunMode.is_battle()
 
 
-## 记下本档已播放过该操作指引（非指引 id 与无槽位时忽略）。
+## 记下本档播放过该操作指引（非指引 id 与无槽位时忽略）；只留档案记录，不再影响是否播放。
 func mark_guide_seen(guide_id: String) -> void:
 	if active_slot >= 0 and guide_id in OPERATION_GUIDES:
 		_unlocks().call("set_mark", "guide:" + guide_id)
-
-
-## 主线剧情是否已在本档完整看过；看过后下一局起可整段跳过。
-func story_seen(story_id: String) -> bool:
-	return active_slot >= 0 and bool(_unlocks().call("has_mark", "story:" + story_id))
-
-
-## 记下本档已完整看过该主线剧情（无槽位时忽略）。
-func mark_story_seen(story_id: String) -> void:
-	if active_slot >= 0:
-		_unlocks().call("set_mark", "story:" + story_id)
 
 
 func _read(slot: int) -> Dictionary:

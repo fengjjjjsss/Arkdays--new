@@ -148,7 +148,7 @@ static func reward_rows(source: String = "general", chapter: int = -1) -> Array[
 	for entry: Dictionary in config().get("collectibles", []):
 		if not bool(entry.get("enabled", false)) or bool(entry.get("fallback_only", false)):
 			continue
-		if int(entry.get("min_chapter", 0)) > actual_chapter or int(entry.get("min_crisis", 0)) > CrisisLevel.current():
+		if RunMode.min_floor_of(entry) > actual_chapter or int(entry.get("min_crisis", 0)) > CrisisLevel.current():
 			continue
 		var pool: String = str(entry.get("acquisition_pool", "general"))
 		if pool == "boss" or (pool == "shop" and source != "shop"):
@@ -372,8 +372,12 @@ static func bonus_effect_size() -> int:
 static func elite_health_multiplier() -> float:
 	return maxf(0.1, 1.0 + stat("elite_health_bonus"))
 
-## 只识别真实场景章节；前三层借用第四层目录的商店优先排除，未知场景保守为0。
+## 当前场景的规则层：剧情模式为内容章节，战斗模式为所在层；奖励、商店与事件按此取值。
 static func current_chapter() -> int:
+	return RunMode.rule_floor(content_chapter())
+
+## 只识别真实场景章节；前三层借用第四层目录的商店优先排除，未知场景保守为0。
+static func content_chapter() -> int:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null or tree.current_scene == null:
 		return 0

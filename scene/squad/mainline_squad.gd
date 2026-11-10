@@ -101,7 +101,10 @@ func prepare_room(room: Node2D) -> void:
 	var supported: bool = _map_name == "floor1_reward" or _map_name.begins_with("floor1_event_") or _map_name == "pompeii_reward" \
 		or _map_name.begins_with("floor2_") or _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") \
 		or _map_name.begins_with("chapter5_") ## 第五层固定战斗图与第四层同样是三人小队。
-	if _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_"):
+	## 战斗模式三人组出发：第一层各房同样安装正式队伍。
+	if RunMode.is_battle() and _map_name.begins_with("floor1_"):
+		supported = true
+	if RunMode.is_battle() or _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_"):
 		GameState.kingslayer_unlocked = true
 		GameState.skullshatterer_unlocked = true
 	elif _map_name.begins_with("floor2_"):
@@ -177,6 +180,7 @@ func _initialize() -> void:
 	_gate = _room.get_node_or_null("LevelGate")
 	_ui = _room.get_node_or_null("UI")
 	_dialogue = load("res://scene/squad/squad_dialogue.gd").new()
+	_dialogue.set("hold_to_skip", true)
 	add_child(_dialogue)
 	_dialogue.connect("finished", _finish_story)
 	_barks = load("res://scene/squad/squad_barks.gd").new()
@@ -187,7 +191,7 @@ func _initialize() -> void:
 	_control_marker.set("squad_manager", self)
 	_room.add_child(_control_marker)
 	_room.move_child(_control_marker, w.get_index())
-	if _map_name == "floor1_reward":
+	if _map_name == "floor1_reward" and RunMode.is_story():
 		_build_floor_hints()
 	_overlay = Node2D.new()
 	_overlay.z_index = 10
@@ -239,9 +243,13 @@ func _initialize() -> void:
 			await _ui.level_intro_finished
 		if not is_inside_tree() or failed:
 			return
-		_begin_story(_texts_of(INTRO_LINES), "intro")
+		## 战斗模式庞贝房暂不播招募对白，直接开战（新版本庞贝另行设计）。
+		if RunMode.is_battle():
+			_start_combat()
+		else:
+			_begin_story(_texts_of(INTRO_LINES), "intro")
 	elif _map_name == "floor1_reward":
-		## 双人操作教学按存档只播一次；播过后直接进入补给房的正常流程。
+		## 双人操作教学剧情模式每局播放；战斗模式跳过，直接进入补给房的正常流程。
 		if _guide_seen("tutorial"):
 			_start_combat()
 		else:
@@ -485,7 +493,7 @@ func _finish_story() -> void:
 	phase = "playing"
 	cinematic = false
 	_thaw_combat()
-	## 操作指引完整播完即记入存档，以后各局不再出现。
+	## 操作指引完整播完即记入档案（只留记录，是否播放由模式决定）。
 	if finished_phase in ["hint", "hint_exchange"]:
 		_mark_guide(_hint_guide_id())
 	elif finished_phase in ["tutorial", "skull_tutorial"]:
@@ -554,13 +562,13 @@ func _start_combat() -> void:
 	if reward and _reward_pending and _gate != null:
 		_gate.call("activate")
 
-## 本存档是否已播放过该操作指引（SaveManager 统一判定；没有存档槽位时总是播放）。
+## 操作指引是否视为已看过（SaveManager 统一判定：剧情模式总是播放，战斗模式一律跳过）。
 func _guide_seen(guide_id: String) -> bool:
 	var saves: Node = get_node_or_null("/root/SaveManager")
 	return saves != null and not guide_id.is_empty() and bool(saves.call("guide_seen", guide_id))
 
 
-## 把操作指引记入当前存档。
+## 把操作指引记入当前档案（只留记录）。
 func _mark_guide(guide_id: String) -> void:
 	var saves: Node = get_node_or_null("/root/SaveManager")
 	if saves != null and not guide_id.is_empty():
@@ -637,7 +645,7 @@ func _on_all_waves_cleared() -> void:
 			member.call("revive")
 	_rescue_states.clear()
 	_barks.call("set_enabled", false)
-	if _map_name == "floor1_4":
+	if _map_name == "floor1_4" and RunMode.is_story():
 		_begin_story(_texts_of(OUTRO_LINES), "outro")
 	elif _map_name == "floor2_arena":
 		_begin_story([], "skull_outro")
@@ -655,7 +663,7 @@ func request_reward_exit() -> void:
 	_reward_pending = true
 	if _map_name == "chapter3_reward0":
 		# 1-7 之后的补给房：选完道具先由碎骨讲解双形态与高台操作，讲完再开门。
-		# 本存档已听过讲解时直接进入（同样按存档只出现一次的）高台练习或开门。
+		# 战斗模式跳过讲解，直接进入高台练习判定（同样跳过）或开门。
 		if not _guide_seen("skull_tutorial"):
 			_begin_story([], "skull_tutorial")
 			return
@@ -739,7 +747,7 @@ func get_cohesion_limit(role: String) -> float:
 func switch_control() -> void:
 	if has_meta(&"event_duel"):
 		return
-	if cinematic or failed or (_map_name == "floor1_4" and not _combat_cleared) or not GameState.kingslayer_unlocked or members.size() < 2:
+	if cinematic or failed or _pompeii_locked() or not GameState.kingslayer_unlocked or members.size() < 2:
 		return
 	for step: int in range(1, members.size()):
 		var next: int = (controlled_index + step) % members.size()
@@ -767,7 +775,11 @@ func cycle_support_order() -> void:
 func _can_command() -> bool:
 	if has_meta(&"event_duel"):
 		return false
-	return not (cinematic or failed or (_map_name == "floor1_4" and not _combat_cleared) or not GameState.kingslayer_unlocked)
+	return not (cinematic or failed or _pompeii_locked() or not GameState.kingslayer_unlocked)
+
+## 剧情模式庞贝战中弑君者尚未入队，清场前不能切人或改阵型；战斗模式三人组不受限。
+func _pompeii_locked() -> bool:
+	return _map_name == "floor1_4" and not _combat_cleared and RunMode.is_story()
 
 ## F按住计时：达到长按时长立即切换号令，不必等松开。
 func _process(delta: float) -> void:

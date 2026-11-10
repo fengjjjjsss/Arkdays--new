@@ -141,6 +141,8 @@ def check_document(document, parsed, lv4_reference, problems):
             problems.append("invalid direct drop limit: " + sid)
         if "min_chapter" in item and (type(item["min_chapter"]) is not int or item["min_chapter"] < 1):
             problems.append("invalid series chapter: " + sid)
+        if "min_layer" in item and (type(item["min_layer"]) is not int or not 1 <= item["min_layer"] <= 5):
+            problems.append("invalid series layer: " + sid)
         weight = item.get("base_weight", 0)
         if type(weight) not in (int, float) or not math.isfinite(weight) or weight <= 0:
             problems.append("invalid series weight: " + sid)

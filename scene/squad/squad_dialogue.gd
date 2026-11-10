@@ -7,6 +7,10 @@ const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres
 const KINGSLAYER_FRAMES: SpriteFrames = preload("res://resources/animation/squad/kingslayer_frames.tres")
 const PORTRAITS: Script = preload("res://scene/ui/squad_portraits.gd")
 const CHARACTER_INTERVAL: float = 0.045
+const SKIP_HINT: String = "长按 Enter 跳过本段" ## 允许整段跳过时显示在面板右上角。
+const SKIP_HOLD_SECONDS: float = 0.6 ## 长按多久整段跳过；短按仍是加速当前句。
+var hold_to_skip: bool = false ## 主线队伍的剧情面板开启：长按 Enter 整段跳过并按播完结算。
+var _skip_held: float = 0.0 ## Enter 已连续按住的秒数。
 var _panel: PanelContainer = null
 var _portrait: TextureRect = null
 var _portrait_slot: PanelContainer = null ## 头像外层的通讯画面槽（头像隐藏时整槽隐藏）
@@ -145,6 +149,9 @@ func play_exchange(lines: Array[Dictionary]) -> void:
 		return
 	_line_index = 0
 	_playing = true
+	_skip_held = 0.0
+	if hold_to_skip:
+		_link_label.text = SKIP_HINT
 	_panel.show()
 	_show_current_line()
 
@@ -170,6 +177,12 @@ func _show_current_line() -> void:
 func _process(delta: float) -> void:
 	if not _playing:
 		return
+	if hold_to_skip:
+		_skip_held = _skip_held + delta if Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER) else 0.0
+		if _skip_held >= SKIP_HOLD_SECONDS:
+			cancel()
+			finished.emit()
+			return
 	_elapsed += delta
 	var text: String = _lines[_line_index]
 	_text_label.visible_characters = mini(text.length(), int(_elapsed / CHARACTER_INTERVAL))

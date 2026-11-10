@@ -664,14 +664,14 @@ func _step_crisis(step: int) -> void:
 func _refresh_crisis() -> void:
 	var unlocked: int = int(_saves().call("crisis_unlocked"))
 	_crisis_level = clampi(_crisis_level, 0, unlocked)
-	_crisis_current.text = "危机 %d" % _crisis_level
+	_crisis_current.text = CrisisLevel.short_label(_crisis_level)
 	var has_prev: bool = _crisis_level > 0
-	_crisis_prev.text = "危机 %d" % (_crisis_level - 1) if has_prev else ""
+	_crisis_prev.text = CrisisLevel.short_label(_crisis_level - 1) if has_prev else ""
 	_crisis_prev.disabled = not has_prev
 	_crisis_prev.modulate.a = 1.0 if has_prev else 0.0
 	var next_level: int = _crisis_level + 1
 	var has_next: bool = next_level <= CrisisLevel.max_level()
-	var next_text: String = "危机 %d" % next_level if next_level <= unlocked else "危机 %d · 未解锁" % next_level
+	var next_text: String = CrisisLevel.short_label(next_level) if next_level <= unlocked else "%s（未解锁）" % CrisisLevel.short_label(next_level)
 	_crisis_next.text = next_text if has_next else ""
 	_crisis_next.disabled = not has_next or next_level > unlocked
 	_crisis_next.modulate.a = 1.0 if has_next else 0.0

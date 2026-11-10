@@ -65,6 +65,9 @@ func prepare() -> void:
 		if GameState.floor1_parallel_path.is_empty():
 			GameState.floor1_parallel_path = "res://scene/floor1/floor1_%d.tscn" % randi_range(1, 2)
 		gate.set("next_level_path", GameState.floor1_parallel_path)
+	## 战斗模式第一层安全房之后直接接第二层（第3章章首），不经过第2章。
+	if id == "floor1_reward" and gate != null and RunMode.is_battle():
+		gate.set("next_level_path", RunMode.AFTER_FLOOR1)
 	if route != null:
 		options = route.choices()
 		if not options.is_empty() and gate != null:
@@ -97,7 +100,8 @@ func prepare() -> void:
 		loot_ui._room = room
 		room.add_child(loot_ui)
 		if options.is_empty() and gate != null:
-			gate.set("next_level_path", "res://scene/floor2/floor2_start.tscn" if chapter == 1 else "res://scene/floor2/floor2_arena.tscn" if chapter == 2 else "res://scene/chapter3/chapter3_heart.tscn")
+			var after_floor1: String = RunMode.AFTER_FLOOR1 if RunMode.is_battle() else "res://scene/floor2/floor2_start.tscn"
+			gate.set("next_level_path", after_floor1 if chapter == 1 else "res://scene/floor2/floor2_arena.tscn" if chapter == 2 else "res://scene/chapter3/chapter3_heart.tscn")
 		_setup_event()
 	elif id.begins_with("chapter4_shop_floor"):
 		_setup_shop()
@@ -191,10 +195,11 @@ func complete_combat() -> void:
 		tier = "boss" ## 庞贝房不在选路注册表，按Boss搜刮结算。
 	if tier not in ["normal", "hard", "extreme", "boss"]:
 		tier = "normal"
-	var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, 0, 0, Chapter4Rewards.room_seed(loot_key), chapter)
+	## 奖励与解锁按规则层结算：剧情模式为章节，战斗模式为所在层。
+	var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, 0, 0, Chapter4Rewards.room_seed(loot_key), RunMode.rule_floor(chapter))
 	BattleInterlude.append_loot(loot_key)
 	Chapter4Rewards.append_boss_drops(loot_key)
-	PermanentUnlocks.on_battle_cleared(tier, chapter, false)
+	PermanentUnlocks.on_battle_cleared(tier, RunMode.rule_floor(chapter), false)
 	if chapter == 1:
 		var kept: Array = []
 		var effect_seen: bool = false

@@ -44,9 +44,25 @@ func _scaling_case() -> void:
 	var expected: Dictionary = {0.5: 1.0, 1.0: 1.5, 1.5: 2.0, 2.0: 2.5, 2.5: 3.0, 0.0: 0.0}
 	for raw: Variant in expected:
 		_check(is_equal_approx(CrisisLevel.enemy_damage(float(raw)), float(expected[raw])), "5级攻击%.1f向上取0.5为%.1f" % [float(raw), float(expected[raw])])
-	_check(CrisisLevel.description_lines(0) == ["无"], "0级描述为“无”")
-	_check(CrisisLevel.description_lines(3).size() == 3 and CrisisLevel.description_lines(3)[1] == "危机2：敌人变得更多", "逐档列出1级起的描述")
+	_check(CrisisLevel.description_lines(0) == ["剧情模式：完整剧情与操作引导"], "0级描述为剧情模式")
+	_check(CrisisLevel.description_lines(3).size() == 4 and CrisisLevel.description_lines(3)[0].begins_with("战斗模式") and CrisisLevel.description_lines(3)[2] == "危机2：敌人变得更多", "1级起先注明战斗模式再逐档列出")
 	_check(CrisisLevel.description(1) == "敌人血量更高", "1级描述")
+	_check(CrisisLevel.short_label(0) == "剧情模式" and CrisisLevel.short_label(1) == "危机 1" and CrisisLevel.label(0) == "剧情模式" and CrisisLevel.label(2) == "危机等级 2", "0级称剧情模式")
+	_run_mode_case()
+
+## 模式与规则层：危机0为剧情模式；战斗模式第3章在第二层，门槛优先取 min_layer。
+func _run_mode_case() -> void:
+	var previous: String = str(_gs.get("run_mode"))
+	_check(RunMode.for_crisis(0) == RunMode.STORY and RunMode.for_crisis(1) == RunMode.BATTLE and RunMode.for_crisis(5) == RunMode.BATTLE, "危机0为剧情模式、1级起为战斗模式")
+	_gs.set("run_mode", RunMode.STORY)
+	_check(RunMode.is_story() and RunMode.rule_floor(3) == 3 and RunMode.rule_floor(2) == 2, "剧情模式按章节取规则")
+	_check(RunMode.min_floor_of({"min_chapter": 4, "min_layer": 3}) == 4 and RunMode.min_floor_of({}) == 0, "剧情模式门槛只看章节")
+	_gs.set("run_mode", RunMode.BATTLE)
+	_check(RunMode.is_battle() and RunMode.rule_floor(1) == 1 and RunMode.rule_floor(3) == 2 and RunMode.rule_floor(2) == 3 and RunMode.rule_floor(5) == 5, "战斗模式按层级取规则")
+	_check(RunMode.min_floor_of({"min_chapter": 4, "min_layer": 3}) == 3, "支援部队效果在战斗模式第三层起出现")
+	_check(RunMode.min_floor_of({"min_chapter": 3}) == 2 and RunMode.min_floor_of({"min_chapter": 2}) == 2 and RunMode.min_floor_of({"min_chapter": 4}) == 4, "未填层级时由章节换算")
+	_check(RunMode.first_room(RunMode.BATTLE, "res://scene/tutorial.tscn") == RunMode.OPENING_ROOM and RunMode.first_room(RunMode.STORY, "res://scene/tutorial.tscn") == "res://scene/tutorial.tscn", "战斗模式从初次补给开局")
+	_gs.set("run_mode", previous)
 
 ## 搜刮额外藏品概率表与件数上限。
 func _extra_collectible_case() -> void:
@@ -234,10 +250,13 @@ func _profile_case() -> void:
 	saves.set("save_dir", TEST_SAVE_DIR)
 	saves.call("delete_slot", 0)
 	_check(bool(saves.call("create_slot", 0)), "测试目录建档")
-	_check(int(saves.call("crisis_unlocked")) == 0 and int((saves.call("slot_info", 0) as Dictionary).get("crisis_unlocked", -1)) == 0, "新档只开放0级")
+	_check(int(saves.call("crisis_unlocked")) == 1 and int((saves.call("slot_info", 0) as Dictionary).get("crisis_unlocked", -1)) == 1, "新档开放剧情模式与危机1")
+	_check(int(saves.call("crisis_last")) == 0, "新档滚轮默认停在剧情模式")
 	var profile: Dictionary = unlocks.get("profile")
 	profile.erase("crisis_unlocked")
 	_check(int(saves.call("crisis_unlocked")) == 2, "没有记录的老档案开放到2级")
+	profile["crisis_unlocked"] = 0
+	_check(int(saves.call("crisis_unlocked")) == 1, "未到2级的老档只开放危机1")
 	profile["crisis_unlocked"] = 1
 	_gs.set("crisis_unlocked_this_run", -1)
 	unlocks.call("_unlock_next_crisis", 0, _gs)

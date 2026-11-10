@@ -514,14 +514,14 @@ func progress_value(stat: String) -> float:
 	return float((_profile().get("progress", {}) as Dictionary).get(stat, 0.0))
 
 
-## 本档已解锁的最高危机等级；没有记录的老档案按配置的老档等级。
+## 本档已解锁的最高危机等级；没有记录的老档案按配置的老档等级。剧情模式（0级）恒可选，战斗模式至少开放1级。
 func crisis_unlocked() -> int:
-	return CrisisLevel.clamp_level(int(_profile().get("crisis_unlocked", CrisisLevel.legacy_profile_unlocked())))
+	return CrisisLevel.clamp_level(maxi(1, int(_profile().get("crisis_unlocked", CrisisLevel.legacy_profile_unlocked()))))
 
 
-## 上次开局所选危机等级；没有记录时取已解锁的最高级。
+## 上次开局所选危机等级；没有记录时停在剧情模式（0级）。
 func crisis_last() -> int:
-	return CrisisLevel.clamp_level(int(_profile().get("crisis_last", crisis_unlocked())))
+	return CrisisLevel.clamp_level(int(_profile().get("crisis_last", 0)))
 
 
 ## 记下本次开局所选危机等级并落盘。

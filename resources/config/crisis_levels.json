@@ -3,13 +3,14 @@
   "development_values": true,
   "default_level": 2,
   "max_level": 5,
-  "new_profile_unlocked": 0,
+  "new_profile_unlocked": 1,
   "legacy_profile_unlocked": 2,
   "reward_hint": "奖励：额外藏品与稀有效果更易出现",
+  "battle_hint": "战斗模式：三人组出发，没有操作引导",
   "levels": [
     {
       "level": 0,
-      "description": "无",
+      "description": "剧情模式：完整剧情与操作引导",
       "enemy_count_scale": 0.8,
       "enemy_hp_scale": 0.75,
       "enemy_damage_scale": 1.0,

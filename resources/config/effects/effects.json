@@ -1708,6 +1708,7 @@
     },
     {
       "min_chapter": 4,
+      "min_layer": 3,
       "kind": "mechanic",
       "max_direct_drop_level": 1,
       "tags": [
@@ -1902,6 +1903,7 @@
     },
     {
       "min_chapter": 4,
+      "min_layer": 3,
       "kind": "single",
       "max_direct_drop_level": 1,
       "tags": [
@@ -3357,6 +3359,7 @@
     },
     {
       "min_chapter": 4,
+      "min_layer": 3,
       "kind": "mechanic",
       "max_direct_drop_level": 1,
       "tags": [
@@ -3572,6 +3575,7 @@
     },
     {
       "min_chapter": 4,
+      "min_layer": 3,
       "kind": "mechanic",
       "max_direct_drop_level": 1,
       "tags": [
@@ -5339,6 +5343,7 @@
     },
     {
       "min_chapter": 4,
+      "min_layer": 3,
       "kind": "mechanic",
       "max_direct_drop_level": 2,
       "tags": [
@@ -5587,6 +5592,7 @@
     },
     {
       "min_chapter": 4,
+      "min_layer": 3,
       "kind": "mechanic",
       "max_direct_drop_level": 1,
       "tags": [

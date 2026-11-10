@@ -58,12 +58,6 @@ const STORY_PATHS: Dictionary = {
 	"guide_misha_seize": "res://resources/dialogue/guide_misha_seize.tres",
 	"guide_doctor_takeover": "res://resources/dialogue/guide_doctor_takeover.tres",
 }
-## 看过一次后可整段跳过的主线剧情；每局仍会播放。
-const REPLAY_STORIES: Array[String] = [
-	"chapter3_doctor", "chapter4_doctor", "chapter5_start", "chapter5_misha_doubt", "chapter5_doctor_shadow",
-	"chapter5_misha_choice", "chapter5_bomb", "chapter5_taken", "chapter5_boss_outro", "chapter5_boss_outro_taken",
-	"chapter5_finale", "chapter5_finale_taken",
-]
 const SKIP_HINT: String = "长按 Enter 跳过本段" ## 可跳过时显示在对白面板右上角。
 const SKIP_HOLD_SECONDS: float = 0.6 ## 长按多久整段跳过；短按仍是加速当前句。
 ## 百夫长头像与 2-8 对峙同一来源：SquadDialogue 取 plant 帧上半身。
@@ -101,7 +95,7 @@ var _hidden_panels: Array[int] = [] ## 被本模块收起的其他 SquadDialogue
 var _squad_id: int = 0 ## MainlineSquad 实例 id；0 = 本房没有主线队伍（如 W 单人房）。
 var _squad_cinematic: bool = false ## 主线原 cinematic。
 var _squad_phase: String = "" ## 主线原 phase，用来判断播放期间主线是否自己开了新剧情。
-var _skippable: bool = false ## 本段已在本存档看过，可长按 Enter 整段跳过。
+var _skippable: bool = false ## 本段可长按 Enter 整段跳过；所有剧情一律可跳。
 var _skip_held: float = 0.0 ## Enter 已连续按住的秒数。
 
 ## 公共入口：本局未看过才冻结房间完整播放一次；完整播完写入 seen 并返回 true，其余返回 false。
@@ -155,7 +149,7 @@ static func play_line(room: Node, speaker: String, text: String) -> bool:
 	return bool(result)
 
 ## 本局是否已完整看过该剧情（重试保留，新局 reset_run 清零）；
-## 操作指引类（SaveManager.OPERATION_GUIDES）在本存档播放过一次后，以后各局都视为已看过。
+## 操作指引类（SaveManager.OPERATION_GUIDES）在战斗模式一律视为已看过，剧情模式每局完整播放。
 static func has_seen(story_id: String) -> bool:
 	if bool(GameState.campaign_dialogue_seen.get(story_id, false)):
 		return true
@@ -201,17 +195,11 @@ func _begin(room: Node, story_id: String, resource: DialogueScript) -> void:
 		_dialogue.layer = 131
 	_dialogue.finished.connect(_on_dialogue_finished)
 	_dialogue.play_exchange(_build_exchange(resource))
-	_skippable = _story_replayed(story_id)
-	if _skippable:
-		_dialogue.set_link_text(SKIP_HINT)
+	_skippable = true
+	_dialogue.set_link_text(SKIP_HINT)
 	_sync_visibility()
 
-## 本存档是否已完整看过这段可跳过的主线剧情。
-func _story_replayed(story_id: String) -> bool:
-	var saves: Node = GameState.get_node_or_null("/root/SaveManager")
-	return story_id in REPLAY_STORIES and saves != null and bool(saves.call("story_seen", story_id))
-
-## 已看过的主线剧情：长按 Enter 整段跳过，按播完结算；暂停菜单打开时不响应。
+## 长按 Enter 整段跳过，按播完结算；暂停菜单打开时不响应。
 func _update_skip(delta: float) -> void:
 	if not _skippable or _closed or get_tree().paused:
 		return
@@ -338,11 +326,6 @@ func _on_dialogue_finished() -> void:
 		return
 	if not _story_id.is_empty():
 		GameState.campaign_dialogue_seen[_story_id] = true
-		var saves: Node = GameState.get_node_or_null("/root/SaveManager")
-		if saves != null:
-			saves.call("mark_guide_seen", _story_id)
-			if _story_id in REPLAY_STORIES:
-				saves.call("mark_story_seen", _story_id)
 	_close(true)
 
 ## 换房、重试重载或宿主被移除：按取消结算，不写 seen。

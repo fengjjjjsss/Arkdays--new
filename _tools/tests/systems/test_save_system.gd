@@ -138,17 +138,20 @@ func _run() -> void:
 	await _goto("res://scene/floor1/floor1_tutorial_reward.tscn")
 	check(str(current_scene.call("_loot_tier")) == "tutorial", "fresh profile keeps the guided effect pick")
 
-	## 操作指引：播完记入档案，下一局（reset_run 后）仍视为已看过；剧情对白不受影响。
-	check(not bool(saves.call("guide_seen", "tutorial")), "tutorial guide unseen in a fresh profile")
+	## 操作指引：不再按存档记录判定；剧情模式每局完整播放，战斗模式一律不播；剧情对白两种模式都播。
+	check(str(state.get("run_mode")) == "story" and not bool(saves.call("guide_seen", "tutorial")), "story mode plays the tutorial guide")
 	saves.call("mark_guide_seen", "tutorial")
 	saves.call("mark_guide_seen", "floor1_intro")
-	saves.call("mark_guide_seen", "ch3_intro")
 	state.call("reset_run")
-	check(bool(saves.call("guide_seen", "tutorial")), "guide stays seen across runs")
+	state.set("crisis_level", 0)
+	check(not bool(saves.call("guide_seen", "tutorial")), "story mode replays guides in every run")
 	## 运行期再加载：脚本引用 GameState autoload，不能在测试脚本编译期依赖。
 	var dialogue: Script = load("res://scene/systems/campaign_dialogue.gd") as Script
-	check(bool(dialogue.call("has_seen", "floor1_intro")), "CampaignDialogue skips a guide seen in this profile")
+	check(not bool(dialogue.call("has_seen", "floor1_intro")), "CampaignDialogue replays guides in story mode")
+	state.set("run_mode", "battle")
+	check(bool(dialogue.call("has_seen", "floor1_intro")) and bool(saves.call("guide_seen", "tutorial")), "battle mode never plays operation guides")
 	check(not bool(dialogue.call("has_seen", "ch3_intro")), "story dialogue is not an operation guide")
+	state.set("run_mode", "story")
 
 	## 永久档案与中断局分离：进入战斗房后文件里没有房间与 GameState 快照。
 	state.set("current_level_index", 0)
@@ -196,7 +199,7 @@ func _run() -> void:
 	(dossier.find_child("Summary_再来一局", true, false) as Button).emit_signal("pressed")
 	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "restart from summary enters tutorial")
 	check(int(saves.get("active_slot")) == 0, "restart keeps slot")
-	check(bool(saves.call("guide_seen", "tutorial")), "restart keeps seen guides")
+	check(str(state.get("run_mode")) == "story" and not bool(saves.call("guide_seen", "tutorial")), "restart stays in story mode with guides")
 
 	## 首次击败庞贝：之后的开局仍一无所有，开局奖励房改发开局补给三选一。
 	check(not bool(saves.call("veteran_start")), "no veteran start before Pompeii")
@@ -222,6 +225,24 @@ func _run() -> void:
 	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "slot 1 new game enters tutorial")
 	check(not bool(saves.call("veteran_start")) and not bool(saves.call("guide_seen", "tutorial")), "slot 1 profile is independent")
 	check(int(state.get("originium_ingots")) == 0, "slot 1 has no veteran ingots")
+
+	## 战斗模式（危机1）：跳过初始教学房，三人组从初次补给出发，开局补给保留惊喜I一项。
+	saves.call("return_to_title")
+	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "return before battle-mode run")
+	saves.call("start_new_game", 1, 1)
+	check(await _wait_scene("res://scene/floor1/floor1_tutorial_reward.tscn", 3.0), "battle mode skips the tutorial room")
+	check(str(state.get("run_mode")) == "battle" and int(state.get("crisis_level")) == 1, "crisis 1 starts battle mode")
+	check(bool(state.get("kingslayer_unlocked")) and bool(state.get("skullshatterer_unlocked")), "battle mode starts with the full squad")
+	check(bool(saves.call("veteran_start")) and str(current_scene.call("_loot_tier")) == "opening", "battle mode always offers the opening choice")
+	for frame: int in range(12):
+		await physics_frame
+	var battle_squad: Node = current_scene.get_node_or_null("MainlineSquad")
+	check(battle_squad != null and (battle_squad.get("members") as Array).size() == 3, "battle opening room installs the trio")
+	check(str((saves.call("_read_run", 1) as Dictionary).get("scene_path", "")) == "res://scene/floor1/floor1_tutorial_reward.tscn", "battle run checkpoint starts at the opening room")
+	saves.call("return_to_title")
+	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "return after battle-mode run")
+	saves.call("start_new_game", 1, 0)
+	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "story mode returns to the tutorial room")
 
 	## 通关：结算记录胜利与通关次数。
 	await _goto("res://scene/floor1/floor1_0.tscn")
@@ -288,7 +309,7 @@ func _run() -> void:
 	saves.call("start_new_game")
 	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "new game in current profile starts tutorial")
 	check(int(state.get("originium_ingots")) == 0 and (state.get("collectibles") as Dictionary).is_empty(), "new game abandons old run and starts empty")
-	check(bool(saves.call("guide_seen", "tutorial")) and bool(saves.call("veteran_start")) and int(bank.call("balance")) == 7, "new game retains guides, unlocks and bank")
+	check(not bool(saves.call("guide_seen", "tutorial")) and bool(saves.call("veteran_start")) and int(bank.call("balance")) == 7, "new game retains unlocks and bank and replays story guides")
 	check(bool(saves.call("can_continue")) and str((saves.call("_read_run", 0) as Dictionary).get("scene_path", "")) == "res://scene/tutorial.tscn", "old interrupted room replaced by new run")
 	saves.call("return_to_title")
 	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "new run can be interrupted at initial room")

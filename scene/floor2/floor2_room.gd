@@ -92,14 +92,14 @@ func open_pool_panel() -> void:
 		_place_chest(loot_ui)
 		return
 	var room_key: String = _reward_key()
-	Chapter4Rewards.ensure_loot(room_key, _loot_tier(), 0, 0, Chapter4Rewards.room_seed(room_key), _chapter())
+	Chapter4Rewards.ensure_loot(room_key, _loot_tier(), 0, 0, Chapter4Rewards.room_seed(room_key), RunMode.rule_floor(_chapter()))
 	for item: Dictionary in Chapter4Rewards.items(room_key):
 		if str(item["kind"]) == "collectible" and Chapter4Rewards.claim_item(room_key, str(item["id"])):
 			_show_notice("获得遗物：" + Chapter4Rewards.collectible_label(str(item["collectible_id"])))
 	_finish_reward_room()
 
 
-## 本房所在层：按场景目录判断。
+## 本房所在内容章节：按场景目录判断；奖励规则另经 RunMode.rule_floor 换算。
 func _chapter() -> int:
 	return 3 if scene_file_path.contains("/chapter3/") else 2 if scene_file_path.contains("/floor2/") else 1
 
@@ -138,7 +138,7 @@ func _place_chest(loot_ui: Chapter4LootUI) -> void:
 
 ## 开箱才生成本房清单，再按剧情顺序展开搜刮。
 func _open_chest(loot_ui: Chapter4LootUI) -> void:
-	Chapter4Rewards.ensure_loot(loot_ui.room_key, _loot_tier(), 0, 0, Chapter4Rewards.room_seed(loot_ui.room_key), _chapter())
+	Chapter4Rewards.ensure_loot(loot_ui.room_key, _loot_tier(), 0, 0, Chapter4Rewards.room_seed(loot_ui.room_key), RunMode.rule_floor(_chapter()))
 	_present_reward_loot(loot_ui)
 
 
