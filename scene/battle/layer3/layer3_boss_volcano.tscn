@@ -1,16 +1,15 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://dnaoe3nrkho05"]
 
-[ext_resource type="Script" path="res://scene/battle/layer3/layer3_room.gd" id="1_0gjay"]
+[ext_resource type="Script" uid="uid://bllpmnvu6jwc7" path="res://scene/battle/layer3/layer3_room.gd" id="1_0gjay"]
 [ext_resource type="Resource" path="res://resources/config/battle_layer3_boss_volcano.tres" id="2_383lp"]
 [ext_resource type="TileSet" path="res://resources/layer3_tileset.tres" id="3_jwgos"]
-[ext_resource type="Script" path="res://scene/world/tactical_platform.gd" id="4_2orng"]
-[ext_resource type="Texture2D" path="res://resources/texture/floor5/platform_preview.png" id="5_0fu4t"]
-[ext_resource type="Script" path="res://scene/chapter4/chapter4_door.gd" id="6_mfnk0"]
-[ext_resource type="Script" path="res://scene/chapter4/chapter4_route_gate.gd" id="7_mpw03"]
-[ext_resource type="PackedScene" path="res://scene/player.tscn" id="8_pf5yp"]
-[ext_resource type="Script" path="res://scene/actors/player.gd" id="9_os5m0"]
-[ext_resource type="Script" path="res://scene/chapter5/chapter5_battle.gd" id="10_pyivl"]
-[ext_resource type="Script" path="res://scene/chapter4/chapter4_ui.gd" id="11_u16yf"]
+[ext_resource type="Script" uid="uid://crktfl7mogmtt" path="res://scene/world/tactical_platform.gd" id="4_2orng"]
+[ext_resource type="Texture2D" uid="uid://docx7gxbclbc8" path="res://resources/texture/floor5/platform_preview.png" id="5_0fu4t"]
+[ext_resource type="Script" uid="uid://bptipsbsoq2sa" path="res://scene/chapter4/chapter4_door.gd" id="6_mfnk0"]
+[ext_resource type="Script" uid="uid://bmggj2y04bjqt" path="res://scene/chapter4/chapter4_route_gate.gd" id="7_mpw03"]
+[ext_resource type="PackedScene" uid="uid://t1lh7lwx73al" path="res://scene/player.tscn" id="8_pf5yp"]
+[ext_resource type="Script" uid="uid://d2rts1owx0r2o" path="res://scene/chapter5/chapter5_battle.gd" id="10_pyivl"]
+[ext_resource type="Script" uid="uid://be63e5t7jwqaa" path="res://scene/chapter4/chapter4_ui.gd" id="11_u16yf"]
 
 [node name="Layer3_boss_volcano" type="Node2D" unique_id=1221908179]
 texture_filter = 1
@@ -28,7 +27,7 @@ tile_map_data = PackedByteArray("AAAAAAAAAAACAAAAAAAAAAEAAAACAAAAAAAAAAIAAAACAAA
 tile_set = ExtResource("3_jwgos")
 
 [node name="DynamicMapDetails" type="TileMapLayer" parent="." unique_id=1544875345]
-tile_map_data = PackedByteArray("AAAEABgAAgAAAAQAAAASABgAAgAAAAIAAAAMABYAAgAAAAIAAAAKABgAAgAAAAMAAAAVABYAAgAAAAUAAAAhABAAAgAAAAQAAAALABYAAgAAAAMAAAATABYAAgAAAAIAAAANAAkAAgAAAAMAAAANABoAAgAAAAMAAAAoABAAAwAAAAAAAQApABAAAwAAAAAAAQAqABAAAwAAAAAAAQAdAAQAAwAAAAAAAQAeAAQAAwAAAAAAAQAfAAQAAwAAAAAAAQAdABsAAwAAAAAAAQAeABsAAwAAAAAAAQAfABsAAwAAAAAAAQAnAAUAAwAAAAAAAQAoAAUAAwAAAAAAAQApAAUAAwAAAAAAAQAnABoAAwAAAAAAAQAoABoAAwAAAAAAAQApABoAAwAAAAAAAQACABAAAwAAAAAAAAADABAAAwAAAAAAAAAEABAAAwAAAAAAAAA=")
+tile_map_data = PackedByteArray("AAAEABgAAgAAAAQAAAAMABYAAgAAAAIAAAAKABgAAgAAAAMAAAAVABYAAgAAAAUAAAAhABAAAgAAAAQAAAALABYAAgAAAAMAAAATABYAAgAAAAIAAAANAAkAAgAAAAMAAAANABoAAgAAAAMAAAAoABAAAwAAAAAAAQApABAAAwAAAAAAAQAqABAAAwAAAAAAAQAdAAQAAwAAAAAAAQAeAAQAAwAAAAAAAQAfAAQAAwAAAAAAAQAnAAUAAwAAAAAAAQAoAAUAAwAAAAAAAQApAAUAAwAAAAAAAQAnABoAAwAAAAAAAQAoABoAAwAAAAAAAQApABoAAwAAAAAAAQACABAAAwAAAAAAAAADABAAAwAAAAAAAAAEABAAAwAAAAAAAAASABwAAwAAAAAAAQATABwAAwAAAAAAAQAUABwAAwAAAAAAAQAQABcAAQAAAAAAAAAQABgAAQAAAAAAAAARABcAAQAAAAAAAAARABgAAQAAAAAAAAASABcAAQAAAAAAAAASABgAAQAAAAAAAAATABcAAQAAAAAAAAATABgAAQAAAAAAAAAOABYAAQAAAAAAAAAPABYAAQAAAAAAAAAQABYAAQAAAAAAAAARABYAAQAAAAAAAAASABYAAQAAAAAAAAAPABQAAQAAAAAAAAAQABQAAQAAAAAAAAARABQAAQAAAAAAAAASABQAAQAAAAAAAAATABQAAQAAAAAAAAAbAAIAAAACAAMAAAAbAAMAAAACAAMAAAAbAAQAAAACAAMAAAAbAAUAAAACAAMAAAAbAAYAAAACAAMAAAAbAAEAAAACAAMAAAAkAAEAAAACAAMAAAAkAAIAAAACAAMAAAAkAAMAAAACAAMAAAAkAAQAAAACAAMAAAAkAAUAAAACAAMAAAAkAAYAAAACAAMAAAAkAAcAAAACAAMAAAAkAAgAAAACAAMAAAAkAAkAAAACAAMAAAAlAAEAAAACAAMAAAAlAAIAAAACAAMAAAAlAAMAAAACAAMAAAAlAAQAAAACAAMAAAAlAAUAAAACAAMAAAAlAAYAAAACAAMAAAAlAAcAAAACAAMAAAAlAAgAAAACAAMAAAAlAAkAAAACAAMAAAAcABcAAAACAAEAAAAcABgAAAACAAEAAAAcABkAAAACAAEAAAAcABoAAAACAAEAAAAcABsAAAACAAEAAAAcABwAAAACAAEAAAAdABcAAAACAAEAAAAdABgAAgAAAAQAAAAdABkAAgAAAAQAAAAdABoAAgAAAAQAAAAdABsAAgAAAAQAAAAdABwAAAACAAEAAAAeABcAAAACAAEAAAAeABgAAgAAAAQAAAAeABkAAQABAAMAAAAeABoAAQABAAMAAAAeABsAAgAAAAQAAAAeABwAAAACAAEAAAAfABcAAAACAAEAAAAfABgAAgAAAAQAAAAfABkAAQABAAMAAAAfABoAAQABAAMAAAAfABsAAgAAAAQAAAAfABwAAAACAAEAAAAgABcAAAACAAEAAAAgABgAAgAAAAQAAAAgABkAAgAAAAQAAAAgABoAAgAAAAQAAAAgABsAAgAAAAQAAAAgABwAAAACAAEAAAAhABcAAAACAAEAAAAhABgAAAACAAEAAAAhABkAAAACAAEAAAAhABoAAAACAAEAAAAhABsAAAACAAEAAAAhABwAAAACAAEAAAAGAAEAAgAAAAMAAAAHAAEAAgAAAAMAAAAIAAEAAgAAAAMAAAAJAAEAAgAAAAMAAAAKAAEAAgAAAAMAAAALAAEAAgAAAAMAAAAMAAEAAgAAAAMAAAANAAEAAgAAAAMAAAADAAUAAAACAAAAAAADAAYAAAACAAAAAAADAAcAAAACAAAAAAAEAAUAAAACAAAAAAAEAAYAAAACAAAAAAAEAAcAAAACAAAAAAAFAAUAAAACAAAAAAAFAAYAAAACAAAAAAAFAAcAAAACAAAAAAAGAAUAAAACAAAAAAAGAAYAAAACAAAAAAAGAAcAAAACAAAAAAAHAAUAAAACAAAAAAAHAAYAAAACAAAAAAAHAAcAAAACAAAAAAA=")
 tile_set = ExtResource("3_jwgos")
 navigation_enabled = false
 
@@ -77,7 +76,7 @@ gate_id = "Blue1"
 spawn_offset = Vector2(-48, 0)
 
 [node name="Blue2" type="Node2D" parent="." unique_id=65498698]
-position = Vector2(488, 440)
+position = Vector2(311, 457)
 script = ExtResource("6_mfnk0")
 gate_id = "Blue2"
 spawn_offset = Vector2(-48, 0)
@@ -130,10 +129,8 @@ position = Vector2(152, 56)
 script = ExtResource("7_mpw03")
 gate_radius = 26.0
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=473241835 instance=ExtResource("8_pf5yp")]
+[node name="Player" parent="." unique_id=473241835 instance=ExtResource("8_pf5yp")]
 position = Vector2(104, 264)
-collision_layer = 2
-script = ExtResource("9_os5m0")
 
 [node name="Camera2D" type="Camera2D" parent="Player" unique_id=1475428634]
 zoom = Vector2(2.25, 2.25)

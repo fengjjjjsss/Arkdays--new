@@ -8,7 +8,7 @@ tier = "hard"
 garrisons = Array[Dictionary]([{
 "code": "a",
 "gate": "Blue3",
-"hold": [296.0, 248.0],
+"hold": [568.0, 392.0],
 "id": "G0",
 "roster": Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"]),
 "seed": 70600,
@@ -16,7 +16,7 @@ garrisons = Array[Dictionary]([{
 }, {
 "code": "b",
 "gate": "Blue2",
-"hold": [408.0, 408.0],
+"hold": [568.0, 168.0],
 "id": "G1",
 "roster": Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"]),
 "seed": 70601,
@@ -130,10 +130,10 @@ waves = Array[Dictionary]([{
 }
 }])
 checkpoint_routes = {
-"Blue0": ["center", "west_front"],
-"Blue1": ["north", "west_front"],
-"Blue2": ["south", "west_front"],
-"Blue3": ["center", "west_front"]
+"Blue0": ["lane_0", "front"],
+"Blue1": ["lane_1", "front"],
+"Blue2": ["lane_2", "front"],
+"Blue3": ["lane_3", "front"]
 }
 post_route_orders = {
 "group": "hold_key",

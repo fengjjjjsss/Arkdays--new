@@ -1,9 +1,9 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://dmunnlcdgp7ub"]
 
 [ext_resource type="Texture2D" uid="uid://db0ayyl8g7fha" path="res://resources/texture/tiles_basic.png" id="1"]
 [ext_resource type="Texture2D" uid="uid://cagrfrq12vqc3" path="res://resources/texture/floor2/chernobog_tiles.png" id="2"]
-[ext_resource type="Texture2D" path="res://resources/texture/tiles_dynamic.png" id="3"]
-[ext_resource type="Shader" path="res://scene/effects/shaders/chapter4_door.gdshader" id="4"]
+[ext_resource type="Texture2D" uid="uid://k0x6m63nst54" path="res://resources/texture/tiles_dynamic.png" id="3"]
+[ext_resource type="Shader" uid="uid://dltsa3r0pr0vx" path="res://scene/effects/shaders/chapter4_door.gdshader" id="4"]
 
 [sub_resource type="NavigationPolygon" id="Nav"]
 vertices = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)

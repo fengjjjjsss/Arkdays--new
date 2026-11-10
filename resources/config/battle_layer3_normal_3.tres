@@ -7,7 +7,7 @@ script = ExtResource("1_0eern")
 garrisons = Array[Dictionary]([{
 "code": "a",
 "gate": "Blue3",
-"hold": [264.0, 232.0],
+"hold": [504.0, 360.0],
 "id": "G0",
 "roster": Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"]),
 "seed": 70300,
@@ -100,10 +100,10 @@ waves = Array[Dictionary]([{
 }
 }])
 checkpoint_routes = {
-"Blue0": ["center", "west_front"],
-"Blue1": ["north", "west_front"],
-"Blue2": ["south", "west_front"],
-"Blue3": ["center", "west_front"]
+"Blue0": ["lane_0", "front"],
+"Blue1": ["lane_1", "front"],
+"Blue2": ["lane_2", "front"],
+"Blue3": ["lane_3", "front"]
 }
 post_route_orders = {
 "group": "hold_key",
