@@ -90,7 +90,7 @@ func prepare_room(room: Node2D) -> void:
 	_map_name = room.scene_file_path.get_file().get_basename()
 	if _map_name.begins_with("chapter4_shop_floor") and not _map_name.ends_with("floor4"):
 		_map_name = "chapter3_shop" if _map_name.ends_with("floor3") else "floor2_shop" if _map_name.ends_with("floor2") else "floor1_shop"
-	if _map_name.begins_with("floor2_") or _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_"):
+	if _map_name.begins_with("floor2_") or _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_") or _map_name.begins_with("layer3_"):
 		var room_camera: Camera2D = room.get_node_or_null("Player/Camera2D") as Camera2D
 		if room_camera != null:
 			room_camera.zoom = MAINLINE_CAMERA_ZOOM
@@ -100,7 +100,7 @@ func prepare_room(room: Node2D) -> void:
 				room_camera.limit_enabled = false
 	var supported: bool = _map_name == "floor1_reward" or _map_name.begins_with("floor1_event_") or _map_name == "pompeii_reward" \
 		or _map_name.begins_with("floor2_") or _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") \
-		or _map_name.begins_with("chapter5_") ## 第五层固定战斗图与第四层同样是三人小队。
+		or _map_name.begins_with("chapter5_") or _map_name.begins_with("layer3_") ## 第五层与战斗模式第三层门战图同样是三人小队。
 	## 战斗模式三人组出发：第一层各房同样安装正式队伍。
 	if RunMode.is_battle() and _map_name.begins_with("floor1_"):
 		supported = true

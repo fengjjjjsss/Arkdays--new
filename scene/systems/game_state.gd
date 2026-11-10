@@ -8,6 +8,7 @@ var early_floor_route_state: Dictionary = {} ## 第二、三层种子与实际�
 var chapter4_route_state: Dictionary = {} ## 第四章固定种子、已选地图与房间深度。
 var chapter5_route_state: Dictionary = {} ## 第五层测试选路：visited 已走图、offered 上房出口候选、plan 显式路径串（随中断局保存，新局清空）。
 var floor5_route_state: Dictionary = {} ## 第五层正式十一房路线：种子、已走房间与深度；重试回到入房节点。
+var battle_layer3_route_state: Dictionary = {} ## 战斗模式第三层八房路线：种子、已走房间与深度；重试回到入房节点。
 var chapter4_bank_run: Dictionary = {} ## 存钱限额、故障和提款次数只按整局累计，重试不回退。
 var chapter4_events: Dictionary = {} ## room loot_key -> 事件交易与抽奖账本；重试保留，新局清空。
 var chapter4_shops: Dictionary = {} ## 房间商店库存、购买和刷新记录，本局重试保留。
@@ -90,6 +91,7 @@ func reset_run() -> void:
 	chapter4_route_state.clear()
 	chapter5_route_state.clear()
 	floor5_route_state.clear()
+	battle_layer3_route_state.clear()
 	chapter4_loot.clear()
 	chapter4_shops.clear()
 	chapter4_events.clear()
@@ -207,7 +209,7 @@ func save_player_state(hp: float, shield: float, role_state: Dictionary = {}) ->
 ## Capture a deep room-entry snapshot without overwriting upgrade ownership.
 func capture_room_checkpoint(hp: float, shield: float) -> void:
 	room_checkpoint = {"early_floor_route": early_floor_route_state.duplicate(true), "chapter4_route": chapter4_route_state.duplicate(true),
-		"floor5_route": floor5_route_state.duplicate(true), "hp": hp, "shield": shield, "damage": damage_bonus,
+		"floor5_route": floor5_route_state.duplicate(true), "battle_layer3_route": battle_layer3_route_state.duplicate(true), "hp": hp, "shield": shield, "damage": damage_bonus,
 		"w_equipment_state": w_equipment_state.duplicate(true),
 		"skill_capacity_upgrade": skill_capacity_upgrade, "shield_capacity_upgrade": shield_capacity_upgrade, "w_bomb_override": _w_bomb_override,
 		"speed": speed_bonus, "fire": fire_bonus, "explosion_resistance": explosion_resistance, "rewards": claimed_rewards.duplicate(),
@@ -233,6 +235,7 @@ func restore_room_checkpoint() -> void:
 	early_floor_route_state = (room_checkpoint.get("early_floor_route", {}) as Dictionary).duplicate(true)
 	chapter4_route_state = (room_checkpoint.get("chapter4_route", {}) as Dictionary).duplicate(true)
 	floor5_route_state = (room_checkpoint.get("floor5_route", {}) as Dictionary).duplicate(true)
+	battle_layer3_route_state = (room_checkpoint.get("battle_layer3_route", {}) as Dictionary).duplicate(true)
 	player_hp = float(room_checkpoint["hp"])
 	player_shield = float(room_checkpoint["shield"])
 	skill_capacity_upgrade = skill_capacity_upgrade or bool(room_checkpoint.get("skill_capacity_upgrade", false))
@@ -775,7 +778,7 @@ func claim_collectible_entry_shield(room_path: String) -> bool:
 ## ===== 中断局持久化：只序列化明确列出的纯数据，不包含节点或资源 =====
 const RUN_SAVE_FIELDS: Array[String] = [
 	"current_level_index", "floor1_parallel_path", "campaign_dialogue_seen",
-	"early_floor_route_state", "chapter4_route_state", "chapter5_route_state", "floor5_route_state", "chapter4_bank_run", "chapter4_events",
+	"early_floor_route_state", "chapter4_route_state", "chapter5_route_state", "floor5_route_state", "battle_layer3_route_state", "chapter4_bank_run", "chapter4_events",
 	"chapter4_shops", "chapter4_loot", "originium_ingots", "ingot_ledger", "collectibles",
 	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "collectible_run_state", "chapter4_fallback_counts", "role_max_health_bonus",
 	"player_hp", "player_shield", "damage_bonus", "speed_bonus",

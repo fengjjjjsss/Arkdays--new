@@ -161,7 +161,9 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	for _index: int in range(int((floor5.get("extra_collectibles", {}) as Dictionary).get(tier, 0))):
 		_add_collectible(loot, rng, false)
 	var base_ingots: int = CrisisLevel.scale_ingots(CollectibleCatalog.base_ingots(chapter_base_ingots(tier, chapter), tier))
-	var point_ingots: int = int(rules.get("point_ingots", 0)) + int(CollectibleCatalog.stat("point_ingots"))
+	## 战斗模式第三层门战：据点币与全占领奖励按 layer3_occupation 缩减（前三层的早层房间没有蓝门，total 为0不受影响）。
+	var layer3: Dictionary = layer3_occupation(chapter, total)
+	var point_ingots: int = int(layer3.get("point_ingots", rules.get("point_ingots", 0))) + int(CollectibleCatalog.stat("point_ingots"))
 	loot["base_ingots"] = base_ingots
 	loot["point_ingots"] = CrisisLevel.scale_ingots(int(loot["captured"]) * point_ingots)
 	loot["c004_ingots"] = CollectibleCatalog.occupation_bonus(base_ingots + int(loot["point_ingots"]), tier)
@@ -171,10 +173,12 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	if not all_captured:
 		_add_crisis_collectibles(loot, tier, chapter, seed)
 		return loot
-	var special: String = "all" if tier == "extreme" else _roll_special(rules, rng)
+	var special: String = "all" if tier == "extreme" else _roll_special(rules if layer3.is_empty() else layer3, rng)
+	if not layer3.is_empty() and special == "all":
+		special = "reduced"
 	## 危机等级4起普通／难也给完整特殊组合；仍先掷一次，保持既有随机序列。
 	if bool(CrisisLevel.value("special_complete", false)):
-		special = "all"
+		special = "all" if layer3.is_empty() else "reduced"
 	loot["special_type"] = special
 	if special == "effect" or special == "all":
 		## 危机等级5：特殊效果池至少五选一并保底稀有度3以上；4级起另加一次特殊四选一。
@@ -188,9 +192,12 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		var extra_special_size: int = int(CrisisLevel.value("special_extra_effect_size", 0))
 		if extra_special_size > 0:
 			_add_effect(loot, extra_special_size, true, true)
-	if special == "currency" or special == "all":
-		_add_currency(loot, int(rules.get("special_ingots", 0)) + int(CrisisLevel.value("special_ingot_bonus", 0)), true)
-	if special == "collectible" or special == "all":
+	if special in ["currency", "all", "reduced"]:
+		var special_ingots: int = int(rules.get("special_ingots", 0)) + int(CrisisLevel.value("special_ingot_bonus", 0))
+		if not layer3.is_empty():
+			special_ingots = maxi(1, roundi(float(special_ingots) * float(layer3.get("special_ingot_scale", 1.0))))
+		_add_currency(loot, special_ingots, true)
+	if special in ["collectible", "all", "reduced"]:
 		_add_collectible(loot, rng, true)
 	## C031：全占领后在基础与特殊效果之后再给一次普通三选一（禁 Lv4），随清单快照冻结
 	var bonus_size: int = CollectibleCatalog.bonus_effect_size()
@@ -199,6 +206,12 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		((loot["items"] as Array).back() as Dictionary)["source_collectible"] = "C031"
 	_add_crisis_collectibles(loot, tier, chapter, seed)
 	return loot
+
+## 战斗模式第三层门战的据点与全占领规则；不是第三层门战（层号不为3或没有蓝门）时返回空表。
+static func layer3_occupation(chapter: int, total: int) -> Dictionary:
+	if chapter != 3 or total <= 0:
+		return {}
+	return config().get("layer3_occupation", {}) as Dictionary
 
 ## Boss专属藏品掉落挂起后并入本房搜刮，每次掉落只追加一次，领取仍走普通藏品接口。
 static func append_boss_drops(room_key: String) -> void:

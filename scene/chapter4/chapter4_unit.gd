@@ -455,6 +455,9 @@ func crisis_trim(owed: float, keep: float) -> float:
 		return owed
 	var reducible: Array[int] = []
 	for index: int in range(_roster.size()):
+		## 干员Boss是真实Boss场景，没有第四层演员配置，直接保留。
+		if Chapter5BossCatalog.is_boss_actor(_roster[index]):
+			continue
 		var data: Chapter4ActorConfig = Chapter4UnitCatalog.actor_config(_roster[index])
 		if data != null and not data.is_elite and data.enemy_type != EnemyConfig.EnemyType.BOSS:
 			reducible.append(index)

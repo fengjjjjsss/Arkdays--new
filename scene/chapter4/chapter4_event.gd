@@ -23,7 +23,7 @@ func setup(target: Node2D) -> void:
 	room = target
 	key = str(room.get("loot_key"))
 	## 第五层事件房ID带 c5_ 前缀，事件身份与其他层同名。
-	kind = str(room.get("room_id")).trim_prefix("c5_").trim_prefix("event_")
+	kind = str(room.get("room_id")).trim_prefix("c5_").trim_prefix("l3_").trim_prefix("event_")
 	chapter = int(room.get("event_floor")) if _room_has_property("event_floor") else CollectibleCatalog.current_chapter()
 	combat = (load("res://scene/events/event_combat.gd") as Script).new() as Node
 	combat.name = "EventCombat"

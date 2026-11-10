@@ -77,6 +77,10 @@ func _level_index_base() -> int:
 func reward_chapter() -> int:
 	return 4
 
+## 永久解锁统计记入的层：第四、五层门战沿用第四层口径，战斗模式第三层覆盖为3。
+func _unlock_floor() -> int:
+	return 4
+
 ## 本房在本层路线中的深度（直达试玩为0），第五层搜刮据此切换后段稀有度。
 func _reward_depth() -> int:
 	return route.depth if route != null and not standalone_preview else 0
@@ -215,7 +219,7 @@ func _on_room_completed(reason: String) -> void:
 		var loot: Dictionary = Chapter4Rewards.ensure_loot(loot_key, tier, battle.captured_count(), battle.blue_count(), Chapter4Rewards.room_seed(loot_key), reward_chapter(), _reward_depth())
 		Chapter4Rewards.append_boss_drops(loot_key)
 		BattleInterlude.append_loot(loot_key)
-		PermanentUnlocks.on_battle_cleared(tier, 4, bool(loot.get("all_captured", false)))
+		PermanentUnlocks.on_battle_cleared(tier, _unlock_floor(), bool(loot.get("all_captured", false)))
 	if tier in ["normal", "hard", "extreme", "hidden", "boss"]:
 		_apply_collectible_clear.call_deferred()
 	if tier in ["normal", "hard", "extreme", "hidden"]:

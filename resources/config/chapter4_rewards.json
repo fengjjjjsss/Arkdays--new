@@ -55,6 +55,7 @@
       ]
     }
   },
+  "layer3_occupation": {"note": "战斗模式第三层门战：据点币每组1枚；普通／难全占领只抽源石锭或藏品一类，高难为源石锭加藏品的缩水组合；特殊源石锭为第四层的一半。", "point_ingots": 1, "special_ingot_scale": 0.5, "special_weights": {"currency": 60, "collectible": 40}},
   "chapter_base_ingot_offsets": {
     "1": -3,
     "2": -2,

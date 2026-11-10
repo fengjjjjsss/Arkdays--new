@@ -2,6 +2,7 @@
 extends "res://scene/floor2/floor2_room.gd"
 
 @export var start_floor: int = 2 ## 章首所属层，第三层沿用原补给和路线身份。
+@export var battle_layer: int = 0 ## 战斗模式层号；3 为战斗模式第三层初始房（选路规则同第五层），0 表示章首。
 var practice_stage: String = "waiting" ## 仅本房生命周期内记录实际操作。
 var _hint: Label = null ## 共用HUD下方显示当前练习目标。
 var _initial_control: int = 0 ## 二层实际切人的起点。
@@ -23,6 +24,9 @@ func _setup() -> void:
 	if wave != null:
 		wave.hide()
 	AudioManager.play_campaign_bgm(self, "alt")
+	if battle_layer == 3:
+		_finish_practice()
+		return
 	if start_floor == 5:
 		await _play_stories(["chapter5_start", "guide_floor5_route"])
 		if not is_inside_tree():
@@ -106,6 +110,8 @@ func _finish_practice() -> void:
 		_show_practice_hint("红门呼叫援军；援军进入蓝门积累占领进度。前往出口进入龙门")
 	elif start_floor == 5:
 		_show_practice_hint("黄沙荒原 · 走进任一出口选择前进方向")
+	elif battle_layer == 3:
+		_show_practice_hint("红门呼叫援军，援军进入蓝门积累占领进度。走进任一出口选择前进方向")
 	else:
 		_show_practice_hint("练习完成 · 前往出口")
 	_open_exit()
@@ -119,7 +125,7 @@ func _open_exit() -> void:
 		var route: Chapter4Route = Chapter4Route.new()
 		route.start(int(Time.get_unix_time_from_system() * 1000.0))
 		GameState.chapter4_route_state = route.capture()
-	if start_floor == 5:
+	if _route_start():
 		_open_floor5_exits()
 		return
 	var gate: Node = get_node_or_null("LevelGate")
@@ -149,18 +155,38 @@ func _open_floor5_exits() -> void:
 			gate.set("next_level_path", "")
 			gate.call("deactivate")
 
-## 读取本局第五层路线；没有或不在初始房深度时以新种子开局（初始房重试与读档沿用同一种子）。
+## 本房是否为按选路规则开出口的初始房（第五层与战斗模式第三层）。
+func _route_start() -> bool:
+	return start_floor == 5 or battle_layer == 3
+
+## 本房路线的快照。
+func _route_state() -> Dictionary:
+	return GameState.battle_layer3_route_state if battle_layer == 3 else GameState.floor5_route_state
+
+## 写回本房路线快照。
+func _store_route(state: Dictionary) -> void:
+	if battle_layer == 3:
+		GameState.battle_layer3_route_state = state
+	else:
+		GameState.floor5_route_state = state
+
+## 本房路线的全局房间序号起点。
+func _level_base() -> int:
+	return Layer3Route.LAYER3_LEVEL_BASE if battle_layer == 3 else Chapter5Route.LEVEL_BASE
+
+## 读取本局本层路线（第五层或战斗模式第三层）；没有或不在初始房深度时以新种子开局（初始房重试与读档沿用同一种子）。
 func _floor5_route() -> Chapter5Route:
-	var route: Chapter5Route = Chapter5Route.new()
-	if GameState.floor5_route_state.is_empty() or not route.restore(GameState.floor5_route_state) or route.depth != 0:
+	var route: Chapter5Route = Layer3Route.new() if battle_layer == 3 else Chapter5Route.new()
+	if _route_state().is_empty() or not route.restore(_route_state()) or route.depth != 0:
 		route.start(int(Time.get_unix_time_from_system() * 1000.0))
-		route.open_collectible_gates()
-		GameState.floor5_route_state = route.capture()
+		if battle_layer != 3:
+			route.open_collectible_gates()
+		_store_route(route.capture())
 	return route
 
 ## 第五层出口：只有主控能提交候选，搜刮页展示中不离开；先存队伍与路线再换房。
 func take_exit(option_id: String, body: Node) -> bool:
-	if start_floor != 5 or _transitioning or body == null or not body.is_in_group(&"player"):
+	if not _route_start() or _transitioning or body == null or not body.is_in_group(&"player"):
 		return false
 	var scout_loot: Chapter4LootUI = get_node_or_null("ScoutLootUI") as Chapter4LootUI
 	if scout_loot != null and scout_loot.presentation_busy:
@@ -175,8 +201,8 @@ func take_exit(option_id: String, body: Node) -> bool:
 		return false
 	if squad != null:
 		squad.call("save_party")
-	GameState.floor5_route_state = route.capture()
-	GameState.current_level_index = Chapter5Route.LEVEL_BASE + route.depth
+	_store_route(route.capture())
+	GameState.current_level_index = _level_base() + route.depth
 	_transitioning = true
 	for gate_name: String in ["LevelGate", "LevelGateRight", "LevelGateMid"]:
 		var gate: Node = get_node_or_null(gate_name)
@@ -190,11 +216,11 @@ func _perform_floor5_transition(path: String, previous: Dictionary) -> void:
 	var error: Error = preload("res://scene/world/room_transition.gd").go(path)
 	if error == OK:
 		return
-	GameState.floor5_route_state = previous
-	GameState.current_level_index = Chapter5Route.LEVEL_BASE
+	_store_route(previous)
+	GameState.current_level_index = _level_base()
 	_transitioning = false
 	_open_floor5_exits()
-	push_error("第五层换房失败: %s (%d)" % [path, error])
+	push_error("初始房换房失败: %s (%d)" % [path, error])
 
 ## 先行一步的队员在下一层初始房归队：搜刮页列出带回的藏品与效果选择，离开前可用Tab重开。
 func _welcome_scout() -> void:

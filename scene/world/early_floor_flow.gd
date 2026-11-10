@@ -94,6 +94,10 @@ func prepare() -> void:
 		## 进入 2-8 说明本局还没开始第四章，清掉可能残留的旧路线，入口会按新种子开局。
 		GameState.chapter4_route_state.clear()
 		gate.set("next_level_path", CHAPTER4_ENTRY)
+		## 战斗模式：第二层（第3章）Boss之后先进第三层，第三层Boss房再接第四层。
+		if RunMode.is_battle():
+			GameState.battle_layer3_route_state.clear()
+			gate.set("next_level_path", RunMode.LAYER3_START)
 	if room.get("room_id") != null and str(room.get("room_id")).begins_with("event_"):
 		loot_ui = Chapter4LootUI.new()
 		loot_ui.room_key = loot_key

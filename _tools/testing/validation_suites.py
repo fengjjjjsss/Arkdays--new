@@ -107,6 +107,7 @@ SUITES = {
     'mainline': [
         Case(name='mainline_squad', script='tests/squad/test_mainline_squad.gd', marker='MAINLINE_SQUAD_PASS:', timeout=120),
         Case(name='battle_mode_flow', script='tests/world/test_battle_mode_flow.gd', marker='BATTLE_MODE_FLOW checks=', timeout=120),
+        Case(name='battle_layer3', script='tests/world/test_battle_layer3.gd', marker='BATTLE_LAYER3 checks=', timeout=180),
     ],
     'rebalance': [
         Case(name='rebalance_systems', script='tests/combat/test_rebalance_systems.gd', marker='REBALANCE_PASS:', timeout=900),

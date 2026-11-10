@@ -26,9 +26,9 @@ var boss_jump_depth: int = -1 ## 米莎被夺走时所在深度：该房出口�
 ## 父类构造先读第四层注册表，这里换成第五层房间与路线规则。
 func _init() -> void:
 	_rooms.clear()
-	var decoded: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
+	var decoded: Variant = JSON.parse_string(FileAccess.get_file_as_string(registry_path()))
 	if not decoded is Dictionary:
-		push_error("Chapter5Route: invalid room registry")
+		push_error("Chapter5Route: invalid room registry " + registry_path())
 		return
 	rules = ((decoded as Dictionary).get("route_rules", {}) as Dictionary).duplicate(true)
 	for entry: Variant in (decoded as Dictionary).get("rooms", []):
@@ -39,7 +39,7 @@ func _init() -> void:
 ## 新路线从初始房开始；第四层的旧版参数只为保持同签名，第五层不使用。
 func start(p_seed_value: int, legacy: bool = false, events_enabled: bool = true, event_revision: int = SNAPSHOT_VERSION) -> void:
 	seed_value = p_seed_value
-	rules_version = ROUTE_VERSION
+	rules_version = route_version()
 	visited.clear()
 	held_gates.clear()
 	boss_jump_depth = -1
@@ -47,8 +47,28 @@ func start(p_seed_value: int, legacy: bool = false, events_enabled: bool = true,
 	occupation_clears.clear()
 	_pools.clear()
 	_schedule.clear()
-	visited.append(START_ID)
+	visited.append(start_id())
 	depth = 0
+
+## 本路线的房间注册表；战斗模式第三层覆盖。
+func registry_path() -> String:
+	return REGISTRY
+
+## 初始房ID。
+func start_id() -> String:
+	return START_ID
+
+## 本路线最后一房（Boss）的房间ID；第三层按本局抽到的干员选房。
+func boss_id() -> String:
+	return BOSS_ID
+
+## 快照里记录的层号，读档时用来区分不同层的路线。
+func floor_number() -> int:
+	return 5
+
+## 新路线采用的规则版本。
+func route_version() -> int:
+	return ROUTE_VERSION
 
 ## 新路线开局时按实际持有的藏品开启专属事件房；之后只随快照重放，不再读取当前库存。
 func open_collectible_gates() -> void:
@@ -82,13 +102,13 @@ func choices() -> Array[Dictionary]:
 	if depth < 0 or depth >= room_count() - 1:
 		return result
 	if boss_jump_depth >= 0 and depth >= boss_jump_depth:
-		if depth == boss_jump_depth and _rooms.has(BOSS_ID):
-			result.append((_rooms[BOSS_ID] as Dictionary).duplicate(true))
+		if depth == boss_jump_depth and _rooms.has(boss_id()):
+			result.append((_rooms[boss_id()] as Dictionary).duplicate(true))
 		return result
 	var slot: int = depth + 1
 	if slot == room_count() - 1:
-		if _rooms.has(BOSS_ID):
-			result.append((_rooms[BOSS_ID] as Dictionary).duplicate(true))
+		if _rooms.has(boss_id()):
+			result.append((_rooms[boss_id()] as Dictionary).duplicate(true))
 		return result
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = ("%d|%s" % [seed_value, "|".join(PackedStringArray(visited))]).hash()
@@ -223,7 +243,7 @@ func _pick_room(tier: String, picked: Array[String], slot: int, rng: RandomNumbe
 
 ## 只保存可重放的路线身份；候选由种子与已走房间重新推导。
 func capture() -> Dictionary:
-	var snapshot: Dictionary = {"version": rules_version, "floor": 5, "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate(), "held_gates": held_gates.duplicate()}
+	var snapshot: Dictionary = {"version": rules_version, "floor": floor_number(), "seed_value": seed_value, "depth": depth, "visited": visited.duplicate(), "occupation_clears": occupation_clears.duplicate(), "held_gates": held_gates.duplicate()}
 	if boss_jump_depth >= 0:
 		snapshot["boss_jump_depth"] = boss_jump_depth
 	return snapshot
@@ -231,7 +251,7 @@ func capture() -> Dictionary:
 ## 校验并按候选逐房重放；任何一步不是当时的合法候选都拒绝，失败不污染当前状态。
 func restore(data: Dictionary) -> bool:
 	var saved_version: int = int(data.get("version", -1))
-	if saved_version < 1 or saved_version > ROUTE_VERSION or int(data.get("floor", 0)) != 5:
+	if saved_version < 1 or saved_version > route_version() or int(data.get("floor", 0)) != floor_number():
 		return false
 	var saved_seed: Variant = data.get("seed_value", null)
 	var saved_depth: Variant = data.get("depth", null)
@@ -241,7 +261,7 @@ func restore(data: Dictionary) -> bool:
 	if not _is_integer(saved_seed) or not _is_integer(saved_depth) or not saved_visited is Array or not saved_clears is Array or not saved_gates is Array:
 		return false
 	var ids: Array = saved_visited as Array
-	if int(saved_depth) < 0 or int(saved_depth) >= room_count_for(saved_version) or ids.size() != int(saved_depth) + 1 or ids.is_empty() or str(ids[0]) != START_ID:
+	if int(saved_depth) < 0 or int(saved_depth) >= room_count_for(saved_version) or ids.size() != int(saved_depth) + 1 or ids.is_empty() or str(ids[0]) != start_id():
 		return false
 	var candidate: Chapter5Route = (get_script() as Script).new() as Chapter5Route
 	candidate.start(int(saved_seed))
