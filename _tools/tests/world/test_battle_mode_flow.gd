@@ -1,4 +1,4 @@
-## ===== 战斗模式第一阶段：三人组走第一层、接第3章章首，规则层与剧情模式分开 =====
+## ===== 战斗模式：三人组走第一层战斗副本、接第3章章首，规则层与剧情模式分开 =====
 extends "res://_tools/tests/support/test_harness.gd"
 
 const AFTER_FLOOR1: String = "res://scene/chapter3/chapter3_reward0.tscn" ## 战斗模式第一层之后的章首。
@@ -35,9 +35,10 @@ func _begin(mode: String) -> void:
 		state.set("kingslayer_unlocked", true)
 		state.set("skullshatterer_unlocked", true)
 
-## 换到真实房间并等标题、对白结算。
+## 按正式换房口径（战斗模式改用 scene/battle/ 副本）换到真实房间并等标题、对白结算。
 func _enter(path: String) -> Node:
-	check(change_scene_to_file(path) == OK, "load " + path)
+	var target: String = RunMode.scene_for(path)
+	check(change_scene_to_file(target) == OK, "load " + target)
 	await scene_changed
 	for frame: int in range(8):
 		await physics_frame
@@ -76,10 +77,25 @@ func _roles(room: Node) -> Array[String]:
 ## 第一层各房：三人组入场、庞贝不播招募对白且可切人，安全房出口接第3章章首。
 func _battle_floor1_case() -> void:
 	_begin("battle")
-	for path: String in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn", "res://scene/floor1/floor1_3.tscn", "res://scene/chapter4/chapter4_shop_floor1.tscn"]:
+	for path: String in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn", "res://scene/floor1/floor1_3.tscn", "res://scene/floor1/floor1_5.tscn", "res://scene/chapter4/chapter4_shop_floor1.tscn"]:
 		var room: Node = await _enter(path)
 		check(_roles(room).size() == 3, "battle trio enters " + path.get_file() + ": " + str(_roles(room)))
+		if path.contains("/floor1/"):
+			check(room.scene_file_path.begins_with(RunMode.BATTLE_ROOT) and RunMode.canonical(room.scene_file_path) == path, "battle loads its own copy of " + path.get_file())
+			var platform: Node = room.get_node_or_null("BattlePlatform1")
+			check(platform != null and platform.is_in_group(&"tactical_platform"), "battle copy adds platforms to " + path.get_file())
+		if path.ends_with("chapter4_shop_floor1.tscn"):
+			var avenue: String = str(room.get_node("LevelGate").get("next_level_path"))
+			check(avenue in RunMode.FLOOR1_AVENUES, "battle shop leads to one of the parallel avenues: " + avenue)
+	var nest: Node = await _enter("res://scene/floor1/floor1_5.tscn")
+	var ground: TileMapLayer = nest.get_node("GroundTileMapLayer") as TileMapLayer
+	check(ground.get_used_cells().size() == 22 * 16, "southeast nest paints its layout")
+	for index: int in range(1, 5):
+		var marker: Node2D = nest.get_node("SpawnPoint%d" % index) as Node2D
+		check(ground.get_cell_atlas_coords(ground.local_to_map(marker.position)) != Vector2i(2, 0), "nest spawn point %d stands on floor" % index)
+	check(str(root.get_node("SaveManager").call("room_title", nest)) == "东南巢穴", "nest room title")
 	var pompeii: Node = await _enter("res://scene/floor1/floor1_4.tscn")
+	check(is_equal_approx(float(pompeii.get_meta(&"boss_hp_multiplier", 1.0)), 2.0), "battle Pompeii doubles boss health")
 	var squad: Node = pompeii.get_node_or_null("MainlineSquad")
 	check(squad != null and _roles(pompeii).size() == 3, "battle Pompeii fields the trio")
 	if squad != null:
@@ -99,6 +115,12 @@ func _battle_floor1_case() -> void:
 ## 第3章章首按战斗模式第二层取规则，不播碎骨高台教学。
 func _battle_chapter3_case() -> void:
 	_begin("battle")
+	var quarry: Node = await _enter("res://scene/chapter3/chapter3_quarry.tscn")
+	check(quarry.scene_file_path.begins_with(RunMode.BATTLE_ROOT), "battle layer 2 loads its own chapter 3 copy")
+	var baoling: PackedScene = load("res://resources/enemies/drone/enemy_drone_baoling.tscn") as PackedScene
+	var swapped: PackedScene = quarry.get_node("WaveSpawner").call("_substituted", baoling) as PackedScene
+	check(swapped != null and swapped.resource_path.get_file() == "enemy_sarkaz_archer.tscn", "battle layer 2 replaces Baoling drones")
+	check(str(root.get_node("SaveManager").call("floor_label", quarry.scene_file_path)) == "第二层", "battle chapter 3 is labelled layer 2")
 	var room: Node = await _enter(AFTER_FLOOR1)
 	check(CollectibleCatalog.current_chapter() == 2 and CollectibleCatalog.content_chapter() == 3, "chapter 3 content runs on battle layer 2 rules")
 	var squad: Node = room.get_node_or_null("MainlineSquad")
@@ -114,6 +136,8 @@ func _story_contrast_case() -> void:
 	_begin("story")
 	var room: Node = await _enter("res://scene/floor1/floor1_1.tscn")
 	check(room.get_node_or_null("MainlineSquad") == null, "story floor1 stays W solo")
+	check(room.scene_file_path == "res://scene/floor1/floor1_1.tscn" and room.get_node_or_null("BattlePlatform1") == null, "story floor1 keeps the original map")
+	check(RunMode.scene_for("res://scene/chapter3/chapter3_quarry.tscn") == "res://scene/chapter3/chapter3_quarry.tscn", "story mode ignores battle copies")
 	var reward: Node = await _enter("res://scene/floor1/floor1_reward.tscn")
 	var gate: Node = reward.get_node_or_null("LevelGate")
 	check(gate != null and str(gate.get("next_level_path")) == STORY_AFTER_FLOOR1, "story floor1 safety room leads to chapter 2")

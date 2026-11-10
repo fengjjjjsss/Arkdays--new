@@ -109,6 +109,15 @@ static func effect_id(character: String, series_id: String, level: int) -> Strin
 	return "%s_%d" % [series_id, level]
 
 
+## 系列在本局模式下可直接刷出的最高等级：战斗模式优先取 battle_max_direct_drop_level，缺省与剧情模式同取 max_direct_drop_level。
+static func direct_drop_level(series_id: String) -> int:
+	var row: Dictionary = series_row(series_id)
+	var direct: int = int(row.get("max_direct_drop_level", 1))
+	if RunMode.is_battle():
+		return int(row.get("battle_max_direct_drop_level", direct))
+	return direct
+
+
 ## 系列行（含 name/kind/max_direct_drop_level/allowed_pool_types）。
 static func series_row(series_id: String) -> Dictionary:
 	if not ensure_loaded():

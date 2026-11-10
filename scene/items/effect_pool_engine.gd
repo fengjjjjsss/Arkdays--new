@@ -295,7 +295,7 @@ static func _level_open(series_id: String, level: int) -> bool:
 static func _level_reachable(series_id: String, level: int, current: int, rules: Dictionary) -> bool:
 	if level == current + 1:
 		return true
-	if level > mini(int(EffectCatalog.series_row(series_id).get("max_direct_drop_level", 1)), int(rules["ceiling"])):
+	if level > mini(EffectCatalog.direct_drop_level(series_id), int(rules["ceiling"])):
 		return false
 	for lower: int in range(current + 1, level):
 		if not EffectCatalog.level_row(series_id, lower).is_empty() and not _level_open(series_id, lower):

@@ -9,7 +9,7 @@ var save_dir: String = "user://saves" ## 回归测试改到独立目录，避免
 const TITLE_SCENE: String = "res://scene/title_screen.tscn"
 const SUMMARY_SCENE: String = "res://scene/run_summary.tscn"
 const FIRST_ROOM: String = "res://scene/tutorial.tscn"
-const FLOOR_NAMES: Array[String] = ["第一层", "第二层", "第三层"]
+const FLOOR_NAMES: Array[String] = ["第一层", "第二层", "第三层", "第四层", "第五层"]
 ## 首次击败庞贝后，该档开局奖励房改为开局补给三选一。
 const VETERAN_PROGRESS: String = "boss_pompeii"
 ## 操作指引：剧情模式每局完整播放，战斗模式一律不播（见 guide_seen）。
@@ -498,7 +498,7 @@ static func room_title(room: Node) -> String:
 	var key: String = room.scene_file_path.get_file().get_basename()
 	var names: Dictionary = {
 		"tutorial": "初始房", "floor1_0": "小试牛刀", "floor1_1": "虫虫游乐场", "floor1_2": "旋转木马",
-		"floor1_3": "皇后大道", "floor1_4": "乐此不疲", "floor1_reward": "行军补给", "floor1_tutorial_reward": "初次补给", "pompeii_reward": "备战补给",
+		"floor1_3": "皇后大道", "floor1_5": "东南巢穴", "floor1_4": "乐此不疲", "floor1_reward": "行军补给", "floor1_tutorial_reward": "初次补给", "pompeii_reward": "备战补给",
 		"floor2_street": "废城封锁线", "floor2_canal": "排水暗渠", "floor2_yard": "货运堆场",
 		"floor2_reward1": "前线补给", "floor2_depot": "废弃仓库", "floor2_junction": "断桥枢纽",
 		"floor2_foundry": "冶炼车间", "floor2_reward2": "战前整备", "floor2_arena": "骨肉何在",
@@ -515,24 +515,32 @@ static func room_title(room: Node) -> String:
 	return RoomPresentation.title_without_number(title)
 
 
-## 场景路径所属的层（教程算第一层）。
+## 场景路径所属的层（教程算第一层）：剧情模式按章节，战斗模式按内容章节所在的层。
 static func floor_label(path: String) -> String:
+	var chapter: int = _content_chapter(RunMode.canonical(path))
+	if chapter <= 0:
+		return ""
+	return FLOOR_NAMES[clampi(RunMode.rule_floor(chapter), 1, FLOOR_NAMES.size()) - 1]
+
+
+## 场景路径对应的内容章节；无法归属时返回0。
+static func _content_chapter(path: String) -> int:
 	var base: String = path.get_file().get_basename()
 	## 前三层商店场景与第四层同放 chapter4/，按 shop_floorN 后缀归层。
 	for floor_index: int in range(1, 4):
 		if base.ends_with("shop_floor%d" % floor_index):
-			return FLOOR_NAMES[floor_index - 1]
+			return floor_index
 	if path.begins_with("res://scene/chapter5/"):
-		return "第五层"
+		return 5
 	if path.begins_with("res://scene/chapter4/"):
-		return "第四层"
+		return 4
 	if base.begins_with("chapter3_"):
-		return "第三层"
+		return 3
 	if base.begins_with("floor2_"):
-		return "第二层"
+		return 2
 	if base.begins_with("floor1_") or base == "tutorial" or base == "pompeii_reward":
-		return "第一层"
-	return ""
+		return 1
+	return 0
 
 
 func _unlocks() -> Node:

@@ -1,12 +1,16 @@
 # 文档入口
 
-日常维护只保留七份主文档（本索引与下表六份专题）；玩家入口是根目录[README](../README.md)，工作约定是[AGENTS](../AGENTS.md)，阶段变化见[更新记录](../CHANGELOG.md)。
+日常维护只保留十一份主文档（本索引与下表十份专题）；玩家入口是根目录[README](../README.md)，工作约定是[AGENTS](../AGENTS.md)，阶段变化见[更新记录](../CHANGELOG.md)。
 
 | 要改什么 | 唯一入口 | 如何生效 |
 |---|---|---|
 | 角色效果 | [效果表](effects.md) | 改表，再运行 `python _tools/data/build_effects_json.py` |
 | 藏品与Boss藏品掉落 | [藏品表](collectibles.md) | 改表，再运行 `python _tools/data/build_collectibles_json.py` |
-| 路线、队伍、商店、事件、门战、存档 | [玩法规则](gameplay.md) | 查规则与实际配置入口，不另建阶段计划 |
+| 两种模式共用：模式与危机、队伍、战斗、搜刮、商店、事件、存档 | [玩法规则](gameplay.md) | 查规则与实际配置入口，不另建阶段计划 |
+| 剧情模式：第1—3章路线与操作引导 | [剧情模式](story_mode.md) | 同上 |
+| 战斗模式总则与第一、二层 | [战斗模式第一、二层](battle_layers_1_2.md) | 同上 |
+| 战斗模式第三层与第四层（同剧情第4章） | [战斗模式第三、四层](battle_layers_3_4.md) | 同上 |
+| 第五层（两种模式共用） | [第五层](floor5.md) | 同上 |
 | 工程、布局、波次与编码排错 | [开发指南](development_guide.md) | 按职责修改源码或配置 |
 | 素材、动画、特效、音频及来源 | [资产说明](assets.md) | 使用现有源图、清单与重建工具 |
 | 测试、验收边界与剩余试玩 | [验证说明](validation.md) | 跑对应入口，输出写项目外 |

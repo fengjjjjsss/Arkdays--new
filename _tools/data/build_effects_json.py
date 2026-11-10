@@ -139,6 +139,9 @@ def check_document(document, parsed, lv4_reference, problems):
         direct = item.get("max_direct_drop_level", 0)
         if type(direct) is not int or direct < 1:
             problems.append("invalid direct drop limit: " + sid)
+        battle_direct = item.get("battle_max_direct_drop_level", direct)
+        if type(battle_direct) is not int or battle_direct < 1:
+            problems.append("invalid battle direct drop limit: " + sid)
         if "min_chapter" in item and (type(item["min_chapter"]) is not int or item["min_chapter"] < 1):
             problems.append("invalid series chapter: " + sid)
         if "min_layer" in item and (type(item["min_layer"]) is not int or not 1 <= item["min_layer"] <= 5):

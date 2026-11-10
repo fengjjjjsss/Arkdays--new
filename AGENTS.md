@@ -47,7 +47,7 @@
 
 ## 文档维护
 
-- `README.md` 面向玩家；正式规则统一在docs七份主文档，项目内Markdown／文本总量保持20份以内，新增前先检查是否可并入。
+- `README.md` 面向玩家；正式规则统一在docs十一份主文档，项目内Markdown／文本总量保持25份以内，新增前先检查是否可并入。
 - 效果和藏品分别只改 `docs/effects.md`、`docs/collectibles.md`，再运行各自build生成器；运行时JSON不手改，停用优先保留稳定ID。
 - `docs/development_guide.md` 维护架构、入口、阶段与排错；具体机制更新对应专题，避免复制多份规则。
 - `CHANGELOG.md` 只写有意义的最终变化，按新增／调整／修复等分类合并到“未发布”。

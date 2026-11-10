@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCUMENTS = [
     "README.md", "AGENTS.md", "CHANGELOG.md",
     "docs/README.md", "docs/development_guide.md", "docs/gameplay.md",
+    "docs/story_mode.md", "docs/battle_layers_1_2.md", "docs/battle_layers_3_4.md", "docs/floor5.md",
     "docs/effects.md", "docs/collectibles.md", "docs/assets.md", "docs/validation.md",
 ]
 SKIP = {".git", ".godot", "node_modules", "__pycache__", ".claude"}  # .claude holds local agent worktrees (full checkouts)
@@ -39,7 +40,7 @@ def main():
             check(False, "UTF-8 decode: " + name)
     all_texts = [p for p in ROOT.rglob("*") if p.is_file() and p.suffix.lower() in {".md", ".txt"}
                  and not any(part in SKIP for part in p.relative_to(ROOT).parts)]
-    check(len(all_texts) < 20, "project Markdown/text budget below 20 (including licenses)")
+    check(len(all_texts) < 25, "project Markdown/text budget below 25 (including licenses)")
     print("documentation files: %d formal; %d total Markdown/text" % (len(DOCUMENTS), len(all_texts)))
     index = texts.get("docs/README.md", "")
     for name in DOCUMENTS[4:]:

@@ -174,6 +174,20 @@ func _process_spawning(delta: float) -> void:
 		_on_wave_spawning_done()
 
 
+## 房间根节点 metadata/enemy_substitutions 把某种敌人（场景文件名）换成另一种（EnemyPaths id）；
+## 战斗模式副本借此移除个别敌人而不改共享波次资源。
+func _substituted(packed: PackedScene) -> PackedScene:
+	var room: Node = get_parent()
+	if packed == null or room == null or not room.has_meta(&"enemy_substitutions"):
+		return packed
+	var table: Dictionary = room.get_meta(&"enemy_substitutions") as Dictionary
+	var key: String = packed.resource_path.get_file().get_basename()
+	if not table.has(key):
+		return packed
+	var replacement: PackedScene = load(EnemyPaths.scene_path(str(table[key]))) as PackedScene
+	return replacement if replacement != null else packed
+
+
 func _spawn_one(gs: GroupState) -> void:
 	if gs.group == null or gs.entry_index >= gs.group.spawn_entries.size():
 		gs.done = true
@@ -186,7 +200,7 @@ func _spawn_one(gs: GroupState) -> void:
 		_spawn_one(gs)
 		return
 
-	var packed: PackedScene = entry.enemy_scene
+	var packed: PackedScene = _substituted(entry.enemy_scene)
 	if interlude != null and is_instance_valid(interlude):
 		packed = interlude.call("scene_for_spawn", _current_wave_index, gs.group_index, gs.entry_index, gs.count_in_entry, packed) as PackedScene
 	var enemy: Enemy = packed.instantiate() as Enemy if packed != null else null

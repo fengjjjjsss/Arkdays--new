@@ -6,7 +6,6 @@
 [ext_resource type="Resource" path="res://resources/config/level_3.tres" id="4_level"]
 [ext_resource type="Script" uid="uid://bivorpnben5ej" path="res://scene/world/level_builder.gd" id="5_builder"]
 [ext_resource type="PackedScene" uid="uid://t1lh7lwx73al" path="res://scene/player.tscn" id="6_player"]
-[ext_resource type="Script" path="res://scene/world/mainline_level.gd" id="mainline_root"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_tile"]
 vertices = PackedVector2Array(8, 8, -8, 8, -8, -8, 8, -8)
@@ -104,7 +103,6 @@ a = Vector2(-1, 257)
 b = Vector2(-2, 1)
 
 [node name="map3" unique_id=942533152 instance=ExtResource("1_base")]
-script = ExtResource("mainline_root")
 
 [node name="WaveSpawner" parent="." index="0"]
 level_config = ExtResource("4_level")

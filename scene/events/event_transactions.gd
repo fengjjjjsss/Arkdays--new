@@ -34,9 +34,9 @@ static func _group(entry: Dictionary) -> String:
 			return key
 	return ""
 
-## 返回本层通用、已实现、尚未持有且非兜底的真实候选。
+## 返回本层通用、已实现、尚未持有且非兜底的真实候选；出现门槛按规则层（战斗模式为所在层）。
 static func _new_rows(chapter: int) -> Array[Dictionary]:
-	return CollectibleCatalog.reward_rows("general", chapter)
+	return CollectibleCatalog.reward_rows("general", RunMode.rule_floor(chapter))
 
 ## JSON数字按数值读取，避免Array.has将配置浮点数与章节整数视为不同类型。
 static func _chapter_allowed(kind: String, chapter: int) -> bool:

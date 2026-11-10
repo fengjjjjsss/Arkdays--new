@@ -19,7 +19,7 @@ var completed: bool = false ## 清场事件只结算一次。
 static func install(target: Node2D) -> void:
 	if target.get("start_floor") != null and int(target.get("start_floor")) != 3:
 		return
-	var path: String = target.scene_file_path
+	var path: String = RunMode.canonical(target.scene_file_path)
 	if target.has_node("EarlyFloorFlow") or not (path.begins_with("res://scene/events/") or path.begins_with("res://scene/floor1/") or path.begins_with("res://scene/floor2/") or path.begins_with("res://scene/chapter3/") or path == "res://scene/pompeii_reward.tscn" or path.get_file().begins_with("chapter4_shop_floor") and not path.ends_with("floor4.tscn")):
 		return
 	var flow: EarlyFloorFlow = EarlyFloorFlow.new()
@@ -36,7 +36,7 @@ func prepare() -> void:
 		chapter = int(room.get("event_floor"))
 	var candidate: EarlyFloorRoute = EarlyFloorRoute.new()
 	var restored: bool = not GameState.early_floor_route_state.is_empty() and candidate.restore(GameState.early_floor_route_state)
-	if restored and str(candidate.current_room().get("scene_path", "")) == room.scene_file_path:
+	if restored and str(candidate.current_room().get("scene_path", "")) == RunMode.canonical(room.scene_file_path):
 		route = candidate
 	elif id == "chapter3_reward0":
 		var previous_shop: bool = restored and ((candidate.chapter == 2 and candidate.has_visited_shop()) or (candidate.chapter == 3 and candidate.prior_floor_shop))
@@ -88,7 +88,7 @@ func prepare() -> void:
 	if id.begins_with("chapter4_shop_floor") and gate != null and options.is_empty():
 		gate.set("next_level_path", "res://scene/floor2/floor2_arena.tscn" if chapter == 2 else "res://scene/chapter3/chapter3_heart.tscn")
 	if id == "chapter4_shop_floor1" and gate != null:
-		gate.set("next_level_path", "res://scene/floor1/floor1_3.tscn")
+		gate.set("next_level_path", _floor1_avenue_path())
 	if id == "chapter3_heart" and gate != null and options.is_empty():
 		## 第三章末关（百夫长）打完不再弹 VICTORY：出口接第四章路线入口，队伍与成长照常带过去。
 		## 进入 2-8 说明本局还没开始第四章，清掉可能残留的旧路线，入口会按新种子开局。
@@ -118,7 +118,7 @@ func prepare() -> void:
 
 ## P4分层战斗插曲：只给本层已审核白名单内的普通/难/高难战斗图冻结一次计划（教程、Boss、事件不在白名单）。
 func _install_interlude(spawner: Node, id: String) -> void:
-	var tier: String = str(route.current_room().get("tier", "normal")) if route != null else str((preload("res://scene/world/early_floor_route.gd") as Script).call("tier_for_path", room.scene_file_path))
+	var tier: String = str(route.current_room().get("tier", "normal")) if route != null else str((preload("res://scene/world/early_floor_route.gd") as Script).call("tier_for_path", RunMode.canonical(room.scene_file_path)))
 	if not BattleInterlude.eligible_tier(tier) or BattleInterlude.candidates_for(chapter, id, tier).is_empty():
 		return
 	var task: BattleInterludeTask = BattleInterludeTask.new()
@@ -136,6 +136,17 @@ func _floor1_safety_path() -> String:
 		rng.randomize()
 		var chosen: bool = rng.randf() < clampf(float(rules.get("floor1_chance", 0.35)), 0.0, 1.0)
 		GameState.chapter4_events[key] = {"scene_path": "res://scene/events/floor1_event_workshop.tscn" if chosen else "res://scene/floor1/floor1_reward.tscn"}
+	return str(GameState.chapter4_events[key]["scene_path"])
+
+## 第一层商店之后的大道：剧情模式固定皇后大道；战斗模式在皇后大道与东南巢穴中按局抽一张，重试不重抽。
+func _floor1_avenue_path() -> String:
+	if not RunMode.is_battle():
+		return RunMode.FLOOR1_AVENUES[0]
+	var key: String = "route:floor1_avenue"
+	if not GameState.chapter4_events.has(key):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.randomize()
+		GameState.chapter4_events[key] = {"scene_path": RunMode.FLOOR1_AVENUES[rng.randi_range(0, RunMode.FLOOR1_AVENUES.size() - 1)]}
 	return str(GameState.chapter4_events[key]["scene_path"])
 
 ## 事件控制器只在本层路线和账目身份就绪后安装。
@@ -190,7 +201,7 @@ func complete_combat() -> void:
 	completed = true
 	if loot_ui != null:
 		loot_ui.presentation_busy = true
-	var tier: String = str(route.current_room().get("tier", "normal")) if route != null else str((preload("res://scene/world/early_floor_route.gd") as Script).call("tier_for_path", room.scene_file_path))
+	var tier: String = str(route.current_room().get("tier", "normal")) if route != null else str((preload("res://scene/world/early_floor_route.gd") as Script).call("tier_for_path", RunMode.canonical(room.scene_file_path)))
 	if room.scene_file_path.ends_with("floor1/floor1_4.tscn"):
 		tier = "boss" ## 庞贝房不在选路注册表，按Boss搜刮结算。
 	if tier not in ["normal", "hard", "extreme", "boss"]:

@@ -26,7 +26,7 @@
 scene/           — 按职责分组的运行脚本与章节地图
   actors/ squad/ combat/ items/ effects/ ui/
   systems/ world/ events/ economy/ dev/
-  floor1/ floor2/ chapter3/ chapter4/ chapter5/
+  floor1/ floor2/ chapter3/ chapter4/ chapter5/ battle/
 resources/
   enemies/       — 敌人场景、配置与行为
     common/ reunion/ sarkaz/ drone/
@@ -79,7 +79,7 @@ python _tools/data/build_collectibles_json.py --check
 | 第五层正式路线、独立试玩与驻军／堡垒／残骸 | `scene/chapter5/chapter5_route.gd`、`scene/chapter5/chapter5_preview_route.gd`、`scene/chapter5/chapter5_room.gd`、`scene/chapter5/chapter5_battle.gd`；地图任务书与烘焙 `_tools/data/chapter5_map_designs.py`、`bake_chapter5_maps.gd` |
 | 博士关底与接管插曲 | `scene/chapter5/chapter5_doctor_battle.gd`（关底胜负、七波、中央红门两轮、百夫长）挂在Boss场景的WaveSpawner；路线网络由 `Chapter4Battle` 统一接入：`scene/world/route_network.gd` 读取各门战房实例化的 `<房间>_route_network.tscn`（RouteNetwork 下的 Line2D 折线）建立走廊与路网图，`centurion_avenue_routes.gd` 复用其走廊约束；折线由 `python _tools/data/build_route_networks.py <房间>`（可带手绘草图）按可走格离线生成，已有网络需 `--force` 才覆盖，`--extend 房间=截图` 只追加截图上手绘的紫线（如把外围断头连成环）；`doctor_controller.gd` 接线与时序，`doctor_ledger.gd` 纯账本，`doctor_placement.gd` 落点，`doctor_strategy.gd` 战略态势与战果评估，`doctor_tactics.gd` 战术评分配兵，`doctor_hud.gd`／`doctor_dialogue.gd` 表现，`doctor_takeover.gd` 接管计划；名册与参数 `resources/config/chapter5_doctor_roster.json`（加载时校验17种23槽） |
 | 本局纯数据与检查点 | `scene/systems/game_state.gd` |
-| 剧情／战斗模式与规则层 | `scene/systems/run_mode.gd`：本局模式（`GameState.run_mode`，正式开局由 `SaveManager.begin_run` 按危机等级设定，0为剧情、1起为战斗），章节与层级换算（`rule_floor`）及门槛（`min_floor_of`：剧情取 `min_chapter`，战斗取 `min_layer` 或由章节换算）；内容身份（场景、路线、搜刮键）仍按章节，奖励、商店与效果池按规则层 |
+| 剧情／战斗模式与规则层 | `scene/systems/run_mode.gd`：本局模式（`GameState.run_mode`，正式开局由 `SaveManager.begin_run` 按危机等级设定，0为剧情、1起为战斗），章节与层级换算（`rule_floor`）及门槛（`min_floor_of`：剧情取 `min_chapter`，战斗取 `min_layer` 或由章节换算）；内容身份（场景、路线、搜刮键）仍按章节，奖励、商店与效果池按规则层。战斗模式地图另存在 `scene/battle/`，镜像原相对路径与文件名：`RoomTransition.go` 经 `scene_for` 换到副本，身份比对用 `canonical` 还原原路径；副本根节点可写 `metadata/enemy_substitutions`（WaveSpawner 换敌）与 `metadata/boss_hp_multiplier` |
 | 档案、银行与永久资格 | `scene/systems/save_manager.gd`、`scene/economy/shop_progress.gd`、`scene/systems/permanent_unlocks.gd` |
 | 三人队伍、角色行为与AI | `scene/squad/mainline_squad.gd`、`scene/actors/player.gd`、`scene/actors/squad_actor.gd`、`scene/actors/skull_actor.gd`及独立AI |
 | 效果抽取／藏品目录与联动 | `scene/items/effect_pool_engine.gd`、`scene/items/effect_catalog.gd`、`scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd` |
@@ -105,7 +105,7 @@ SpawnGroup设置出生点、巡逻路线、开始错峰与是否追击；SpawnEn
 
 | 内容 | 路径与规则 |
 |---|---|
-| 运行时场景／脚本 | `scene/`；章节场景使用已有子目录，不另造平行版本 |
+| 运行时场景／脚本 | `scene/`；章节场景使用已有子目录，不另造平行版本；唯一例外是战斗模式地图副本，放 `scene/battle/` 并保持原相对路径与文件名 |
 | 敌人场景／配置／行为 | `resources/enemies/<阵营>/`，阵营common／reunion／sarkaz／drone |
 | 运行资源 | `resources/`；源素材与开发文档不得被运行时依赖 |
 | 原画、参考与生成源 | `art_source/`，按来源与用途保存；许可和素材清单不能按临时报告删除 |

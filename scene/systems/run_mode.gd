@@ -12,6 +12,9 @@ const LAYER_CHAPTERS: Dictionary = {1: 1, 2: 3, 3: 2, 4: 4, 5: 5}
 const MAX_LAYER: int = 5 ## 战斗模式层数。
 const AFTER_FLOOR1: String = "res://scene/chapter3/chapter3_reward0.tscn" ## 战斗模式第一层安全房之后接第二层（第3章）章首。
 const OPENING_ROOM: String = "res://scene/floor1/floor1_tutorial_reward.tscn" ## 战斗模式不进初始教学房，直接从初次补给开局。
+const BATTLE_ROOT: String = "res://scene/battle/" ## 战斗模式独立场景目录，镜像 res://scene/ 下的相对路径与文件名。
+## 战斗模式第一层商店之后的平行大道：皇后大道与东南巢穴（东南巢穴只有战斗版）。
+const FLOOR1_AVENUES: Array[String] = ["res://scene/floor1/floor1_3.tscn", "res://scene/floor1/floor1_5.tscn"]
 
 ## 危机等级对应的模式：0级为剧情模式，其余为战斗模式。
 static func for_crisis(level: int) -> String:
@@ -64,3 +67,14 @@ static func min_floor_of(row: Dictionary) -> int:
 ## 正式开局的第一间房：剧情模式为初始教学房，战斗模式直接进初次补给。
 static func first_room(mode: String, story_room: String) -> String:
 	return OPENING_ROOM if mode == BATTLE else story_room
+
+## 换房目的地：战斗模式下 scene/battle/ 有同路径副本时改用副本，否则沿用原场景（如第四、五层）。
+static func scene_for(path: String) -> String:
+	if not is_battle() or not path.begins_with("res://scene/") or path.begins_with(BATTLE_ROOT):
+		return path
+	var variant: String = BATTLE_ROOT + path.trim_prefix("res://scene/")
+	return variant if ResourceLoader.exists(variant) else path
+
+## 场景身份路径：战斗副本还原为对应的原场景路径，供路线注册表、难度与出口判断比对。
+static func canonical(path: String) -> String:
+	return "res://scene/" + path.trim_prefix(BATTLE_ROOT) if path.begins_with(BATTLE_ROOT) else path

@@ -104,6 +104,7 @@ func _show_level_intro() -> void:
 		"floor1_1": "0-1 虫虫游乐场",
 		"floor1_2": "0-2 旋转木马",
 		"floor1_3": "0-3 皇后大道",
+		"floor1_5": "0-3 东南巢穴",
 		"floor1_4": "0-4 乐此不疲",
 		"floor1_reward": "行军补给",
 		"floor1_tutorial_reward": "初次补给",

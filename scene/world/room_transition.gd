@@ -4,14 +4,16 @@
 extends RefCounted
 
 const FADE_PATH: NodePath = ^"/root/RoomFade"
+const RUN_MODE = preload("res://scene/systems/run_mode.gd") ## 战斗模式把目的地换成 scene/battle/ 下的副本。
 
 
-## 切换到 path：有 RoomFade 走渐黑衔接，否则等价于 change_scene_to_file。
+## 切换到 path：有 RoomFade 走渐黑衔接，否则等价于 change_scene_to_file；战斗模式优先进入同路径的战斗副本。
 static func go(path: String) -> Error:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return ERR_UNAVAILABLE
+	var target: String = RUN_MODE.scene_for(path)
 	var fade: Node = tree.root.get_node_or_null(FADE_PATH)
 	if fade != null and fade.has_method("go"):
-		return fade.call("go", path) as Error
-	return tree.change_scene_to_file(path)
+		return fade.call("go", target) as Error
+	return tree.change_scene_to_file(target)

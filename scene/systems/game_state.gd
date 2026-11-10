@@ -505,7 +505,7 @@ func grant_effect(target_effect_id: String) -> bool:
 	if level <= current:
 		return false
 	# 追赶区：不超过最高直出等级可以直接获得；投资区/核心系列必须严格 +1 逐级
-	var direct: int = int(row.get("max_direct_drop_level", 1))
+	var direct: int = EffectCatalog.direct_drop_level(series_key)
 	if level > direct and level != current + 1:
 		return false
 	var levels: Dictionary = get_role_effects(role)
@@ -517,7 +517,7 @@ func grant_effect(target_effect_id: String) -> bool:
 ## 该角色在该系列上"下一个合法等级"：追赶区可直接到最高直出等级，投资区只能 +1；已满返回 0。
 func _next_legal_level(role: String, series_id: String) -> int:
 	var current: int = owned_effect_level(role, series_id)
-	var direct: int = int(EffectCatalog.series_row(series_id).get("max_direct_drop_level", 1))
+	var direct: int = EffectCatalog.direct_drop_level(series_id)
 	var candidate: int = maxi(direct, current + 1)
 	if candidate <= current:
 		return 0

@@ -575,7 +575,7 @@ func _combat_finished(won: bool) -> void:
 			record["last_notice"] = "挑战获胜"
 			var size: int = int(reward.get("choices",0))
 			if size > 0:
-				var request: Dictionary = {"chapter":chapter,"stage":"final","pool_type":"build","size":size,"lv4_enabled":false,"role_effects":GameState.effect_table(),"unlocked":GameState.unlocked_roles()}
+				var request: Dictionary = {"chapter":RunMode.rule_floor(chapter),"stage":"final","pool_type":"build","size":size,"lv4_enabled":false,"role_effects":GameState.effect_table(),"unlocked":GameState.unlocked_roles()}
 				var generated: Dictionary = EVENTS.generate_effect_pool(request,EVENTS.random_for(key,772))
 				record["pending"] = generated.get("effect_ids",[]).duplicate()
 				if (record["pending"] as Array).is_empty():
