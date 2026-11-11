@@ -398,13 +398,13 @@ func _build_expansion() -> bool:
 				record["last_notice"] = "你们手里已没有那把剑，百夫长不再理会你们"
 	return true
 
-## 已入队且仍在队中的角色都能先行；实际站立校验在队伍确认时进行。
+## 已入队且仍在队中的角色都能先行，本章排除的队员不出牌（第四层不派碎骨）；实际站立校验在队伍确认时进行。
 func _scout_roles() -> Array[String]:
 	var result: Array[String] = []
 	var away: String = GameState.normalize_role(GameState.scout_away_role())
 	for role: String in ["w","kingslayer","skullshatterer"]:
 		var joined: bool = role == "w" or (role == "kingslayer" and GameState.kingslayer_unlocked) or (role == "skullshatterer" and GameState.skullshatterer_unlocked)
-		if joined and GameState.normalize_role(role) != away:
+		if joined and GameState.normalize_role(role) != away and EventTransactions.scout_role_allowed(role, chapter):
 			result.append(role)
 	return result
 

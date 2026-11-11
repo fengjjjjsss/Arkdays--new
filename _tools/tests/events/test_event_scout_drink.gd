@@ -179,6 +179,12 @@ func w_scout_case() -> void:
 	await enter("res://scene/chapter4/chapter4_event_scout.tscn")
 	room.process_mode = Node.PROCESS_MODE_DISABLED
 	check(controller != null and int(controller.get("chapter")) == 4, "fourth-floor scout uses floor four rules")
+	var offered: Array[String] = []
+	for entry: Dictionary in controller.get("props"):
+		offered.append(str(entry["action"]))
+	check(offered.has("scout:w") and offered.has("scout:kingslayer") and not offered.has("scout:skullshatterer") and offered.has("scout_stay"), "fourth-floor scout never offers Skullshatterer: " + str(offered))
+	check(not bool(transactions.call("scout_role_allowed", "skullshatterer", 4)) and bool(transactions.call("scout_role_allowed", "skullshatterer", 3)) and bool(transactions.call("scout_role_allowed", "skullshatterer", 2)), "Skullshatterer is excluded only from chapter 4 content")
+	check(not bool(transactions.call("scout_depart", "test:skull4", "skullshatterer", 4)) and str(gs.call("scout_away_role")).is_empty(), "the ledger also refuses Skullshatterer on floor four")
 	await choose("scout:w")
 	check(roles().size() == 2 and not roles().has("w") and str(gs.get("squad_controlled_role")) != "w", "W leaves and control moves on")
 	var w: Node2D = room.get_node("Player") as Node2D
@@ -211,6 +217,7 @@ func battle_scout_case() -> void:
 	var ledger: Dictionary = (gs.get("chapter4_events") as Dictionary).get("run:scout", {}) as Dictionary
 	check(int(ledger.get("return_floor", 0)) == 3, "battle layer two scout returns on layer three")
 	paused = false
+	(gs.get("campaign_dialogue_seen") as Dictionary)["battle_layer3_gates"] = true
 	await enter("res://scene/battle/layer3/layer3_start.tscn")
 	check(roles().size() == 3 and roles().has("kingslayer"), "member returns at the layer three start room")
 	check(str(gs.call("scout_away_role")).is_empty(), "battle ledger closed on return")

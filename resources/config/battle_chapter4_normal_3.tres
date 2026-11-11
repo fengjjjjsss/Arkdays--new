@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_s1lfv"]
+
+[resource]
+script = ExtResource("1_s1lfv")
+room_id = "normal_3"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": ["weak_squad_rhodes3"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": ["weak_squad_police4"]
+},
+"hostile_count": 15.0,
+"name": "01 · 接敌",
+"ranged_count": 7.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue2": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": [["police_melee", "police_ranged", "police_ranged", "police_melee"]]
+},
+"seeds": {
+"Blue0": [30000.0],
+"Blue1": [30002.0],
+"Blue2": [30001.0],
+"Blue3": [900000.0]
+}
+}, {
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": ["strong_squad_rhodes5"],
+"Blue2": ["strong_squad_rhodes5"],
+"Blue3": ["strong_phalanx_mixed8"]
+},
+"hostile_count": 22.0,
+"name": "02 · 交叉火力",
+"ranged_count": 12.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue2": [["rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_sniper", "rhodes_melee"]],
+"Blue3": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [30302.0],
+"Blue1": [30301.0],
+"Blue2": [900010.0],
+"Blue3": [30300.0]
+}
+}, {
+"gates": {
+"Blue0": ["weak_phalanx_ranged6"],
+"Blue1": ["strong_squad_rhodes5"],
+"Blue2": ["strong_phalanx_melee9"],
+"Blue3": ["strong_squad_police4_yaoguai2"]
+},
+"hostile_count": 26.0,
+"name": "03 · 纵深压迫",
+"ranged_count": 10.0,
+"rosters": {
+"Blue0": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue2": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]],
+"Blue3": [["yaoguai", "yaoguai", "police_melee", "police_ranged", "police_melee", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [30401.0],
+"Blue1": [30402.0],
+"Blue2": [30400.0],
+"Blue3": [900020.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["north_transfer", "south_transfer"],
+"Blue1": ["east_loop", "north_transfer"],
+"Blue2": ["west_loop", "south_transfer"],
+"Blue3": ["south_transfer", "east_loop"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 26
+theme = "双端红门与中环站台，错位中央隔栏形成环路；四门分布东西两侧，切断中轴直冲。（战斗模式加量）"

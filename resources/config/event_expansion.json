@@ -30,6 +30,9 @@
   "scout": {
     "chapters": [2, 3, 4],
     "effect_choices": 3,
+    "excluded_roles": {
+      "4": ["skullshatterer"]
+    },
     "return_scenes": {
       "4": "res://scene/chapter4/chapter4_start.tscn",
       "5": "res://scene/chapter5/chapter5_start.tscn"

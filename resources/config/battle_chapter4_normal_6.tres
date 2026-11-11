@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_fgk0c"]
+
+[resource]
+script = ExtResource("1_fgk0c")
+room_id = "normal_6"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["weak_squad_rhodes3"],
+"Blue1": ["weak_squad_police4"],
+"Blue2": ["weak_squad_rhodes3"],
+"Blue3": ["weak_squad_police4"]
+},
+"hostile_count": 14.0,
+"name": "01 · 接敌",
+"ranged_count": 6.0,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_caster"]],
+"Blue1": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue3": [["police_melee", "police_ranged", "police_ranged", "police_melee"]]
+},
+"seeds": {
+"Blue0": [60000.0],
+"Blue1": [60002.0],
+"Blue2": [60001.0],
+"Blue3": [900000.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_squad_rhodes5"],
+"Blue1": ["weak_squad_rhodes3"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": ["strong_phalanx_mixed8"]
+},
+"hostile_count": 20.0,
+"name": "02 · 交叉火力",
+"ranged_count": 11.0,
+"rosters": {
+"Blue0": [["rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_sniper", "rhodes_melee"]],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_caster"]],
+"Blue2": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [900010.0],
+"Blue1": [60301.0],
+"Blue2": [60302.0],
+"Blue3": [60300.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_squad_arts_master1_yaoguai4"],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": ["strong_squad_rhodes5"],
+"Blue3": ["strong_squad_police4_yaoguai2"]
+},
+"hostile_count": 22.0,
+"name": "03 · 纵深压迫",
+"ranged_count": 11.0,
+"rosters": {
+"Blue0": [["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"]],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue3": [["yaoguai", "yaoguai", "police_melee", "police_ranged", "police_melee", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [60400.0],
+"Blue1": [60402.0],
+"Blue2": [60401.0],
+"Blue3": [900020.0]
+}
+}, {
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": ["weak_group_rhodes11"],
+"Blue2": ["weak_squad_rhodes3"],
+"Blue3": ["weak_phalanx_melee6"]
+},
+"hostile_count": 24.0,
+"name": "04 · 主力抵近",
+"ranged_count": 8.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]],
+"Blue2": [["rhodes_defender", "rhodes_sniper", "rhodes_sniper"]],
+"Blue3": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]]
+},
+"seeds": {
+"Blue0": [60502.0],
+"Blue1": [60500.0],
+"Blue2": [900030.0],
+"Blue3": [60501.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["north_bus", "bridge_west"],
+"Blue1": ["north_bus", "bridge_east"],
+"Blue2": ["south_bus", "bridge_west"],
+"Blue3": ["south_bus", "bridge_east"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+theme = "哑铃形电力庭，以宽中桥连接上下横庭；桥内偏置设备墙使直线冲锋折返，侧翼远程覆盖桥口。（战斗模式加量）"

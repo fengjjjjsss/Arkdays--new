@@ -276,6 +276,14 @@ func _wiring_case() -> void:
 	check(heart_gate != null and str(heart_gate.get("next_level_path")) == LAYER3_START, "battle layer 2 Boss exit leads to layer 3")
 	var start: Node = await _enter(LAYER3_START)
 	var deadline: int = Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < deadline and start.get_node_or_null("CampaignDialogue") == null:
+		await process_frame
+	var briefing: Node = start.get_node_or_null("CampaignDialogue")
+	check(briefing != null and str(briefing.get("_story_id")) == "battle_layer3_gates", "layer 3 start room explains the red and blue gates")
+	if briefing != null:
+		briefing.call("_on_dialogue_finished")
+	check(bool((state.get("campaign_dialogue_seen") as Dictionary).get("battle_layer3_gates", false)), "layer 3 gate briefing completes")
+	deadline = Time.get_ticks_msec() + 8000
 	while Time.get_ticks_msec() < deadline and (state.get("battle_layer3_route_state") as Dictionary).is_empty():
 		await create_timer(0.05, true, false, true).timeout
 	var route: Object = _new_route()

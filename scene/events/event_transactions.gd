@@ -243,7 +243,7 @@ static func choose_drink(key: String, index: int, members: Array, controlled: No
 ## 先行一步：一名站立队员暂离，下一层初始房归队；同一时间只允许一人在外，一房一次。
 static func scout_depart(key: String, role: String, chapter: int) -> bool:
 	var record: Dictionary = state(key)
-	if bool(record.get("resolved", false)) or not _chapter_allowed("scout", chapter) or role.is_empty() or not GameState.scout_away_role().is_empty():
+	if bool(record.get("resolved", false)) or not _chapter_allowed("scout", chapter) or not scout_role_allowed(role, chapter) or not GameState.scout_away_role().is_empty():
 		return false
 	var return_floor: int = scout_next_floor(chapter)
 	if scout_return_scene(return_floor).is_empty():
@@ -252,6 +252,16 @@ static func scout_depart(key: String, role: String, chapter: int) -> bool:
 	record["resolved"] = true
 	record["scout_role"] = role
 	record["last_notice"] = "%s先行一步" % EffectCatalog.character_name(GameState.normalize_role(role))
+	return true
+
+## 该内容章的先行一步能否派出这名队员：event_expansion.json 的 scout.excluded_roles 按内容章排除（第4章内容即第四层不派碎骨）。
+static func scout_role_allowed(role: String, chapter: int) -> bool:
+	if role.is_empty():
+		return false
+	var excluded: Array = (config().get("scout", {}).get("excluded_roles", {}) as Dictionary).get(str(chapter), []) as Array
+	for value: Variant in excluded:
+		if GameState.normalize_role(str(value)) == GameState.normalize_role(role):
+			return false
 	return true
 
 ## 归队层：剧情模式为下一章；战斗模式为事件所在层的下一层（第二层先行在第三层初始房归队）。

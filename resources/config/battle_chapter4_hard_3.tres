@@ -1,0 +1,134 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_i866l"]
+
+[resource]
+script = ExtResource("1_i866l")
+room_id = "hard_3"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": ["weak_squad_police4"],
+"Blue2": [],
+"Blue3": ["strong_squad_rhodes5"],
+"Blue4": [],
+"Blue5": ["weak_phalanx_melee6"]
+},
+"hostile_count": 19.0,
+"name": "01 · 接敌",
+"ranged_count": 6.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue1": [["police_melee", "police_ranged", "police_ranged", "police_melee"]],
+"Blue2": [],
+"Blue3": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue4": [],
+"Blue5": [["police_melee", "police_melee", "police_melee", "police_melee", "police_melee", "police_melee"]]
+},
+"seeds": {
+"Blue0": [90000.0],
+"Blue1": [900000.0],
+"Blue2": [],
+"Blue3": [90001.0],
+"Blue4": [],
+"Blue5": [90002.0]
+}
+}, {
+"gates": {
+"Blue0": ["weak_squad_police4"],
+"Blue1": ["strong_squad_rhodes5"],
+"Blue2": ["weak_group_rhodes11"],
+"Blue3": [],
+"Blue4": [],
+"Blue5": ["weak_phalanx_ranged6"]
+},
+"hostile_count": 26.0,
+"name": "02 · 侧翼推进",
+"ranged_count": 16.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_sniper", "rhodes_melee"]],
+"Blue2": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [90202.0],
+"Blue1": [900010.0],
+"Blue2": [90200.0],
+"Blue3": [],
+"Blue4": [],
+"Blue5": [90201.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_phalanx_mixed8"],
+"Blue1": [],
+"Blue2": ["strong_squad_rhodes5"],
+"Blue3": [],
+"Blue4": ["weak_group_car1_police6"],
+"Blue5": ["weak_squad_police4"]
+},
+"hostile_count": 24.0,
+"name": "03 · 纵深压迫",
+"ranged_count": 12.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue1": [],
+"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue3": [],
+"Blue4": [["armored_car", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue5": [["police_melee", "police_melee", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [90401.0],
+"Blue1": [],
+"Blue2": [90402.0],
+"Blue3": [],
+"Blue4": [90400.0],
+"Blue5": [90403.0]
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": ["weak_group_rhodes11"],
+"Blue3": ["strong_squad_rhodes5"],
+"Blue4": [],
+"Blue5": ["strong_group_heli1_police4"]
+},
+"hostile_count": 27.0,
+"name": "04 · 主力抵近",
+"ranged_count": 15.0,
+"rosters": {
+"Blue0": [],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]],
+"Blue3": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue4": [],
+"Blue5": [["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [90502.0],
+"Blue2": [90501.0],
+"Blue3": [90503.0],
+"Blue4": [],
+"Blue5": [90500.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["north_ring", "west_ring"],
+"Blue1": ["north_ring", "east_ring"],
+"Blue2": ["west_ring", "north_ring"],
+"Blue3": ["east_ring", "south_ring"],
+"Blue4": ["south_ring", "west_ring"],
+"Blue5": ["south_ring", "east_ring"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 27
+theme = "围绕中央金融楼缺口的回字庭，六门分散上下与两翼；长环路与侧翼高台争夺决定推进方向。（战斗模式加量）"

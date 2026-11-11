@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_f2cxw"]
+
+[resource]
+script = ExtResource("1_f2cxw")
+room_id = "hard_4"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["weak_group_rhodes11"],
+"Blue1": ["weak_squad_police4"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": []
+},
+"hostile_count": 19.0,
+"name": "01 · 接敌",
+"ranged_count": 8.0,
+"rosters": {
+"Blue0": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]],
+"Blue1": [["police_melee", "police_ranged", "police_ranged", "police_melee"]],
+"Blue2": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": []
+},
+"seeds": {
+"Blue0": [100000.0],
+"Blue1": [900000.0],
+"Blue2": [100001.0],
+"Blue3": []
+}
+}, {
+"gates": {
+"Blue0": ["strong_phalanx_mixed8"],
+"Blue1": ["weak_squad_rhodes3"],
+"Blue2": ["weak_group_car1_police6"],
+"Blue3": ["strong_squad_rhodes5"]
+},
+"hostile_count": 23.0,
+"name": "02 · 侧翼推进",
+"ranged_count": 13.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue2": [["armored_car", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue3": [["rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_sniper", "rhodes_melee"]]
+},
+"seeds": {
+"Blue0": [100201.0],
+"Blue1": [100202.0],
+"Blue2": [100200.0],
+"Blue3": [900010.0]
+}
+}, {
+"gates": {
+"Blue0": [],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": ["strong_squad_rhodes5"],
+"Blue3": ["weak_group_rhodes11"]
+},
+"hostile_count": 22.0,
+"name": "03 · 交叉火力",
+"ranged_count": 12.0,
+"rosters": {
+"Blue0": [],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue3": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]]
+},
+"seeds": {
+"Blue0": [],
+"Blue1": [100301.0],
+"Blue2": [100302.0],
+"Blue3": [100300.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_squad_rhodes5"],
+"Blue1": ["strong_group_heli1_police4"],
+"Blue2": [],
+"Blue3": ["strong_phalanx_mixed8"]
+},
+"hostile_count": 18.0,
+"name": "04 · 主力抵近",
+"ranged_count": 9.0,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue1": [["helicopter", "police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue2": [],
+"Blue3": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [100502.0],
+"Blue1": [100500.0],
+"Blue2": [],
+"Blue3": [100501.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_phalanx_mixed8"],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": ["weak_group_rhodes11"],
+"Blue3": ["strong_squad_rhodes5"]
+},
+"hostile_count": 30.0,
+"name": "05 · 合围",
+"ranged_count": 16.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]],
+"Blue3": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]]
+},
+"seeds": {
+"Blue0": [100601.0],
+"Blue1": [100602.0],
+"Blue2": [100600.0],
+"Blue3": [100603.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["west_inspection", "central_checkpoint"],
+"Blue1": ["west_inspection", "central_checkpoint"],
+"Blue2": ["east_inspection", "central_checkpoint"],
+"Blue3": ["east_return", "east_inspection"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 30
+theme = "两室审查关以三格以上中部口连接，右室两面短审查墙形成上下支路；西南红门绕棚抢占中央口。（战斗模式加量）"

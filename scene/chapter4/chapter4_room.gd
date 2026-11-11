@@ -36,6 +36,7 @@ func _enter_tree() -> void:
 		if str(entry["id"]) == room_id:
 			descriptor = entry.duplicate(true)
 			break
+	_apply_battle_encounter()
 	reward_room = not boss_encounter and str(descriptor.get("tier", "")) in ["reward", "shop", "event", "hidden", "boss"]
 	set_meta(&"chapter4_prototype", reward_room)
 	## 关内掉落按层微调：敌人死亡时沿祖先读取掉率与道具权重倍率。
@@ -50,6 +51,16 @@ func _enter_tree() -> void:
 		var camera: Camera2D = get_node_or_null("Player/Camera2D") as Camera2D
 		if camera != null:
 			camera.zoom = Vector2.ONE * maxf(0.1, boss_camera_zoom)
+
+## 战斗模式改读注册表 battle_encounter_path 的加量编制（地图与门不变）；剧情模式沿用场景自带编制。
+func _apply_battle_encounter() -> void:
+	if not RunMode.is_battle() or not descriptor.has("battle_encounter_path"):
+		return
+	var battle_encounter: Chapter4EncounterConfig = load(str(descriptor["battle_encounter_path"])) as Chapter4EncounterConfig
+	if battle_encounter != null and battle_encounter.room_id == room_id:
+		encounter = battle_encounter
+	else:
+		push_error("战斗模式编制缺失或房间不符: %s" % descriptor["battle_encounter_path"])
 
 ## 本房描述所在的地图注册表；第五层房间覆盖为自己的注册表。
 func registry_path() -> String:

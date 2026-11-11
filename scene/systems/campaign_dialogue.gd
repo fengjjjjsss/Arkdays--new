@@ -5,7 +5,8 @@ class_name CampaignDialogue
 ## CampaignDialogue - 战役剧情旁支：首次清房、章节教学与第四章终局
 ## =============================================================================
 ## 唯一公共入口：`await CampaignDialogue.play_once(room, story_id)`，返回 bool。
-##   story_id 列表以 STORY_PATHS 为准，包含第四章 Boss 前后与米莎结尾。
+##   story_id 列表以 STORY_PATHS 与 STORY_SLICES 为准，包含第四章 Boss 前后与米莎结尾；
+##   BATTLE_LINE_RANGES 登记战斗模式只播其中一段的剧情。
 ##   true  = 本次完整播完（此刻才写入 GameState.campaign_dialogue_seen）；
 ##   false = 本局已看过 / 参数无效 / 中途换房或宿主被移除而取消。
 ##   结果总是延迟到帧末发出：换房取消时调用方恢复执行时旧房间已离树，
@@ -58,6 +59,12 @@ const STORY_PATHS: Dictionary = {
 	"guide_misha_seize": "res://resources/dialogue/guide_misha_seize.tres",
 	"guide_doctor_takeover": "res://resources/dialogue/guide_doctor_takeover.tres",
 }
+## 取其他剧情中一段台词组成的剧情：story_id -> [来源剧情, 起始行, 结束行（不含）]。
+## 战斗模式第三层初始房先讲门战：沿用第4章开场的红蓝门、占领与夺回讲解。
+const STORY_SLICES: Dictionary = {"battle_layer3_gates": ["chapter4_intro", 3, 9]}
+## 战斗模式只播其中一段的剧情：story_id -> [起始行, 结束行（不含）]；看过记录仍记在原 story_id。
+## 门战讲解已移到第三层初始房，第四层开场只留前三句。
+const BATTLE_LINE_RANGES: Dictionary = {"chapter4_intro": [0, 3]}
 const SKIP_HINT: String = "长按 Enter 跳过本段" ## 可跳过时显示在对白面板右上角。
 const SKIP_HOLD_SECONDS: float = 0.6 ## 长按多久整段跳过；短按仍是加速当前句。
 ## 百夫长头像与 2-8 对峙同一来源：SquadDialogue 取 plant 帧上半身。
@@ -100,7 +107,7 @@ var _skip_held: float = 0.0 ## Enter 已连续按住的秒数。
 
 ## 公共入口：本局未看过才冻结房间完整播放一次；完整播完写入 seen 并返回 true，其余返回 false。
 static func play_once(room: Node, story_id: String) -> bool:
-	if not _room_alive(room) or not STORY_PATHS.has(story_id) or has_seen(story_id):
+	if not _room_alive(room) or not has_story(story_id) or has_seen(story_id):
 		return false
 	## 同一房间同时只放一段：前一段（含同 id 的重复调用）结算后再判定，避免双重冻结。
 	var busy: CampaignDialogue = _active_host(room)
@@ -112,7 +119,7 @@ static func play_once(room: Node, story_id: String) -> bool:
 		busy = _active_host(room)
 	if has_seen(story_id):
 		return false
-	var resource: DialogueScript = load(str(STORY_PATHS[story_id])) as DialogueScript
+	var resource: DialogueScript = story_lines(story_id)
 	if resource == null or resource.lines.is_empty():
 		push_warning("CampaignDialogue: 台词资源缺失或为空 %s" % story_id)
 		return false
@@ -147,6 +154,32 @@ static func play_line(room: Node, speaker: String, text: String) -> bool:
 	host._begin(room, "", resource)
 	var result: Variant = await relay.finished
 	return bool(result)
+
+## 是否登记了该剧情（整段台词资源或其他剧情中的一段）。
+static func has_story(story_id: String) -> bool:
+	return STORY_PATHS.has(story_id) or STORY_SLICES.has(story_id)
+
+## 本次实际播放的台词：整段资源、其他剧情中的一段，或战斗模式下只播的一段。
+static func story_lines(story_id: String) -> DialogueScript:
+	if STORY_SLICES.has(story_id):
+		var slice: Array = STORY_SLICES[story_id] as Array
+		return _slice(load(str(STORY_PATHS[str(slice[0])])) as DialogueScript, int(slice[1]), int(slice[2]))
+	if not STORY_PATHS.has(story_id):
+		return null
+	var resource: DialogueScript = load(str(STORY_PATHS[story_id])) as DialogueScript
+	if BATTLE_LINE_RANGES.has(story_id) and RunMode.is_battle():
+		var bounds: Array = BATTLE_LINE_RANGES[story_id] as Array
+		return _slice(resource, int(bounds[0]), int(bounds[1]))
+	return resource
+
+## 复制来源台词中 [from, to) 的几句；共用台词行对象，不改来源资源。
+static func _slice(source: DialogueScript, from: int, to: int) -> DialogueScript:
+	if source == null:
+		return null
+	var result: DialogueScript = DialogueScript.new()
+	for index: int in range(maxi(from, 0), mini(to, source.lines.size())):
+		result.lines.append(source.lines[index])
+	return result
 
 ## 本局是否已完整看过该剧情（重试保留，新局 reset_run 清零）；
 ## 操作指引类（SaveManager.OPERATION_GUIDES）在战斗模式一律视为已看过，剧情模式每局完整播放。

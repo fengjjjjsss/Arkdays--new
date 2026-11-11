@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="Chapter4EncounterConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_encounter_config.gd" id="1_sw2ck"]
+
+[resource]
+script = ExtResource("1_sw2ck")
+room_id = "normal_5"
+waves = Array[Dictionary]([{
+"gates": {
+"Blue0": ["weak_squad_rhodes3"],
+"Blue1": ["weak_squad_rhodes3"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": ["weak_squad_police4"]
+},
+"hostile_count": 14.0,
+"name": "01 · 接敌",
+"ranged_count": 6.0,
+"rosters": {
+"Blue0": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]],
+"Blue1": [["rhodes_melee", "rhodes_defender", "rhodes_caster"]],
+"Blue2": [["police_melee", "police_ranged", "police_ranged", "police_melee"]],
+"Blue3": [["police_melee", "police_melee", "police_ranged", "police_ranged"]]
+},
+"seeds": {
+"Blue0": [50000.0],
+"Blue1": [50001.0],
+"Blue2": [900000.0],
+"Blue3": [50002.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_phalanx_mixed8"],
+"Blue1": ["strong_squad_rhodes5"],
+"Blue2": ["strong_squad_rhodes5"],
+"Blue3": ["weak_squad_rhodes3"]
+},
+"hostile_count": 21.0,
+"name": "02 · 交叉火力",
+"ranged_count": 11.0,
+"rosters": {
+"Blue0": [["police_melee", "police_melee", "police_melee", "police_melee", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue1": [["rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_sniper", "rhodes_melee"]],
+"Blue2": [["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster", "rhodes_melee"]],
+"Blue3": [["rhodes_melee", "rhodes_defender", "rhodes_sniper"]]
+},
+"seeds": {
+"Blue0": [50300.0],
+"Blue1": [900010.0],
+"Blue2": [50301.0],
+"Blue3": [50302.0]
+}
+}, {
+"gates": {
+"Blue0": ["strong_squad_police4_yaoguai2"],
+"Blue1": ["weak_phalanx_ranged6"],
+"Blue2": ["weak_squad_police4"],
+"Blue3": ["weak_group_rhodes11"]
+},
+"hostile_count": 27.0,
+"name": "03 · 纵深压迫",
+"ranged_count": 14.0,
+"rosters": {
+"Blue0": [["yaoguai", "yaoguai", "police_melee", "police_ranged", "police_melee", "police_ranged"]],
+"Blue1": [["police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged", "police_ranged"]],
+"Blue2": [["police_melee", "police_melee", "police_ranged", "police_ranged"]],
+"Blue3": [["rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_elite"]]
+},
+"seeds": {
+"Blue0": [900020.0],
+"Blue1": [50401.0],
+"Blue2": [50402.0],
+"Blue3": [50400.0]
+}
+}])
+checkpoint_routes = {
+"Blue0": ["upper_ramp", "middle_aisle"],
+"Blue1": ["upper_ramp", "middle_aisle"],
+"Blue2": ["lower_ramp", "middle_aisle"],
+"Blue3": ["east_loading", "lower_ramp"]
+}
+post_route_orders = {
+"group": "hold_key",
+"phalanx": "protect_blue"
+}
+peak_budget = 27
+theme = "三层错位轮廓组成阶梯仓储区，上下两红门隔棚进入；高台沿斜向货运线分布。（战斗模式加量）"
