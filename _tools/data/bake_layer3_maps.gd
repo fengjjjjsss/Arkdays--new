@@ -3,6 +3,7 @@
 ## 再运行 godot --headless --path . --script res://_tools/data/bake_layer3_maps.gd
 ## 已存在的场景/遭遇默认不覆盖（保存后的场景是几何真源）；确需重建时设置环境变量 LAYER3_FORCE_BAKE=<地图id或all>。
 ## 手绘地图（任务书 keep_tiles）强制烘焙时只刷新：保留地面瓦片与高台，重放门组、检查点、出口、玩家起点、动态瓦片与遭遇。
+## 用户所有的地图（任务书 waves_only）强制烘焙时只改写遭遇资源的波次，场景、驻军与路线保持原样。
 ## 瓦片集 layer3_tileset.tres：source 0/1 第2章地面与墙体，source 2 动态细节，source 3 红蓝门预览（运行时由 Chapter4Door 擦除换成真门）。
 extends SceneTree
 
@@ -35,6 +36,13 @@ func _run() -> void:
 		var d: Dictionary = design as Dictionary
 		var id: String = str(d["id"])
 		var forced: bool = force == "all" or force == id
+		if bool(d.get("waves_only", false)):
+			if forced and _sync_waves(d):
+				_baked += 1
+				print("LAYER3_BAKED ", id, " (waves only)")
+			else:
+				_skipped += 1
+			continue
 		var exists: bool = FileAccess.file_exists(str(d["scene_path"]))
 		if (exists or FileAccess.file_exists(str(d["encounter_path"]))) and not forced:
 			print("LAYER3_BAKE_SKIP %s" % id)
@@ -68,9 +76,21 @@ func _slot(d: Dictionary, code: String) -> Dictionary:
 	var catalog: Script = load("res://resources/config/chapter5_unit_catalog.gd") as Script
 	return {"template": template_id, "roster": catalog.call("roster", template_id, 0)}
 
-## 遭遇真源：每波每门显式模板、roster、种子；驻军开场一次。
-func _encounter(d: Dictionary) -> Resource:
-	var encounter: Resource = (load("res://resources/config/chapter5_encounter_config.gd") as Script).new() as Resource
+## 只改写已有遭遇资源的波次（用户所有的地图），其余字段原样保存。
+func _sync_waves(d: Dictionary) -> bool:
+	var path: String = str(d["encounter_path"])
+	if not FileAccess.file_exists(path):
+		push_error("LAYER3_BAKE_FAIL: missing encounter " + path)
+		return false
+	var encounter: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
+	encounter.set("waves", _waves(d))
+	var error: Error = ResourceSaver.save(encounter, path)
+	if error != OK:
+		push_error("LAYER3_BAKE_FAIL: waves %s (%d)" % [str(d["id"]), error])
+	return error == OK
+
+## 每波每门显式模板、roster、种子与人数。
+func _waves(d: Dictionary) -> Array[Dictionary]:
 	var number: int = int(d["number"])
 	var waves: Array[Dictionary] = []
 	for wave_index: int in range((d["waves"] as Array).size()):
@@ -90,6 +110,13 @@ func _encounter(d: Dictionary) -> Resource:
 			(seeds[gate_key] as Array).append(float(30000 + number * 1000 + wave_index * 10 + int(entry[0])))
 			count += (slot["roster"] as Array).size()
 		waves.append({"name": "%02d %s" % [wave_index + 1, WAVE_NAMES[wave_index % WAVE_NAMES.size()]], "gates": gates, "rosters": rosters, "seeds": seeds, "hostile_count": float(count)})
+	return waves
+
+## 遭遇真源：每波每门显式模板、roster、种子；驻军开场一次。
+func _encounter(d: Dictionary) -> Resource:
+	var encounter: Resource = (load("res://resources/config/chapter5_encounter_config.gd") as Script).new() as Resource
+	var number: int = int(d["number"])
+	var waves: Array[Dictionary] = _waves(d)
 	encounter.set("room_id", str(d["room_id"]))
 	encounter.set("tier", str(d["tier"]))
 	encounter.set("waves", waves)

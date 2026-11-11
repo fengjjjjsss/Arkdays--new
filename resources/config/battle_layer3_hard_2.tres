@@ -28,39 +28,39 @@ waves = Array[Dictionary]([{
 "Blue0": ["l3_squad_rhodes4"],
 "Blue1": ["l3_squad_yaoguai4"],
 "Blue2": ["l3_squad_baoling3"],
-"Blue3": []
+"Blue3": ["l3_squad_rhodes3"]
 },
-"hostile_count": 11.0,
+"hostile_count": 14.0,
 "name": "01 接敌展开",
 "rosters": {
 "Blue0": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue1": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue2": [Array[String](["baoling", "baoling", "baoling"])],
-"Blue3": []
+"Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])]
 },
 "seeds": {
 "Blue0": [336000.0],
 "Blue1": [336001.0],
 "Blue2": [336002.0],
-"Blue3": []
+"Blue3": [336003.0]
 }
 }, {
 "gates": {
-"Blue0": [],
+"Blue0": ["l3_squad_yaoguai4"],
 "Blue1": ["l3_phalanx_melee5"],
 "Blue2": ["l3_phalanx_sniper5"],
 "Blue3": ["l3_squad_rhodes3"]
 },
-"hostile_count": 13.0,
+"hostile_count": 17.0,
 "name": "02 侧翼交错",
 "rosters": {
-"Blue0": [],
+"Blue0": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
 "Blue2": [Array[String](["rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])],
 "Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])]
 },
 "seeds": {
-"Blue0": [],
+"Blue0": [336010.0],
 "Blue1": [336011.0],
 "Blue2": [336012.0],
 "Blue3": [336013.0]
@@ -68,21 +68,21 @@ waves = Array[Dictionary]([{
 }, {
 "gates": {
 "Blue0": ["l3_squad_rhodes4"],
-"Blue1": [],
+"Blue1": ["l3_squad_baoling3"],
 "Blue2": ["l3_phalanx_guard6"],
 "Blue3": ["l3_squad_yaoguai4"]
 },
-"hostile_count": 14.0,
+"hostile_count": 17.0,
 "name": "03 火力压制",
 "rosters": {
 "Blue0": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
-"Blue1": [],
+"Blue1": [Array[String](["baoling", "baoling", "baoling"])],
 "Blue2": [Array[String](["rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_caster", "rhodes_caster", "rhodes_caster"])],
 "Blue3": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])]
 },
 "seeds": {
 "Blue0": [336020.0],
-"Blue1": [],
+"Blue1": [336021.0],
 "Blue2": [336022.0],
 "Blue3": [336023.0]
 }
@@ -90,21 +90,21 @@ waves = Array[Dictionary]([{
 "gates": {
 "Blue0": ["l3_phalanx_drone8"],
 "Blue1": ["l3_squad_baoling3"],
-"Blue2": [],
+"Blue2": ["l3_squad_rhodes4"],
 "Blue3": ["l3_phalanx_mixed6"]
 },
-"hostile_count": 17.0,
+"hostile_count": 21.0,
 "name": "04 主力投入",
 "rosters": {
 "Blue0": [Array[String](["weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [Array[String](["baoling", "baoling", "baoling"])],
-"Blue2": [],
+"Blue2": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])]
 },
 "seeds": {
 "Blue0": [336030.0],
 "Blue1": [336031.0],
-"Blue2": [],
+"Blue2": [336032.0],
 "Blue3": [336033.0]
 }
 }, {
@@ -112,21 +112,21 @@ waves = Array[Dictionary]([{
 "Blue0": ["l3_group_rhodes9"],
 "Blue1": ["l3_phalanx_melee5"],
 "Blue2": ["l3_squad_yaoguai4"],
-"Blue3": []
+"Blue3": ["l3_squad_rhodes3"]
 },
-"hostile_count": 18.0,
+"hostile_count": 21.0,
 "name": "05 战线转折",
 "rosters": {
 "Blue0": [Array[String](["rhodes_elite", "rhodes_defender", "rhodes_defender", "rhodes_melee", "rhodes_melee", "rhodes_sniper", "rhodes_sniper", "rhodes_caster", "rhodes_caster"])],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
 "Blue2": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue3": []
+"Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])]
 },
 "seeds": {
 "Blue0": [336040.0],
 "Blue1": [336041.0],
 "Blue2": [336042.0],
-"Blue3": []
+"Blue3": [336043.0]
 }
 }])
 checkpoint_routes = {

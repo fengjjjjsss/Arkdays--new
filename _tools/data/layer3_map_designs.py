@@ -41,8 +41,8 @@ CODES = {'a': 'l3_squad_rhodes3', 'b': 'l3_squad_rhodes4', 'c': 'l3_squad_yaogua
          'Q': 'l3_phalanx_drone8', 'G': 'l3_group_rhodes9'}
 SIZES = {'a': 3, 'b': 4, 'c': 4, 'd': 3, 'M': 5, 'N': 5, 'O': 6, 'P': 6, 'Q': 8, 'G': 9}
 WAVES = {
-    'normal': ['abc', 'Mda', 'Pcb', 'NQd'],
-    'hard': ['bcd', 'MNa', 'Ocb', 'PQd', 'GMc'],
+    'normal': ['abcd', 'Mdab', 'Pcba', 'NQda'],
+    'hard': ['bcda', 'MNac', 'Ocbd', 'PQdb', 'GMca'],
     'extreme': ['bdMc', 'NOa', 'PQdb', 'GMcd', 'GOQ'],
     'boss': ['bcd', 'MPa', 'NOd', 'QPb', 'GMc'],
 }
@@ -417,6 +417,11 @@ def user_layout(spec):
                 player=nodes[('.', 'Player')]['cell'], exits=exits, checkpoints=checkpoints, routes={}, garrisons=garrisons, platforms=platforms)
 
 
+def wave_slots(tier, blue_count):
+    """Each wave's formations rotate over the blue gates, starting one gate later every wave."""
+    return [[[(wave_index + i) % blue_count, code] for i, code in enumerate(codes)] for wave_index, codes in enumerate(WAVES[tier])]
+
+
 def layout(spec):
     map_id, title, tier, (w, h), platform_count, style, seed = spec
     rng = random.Random(seed)
@@ -428,7 +433,9 @@ def layout(spec):
     if map_id in USER_OWNED:
         d = user_layout(spec)
         d.pop('tiles')
-        common.update(d, user_owned=True, keep_tiles=True, ground=[], walls=sorted([list(c) for c in d['walls']]), waves=[], decor=[])
+        # Hand-made maps only take their waves from here (waves_only bake); scene, garrisons and routes stay as saved.
+        common.update(d, user_owned=True, keep_tiles=True, ground=[], walls=sorted([list(c) for c in d['walls']]),
+                      waves=wave_slots(tier, len(d['blue'])), decor=[])
         return common
     tiles, walls, red, blue, offsets, player, exits, checkpoints, routes, garrisons, platforms = place(map_id, style, tier, w, h, platform_count, rng)
     open_cells = {(x, y) for x in range(1, w - 1) for y in range(1, h - 1)} - walls
@@ -437,9 +444,7 @@ def layout(spec):
     rng.shuffle(edge_solids)
     for x, y in edge_solids[:10]:
         decor.append([x, y, rng.choice([2, 3, 4, 5])])
-    waves = []
-    for wave_index, codes in enumerate(WAVES[tier]):
-        waves.append([[(wave_index + i) % len(blue), code] for i, code in enumerate(codes)])
+    waves = wave_slots(tier, len(blue))
     ground = [[x, y, t[0], t[1], t[2]] for (x, y), t in sorted(tiles.items())]
     common.update(user_owned=False, keep_tiles=False, ground=ground, walls=sorted([list(c) for c in walls]), red=[red],
                   blue=[dict(cell=c, offset=o) for c, o in zip(blue, offsets)], platforms=platforms, player=player, exits=exits,
@@ -537,7 +542,10 @@ def main():
         return 1
     if args.export:
         OUT.mkdir(parents=True, exist_ok=True)
-        (OUT / 'bake_input.json').write_text(json.dumps([d for d in designs if not d['user_owned']], ensure_ascii=False), encoding='utf-8')
+        bake = [d for d in designs if not d['user_owned']]
+        bake += [{key: d[key] for key in ('id', 'room_id', 'number', 'tier', 'codes', 'blue', 'waves', 'scene_path', 'encounter_path')} | {'waves_only': True}
+                 for d in designs if d['user_owned']]
+        (OUT / 'bake_input.json').write_text(json.dumps(bake, ensure_ascii=False), encoding='utf-8')
         path = ROOT / 'resources' / 'config' / 'battle_layer3_rooms.json'
         path.write_text(json.dumps(registry(designs), ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
         print('exported', OUT / 'bake_input.json', 'and', path.relative_to(ROOT))
