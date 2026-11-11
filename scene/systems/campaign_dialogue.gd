@@ -6,7 +6,7 @@ class_name CampaignDialogue
 ## =============================================================================
 ## 唯一公共入口：`await CampaignDialogue.play_once(room, story_id)`，返回 bool。
 ##   story_id 列表以 STORY_PATHS 与 STORY_SLICES 为准，包含第四章 Boss 前后与米莎结尾；
-##   BATTLE_LINE_RANGES 登记战斗模式只播其中一段的剧情。
+##   BATTLE_VARIANTS 登记战斗模式改播的台词版本（看过记录仍记在原 story_id）。
 ##   true  = 本次完整播完（此刻才写入 GameState.campaign_dialogue_seen）；
 ##   false = 本局已看过 / 参数无效 / 中途换房或宿主被移除而取消。
 ##   结果总是延迟到帧末发出：换房取消时调用方恢复执行时旧房间已离树，
@@ -36,6 +36,8 @@ const STORY_PATHS: Dictionary = {
 	"floor2_intro": "res://resources/dialogue/floor2_intro.tres",
 	"chapter3_outro": "res://resources/dialogue/chapter3_outro.tres",
 	"chapter4_intro": "res://resources/dialogue/chapter4_intro.tres",
+	"battle_layer3_intro": "res://resources/dialogue/battle_layer3_intro.tres",
+	"battle_layer3_outro": "res://resources/dialogue/battle_layer3_outro.tres",
 	"chapter4_boss_intro": "res://resources/dialogue/chapter4_boss_intro.tres",
 	"chapter4_boss_outro": "res://resources/dialogue/chapter4_boss_outro.tres",
 	"chapter4_ending": "res://resources/dialogue/chapter4_ending.tres",
@@ -61,10 +63,10 @@ const STORY_PATHS: Dictionary = {
 }
 ## 取其他剧情中一段台词组成的剧情：story_id -> [来源剧情, 起始行, 结束行（不含）]。
 ## 战斗模式第三层初始房先讲门战：沿用第4章开场的红蓝门、占领与夺回讲解。
-const STORY_SLICES: Dictionary = {"battle_layer3_gates": ["chapter4_intro", 3, 9]}
-## 战斗模式只播其中一段的剧情：story_id -> [起始行, 结束行（不含）]；看过记录仍记在原 story_id。
-## 门战讲解已移到第三层初始房，第四层开场只留前三句。
-const BATTLE_LINE_RANGES: Dictionary = {"chapter4_intro": [0, 3]}
+const STORY_SLICES: Dictionary = {"battle_layer3_gates": ["chapter4_intro", 4, 10]}
+## 战斗模式改播的台词版本：story_id -> 台词资源；看过记录仍记在原 story_id。
+## 门战讲解与部下、钥匙的交代已移到第三层初始房，第四层开场只留合流后的三句。
+const BATTLE_VARIANTS: Dictionary = {"chapter4_intro": "res://resources/dialogue/battle_layer4_intro.tres"}
 const SKIP_HINT: String = "长按 Enter 跳过本段" ## 可跳过时显示在对白面板右上角。
 const SKIP_HOLD_SECONDS: float = 0.6 ## 长按多久整段跳过；短按仍是加速当前句。
 ## 百夫长头像与 2-8 对峙同一来源：SquadDialogue 取 plant 帧上半身。
@@ -159,18 +161,16 @@ static func play_line(room: Node, speaker: String, text: String) -> bool:
 static func has_story(story_id: String) -> bool:
 	return STORY_PATHS.has(story_id) or STORY_SLICES.has(story_id)
 
-## 本次实际播放的台词：整段资源、其他剧情中的一段，或战斗模式下只播的一段。
+## 本次实际播放的台词：整段资源、其他剧情中的一段，或战斗模式下改播的版本。
 static func story_lines(story_id: String) -> DialogueScript:
 	if STORY_SLICES.has(story_id):
 		var slice: Array = STORY_SLICES[story_id] as Array
 		return _slice(load(str(STORY_PATHS[str(slice[0])])) as DialogueScript, int(slice[1]), int(slice[2]))
 	if not STORY_PATHS.has(story_id):
 		return null
-	var resource: DialogueScript = load(str(STORY_PATHS[story_id])) as DialogueScript
-	if BATTLE_LINE_RANGES.has(story_id) and RunMode.is_battle():
-		var bounds: Array = BATTLE_LINE_RANGES[story_id] as Array
-		return _slice(resource, int(bounds[0]), int(bounds[1]))
-	return resource
+	if BATTLE_VARIANTS.has(story_id) and RunMode.is_battle():
+		return load(str(BATTLE_VARIANTS[story_id])) as DialogueScript
+	return load(str(STORY_PATHS[story_id])) as DialogueScript
 
 ## 复制来源台词中 [from, to) 的几句；共用台词行对象，不改来源资源。
 static func _slice(source: DialogueScript, from: int, to: int) -> DialogueScript:

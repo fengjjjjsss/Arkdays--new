@@ -25,7 +25,7 @@ func _setup() -> void:
 		wave.hide()
 	AudioManager.play_campaign_bgm(self, "alt")
 	if battle_layer == 3:
-		await _play_stories(["battle_layer3_gates"])
+		await _play_stories(["battle_layer3_intro", "battle_layer3_gates"])
 		if not is_inside_tree():
 			return
 		_welcome_scout()

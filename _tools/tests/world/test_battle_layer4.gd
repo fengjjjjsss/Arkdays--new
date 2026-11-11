@@ -43,20 +43,25 @@ func _begin(mode: String = "battle") -> Node:
 	state.set("skullshatterer_unlocked", true)
 	return state
 
-## 第4章开场的门战讲解：剧情模式整段九句；战斗模式第四层只留前三句，其余六句原样在第三层初始房播放。
+## 第4章开场：剧情模式整段十句（第4句交代核心城钥匙）；战斗模式第四层只播前两句，门战六句原样在第三层初始房播放。
 func _dialogue_case() -> void:
 	var dialogue: Script = load(DIALOGUE) as Script
 	_begin("story")
 	var story: Resource = dialogue.call("story_lines", "chapter4_intro") as Resource
 	var full: Array = story.get("lines") as Array
-	check(full.size() == 9, "story mode keeps the whole chapter 4 opening: %d" % full.size())
+	check(full.size() == 10 and str(full[3].get("text")).contains("核心城的钥匙"), "story mode keeps the whole chapter 4 opening and mentions the core city key: %d" % full.size())
 	_begin()
 	var opening: Array = (dialogue.call("story_lines", "chapter4_intro") as Resource).get("lines") as Array
 	var gates: Array = (dialogue.call("story_lines", "battle_layer3_gates") as Resource).get("lines") as Array
-	check(opening.size() == 3 and opening == full.slice(0, 3), "battle layer 4 opening keeps the first three lines")
-	check(gates.size() == 6 and gates == full.slice(3, 9), "the six gate-war lines move to the layer 3 start room unchanged")
+	check(opening.size() == 2 and str(opening[0].get("text")) == str(full[0].get("text")) and str(opening[1].get("text")) == str(full[1].get("text")), "battle layer 4 opening keeps only the first two lines")
+	check(gates.size() == 6 and gates == full.slice(4, 10), "the six gate-war lines move to the layer 3 start room unchanged")
+	var intro: Array = (dialogue.call("story_lines", "battle_layer3_intro") as Resource).get("lines") as Array
+	var intro_text: String = ""
+	for line: Resource in intro:
+		intro_text += str(line.get("text"))
+	check(intro_text.contains("部下") and intro_text.contains("核心城的钥匙"), "the layer 3 opening introduces the men and the key")
 	check(bool(dialogue.call("has_story", "battle_layer3_gates")) and not bool(dialogue.call("has_story", "battle_layer4_missing")), "sliced stories are registered")
-	check((dialogue.call("story_lines", "chapter4_intro") as Resource) != story and (story.get("lines") as Array).size() == 9, "slicing never edits the shared dialogue resource")
+	check((story.get("lines") as Array).size() == 10, "battle variants never edit the shared dialogue resource")
 
 ## 推进真实对白，不覆盖剧情状态标记。
 func _advance_dialogues(node: Node) -> void:

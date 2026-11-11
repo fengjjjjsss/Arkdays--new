@@ -209,6 +209,29 @@ func _combat_case() -> void:
 		await process_frame
 	check(int(drops.get("landed")) == 1, "the operator Boss lands once wave 3 starts")
 	Engine.time_scale = 1.0
+	var line_host: Node = await _dialogue_host(room, "")
+	var operator: String = str(room.get("_boss_operator"))
+	var expected: Array = (_room_constant("BOSS_LINES") as Dictionary).get(operator, []) as Array
+	check(bool(room.get("_boss_line_played")) and line_host != null and expected.size() == 2, "the landing operator speaks one line: " + operator)
+	if line_host != null:
+		line_host.call("_on_dialogue_finished")
+	room.set("transition_started", true)
+	room.call("_boss_outro_then_loot")
+	var outro: Node = await _dialogue_host(room, "battle_layer3_outro")
+	check(outro != null, "the layer 3 Boss room plays its outro before the loot")
+	if outro != null:
+		outro.call("_on_dialogue_finished")
+	check(bool((root.get_node("GameState").get("campaign_dialogue_seen") as Dictionary).get("battle_layer3_outro", false)), "the layer 3 outro completes")
+
+## 等房间里出现播放指定剧情的对白宿主（空串为临场单句）；超时返回 null。
+func _dialogue_host(room: Node, story_id: String) -> Node:
+	var deadline: int = Time.get_ticks_msec() + 6000
+	while Time.get_ticks_msec() < deadline:
+		for child: Node in room.get_children():
+			if child.get_script() != null and (child.get_script() as Script).resource_path == "res://scene/systems/campaign_dialogue.gd" and not child.is_queued_for_deletion() and not bool(child.get("_closed")) and str(child.get("_story_id")) == story_id:
+				return child
+		await process_frame
+	return null
 
 ## 第三层插曲：白名单逐行对上遭遇的原槽与名册、回报按第三层；第三层编制按第五层目录取阵型与类别；
 ## 每种主题在真实房间里强制命中，开战前改写本房波次副本，推进到该波后替换编队实际出兵并登记目标。
@@ -275,15 +298,17 @@ func _wiring_case() -> void:
 	var heart_gate: Node = heart.get_node_or_null("LevelGate")
 	check(heart_gate != null and str(heart_gate.get("next_level_path")) == LAYER3_START, "battle layer 2 Boss exit leads to layer 3")
 	var start: Node = await _enter(LAYER3_START)
-	var deadline: int = Time.get_ticks_msec() + 8000
-	while Time.get_ticks_msec() < deadline and start.get_node_or_null("CampaignDialogue") == null:
-		await process_frame
-	var briefing: Node = start.get_node_or_null("CampaignDialogue")
-	check(briefing != null and str(briefing.get("_story_id")) == "battle_layer3_gates", "layer 3 start room explains the red and blue gates")
+	var opening: Node = await _dialogue_host(start, "battle_layer3_intro")
+	check(opening != null, "layer 3 start room opens with the road block, the men and the key")
+	if opening != null:
+		opening.call("_on_dialogue_finished")
+	var briefing: Node = await _dialogue_host(start, "battle_layer3_gates")
+	check(briefing != null, "layer 3 start room then explains the red and blue gates")
 	if briefing != null:
 		briefing.call("_on_dialogue_finished")
-	check(bool((state.get("campaign_dialogue_seen") as Dictionary).get("battle_layer3_gates", false)), "layer 3 gate briefing completes")
-	deadline = Time.get_ticks_msec() + 8000
+	var seen: Dictionary = state.get("campaign_dialogue_seen") as Dictionary
+	check(bool(seen.get("battle_layer3_intro", false)) and bool(seen.get("battle_layer3_gates", false)), "layer 3 opening and gate briefing complete")
+	var deadline: int = Time.get_ticks_msec() + 8000
 	while Time.get_ticks_msec() < deadline and (state.get("battle_layer3_route_state") as Dictionary).is_empty():
 		await create_timer(0.05, true, false, true).timeout
 	var route: Object = _new_route()

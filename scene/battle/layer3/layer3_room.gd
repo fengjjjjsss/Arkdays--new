@@ -14,12 +14,24 @@ const BOSS_WAVE: int = 2 ## 干员单人模板挂在第3波（0基），由空�
 ## 干员 -> 单人Boss模板与Boss房标题（沿用第五层难图标题）。
 const BOSS_TEMPLATES: Dictionary = {"exusiai": "l3_boss_exusiai_solo", "texas": "l3_boss_texas_solo", "eyjafjalla": "l3_boss_eyjafjalla_solo", "angelina": "l3_boss_angelina_solo"}
 const BOSS_TITLES: Dictionary = {"exusiai": "杀戮天使", "texas": "剑雨连绵", "eyjafjalla": "火山学者", "angelina": "酸橙信使"}
+## 干员 -> 空降落地时的出场台词 [说话人, 台词]。
+const BOSS_LINES: Dictionary = {
+	"exusiai": ["能天使", "目标锁定！这一梭子，送你们回去~"],
+	"texas": ["德克萨斯", "......到此为止。"],
+	"eyjafjalla": ["艾雅法拉", "请让开......不然火山会替我开口。"],
+	"angelina": ["安洁莉娜", "信使到！这条路，不许过去哦。"],
+}
+const BOSS_OUTRO: String = "battle_layer3_outro" ## Boss房清场后、搜刮前的收尾剧情。
+
+var _boss_operator: String = "" ## 本局Boss房抽到的干员；非Boss房为空。
+var _boss_line_played: bool = false ## 本房出场台词只播一次。
 
 ## 先按父类恢复路线与描述，再给Boss房换标题、挂单人Boss空降。
 func _enter_tree() -> void:
 	super._enter_tree()
 	if room_id.begins_with("l3_boss_") and route is Layer3Route:
 		var operator: String = (route as Layer3Route).boss_operator()
+		_boss_operator = operator
 		room_title = str(BOSS_TITLES[operator])
 		_inject_boss(str(BOSS_TEMPLATES[operator]))
 
@@ -45,8 +57,10 @@ func _inject_boss(template_id: String) -> void:
 	encounter = copy
 
 ## 第三层白名单插曲：普通／难／高难门战图开战前冻结（30%、每房至多一次），候选按规则层3登记、回报按第三层；
-## Boss、事件伏击与事件挑战照第四层口径排除。
+## Boss、事件伏击与事件挑战照第四层口径排除；Boss房在这里挂上干员落地的出场台词。
 func _install_interlude(battle: Chapter4Battle, tier: String) -> void:
+	if not _boss_operator.is_empty() and battle.has_signal(&"hostile_event"):
+		battle.connect(&"hostile_event", _on_hostile_event)
 	if boss_encounter or bool(get_meta(&"event_ambush_battle", false)) or _is_event_challenge():
 		return
 	if not BattleInterlude.eligible_tier(tier) or BattleInterlude.candidates_for(RULE_FLOOR, room_id, tier).is_empty():
@@ -55,6 +69,18 @@ func _install_interlude(battle: Chapter4Battle, tier: String) -> void:
 	task.setup(self, RULE_FLOOR, room_id, tier, loot_key)
 	add_child(task)
 	task.attach_battle(battle)
+
+## 本局干员空降落地时播一句出场台词（延到帧末，不在战场处理中途冻结房间）。
+func _on_hostile_event(key: String, action: String) -> void:
+	if _boss_line_played or action != "dispatched" or key != "boss_drop:" + str(BOSS_TEMPLATES[_boss_operator]):
+		return
+	_boss_line_played = true
+	_play_boss_line.call_deferred()
+
+## 出场台词：同房正在播放的剧情结束后再播。
+func _play_boss_line() -> void:
+	var line: Array = BOSS_LINES[_boss_operator] as Array
+	await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_line", self, str(line[0]), str(line[1]))
 
 ## 第三层注册表。
 func registry_path() -> String:
@@ -108,7 +134,14 @@ func _on_room_completed(reason: String) -> void:
 	super._on_room_completed(reason)
 	if first and str(descriptor.get("tier", "")) == "boss":
 		loot_ui.presentation_busy = true
-		_show_loot_when_ready.call_deferred()
+		_boss_outro_then_loot.call_deferred()
+
+## Boss房清场先播第三层收尾剧情（直达试玩没有抽到干员时不播），再列出搜刮。
+func _boss_outro_then_loot() -> void:
+	if not _boss_operator.is_empty():
+		await (load("res://scene/systems/campaign_dialogue.gd") as Script).call("play_once", self, BOSS_OUTRO)
+	if is_inside_tree():
+		_show_loot_when_ready()
 
 ## Boss房出口进入第四层（清掉残留的第四层路线，入口按新种子开局）；其余出口走路线候选。
 func take_exit(option_id: String, body: Node) -> bool:

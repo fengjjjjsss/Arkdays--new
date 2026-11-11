@@ -18,6 +18,11 @@ script = ExtResource("2_line")
 speaker = "碎骨"
 text = "也有好消息：我的部下到龙门了。"
 
+[sub_resource type="Resource" id="Line_Key"]
+script = ExtResource("2_line")
+speaker = "碎骨"
+text = "领袖也传来命令：夺下核心城的钥匙。"
+
 [sub_resource type="Resource" id="Line_4"]
 script = ExtResource("2_line")
 speaker = "碎骨"
@@ -50,5 +55,5 @@ text = "蓝门全占下，再清掉残敌，这里就归我们了。"
 
 [resource]
 script = ExtResource("1_script")
-lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5"), SubResource("Line_6"), SubResource("Line_7"), SubResource("Line_8"), SubResource("Line_9")])
-note = "第四章开场：罗德岛与龙门合作；碎骨部下来援；红门/蓝门/占领/夺回/夺门胜利教学"
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_Key"), SubResource("Line_4"), SubResource("Line_5"), SubResource("Line_6"), SubResource("Line_7"), SubResource("Line_8"), SubResource("Line_9")])
+note = "第四章开场：罗德岛与龙门合作；碎骨部下来援；领袖命令夺取核心城钥匙；红门/蓝门/占领/夺回/夺门胜利教学"

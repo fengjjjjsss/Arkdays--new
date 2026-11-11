@@ -217,6 +217,7 @@ func battle_scout_case() -> void:
 	var ledger: Dictionary = (gs.get("chapter4_events") as Dictionary).get("run:scout", {}) as Dictionary
 	check(int(ledger.get("return_floor", 0)) == 3, "battle layer two scout returns on layer three")
 	paused = false
+	(gs.get("campaign_dialogue_seen") as Dictionary)["battle_layer3_intro"] = true
 	(gs.get("campaign_dialogue_seen") as Dictionary)["battle_layer3_gates"] = true
 	await enter("res://scene/battle/layer3/layer3_start.tscn")
 	check(roles().size() == 3 and roles().has("kingslayer"), "member returns at the layer three start room")

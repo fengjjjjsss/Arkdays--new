@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DialogueScript" format=3]
+
+[ext_resource type="Script" uid="uid://t57s1ln8fsp4" path="res://resources/dialogue/dialogue_script.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dfy1eff4e8ch1" path="res://resources/dialogue/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+speaker = "弑君者"
+text = "消息确认了，罗德岛和龙门联手了。"
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+speaker = "W"
+text = "哎呀，对手一下多了一整座城。"
+
+[resource]
+script = ExtResource("1_script")
+lines = Array[ExtResource("2_line")]([SubResource("Line_1"), SubResource("Line_2")])
+note = "战斗模式第四层开场（替换 chapter4_intro，看过记录仍记在 chapter4_intro）：罗德岛与龙门合作；部下与钥匙已在第三层交代"
