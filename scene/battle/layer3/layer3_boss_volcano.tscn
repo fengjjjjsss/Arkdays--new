@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://t1lh7lwx73al" path="res://scene/player.tscn" id="8_pf5yp"]
 [ext_resource type="Script" uid="uid://d2rts1owx0r2o" path="res://scene/chapter5/chapter5_battle.gd" id="10_pyivl"]
 [ext_resource type="Script" uid="uid://be63e5t7jwqaa" path="res://scene/chapter4/chapter4_ui.gd" id="11_u16yf"]
+[ext_resource type="PackedScene" path="res://scene/battle/layer3/layer3_boss_volcano_route_network.tscn" id="route_network"]
 
 [node name="Layer3_boss_volcano" type="Node2D" unique_id=1221908179]
 texture_filter = 1
@@ -146,3 +147,5 @@ enabled = false
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1442792788]
 script = ExtResource("11_u16yf")
+
+[node name="RouteNetwork" parent="." unique_id=2094412266 instance=ExtResource("route_network")]

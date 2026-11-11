@@ -1,0 +1,104 @@
+[gd_scene format=4]
+
+[node name="RouteNetwork" type="Node2D" unique_id=1594388690]
+z_index = 20
+
+[node name="road_00" type="Line2D" parent="." unique_id=2098446621]
+points = PackedVector2Array(104, 88, 136, 88)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_01" type="Line2D" parent="." unique_id=389810181]
+points = PackedVector2Array(136, 88, 136, 56, 344, 56, 344, 88)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_02" type="Line2D" parent="." unique_id=607709154]
+points = PackedVector2Array(136, 88, 184, 88, 184, 232)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_03" type="Line2D" parent="." unique_id=125745339]
+points = PackedVector2Array(152, 376, 168, 376, 168, 328)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_04" type="Line2D" parent="." unique_id=361518426]
+points = PackedVector2Array(152, 376, 72, 376, 72, 232, 168, 232)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_05" type="Line2D" parent="." unique_id=106707583]
+points = PackedVector2Array(152, 376, 152, 408, 296, 408)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_06" type="Line2D" parent="." unique_id=1855653187]
+points = PackedVector2Array(168, 232, 184, 232)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_07" type="Line2D" parent="." unique_id=2115728071]
+points = PackedVector2Array(168, 232, 168, 328)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_08" type="Line2D" parent="." unique_id=1355519706]
+points = PackedVector2Array(168, 328, 392, 328)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_09" type="Line2D" parent="." unique_id=692995382]
+points = PackedVector2Array(184, 232, 296, 232)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_10" type="Line2D" parent="." unique_id=1089126404]
+points = PackedVector2Array(296, 232, 296, 88, 344, 88)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_11" type="Line2D" parent="." unique_id=1040799460]
+points = PackedVector2Array(296, 232, 392, 232)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_12" type="Line2D" parent="." unique_id=231684824]
+points = PackedVector2Array(344, 88, 408, 88)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_13" type="Line2D" parent="." unique_id=1384489095]
+points = PackedVector2Array(392, 232, 408, 232, 408, 88)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_14" type="Line2D" parent="." unique_id=655375471]
+points = PackedVector2Array(392, 232, 392, 328)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_15" type="Line2D" parent="." unique_id=1712856234]
+points = PackedVector2Array(392, 328, 536, 328, 536, 312)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_16" type="Line2D" parent="." unique_id=1214607847]
+points = PackedVector2Array(392, 328, 392, 392, 536, 392, 536, 312)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_17" type="Line2D" parent="." unique_id=1880554557]
+points = PackedVector2Array(408, 88, 520, 88)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_18" type="Line2D" parent="." unique_id=1293803171]
+points = PackedVector2Array(536, 312, 552, 312, 552, 280)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="road_19" type="Line2D" parent="." unique_id=1574928158]
+points = PackedVector2Array(344, 120, 344, 88)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)

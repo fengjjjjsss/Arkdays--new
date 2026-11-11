@@ -1,4 +1,4 @@
-## ===== 第四、五层战斗房路线网络：走廊覆盖全部出生门、门间路网图路线全程在走廊内、检查点贴路，并以真实物理帧让双装甲车队与援军跨图行军 =====
+## ===== 第三（战斗模式）、四、五层战斗房路线网络：走廊覆盖全部出生门、门间路网图路线全程在走廊内、检查点贴路，并以真实物理帧让双装甲车队与援军跨图行军 =====
 ## Run with Godot --headless --path . --script res://_tools/tests/chapter5/test_floor_route_networks.gd
 ## 逐房实例化真实场景后冻结房间，只让被测编队在物理帧中行军；黑蓑房不建路线网络。
 extends "res://_tools/tests/support/test_harness.gd"
@@ -13,6 +13,10 @@ const ROOMS: Array[String] = [
 	"res://scene/chapter5/chapter5_normal_4.tscn", "res://scene/chapter5/chapter5_hard_1.tscn", "res://scene/chapter5/chapter5_hard_2.tscn",
 	"res://scene/chapter5/chapter5_hard_3.tscn", "res://scene/chapter5/chapter5_hard_4.tscn", "res://scene/chapter5/chapter5_extreme_1.tscn",
 	"res://scene/chapter5/chapter5_extreme_2.tscn", "res://scene/chapter5/chapter5_extreme_3.tscn",
+	"res://scene/battle/layer3/layer3_normal_1.tscn", "res://scene/battle/layer3/layer3_normal_2.tscn", "res://scene/battle/layer3/layer3_normal_3.tscn",
+	"res://scene/battle/layer3/layer3_normal_4.tscn", "res://scene/battle/layer3/layer3_hard_1.tscn", "res://scene/battle/layer3/layer3_hard_2.tscn",
+	"res://scene/battle/layer3/layer3_extreme_1.tscn", "res://scene/battle/layer3/layer3_extreme_2.tscn",
+	"res://scene/battle/layer3/layer3_boss_penguin.tscn", "res://scene/battle/layer3/layer3_boss_volcano.tscn",
 ] ## 接入路线网络的全部战斗房（第五层关底由 test_chapter5_route_network 覆盖）。
 const HIDDEN: String = "res://scene/chapter4/chapter4_hidden.tscn" ## 黑蓑房：保持自由导航。
 const ROUTE_NETWORK: String = "res://scene/world/route_network.gd" ## 路线网络导航脚本。

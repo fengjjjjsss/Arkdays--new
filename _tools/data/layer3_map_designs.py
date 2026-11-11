@@ -43,7 +43,7 @@ SIZES = {'a': 3, 'b': 4, 'c': 4, 'd': 3, 'M': 5, 'N': 5, 'O': 6, 'P': 6, 'Q': 8,
 WAVES = {
     'normal': ['abcd', 'Mdab', 'Pcba', 'NQda'],
     'hard': ['bcda', 'MNac', 'Ocbd', 'PQdb', 'GMca'],
-    'extreme': ['bdMc', 'NOa', 'PQdb', 'GMcd', 'GOQ'],
+    'extreme': ['bdMca', 'NOacd', 'PQdba', 'GMcdb', 'GOQb'],
     'boss': ['bcd', 'MPa', 'NOd', 'QPb', 'GMc'],
 }
 GARRISONS = {'normal': 'a', 'hard': 'ab', 'extreme': 'bac', 'boss': 'a'}

@@ -46,6 +46,7 @@ func build(ground: TileMapLayer, room: Node) -> void:
 					if data.get_collision_polygons_count(layer) > 0:
 						solid = true
 			grid.set_point_solid(cell, solid)
+	_mark_detail_solids(ground, room)
 	for child: Node in room.get_children():
 		if child is TacticalPlatform:
 			var platform: TacticalPlatform = child as TacticalPlatform
@@ -64,6 +65,25 @@ func build(ground: TileMapLayer, room: Node) -> void:
 		for x: int in range(grid.region.position.x, grid.region.end.x):
 			if grid.is_point_solid(Vector2i(x, y)):
 				_static_solid[Vector2i(x, y)] = true
+
+## 动态细节层上带碰撞的瓦片（手绘地图可能把墙画在这一层）同样是实体格；门预览与装饰瓦片无碰撞，不受影响。
+func _mark_detail_solids(ground: TileMapLayer, room: Node) -> void:
+	var details: TileMapLayer = room.get_node_or_null("DynamicMapDetails") as TileMapLayer
+	if details == null or details.tile_set == null or not details.collision_enabled:
+		return
+	for cell: Vector2i in details.get_used_cells():
+		var data: TileData = details.get_cell_tile_data(cell)
+		if data == null:
+			continue
+		var blocks: bool = false
+		for layer: int in range(details.tile_set.get_physics_layers_count()):
+			if data.get_collision_polygons_count(layer) > 0:
+				blocks = true
+		if not blocks:
+			continue
+		var target: Vector2i = ground.local_to_map(ground.to_local(details.to_global(details.map_to_local(cell))))
+		if grid.is_in_boundsv(target):
+			grid.set_point_solid(target, true)
 
 ## 世界矩形覆盖到的格（含边缘半格内收，避免贴边误占相邻格）。
 func cells_in_rect(rect: Rect2) -> Array[Vector2i]:

@@ -1,4 +1,4 @@
-"""第四、五层路线网络生成：把房间可走格的中轴线（或用户手绘草图的红线）拟合成正交折线，写成
+"""第三（战斗模式，scene/battle/layer3）、四、五层路线网络生成：把房间可走格的中轴线（或用户手绘草图的红线）拟合成正交折线，写成
 `scene/<章>/<房间>_route_network.tscn` 并以 RouteNetwork 实例化进房间场景。
 
 用法（在项目根目录）：
@@ -583,6 +583,11 @@ def sketch_mask(image_path, room, walk, guess, color='red'):
 
 # ---------- 输出 ----------
 
+def scene_dir(name):
+    """房间场景目录（相对 scene/）：第四、五层按章节前缀，战斗模式第三层在 battle/layer3。"""
+    return 'battle/layer3' if name.startswith('layer3_') else name.split('_')[0]
+
+
 def network_scene(name, polylines):
     rnd = random.Random(name)
     out = ['[gd_scene format=4]', '', '[node name="RouteNetwork" type="Node2D" unique_id=%d]' % rnd.randint(1, 2 ** 31 - 1), 'z_index = 20', '']
@@ -655,8 +660,8 @@ def main():
             room, _, rest = item.partition('=')
             image, _, guess = rest.partition('@')
             store[room] = (image, tuple(float(v) for v in guess.split(',')) if guess else None)
-    scenes = {name: 'res://scene/%s/%s.tscn' % (name.split('_')[0], name) for name in options.rooms}
-    todo = [n for n in options.rooms if n in extensions or options.force or not os.path.exists(os.path.join(ROOT, 'scene', n.split('_')[0], n + '_route_network.tscn'))]
+    scenes = {name: 'res://scene/%s/%s.tscn' % (scene_dir(name), name) for name in options.rooms}
+    todo = [n for n in options.rooms if n in extensions or options.force or not os.path.exists(os.path.join(ROOT, 'scene', scene_dir(n), n + '_route_network.tscn'))]
     if not todo:
         print('全部房间已有路线网络；需要重生成请加 --force')
         return
@@ -667,7 +672,7 @@ def main():
     for name in todo:
         room = dump[scenes[name]]
         walk = np.array([[c == '.' for c in row] for row in room['rows']], dtype=bool)
-        chapter = name.split('_')[0]
+        chapter = scene_dir(name)
         network_file = os.path.join(ROOT, 'scene', chapter, name + '_route_network.tscn')
         if name in extensions:
             polylines, text = read_network(network_file)

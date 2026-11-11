@@ -4,6 +4,7 @@
 ## 已存在的场景/遭遇默认不覆盖（保存后的场景是几何真源）；确需重建时设置环境变量 LAYER3_FORCE_BAKE=<地图id或all>。
 ## 手绘地图（任务书 keep_tiles）强制烘焙时只刷新：保留地面瓦片与高台，重放门组、检查点、出口、玩家起点、动态瓦片与遭遇。
 ## 用户所有的地图（任务书 waves_only）强制烘焙时只改写遭遇资源的波次，场景、驻军与路线保持原样。
+## 路线网络由 build_route_networks.py 生成为 <场景>_route_network.tscn；重建场景时已有的网络照常实例化（门位变了需 --force 重生成）。
 ## 瓦片集 layer3_tileset.tres：source 0/1 第2章地面与墙体，source 2 动态细节，source 3 红蓝门预览（运行时由 Chapter4Door 擦除换成真门）。
 extends SceneTree
 
@@ -176,6 +177,11 @@ func _scene(d: Dictionary, encounter: Resource) -> Node2D:
 		preview.texture = load(PLATFORM_PREVIEW) as Texture2D
 		_add(platform, preview)
 	_place_markers(root, d, dynamic)
+	var network_path: String = str(d["scene_path"]).get_basename() + "_route_network.tscn"
+	if ResourceLoader.exists(network_path):
+		var network: Node = (load(network_path) as PackedScene).instantiate()
+		network.name = "RouteNetwork"
+		_add(root, network)
 	var player: Node2D = (load("res://scene/player.tscn") as PackedScene).instantiate() as Node2D
 	player.name = "Player"
 	root.add_child(player)

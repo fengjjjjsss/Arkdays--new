@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scene/actors/player.gd" id="9_5mw2k"]
 [ext_resource type="Script" path="res://scene/chapter5/chapter5_battle.gd" id="10_yygnx"]
 [ext_resource type="Script" path="res://scene/chapter4/chapter4_ui.gd" id="11_8ftc2"]
+[ext_resource type="PackedScene" path="res://scene/battle/layer3/layer3_normal_4_route_network.tscn" id="route_network"]
 
 [node name="Layer3_normal_4" type="Node2D" unique_id=1982189360]
 texture_filter = 1
@@ -136,3 +137,5 @@ enabled = false
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=801334690]
 script = ExtResource("11_8ftc2")
+
+[node name="RouteNetwork" parent="." unique_id=2107284927 instance=ExtResource("route_network")]
