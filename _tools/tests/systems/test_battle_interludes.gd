@@ -772,7 +772,7 @@ func _test_early_reachability() -> void:
 	var rooms: Dictionary = {}
 	for value: Variant in _bi.config().get("candidates", []) as Array:
 		var row: Dictionary = value as Dictionary
-		if int(row["floor"]) < 4:
+		if int(row["floor"]) < 4 and not _bi.is_layer3_room(str(row["room"])):
 			if not rooms.has(str(row["room"])):
 				rooms[str(row["room"])] = []
 			(rooms[str(row["room"])] as Array).append(row)

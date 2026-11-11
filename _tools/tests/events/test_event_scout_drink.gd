@@ -1,4 +1,4 @@
-## ===== 饮料机与先行一步：投放层段、真实事件房、离队换主控与下一层初始房归队 =====
+## ===== 饮料机与先行一步：投放层段、真实事件房、离队换主控与下一层初始房归队（含战斗模式按层归队） =====
 extends "res://_tools/tests/support/test_harness.gd"
 
 const NEW_EARLY_EVENTS: Array[String] = ["floor2_event_drink", "chapter3_event_drink", "chapter3_event_scout"] ## v6新增早层事件。
@@ -197,6 +197,58 @@ func w_scout_case() -> void:
 	var gate: Node = room.get_node("LevelGate")
 	check(bool(gate.get("gate_active")) and not str(gate.get("option_id")).is_empty() and not str(gate.get("next_level_path")).is_empty(), "floor five start exits lead into the floor five route")
 
+## 战斗模式按层归队：第二层（第3章）先行在第三层初始房归队；第三层先行房只在本层后段出现，归队点为第四层初始房。
+func battle_scout_case() -> void:
+	gs.call("reset_run")
+	gs.set("run_mode", "battle")
+	gs.set("kingslayer_unlocked", true)
+	gs.set("skullshatterer_unlocked", true)
+	gs.set("squad_controlled_role", "w")
+	var run_mode: Script = load("res://scene/systems/run_mode.gd")
+	await enter(str(run_mode.call("scene_for", "res://scene/events/chapter3_event_scout.tscn")))
+	room.process_mode = Node.PROCESS_MODE_DISABLED
+	await choose("scout:kingslayer")
+	var ledger: Dictionary = (gs.get("chapter4_events") as Dictionary).get("run:scout", {}) as Dictionary
+	check(int(ledger.get("return_floor", 0)) == 3, "battle layer two scout returns on layer three")
+	paused = false
+	await enter("res://scene/battle/layer3/layer3_start.tscn")
+	check(roles().size() == 3 and roles().has("kingslayer"), "member returns at the layer three start room")
+	check(str(gs.call("scout_away_role")).is_empty(), "battle ledger closed on return")
+	for frame: int in range(20):
+		await process_frame
+	check(room.get_node_or_null("ScoutLootUI") != null, "layer three start presents scout loot")
+	var collectible: bool = false
+	for item: Dictionary in rewards.call("items", "scout:3"):
+		collectible = collectible or str(item["kind"]) == "collectible"
+	check(collectible and int((gs.get("chapter4_loot") as Dictionary)["scout:3"].get("chapter", 0)) == 3, "layer three return loot follows layer three")
+	var loot_ui: Node = room.get_node_or_null("ScoutLootUI")
+	if loot_ui != null:
+		loot_ui.call("close_loot")
+	paused = false
+	await enter("res://scene/battle/layer3/layer3_event_scout.tscn")
+	room.process_mode = Node.PROCESS_MODE_DISABLED
+	check(controller != null and str(controller.get("kind")) == "scout" and int(controller.get("chapter")) == 2, "layer three scout room uses layer three content")
+	await choose("scout:skullshatterer")
+	ledger = (gs.get("chapter4_events") as Dictionary).get("run:scout", {}) as Dictionary
+	check(int(ledger.get("return_floor", 0)) == 4 and str(transactions.call("scout_return_scene", 4)) == "res://scene/chapter4/chapter4_start.tscn", "layer three scout returns at the layer four start room")
+	var seen: bool = false
+	var route_script: Script = load("res://scene/battle/layer3/layer3_route.gd")
+	for route_seed: int in range(256):
+		var route: RefCounted = route_script.new()
+		route.call("start", route_seed)
+		var options: Array = route.call("choices")
+		while not options.is_empty():
+			for option: Dictionary in options:
+				if str(option["id"]) == "l3_event_scout":
+					check(int(route.get("depth")) + 1 >= 4, "layer three scout only offered in back half")
+					seen = true
+			if not bool(route.call("choose", str(options[route_seed % options.size()]["id"]))):
+				break
+			options = route.call("choices")
+	check(seen, "layer three scout reachable")
+	paused = false
+	gs.set("run_mode", "story")
+
 ## 依次运行，退出前释放音频与暂停。
 func _run() -> void:
 	gs = root.get_node("GameState")
@@ -206,6 +258,7 @@ func _run() -> void:
 	await drink_cases()
 	await scout_cases()
 	await w_scout_case()
+	await battle_scout_case()
 	paused = false
 	current_scene.queue_free()
 	await process_frame

@@ -44,6 +44,18 @@ func _inject_boss(template_id: String) -> void:
 	copy.waves = waves
 	encounter = copy
 
+## 第三层白名单插曲：普通／难／高难门战图开战前冻结（30%、每房至多一次），候选按规则层3登记、回报按第三层；
+## Boss、事件伏击与事件挑战照第四层口径排除。
+func _install_interlude(battle: Chapter4Battle, tier: String) -> void:
+	if boss_encounter or bool(get_meta(&"event_ambush_battle", false)) or _is_event_challenge():
+		return
+	if not BattleInterlude.eligible_tier(tier) or BattleInterlude.candidates_for(RULE_FLOOR, room_id, tier).is_empty():
+		return
+	var task: BattleInterludeTask = BattleInterludeTask.new()
+	task.setup(self, RULE_FLOOR, room_id, tier, loot_key)
+	add_child(task)
+	task.attach_battle(battle)
+
 ## 第三层注册表。
 func registry_path() -> String:
 	return REGISTRY

@@ -1,6 +1,6 @@
 ## ===== 资源池扩充P4：单房插曲运行时——目标登记、撤离/死亡/取消互斥、一次性补给与短提示 =====
 ## 原调度器仍拥有出生、推进与清场：前三层 WaveSpawner 只在出生时询问场景并回报实例，
-## 第四层 Chapter4Battle 在派遣前把覆盖写入本房 room_waves 副本并回报实际编队。
+## 门战（第四、五层与战斗模式第三层）由 Chapter4Battle 在派遣前把覆盖写入本房 room_waves 副本并回报实际编队。
 ## 本节点只追踪指定目标的生命周期，并把结果写回 BattleInterlude 冻结的计划（终态只写一次）。
 extends Node
 class_name BattleInterludeTask
@@ -10,6 +10,7 @@ const PICKUP_SCENE: PackedScene = preload("res://scene/pickup.tscn")
 const EVAC_REFRESH_FRAMES: int = 30 ## 第五层改指撤离门的可达性复查间隔（物理帧）；门归属或动态障碍变化时立即复查。
 var room: Node2D = null ## 所属关卡根。
 var floor_index: int = 1 ## 所属层，决定回报与候选。
+var gate_battle: bool = false ## 门战调度（第四、五层与战斗模式第三层）；否则为前三层 WaveSpawner。
 var room_id: String = "" ## 候选表里的地图ID。
 var room_key: String = "" ## 本局房间结算身份（与搜刮 loot_key 相同）。
 var plan: Dictionary = {} ## GameState 中冻结计划的可写引用。
@@ -50,6 +51,7 @@ func setup(target_room: Node2D, floor_value: int, id: String, tier: String, key:
 	room = target_room
 	floor_index = floor_value
 	room_id = id
+	gate_battle = floor_value >= 4 or BattleInterlude.is_layer3_room(id)
 	room_key = key
 	plan = BattleInterlude.plan_for(floor_value, id, tier, key)
 	theme = str(plan.get("type", "none"))
@@ -193,7 +195,7 @@ func on_spawned(enemy: Enemy, wave_index: int, group_index: int, entry_index: in
 
 ## 前三层：插曲所在波已过而目标未全部出生（跳波、压制）→ 取消，不补刷到后续波。
 func on_wave_started(index: int) -> void:
-	if active() and floor_index < 4 and index > int(row.get("wave", -1)) and spawned_count < expected_targets:
+	if active() and not gate_battle and index > int(row.get("wave", -1)) and spawned_count < expected_targets:
 		cancel("wave_skipped")
 
 ## 每帧推进前三层运输撤离判定，并刷新方向标记。
@@ -251,9 +253,9 @@ func attach_battle(node: Node) -> bool:
 	battle = node
 	return bool(node.call("apply_interlude", self)) if active() else false
 
-## 第四/五层覆盖槽描述（两层共用 Chapter4Battle 覆盖入口）；无插曲返回空字典。
+## 门战覆盖槽描述（第三、四、五层共用 Chapter4Battle 覆盖入口）；无插曲返回空字典。
 func chapter4_slot() -> Dictionary:
-	if not active() or floor_index < 4:
+	if not active() or not gate_battle:
 		return {}
 	return {"wave": int(row.get("wave", -1)), "gate": str(row.get("gate", "")), "slot": int(row.get("slot", 0)), "replaces": str(row.get("replaces", "")), "template": str(row.get("template", ""))}
 
@@ -435,7 +437,7 @@ func _end_escort() -> void:
 
 ## 第四层：插曲所在波被夺门/全占领取消且未出生 → 取消，不另刷、不补到后续波。
 func on_wave_left(index: int) -> void:
-	if active() and floor_index >= 4 and index == int(row.get("wave", -1)) and spawned_count == 0:
+	if active() and gate_battle and index == int(row.get("wave", -1)) and spawned_count == 0:
 		cancel("wave_suppressed")
 
 ## 战场完成：仍未出生或未达成的插曲取消；已达成的保留奖励。
@@ -458,7 +460,7 @@ func _register(enemy: Enemy, marker_kind: String, height: float) -> void:
 	marker.set("kind", marker_kind)
 	marker.set("height", height)
 	if marker_kind == "transport":
-		marker.set("evac", _evac_point if floor_index < 4 else _convoy_evac())
+		marker.set("evac", _evac_point if not gate_battle else _convoy_evac())
 	enemy.add_child(marker)
 	_markers.append(marker)
 

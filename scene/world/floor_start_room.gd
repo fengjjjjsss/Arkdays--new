@@ -25,6 +25,7 @@ func _setup() -> void:
 		wave.hide()
 	AudioManager.play_campaign_bgm(self, "alt")
 	if battle_layer == 3:
+		_welcome_scout()
 		_finish_practice()
 		return
 	if start_floor == 5:
@@ -223,8 +224,9 @@ func _perform_floor5_transition(path: String, previous: Dictionary) -> void:
 	push_error("初始房换房失败: %s (%d)" % [path, error])
 
 ## 先行一步的队员在下一层初始房归队：搜刮页列出带回的藏品与效果选择，离开前可用Tab重开。
+## 战斗模式第三层初始房按层号取归队搜刮。
 func _welcome_scout() -> void:
-	var loot_key: String = EventTransactions.scout_loot_key(start_floor)
+	var loot_key: String = EventTransactions.scout_loot_key(battle_layer if battle_layer > 0 else start_floor)
 	if not GameState.chapter4_loot.has(loot_key) or not Chapter4Events.has_unclaimed(loot_key):
 		return
 	var loot_ui: Chapter4LootUI = Chapter4LootUI.new()

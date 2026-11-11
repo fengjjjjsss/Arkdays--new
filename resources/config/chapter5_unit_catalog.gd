@@ -90,7 +90,14 @@ const TEMPLATES: Dictionary = {
 "l3_phalanx_drone8": {"name":"威龙妖怪圆阵", "category":"strong_phalanx", "formation":"ring",
 	"order":["weilong","weilong","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai"]},
 "l3_group_rhodes9": {"name":"罗德岛九人集群", "category":"weak_group", "formation":"grid",
-	"order":["rhodes_elite","rhodes_defender","rhodes_defender","rhodes_melee","rhodes_melee","rhodes_sniper","rhodes_sniper","rhodes_caster","rhodes_caster"]}
+	"order":["rhodes_elite","rhodes_defender","rhodes_defender","rhodes_melee","rhodes_melee","rhodes_sniper","rhodes_sniper","rhodes_caster","rhodes_caster"]},
+## 第三层插曲：只由第三层白名单替换自然波槽位（六人混编、九人集群、威龙圆阵），不进自然波与反扑。
+"l3_interlude_crossfire8": {"name":"交叉火力方阵", "category":"strong_phalanx", "formation":"grid", "front":true, "interlude":true,
+	"order":["rhodes_melee","rhodes_melee","rhodes_melee","rhodes_melee","rhodes_sniper","rhodes_sniper","rhodes_sniper","rhodes_sniper"]},
+"l3_interlude_rhodes_elite10": {"name":"罗德岛精英清剿集团", "category":"strong_group", "formation":"grid", "front":true, "interlude":true,
+	"order":["rhodes_defender","rhodes_defender","rhodes_melee","rhodes_elite","rhodes_elite","rhodes_melee","rhodes_sniper","rhodes_caster","rhodes_caster","rhodes_sniper"]},
+"l3_interlude_weilong_assault9": {"name":"威龙突击群", "category":"strong_phalanx", "formation":"ring", "interlude":true,
+	"order":["weilong","weilong","weilong","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai","yaoguai"]}
 }
 
 ## 精英载具改用暗红识别条素材，数值仍走第四层统一精英派生。

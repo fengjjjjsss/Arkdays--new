@@ -245,17 +245,23 @@ static func scout_depart(key: String, role: String, chapter: int) -> bool:
 	var record: Dictionary = state(key)
 	if bool(record.get("resolved", false)) or not _chapter_allowed("scout", chapter) or role.is_empty() or not GameState.scout_away_role().is_empty():
 		return false
-	if scout_return_scene(chapter + 1).is_empty():
+	var return_floor: int = scout_next_floor(chapter)
+	if scout_return_scene(return_floor).is_empty():
 		return false
-	GameState.chapter4_events[GameState.SCOUT_LEDGER] = {"role": role, "from_key": key, "return_floor": chapter + 1, "returned": false, "seed": randi()}
+	GameState.chapter4_events[GameState.SCOUT_LEDGER] = {"role": role, "from_key": key, "return_floor": return_floor, "returned": false, "seed": randi()}
 	record["resolved"] = true
 	record["scout_role"] = role
 	record["last_notice"] = "%s先行一步" % EffectCatalog.character_name(GameState.normalize_role(role))
 	return true
 
-## 归队层的初始房路径，未配置的层没有归队点。
+## 归队层：剧情模式为下一章；战斗模式为事件所在层的下一层（第二层先行在第三层初始房归队）。
+static func scout_next_floor(chapter: int) -> int:
+	return RunMode.layer_of_chapter(chapter) + 1 if RunMode.is_battle() else chapter + 1
+
+## 归队层的初始房路径（剧情模式按章、战斗模式按层），未配置的层没有归队点。
 static func scout_return_scene(floor_number: int) -> String:
-	return str(config().get("scout", {}).get("return_scenes", {}).get(str(floor_number), ""))
+	var table: String = "battle_return_scenes" if RunMode.is_battle() else "return_scenes"
+	return str(config().get("scout", {}).get(table, {}).get(str(floor_number), ""))
 
 ## 当前房间是否为暂离队员的归队点。
 static func scout_returns_here(scene_path: String) -> bool:
@@ -276,7 +282,9 @@ static func scout_return() -> String:
 	if GameState.chapter4_loot.has(loot_key):
 		return loot_key
 	GameState.chapter4_loot[loot_key] = {"tier": "event", "seed": int(record.get("seed", 0)) ^ loot_key.hash(), "chapter": floor_number, "items": [], "abandoned": false}
-	var collectible_id: String = freeze_collectible(loot_key, floor_number, false)
+	## 搜刮记规则层；藏品资格按内容章节换算（战斗模式第三层的内容章节是第2章）。
+	var content_chapter: int = int(RunMode.LAYER_CHAPTERS.get(floor_number, floor_number)) if RunMode.is_battle() else floor_number
+	var collectible_id: String = freeze_collectible(loot_key, content_chapter, false)
 	if not collectible_id.is_empty():
 		Chapter4Events.queue_reward(loot_key, "collectible", 0, collectible_id)
 	Chapter4Events.queue_reward(loot_key, "effect")

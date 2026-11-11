@@ -484,8 +484,11 @@ def registry(designs):
             entry['route_pool'] = False
         rooms.append(entry)
     for room_id, title, tier in [('l3_shop_1', '商店', 'shop'), ('l3_reward_1', '前线补给', 'reward'), ('l3_reward_2', '战前整备', 'reward'),
-                                 ('l3_event_workshop', '整备所', 'event'), ('l3_event_drink', '饮料机', 'event')]:
+                                 ('l3_event_workshop', '整备所', 'event'), ('l3_event_drink', '饮料机', 'event'), ('l3_event_scout', '先行一步', 'event')]:
         rooms.append({'id': room_id, 'title': title, 'tier': tier, 'scene_path': SCENE_DIR + 'layer3_%s.tscn' % room_id[3:]})
+        if room_id == 'l3_event_scout':
+            ## 先行一步只在本层后段（第4房起）出现；本层先行的队员在第四层初始房归队。
+            rooms[-1]['min_depth'] = 4
     rules = {'note': 'Battle-mode layer 3: start, a normal first fight, four mixed rooms, a fixed extreme room and the Boss (eight rooms). Rules follow the floor-5 route (version 3 semantics).',
              'room_count': 8, 'legacy_room_count': 8, 'final_room_tier': 'extreme', 'options': [2, 3], 'three_option_chance': 0.5, 'max_safe_options': 2,
              'required': {'shop': 1, 'event': 1, 'normal': 1}, 'caps': {'shop': 1, 'reward': 1, 'event': 2, 'normal': 3, 'hard': 2, 'extreme': 1},

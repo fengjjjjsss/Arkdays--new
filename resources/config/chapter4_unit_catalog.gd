@@ -40,8 +40,8 @@ static func template_ids() -> Array[String]:
 
 ## Copy definitions so callers cannot mutate the shared catalog.
 static func template(id: String) -> Dictionary:
-	if id.begins_with("c5_"):
-		return Chapter5UnitCatalog.template(id) ## 第五层作用域：只认 c5_ 前缀，第四层ID原样不变。
+	if id.begins_with("c5_") or id.begins_with("l3_"):
+		return Chapter5UnitCatalog.template(id) ## 第五层目录作用域：c5_ 与战斗模式第三层 l3_ 前缀，第四层ID原样不变。
 	if id == "support_placeholder":
 		return {"name":"整合运动临时增援", "category":"support", "formation":"loose", "fixed":{"support_placeholder":3}}
 	if id in ["support_compatriots", "support_usurp", "support_reunion"]:
@@ -51,7 +51,7 @@ static func template(id: String) -> Dictionary:
 ## Resolve mixed compositions reproducibly, guaranteeing strong Rhodes ranged coverage.
 ## 带 order 的固定编制按显式槽位顺序展开（前后排不依赖字典迭代碰巧排序），不掷混编随机。
 static func roster(id: String, seed_value: int) -> Array[String]:
-	if id.begins_with("c5_"):
+	if id.begins_with("c5_") or id.begins_with("l3_"):
 		return Chapter5UnitCatalog.roster(id, seed_value)
 	var data: Dictionary = template(id)
 	var result: Array[String] = []

@@ -130,6 +130,13 @@
       "title": "饮料机",
       "tier": "event",
       "scene_path": "res://scene/battle/layer3/layer3_event_drink.tscn"
+    },
+    {
+      "id": "l3_event_scout",
+      "title": "先行一步",
+      "tier": "event",
+      "scene_path": "res://scene/battle/layer3/layer3_event_scout.tscn",
+      "min_depth": 4
     }
   ],
   "route_rules": {

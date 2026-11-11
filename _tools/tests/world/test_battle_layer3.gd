@@ -1,4 +1,4 @@
-## ===== 战斗模式第三层：八房路线、Boss抽取、房间加载、据点奖励与层间接线 =====
+## ===== 战斗模式第三层：八房路线、Boss抽取、房间加载、据点奖励、插曲与层间接线 =====
 ## 依赖 autoload 的脚本一律在运行时 load，测试脚本本身不静态引用它们。
 extends "res://_tools/tests/support/test_harness.gd"
 
@@ -19,6 +19,7 @@ func _run() -> void:
 	_reward_case()
 	await _rooms_case()
 	await _combat_case()
+	await _interlude_case()
 	await _wiring_case()
 	if current_scene != null:
 		current_scene.queue_free()
@@ -208,6 +209,64 @@ func _combat_case() -> void:
 		await process_frame
 	check(int(drops.get("landed")) == 1, "the operator Boss lands once wave 3 starts")
 	Engine.time_scale = 1.0
+
+## 第三层插曲：白名单逐行对上遭遇的原槽与名册、回报按第三层；第三层编制按第五层目录取阵型与类别；
+## 每种主题在真实房间里强制命中，开战前改写本房波次副本，推进到该波后替换编队实际出兵并登记目标。
+func _interlude_case() -> void:
+	var interludes: Script = load("res://scene/systems/battle_interlude.gd")
+	var catalog: Script = load("res://resources/config/chapter4_unit_catalog.gd")
+	var c5: Script = load("res://resources/config/chapter5_unit_catalog.gd")
+	check(str((catalog.call("template", "l3_phalanx_mixed6") as Dictionary).get("category", "")) == "strong_phalanx" and str((catalog.call("template", "l3_group_rhodes9") as Dictionary).get("formation", "")) == "grid", "layer 3 formations resolve shape and category")
+	var by_theme: Dictionary = {}
+	var rooms: Dictionary = {}
+	for value: Variant in (interludes.call("config") as Dictionary)["candidates"]:
+		var row: Dictionary = value as Dictionary
+		if not bool(interludes.call("is_layer3_room", str(row["room"]))):
+			continue
+		rooms[str(row["room"])] = true
+		check((interludes.call("validate_candidate", row) as Array).is_empty(), "layer 3 interlude row valid " + str(row["id"]))
+		var encounter: Resource = load("res://resources/config/battle_layer3_%s.tres" % str(row["room"]).trim_prefix("l3_"))
+		var wave: Dictionary = (encounter.get("waves") as Array)[int(row["wave"])] as Dictionary
+		var slot: int = int(row["slot"])
+		var templates: Array = (wave["gates"] as Dictionary).get(str(row["gate"]), []) as Array
+		var rosters: Array = (wave["rosters"] as Dictionary).get(str(row["gate"]), []) as Array
+		check(slot < templates.size() and str(templates[slot]) == str(row["replaces"]) and Array(rosters[slot]) == Array(c5.call("roster", str(row["replaces"]), 0)), "interlude slot matches the encounter " + str(row["id"]))
+		if not by_theme.has(str(row["theme"])):
+			by_theme[str(row["theme"])] = row
+	check(rooms.size() == 8 and by_theme.size() == 3, "all eight layer 3 gate maps carry crossfire, weilong and Rhodes elite interludes")
+	var plan: Dictionary = interludes.call("generate_plan", 3, "l3_normal_2", "normal", 0) as Dictionary
+	check(int(interludes.call("reward_rules", 3)["ingots"]) == 6 and (str(plan["type"]) == "none" or int(plan["ingots"]) == 6), "layer 3 interludes pay the layer 3 reward")
+	for theme: String in by_theme:
+		var row: Dictionary = by_theme[theme]
+		_begin()
+		interludes.call("set_forced", {"candidate": str(row["id"])})
+		var room: Node = await _enter("res://scene/battle/layer3/layer3_%s.tscn" % str(row["room"]).trim_prefix("l3_"))
+		interludes.call("set_forced", {})
+		var task: Node = room.get_node_or_null("BattleInterlude")
+		var battle: Node = room.get_node("WaveSpawner")
+		var override: Dictionary = battle.get("interlude_override") as Dictionary
+		check(task != null and bool(task.get("gate_battle")) and str(override.get("template", "")) == str(row["template"]), "forced %s rewrites the room waves in %s" % [theme, row["room"]])
+		if task == null:
+			continue
+		Engine.time_scale = 4.0
+		var deadline: int = Time.get_ticks_msec() + 6000
+		while Time.get_ticks_msec() < deadline and int(battle.get("_current_wave_index")) < 0:
+			await process_frame
+		if int(battle.get("_current_wave_index")) < 0:
+			battle.call("_start_next_wave")
+		var guard: int = 0
+		while int(battle.get("_current_wave_index")) < int(row["wave"]) and guard < 8:
+			battle.call("force_complete_current_wave")
+			guard += 1
+			await process_frame
+		deadline = Time.get_ticks_msec() + 10000
+		while Time.get_ticks_msec() < deadline and int(task.get("spawned_count")) == 0:
+			await process_frame
+		Engine.time_scale = 1.0
+		var spawned: bool = false
+		for unit: Node in battle.get("units"):
+			spawned = spawned or str(unit.get("template_id")) == str(row["template"])
+		check(spawned and int(task.get("spawned_count")) == int(task.get("expected_targets")) and str(task.call("state")) == "active", "%s formation deploys and registers its targets: %s" % [theme, str(task.call("summary"))])
 
 ## 第二层（第3章）Boss房出口进入第三层初始房；初始房按第三层路线开出口。
 func _wiring_case() -> void:

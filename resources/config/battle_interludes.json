@@ -49,6 +49,15 @@
     "air_stagger": [0.0, 0.5, 1.0],
     "breach_stagger": [0.0, 0.5, 1.0]
   },
+  "layer3": {
+    "note": "Battle-mode layer 3 whitelist: shrunken floor-4 themes on layer 3 gate maps. Rows use floor 3 (rule layer) and l3_ room ids; rewards follow layer 3.",
+    "themes": {
+      "crossfire": {"template": "l3_interlude_crossfire8", "replaces": ["l3_phalanx_mixed6"], "tiers": ["normal", "hard", "extreme"]},
+      "rhodes_elite": {"template": "l3_interlude_rhodes_elite10", "replaces": ["l3_group_rhodes9"], "tiers": ["hard", "extreme"]},
+      "weilong_assault": {"template": "l3_interlude_weilong_assault9", "replaces": ["l3_phalanx_drone8"], "tiers": ["normal", "hard", "extreme"]}
+    },
+    "budget": {"max_actor_increase": 2, "max_vehicle_increase": 0, "max_weilong_increase": 1, "max_arts_master_increase": 0}
+  },
   "candidates": [
     {"id": "f1_1_transport", "floor": 1, "room": "floor1_1", "theme": "transport", "wave": 1, "group": 1, "entry": 0, "ordinal": 0, "expect": {"scene": "enemy_basic", "count": 4}, "route": ["CP6", "CP8"], "evac": "SpawnPoint4"},
     {"id": "f1_2_transport", "floor": 1, "room": "floor1_2", "theme": "transport", "wave": 1, "group": 1, "entry": 0, "ordinal": 0, "expect": {"scene": "enemy_basic", "count": 6}, "route": ["W4", "W5"], "evac": "SpawnPoint4"},
@@ -134,6 +143,27 @@
     {"id": "f5_extreme_2_air_w4", "floor": 5, "room": "c5_extreme_2", "theme": "elite_air_escort", "tiers": ["extreme"], "wave": 3, "gate": "Blue5", "slot": 0, "replaces": "c5_strong_group_elite_air8", "template": "c5_interlude_air_escort8"},
     {"id": "f5_extreme_3_convoy_w3", "floor": 5, "room": "c5_extreme_3", "theme": "elite_supply_convoy", "tiers": ["extreme"], "wave": 1, "gate": "Blue11", "slot": 0, "replaces": "c5_strong_group_elite_car6", "template": "c5_interlude_supply_convoy8", "route": ["west_south"], "evac_gate": "Blue8"},
     {"id": "f5_extreme_3_air_w4", "floor": 5, "room": "c5_extreme_3", "theme": "elite_air_escort", "tiers": ["extreme"], "wave": 2, "gate": "Blue0", "slot": 0, "replaces": "c5_strong_group_elite_air8", "template": "c5_interlude_air_escort8"},
-    {"id": "f5_extreme_3_sweep_w7", "floor": 5, "room": "c5_extreme_3", "theme": "command_sweep", "tiers": ["extreme"], "wave": 4, "gate": "Blue10", "slot": 0, "replaces": "strong_phalanx_mixed8", "template": "c5_interlude_command_sweep6"}
+    {"id": "f5_extreme_3_sweep_w7", "floor": 5, "room": "c5_extreme_3", "theme": "command_sweep", "tiers": ["extreme"], "wave": 4, "gate": "Blue10", "slot": 0, "replaces": "strong_phalanx_mixed8", "template": "c5_interlude_command_sweep6"},
+
+    {"id": "l3_normal_1_crossfire_w3", "floor": 3, "room": "l3_normal_1", "theme": "crossfire", "tiers": ["normal"], "wave": 2, "gate": "Blue2", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_normal_1_weilong_w4", "floor": 3, "room": "l3_normal_1", "theme": "weilong_assault", "tiers": ["normal"], "wave": 3, "gate": "Blue0", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_normal_2_crossfire_w3", "floor": 3, "room": "l3_normal_2", "theme": "crossfire", "tiers": ["normal"], "wave": 2, "gate": "Blue2", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_normal_2_weilong_w4", "floor": 3, "room": "l3_normal_2", "theme": "weilong_assault", "tiers": ["normal"], "wave": 3, "gate": "Blue0", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_normal_3_crossfire_w3", "floor": 3, "room": "l3_normal_3", "theme": "crossfire", "tiers": ["normal"], "wave": 2, "gate": "Blue2", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_normal_3_weilong_w4", "floor": 3, "room": "l3_normal_3", "theme": "weilong_assault", "tiers": ["normal"], "wave": 3, "gate": "Blue0", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_normal_4_crossfire_w3", "floor": 3, "room": "l3_normal_4", "theme": "crossfire", "tiers": ["normal"], "wave": 2, "gate": "Blue2", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_normal_4_weilong_w4", "floor": 3, "room": "l3_normal_4", "theme": "weilong_assault", "tiers": ["normal"], "wave": 3, "gate": "Blue0", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_hard_1_crossfire_w4", "floor": 3, "room": "l3_hard_1", "theme": "crossfire", "tiers": ["hard"], "wave": 3, "gate": "Blue3", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_hard_1_weilong_w4", "floor": 3, "room": "l3_hard_1", "theme": "weilong_assault", "tiers": ["hard"], "wave": 3, "gate": "Blue4", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_hard_1_rhodes_w5", "floor": 3, "room": "l3_hard_1", "theme": "rhodes_elite", "tiers": ["hard"], "wave": 4, "gate": "Blue4", "slot": 0, "replaces": "l3_group_rhodes9", "template": "l3_interlude_rhodes_elite10"},
+    {"id": "l3_hard_2_weilong_w4", "floor": 3, "room": "l3_hard_2", "theme": "weilong_assault", "tiers": ["hard"], "wave": 3, "gate": "Blue0", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_hard_2_crossfire_w4", "floor": 3, "room": "l3_hard_2", "theme": "crossfire", "tiers": ["hard"], "wave": 3, "gate": "Blue3", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_hard_2_rhodes_w5", "floor": 3, "room": "l3_hard_2", "theme": "rhodes_elite", "tiers": ["hard"], "wave": 4, "gate": "Blue0", "slot": 0, "replaces": "l3_group_rhodes9", "template": "l3_interlude_rhodes_elite10"},
+    {"id": "l3_extreme_1_crossfire_w3", "floor": 3, "room": "l3_extreme_1", "theme": "crossfire", "tiers": ["extreme"], "wave": 2, "gate": "Blue2", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_extreme_1_weilong_w3", "floor": 3, "room": "l3_extreme_1", "theme": "weilong_assault", "tiers": ["extreme"], "wave": 2, "gate": "Blue3", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_extreme_1_rhodes_w4", "floor": 3, "room": "l3_extreme_1", "theme": "rhodes_elite", "tiers": ["extreme"], "wave": 3, "gate": "Blue3", "slot": 0, "replaces": "l3_group_rhodes9", "template": "l3_interlude_rhodes_elite10"},
+    {"id": "l3_extreme_2_crossfire_w3", "floor": 3, "room": "l3_extreme_2", "theme": "crossfire", "tiers": ["extreme"], "wave": 2, "gate": "Blue2", "slot": 0, "replaces": "l3_phalanx_mixed6", "template": "l3_interlude_crossfire8"},
+    {"id": "l3_extreme_2_weilong_w3", "floor": 3, "room": "l3_extreme_2", "theme": "weilong_assault", "tiers": ["extreme"], "wave": 2, "gate": "Blue3", "slot": 0, "replaces": "l3_phalanx_drone8", "template": "l3_interlude_weilong_assault9"},
+    {"id": "l3_extreme_2_rhodes_w4", "floor": 3, "room": "l3_extreme_2", "theme": "rhodes_elite", "tiers": ["extreme"], "wave": 3, "gate": "Blue3", "slot": 0, "replaces": "l3_group_rhodes9", "template": "l3_interlude_rhodes_elite10"}
   ]
 }

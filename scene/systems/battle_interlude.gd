@@ -12,6 +12,8 @@ const TERMINAL_STATES: Array[String] = ["success", "escaped", "cancelled"] ## �
 const EARLY_THEMES: Array[String] = ["transport", "elite_escort", "burst"] ## 前三层主题。
 const CHAPTER4_THEMES: Array[String] = ["supply_convoy", "crossfire", "rhodes_elite", "weilong_assault"] ## 第四层新编队。
 const CHAPTER5_THEMES: Array[String] = ["elite_supply_convoy", "artillery_rush", "elite_air_escort", "breach_column", "command_sweep"] ## 第五层独立白名单。
+const LAYER3_THEMES: Array[String] = ["crossfire", "rhodes_elite", "weilong_assault"] ## 战斗模式第三层：第四层同名主题的缩编版。
+const LAYER3_PREFIX: String = "l3_" ## 战斗模式第三层房间ID前缀；候选的 floor 记规则层3。
 static var _config: Dictionary = {} ## 首次使用读取的唯一配置。
 static var forced: Dictionary = {} ## 专项/开发显式指定：{"candidate":id} / {"theme":t} / {"none":true}，可带"room"限定；正式局为空。
 
@@ -38,6 +40,14 @@ static func reward_rules(floor_index: int) -> Dictionary:
 ## 第五层独立章节：主题表（替换模板、可替换原模板、难度）、预算与错峰参数。
 static func chapter5() -> Dictionary:
 	return config().get("chapter5", {}) as Dictionary
+
+## 战斗模式第三层独立章节：主题表、预算（结构同第五层）。
+static func layer3() -> Dictionary:
+	return config().get("layer3", {}) as Dictionary
+
+## 房间是否为战斗模式第三层门战图（第五层战场、第四层门战流程，回报按第三层）。
+static func is_layer3_room(room_id: String) -> bool:
+	return room_id.begins_with(LAYER3_PREFIX)
 
 ## 主题对应的出生短提示。
 static func hint(theme: String) -> String:
@@ -124,7 +134,11 @@ static func validate_candidate(row: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	var theme: String = str(row.get("theme", ""))
 	var floor_index: int = int(row.get("floor", 0))
-	if floor_index in [1, 2, 3]:
+	if is_layer3_room(str(row.get("room", ""))):
+		if floor_index != 3:
+			errors.append("%s: 第三层候选的 floor 应为3" % row.get("id"))
+		errors.append_array(layer3_errors(row))
+	elif floor_index in [1, 2, 3]:
 		if not EARLY_THEMES.has(theme):
 			errors.append("%s: theme %s 不属于前三层" % [row.get("id"), theme])
 		if floor_index == 1 and theme != "transport":
@@ -177,11 +191,19 @@ static func chapter4_budget_errors(row: Dictionary) -> Array[String]:
 ## 第五层静态校验：主题在独立白名单内、模板与原槽模板对应主题表、首波不放、
 ## 指挥清剿只进高难、军需车队有路线与撤离门，人数/载具/威龙/A2增量不超第五层预算。
 static func chapter5_errors(row: Dictionary) -> Array[String]:
+	return _themed_errors(row, chapter5(), CHAPTER5_THEMES, "第五层")
+
+## 战斗模式第三层静态校验：口径同第五层，主题表与预算取 layer3 章节。
+static func layer3_errors(row: Dictionary) -> Array[String]:
+	return _themed_errors(row, layer3(), LAYER3_THEMES, "第三层")
+
+## 第三、五层共用：主题表限定模板、可替换原槽与难度，首波不放，人数/载具/威龙/A2增量不超本层预算。
+static func _themed_errors(row: Dictionary, section: Dictionary, themes: Array[String], label: String) -> Array[String]:
 	var errors: Array[String] = []
 	var theme: String = str(row.get("theme", ""))
-	var table: Dictionary = (chapter5().get("themes", {}) as Dictionary).get(theme, {}) as Dictionary
-	if not CHAPTER5_THEMES.has(theme) or table.is_empty():
-		return ["%s: theme %s 不属于第五层" % [row.get("id"), theme]]
+	var table: Dictionary = (section.get("themes", {}) as Dictionary).get(theme, {}) as Dictionary
+	if not themes.has(theme) or table.is_empty():
+		return ["%s: theme %s 不属于%s" % [row.get("id"), theme, label]]
 	if str(row.get("template", "")) != str(table.get("template", "")) or Chapter5UnitCatalog.template(str(row.get("template", ""))).is_empty():
 		errors.append("%s: 模板 %s 不是主题模板" % [row.get("id"), row.get("template")])
 	if not (table.get("replaces", []) as Array).has(str(row.get("replaces", ""))):
@@ -195,7 +217,7 @@ static func chapter5_errors(row: Dictionary) -> Array[String]:
 		errors.append("%s: 精英军需车队缺少路线或撤离门" % row.get("id"))
 	var before: Array[String] = Chapter5UnitCatalog.roster(str(row.get("replaces", "")), 0)
 	var after: Array[String] = Chapter5UnitCatalog.roster(str(row.get("template", "")), 0)
-	var budget: Dictionary = chapter5().get("budget", {}) as Dictionary
+	var budget: Dictionary = section.get("budget", {}) as Dictionary
 	var vehicles: Array = ["armored_car", "helicopter", "c5_armored_car_elite", "c5_helicopter_elite"]
 	if after.size() - before.size() > int(budget.get("max_actor_increase", 3)):
 		errors.append("%s: 人数增量%d超预算" % [row.get("id"), after.size() - before.size()])
