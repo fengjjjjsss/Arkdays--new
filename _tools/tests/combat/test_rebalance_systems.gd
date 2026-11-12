@@ -311,7 +311,8 @@ func _test_elite_configs() -> void:
 	normal.global_position = Vector2(560, 120)
 	await physics_frame
 	_expect(not bool(normal.get("is_elite")), "普通暴徒不是精英")
-	_expect(int(normal.get("max_hp")) == 14, "普通暴徒血量不变")
+	## 基础血量随平衡调整变化，这里只验证普通敌人不吃精英倍率：等于配置值。
+	_expect(int(normal.get("max_hp")) == int((normal.get("config") as Resource).get("max_hp")), "普通暴徒血量不变")
 	_expect(normal.get_node_or_null("EliteOutline") == null, "普通敌人没有残影节点")
 	normal.queue_free()
 	await process_frame

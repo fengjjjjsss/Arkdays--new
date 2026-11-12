@@ -5,16 +5,16 @@ extends "res://_tools/tests/support/test_harness.gd"
 
 const TEST_DIR: String = "user://test_unlocks"
 const DROPS: Script = preload("res://scene/items/collectible_boss_drops.gd")
-## 效果危机门槛样本：[角色, 系列, 等级, 已有效果, 门槛]。
+## 效果危机门槛样本：[角色, 系列, 等级, 已有效果, 门槛]。震荡与烟尘系列需先有惊喜I才进候选。
 const EFFECT_GATES: Array = [
-	["w", "w_shock", 3, {"w_shock": 2}, 2],
+	["w", "w_shock", 3, {"w_shock": 2, "w_surprise": 1}, 2],
 	["skull", "sk_hunting_ground", 2, {"sk_hunting_ground": 1}, 3],
 	["kingslayer", "ks_raiders", 2, {"ks_raiders": 1, "ks_usurp": 1}, 4],
 	["skull", "sk_bayonet", 3, {"sk_bayonet": 2}, 5],
 	["skull", "sk_bayonet", 2, {"sk_bayonet": 1}, 3],
 	["skull", "sk_landing", 1, {}, 3],
 	["kingslayer", "ks_blood_shield", 1, {}, 4],
-	["w", "w_smoke", 1, {}, 5],
+	["w", "w_smoke", 1, {"w_surprise": 1}, 5],
 ]
 
 
@@ -136,10 +136,11 @@ func _run() -> void:
 		check(pool.size() >= 10, "crisis %d general pool not starved: %d" % [level, pool.size()])
 		for gate: Array in EFFECT_GATES:
 			check(_has_candidate(str(gate[0]), str(gate[1]), int(gate[2]), gate[3] as Dictionary) == (level >= int(gate[4])), "crisis %d effect gate for %s %d" % [level, gate[1], gate[2]])
-		check(_has_candidate("w", "w_shock", 2, {"w_shock": 1}), "crisis %d keeps ungated lower level" % level)
+		check(_has_candidate("w", "w_shock", 2, {"w_shock": 1, "w_surprise": 1}), "crisis %d keeps ungated lower level" % level)
 		var floor1: int = _floor1_candidates()
 		print("crisis %d floor-1 W candidates: %d" % [level, floor1])
-		check(floor1 >= 6, "crisis %d floor-1 W pool not starved: %d" % [level, floor1])
+		## 震荡、烟尘等惊喜系列需先有惊喜I，第一层空手W的候选现为5个，仍足够三选一。
+		check(floor1 >= 5, "crisis %d floor-1 W pool not starved: %d" % [level, floor1])
 	state.set("crisis_level", 4)
 	state.set("collectibles", {})
 	check(CollectibleCatalog.grant("C059") == "hot_water_kettle", "grant below gate gives kettle")
