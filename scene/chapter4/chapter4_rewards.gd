@@ -176,19 +176,11 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	var special: String = "all" if tier == "extreme" else _roll_special(rules if layer3.is_empty() else layer3, rng)
 	if not layer3.is_empty() and special == "all":
 		special = "reduced"
-	## 危机等级4起普通／难也给完整特殊组合；仍先掷一次，保持既有随机序列。
-	if bool(CrisisLevel.value("special_complete", false)):
-		special = "all" if layer3.is_empty() else "reduced"
 	loot["special_type"] = special
 	if special == "effect" or special == "all":
-		## 危机等级5：特殊效果池至少五选一并保底稀有度3以上；4级起另加一次特殊四选一。
-		var special_guarantee: int = int(CrisisLevel.value("special_guaranteed_rarity", 0))
-		var special_size: int = int(rules.get("special_size", 5))
-		if special_guarantee > 0:
-			special_size = maxi(special_size, 5)
+		## 危机5的特殊效果首池至少五选一，危机4起另加一次特殊四选一。
+		var special_size: int = maxi(int(rules.get("special_size", 5)), int(CrisisLevel.value("special_min_effect_size", 0)))
 		_add_effect(loot, special_size, true, true)
-		if special_guarantee > 0:
-			((loot["items"] as Array).back() as Dictionary)["guaranteed_rarity"] = special_guarantee
 		var extra_special_size: int = int(CrisisLevel.value("special_extra_effect_size", 0))
 		if extra_special_size > 0:
 			_add_effect(loot, extra_special_size, true, true)
@@ -285,6 +277,13 @@ static func effect_options(room_key: String, item_id: String) -> Array[String]:
 		var request: Dictionary = {"chapter": int(loot.get("chapter", CollectibleCatalog.current_chapter())), "stage": "final", "pool_type": entry["pool_type"], "size": entry["size"], "role_effects": GameState.effect_table(), "unlocked": GameState.unlocked_roles(), "lv4_enabled": entry["lv4_enabled"], "protection": counters.get("protection", {}), "lv4_protection": counters.get("lv4_protection", {}), "starvation": counters.get("starvation", {})}
 		request["guaranteed_rarity"] = int(entry.get("guaranteed_rarity", 0))
 		request["extra_guaranteed_rarity"] = int(entry.get("extra_guaranteed_rarity", 0))
+		## 危机5的全占领五选一各槽按本层权重抽取，包括旧存档里尚未展开的候选。
+		if bool(entry["special"]) and int(entry["size"]) >= 5 and CrisisLevel.current() == 5:
+			var slots: Array[Dictionary] = []
+			for _index: int in range(int(entry["size"])):
+				slots.append({"min": 0, "high": false})
+			request["slots"] = slots
+			request.erase("guaranteed_rarity")
 		apply_floor_rates(request, int(loot.get("depth", 0)))
 		request["max_rarity"] = floor_max_rarity(int(request["chapter"]), room_key)
 		var generated: Dictionary = EffectPoolEngine.generate(request, rng)

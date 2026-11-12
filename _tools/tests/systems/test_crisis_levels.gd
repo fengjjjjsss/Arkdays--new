@@ -94,23 +94,9 @@ func _loot_case() -> void:
 	var reduced: Dictionary = _rewards().call("ensure_loot", "crisis:n4", "normal", 3, 3, 11, 4, 1)
 	_check(int(plain["base_ingots"]) == 8 and int(reduced["base_ingots"]) == 6, "4级基础币8→6")
 	_check(int(reduced["point_ingots"]) == roundi(float(3 * int(_rewards().call("config")["tiers"]["normal"]["point_ingots"])) * 0.8), "4级据点币同样×0.8")
-	_check(str(reduced.get("special_type", "")) == "all", "4级普通全占领给完整特殊组合")
-	var special_pools: int = 0
-	var special_currency: int = 0
-	for item: Dictionary in reduced["items"]:
-		if bool(item["special"]) and str(item["kind"]) == "effect":
-			special_pools += 1
-		if bool(item["special"]) and str(item["kind"]) == "currency":
-			special_currency = int(item["amount"])
-	_check(special_pools == 2, "4级全占领多一次特殊四选一")
-	_check(special_currency == int(_rewards().call("config")["tiers"]["normal"]["special_ingots"]) + 2, "3级起全占领特殊币+2且不吃4级削减")
+	_occupation_roll_case()
 	_level(5)
-	var extreme: Dictionary = _rewards().call("ensure_loot", "crisis:n5x", "extreme", 2, 2, 17, 4, 1)
-	var guaranteed_special: bool = false
-	for item: Dictionary in extreme["items"]:
-		if bool(item["special"]) and str(item["kind"]) == "effect" and int(item.get("guaranteed_rarity", 0)) == 3 and int(item["size"]) >= 5:
-			guaranteed_special = true
-	_check(guaranteed_special, "5级特殊效果池五选一保底稀有度3")
+	_n5_occupation_rarity_case()
 	var hidden: Dictionary = _rewards().call("ensure_loot", "crisis:hidden", "hidden", 0, 0, 23, 4, 1)
 	var hidden_pool: Dictionary = {}
 	for item: Dictionary in hidden["items"]:
@@ -162,6 +148,75 @@ func _loot_case() -> void:
 	_check(int(extras_by_level[0]) == 0, "0级没有额外藏品")
 	_check(int(extras_by_level[3]) > 30 and int(extras_by_level[5]) > int(extras_by_level[3]), "额外藏品随等级递增（3级%d，5级%d）" % [int(extras_by_level[3]), int(extras_by_level[5])])
 	_gs.set("chapter4_loot", {})
+
+## 高危机普通／难图只发抽中的特殊类别，额外效果随效果类结算。
+func _occupation_roll_case() -> void:
+	var rewards: Script = _rewards()
+	for level: int in [4, 5]:
+		_level(level)
+		for floor_number: int in [3, 4, 5]:
+			for tier: String in ["normal", "hard"]:
+				var seen: Dictionary = {}
+				var valid: bool = true
+				for index: int in range(48):
+					var key: String = "crisis:occupation:%d:%d:%s:%d" % [level, floor_number, tier, index]
+					var loot: Dictionary = rewards.call("ensure_loot", key, tier, 3, 3, index * 7919 + 11, floor_number, 1)
+					var category: String = str(loot.get("special_type", ""))
+					seen[category] = true
+					var special: Array[Dictionary] = []
+					for item: Dictionary in loot["items"]:
+						if bool(item["special"]):
+							special.append(item)
+					var effect_roll: bool = category == "effect"
+					if special.size() != (2 if effect_roll else 1):
+						valid = false
+						continue
+					for item: Dictionary in special:
+						valid = valid and str(item["kind"]) == category
+					if category == "currency":
+						var ingots: int = 7 if tier == "normal" else 10
+						if floor_number == 3:
+							ingots = roundi(float(ingots) * 0.5)
+						valid = valid and int(special[0]["amount"]) == ingots
+					if effect_roll:
+						var first_size: int = 4 if level == 4 and tier == "normal" else 5
+						valid = valid and int(special[0]["size"]) == first_size and int(special[1]["size"]) == 4
+						valid = valid and int(special[0].get("guaranteed_rarity", 0)) == 0
+				var expected_count: int = 2 if floor_number == 3 else 3
+				_check(valid and seen.size() == expected_count and seen.has("currency") and seen.has("collectible") and seen.has("effect") == (floor_number > 3), "N%d 第%d层 %s 全占领按层抽一类并应用对应加成" % [level, floor_number, tier])
+
+## 展开危机5高难全占领首池，验证五个槽都能按权重抽出低稀有度效果。
+func _n5_occupation_rarity_case() -> void:
+	var rewards: Script = _rewards()
+	var previous_mode: String = str(_gs.get("run_mode"))
+	var previous_kingslayer: bool = bool(_gs.get("kingslayer_unlocked"))
+	var previous_skull: bool = bool(_gs.get("skullshatterer_unlocked"))
+	_gs.set("run_mode", RunMode.BATTLE)
+	_gs.set("kingslayer_unlocked", true)
+	_gs.set("skullshatterer_unlocked", true)
+	var saw_low_pool: bool = false
+	for index: int in range(120):
+		var key: String = "crisis:n5x:%d" % index
+		var loot: Dictionary = rewards.call("ensure_loot", key, "extreme", 2, 2, index * 7919 + 17, 4, 1)
+		for item: Dictionary in loot["items"]:
+			if str(item["kind"]) != "effect":
+				continue
+			if not bool(item["special"]):
+				item["claimed"] = true
+				continue
+			if int(item["size"]) != 5:
+				continue
+			var options: Array[String] = rewards.call("effect_options", key, str(item["id"]))
+			var all_low: bool = options.size() == 5 and not item.has("guaranteed_rarity")
+			for effect_id: String in options:
+				all_low = all_low and int(EffectCatalog.effect_row(effect_id).get("rarity", 0)) in [1, 2]
+			saw_low_pool = saw_low_pool or all_low
+		if saw_low_pool:
+			break
+	_gs.set("run_mode", previous_mode)
+	_gs.set("kingslayer_unlocked", previous_kingslayer)
+	_gs.set("skullshatterer_unlocked", previous_skull)
+	_check(saw_low_pool, "5级全占领首池五选一的所有槽都能抽到稀有度1或2")
 
 ## 稀有度表、Boss掉率、插曲币与先行一步。
 func _reward_scaling_case() -> void:
