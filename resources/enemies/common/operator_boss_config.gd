@@ -65,3 +65,45 @@ class_name OperatorBossConfig
 @export var sword_hit_lockout: float = 0.6 ## 同一单位两次受剑最短间隔。
 @export var field_move_multiplier: float = 1.0 ## 安洁莉娜领域内我方移速倍率。
 @export var field_damage_bonus: float = 0.0 ## 领域内每次受伤固定加值（防御/法抗后、护盾前）。
+
+@export_group("能天使远距离瞄准")
+@export var far_mode_distance: float = 0.0 ## 目标距离超过此值时普攻改为瞄准射击；0=不使用。
+@export var far_attack_interval: float = 1.4 ## 瞄准射击相邻两轮起点间隔（近距离模式读 attack_interval）。
+@export var far_lock_seconds: float = 1.0 ## 方框抖动收拢到锁定的时间，期间跟随目标。
+@export var far_fall_seconds: float = 0.25 ## 锁定后落点冻结，长弹下落用时。
+@export var far_hit_radius: float = 6.0 ## 每发长弹的落点判定半径；伤害与类型沿用普通弹。
+@export var far_marker_spread: float = 10.0 ## 方框初始出现在目标周围的距离。
+@export var far_final_spread: float = 3.0 ## 锁定后方框相对目标的最大偏移（四框不完全重合）。
+
+@export_group("德克萨斯小剑雨")
+@export var rain_cooldown: float = 0.0 ## 0=不使用；最后一批施放后开始计算，大剑雨起手/生效期间不施放。
+@export var rain_first_delay: float = 4.0 ## 战斗开始后首次可用的等待。
+@export var rain_range: float = 200.0 ## 只锁定此距离内的玩家小队成员。
+@export var rain_max_targets: int = 3
+@export var rain_radius: float = 24.0 ## 每片小剑雨的落剑范围。
+@export var rain_swords: int = 4 ## 每片落剑数；第一把落在锁定点正中。
+@export var rain_volleys: int = 2 ## 批数；每批对各人当前位置重新锁定。
+@export var rain_volley_gap: float = 1.0 ## 相邻两批间隔。
+
+@export_group("艾雅法拉大火球")
+@export var big_fireball_every: int = 0 ## 每第N次普通攻击替换为大火球；0=不使用。技能弹幕不计数。
+@export var big_fireball_damage: float = 2.5 ## 爆炸伤害，类型沿用普通攻击（法术）。
+@export var big_fireball_speed: float = 80.0
+@export var big_fireball_radius: float = 7.0 ## 球体显示半径。
+@export var big_fireball_fuse: float = 12.0 ## 我方单位进入此距离即引爆。
+@export var big_fireball_blast: float = 28.0 ## 爆炸半径（墙体遮挡）。
+@export var burn_seconds: float = 3.0 ## 爆炸处燃烧领域（与爆炸范围等大）的持续时间。
+@export var burn_damage: float = 0.5 ## 燃烧领域每秒一跳的法术伤害，经目标法抗结算。
+@export var resist_down: float = 0.5 ## 爆炸命中附加的法抗降低值；负法抗仍按0结算。
+@export var resist_down_seconds: float = 3.0
+
+@export_group("安洁莉娜俯冲")
+@export var dive_cooldown: float = 0.0 ## 0=不使用；俯冲结束后开始计算。不与普通攻击、领域同时使用。
+@export var dive_first_delay: float = 5.0 ## 战斗开始后首次可用的等待。
+@export var dive_length: float = 160.0 ## 最长俯冲距离，撞墙即停（同黑蓑突刺）。
+@export var dive_width: float = 64.0 ## 扫掠宽度（同黑蓑突刺）。
+@export var dive_windup: float = 0.8 ## 起手预警时间，方向在起手时锁定为上下左右之一。
+@export var dive_speed_scale: float = 1.3 ## 俯冲速度 = 当前移速 × 此倍率（略快于移动）。
+@export var dive_damage: float = 1.5
+@export var dive_kind: StringName = &"direct" ## 物理伤害。
+@export var dive_airborne: float = 2.0 ## 命中后浮空秒数：不能移动、翻滚与上下台，可照常攻击。

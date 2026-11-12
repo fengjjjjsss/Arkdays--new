@@ -230,6 +230,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func request_platform_toggle() -> bool:
 	if centurion_stun_left > 0.0 or status.is_stunned() or (not is_elevated and _has_burning_ground()):
 		return false
+	if OPERATOR_FIELDS.airborne(self):
+		return false ## 安洁莉娜浮空：不能上下台。
 	if is_downed or _grenade_cast_left > 0.0 or _transition_left > 0.0 or (mount_cooldown > 0.0 and speed_buff_time_left <= 0.0):
 		return false
 	var start: Vector2 = global_position
@@ -288,7 +290,7 @@ func _begin_mount(target: TacticalPlatform, start: Vector2) -> void:
 
 ## 交接前置：碎骨存活、未晕眩/动作/抬炮/钩爪中；被换上台时还要求没有灼刃火区。碎骨自身冷却不作门槛。
 func handoff_ready(for_mount: bool) -> bool:
-	if is_downed or centurion_stun_left > 0.0 or status.is_stunned():
+	if is_downed or centurion_stun_left > 0.0 or status.is_stunned() or OPERATOR_FIELDS.airborne(self):
 		return false
 	if _transition_left > 0.0 or _grenade_cast_left > 0.0 or _hook_left > 0.0:
 		return false

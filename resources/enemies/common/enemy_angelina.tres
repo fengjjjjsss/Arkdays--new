@@ -47,3 +47,4 @@ skill_projectile_kind = &"spell"
 field_radius = 96.0
 field_move_multiplier = 0.45
 field_damage_bonus = 0.5
+dive_cooldown = 15.0

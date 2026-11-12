@@ -44,3 +44,5 @@ skill_fan_degrees = 0.0
 skill_spread_degrees = 3.0
 skill_projectile_damage = 1.5
 skill_projectile_kind = &"projectile"
+far_mode_distance = 110.0
+far_attack_interval = 1.4

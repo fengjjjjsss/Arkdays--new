@@ -421,7 +421,7 @@ func choose_target() -> Node2D:
 			continue
 		if team == "enemy" and actor.is_in_group(&"chapter4_support") and actor.has_method("is_stealthed") and bool(actor.call("is_stealthed")):
 			continue ## 奇兵：隐匿中的我方支援兵不被敌方编队主动锁定
-		if not actor_data.ranged and (actor.get("is_air") == true or actor.get("on_platform") == true or actor.get("is_elevated") == true):
+		if not actor_data.ranged and (actor.get("is_air") == true or actor.get("on_platform") == true or actor.get("is_elevated") == true or OPERATOR_FIELDS.airborne(actor)):
 			continue
 		if actor_data.weapon_mode == "mortar" and actor.get("is_air") == true:
 			continue ## 曲射炮弹只落地，不对空。
@@ -493,6 +493,8 @@ func try_interrupt_basic_attack() -> bool:
 func _release_melee(target: Variant) -> void:
 	if not target_is_alive(target) or _target_reach(target) > actor_data.attack_range or not _attack_line_ok(target):
 		return
+	if OPERATOR_FIELDS.airborne(target):
+		return ## 安洁莉娜浮空中的目标视为空中单位，地面近战落空。
 	var point: Vector2 = target.global_position
 	if target.has_method(&"receive_wreck_damage"):
 		target.call(&"receive_wreck_damage", actor_data.attack_damage + outgoing_damage_bonus(), &"direct", team)

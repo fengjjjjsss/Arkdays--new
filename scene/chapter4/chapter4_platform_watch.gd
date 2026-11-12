@@ -12,6 +12,8 @@ static func elevated(actor: Variant) -> bool:
 		return false
 	if actor.get("is_elevated") == true or actor.get("on_platform") == true or bool(actor.get_meta(&"on_platform", false)):
 		return true
+	if preload("res://scene/chapter5/operator_field_effects.gd").airborne(actor):
+		return true ## 安洁莉娜浮空中视同空中单位，地面近战Boss不选。
 	if not actor.is_inside_tree():
 		return false
 	for node: Node in actor.get_tree().get_nodes_in_group(&"tactical_platform"):

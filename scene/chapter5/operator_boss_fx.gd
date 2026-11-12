@@ -32,7 +32,7 @@ const MAX_BURSTS: int = 48 ## 同时存在的一次性短闪上限；超出时�
 static var _live_bursts: int = 0 ## 当前仍在场的一次性短闪数量。
 static var _blade_texture: ImageTexture = null ## 剑雨下落光剑剑身，预绘一次后共用。
 
-var kind: StringName = &"" ## wings / whirlwind / sword_field / wind_field / sword_fill / wind_fill / muzzle_* / hit_*
+var kind: StringName = &"" ## wings / whirlwind / sword_field / wind_field / sword_fill / wind_fill / fire_fill / muzzle_* / hit_*
 var host_ref: WeakRef = null ## 持续型跟随的宿主（Boss）。
 var source_ref: WeakRef = null ## 领域型读取的判定节点（落剑列表、受影响单位）。
 var host_offset: Vector2 = Vector2.ZERO
@@ -133,6 +133,8 @@ func _draw() -> void:
 			_draw_field_fill(SWORD_MID)
 		&"wind_fill":
 			_draw_field_fill(WIND_MID)
+		&"fire_fill":
+			_draw_field_fill(FIRE_MID)
 		&"muzzle_sniper", &"hit_sniper":
 			_draw_spark(GOLD_CORE, GOLD_LIGHT, 3 if kind == &"muzzle_sniper" else 4)
 		&"muzzle_fire", &"hit_fire":

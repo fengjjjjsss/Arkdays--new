@@ -2,11 +2,16 @@
 ## 运行：godot --headless --path . --script res://_tools/tests/combat/test_operator_boss_combat.gd
 ## Boss 物理帧由脚本以固定步长手动推进（不依赖实时），逐轮核对数量、起点间隔、
 ## 技能持续与CD边界、伤害类型、领域进出与清理。
+## 副技能（能天使远距离瞄准、德克萨斯小剑雨、艾雅法拉大火球、安洁莉娜俯冲）默认在旧用例里关闭，
+## 由各自专项用例打开，并把瞄准框/小剑雨/大火球/状态节点与Boss同帧手动推进。
 extends "res://_tools/tests/support/test_harness.gd"
 
 const DT: float = 1.0 / 60.0
 const FIELDS: Script = preload("res://scene/chapter5/operator_field_effects.gd")
 const FIELD_SCRIPT: Script = preload("res://scene/chapter5/operator_boss_field.gd")
+const AFFLICTIONS: Script = preload("res://scene/chapter5/operator_afflictions.gd")
+const BIG_FIREBALL_PATH: String = "res://scene/chapter5/operator_big_fireball.gd" ## 依赖 autoload 链，运行时 load。
+const SKILL_NODE_SCRIPTS: Array[String] = ["res://scene/chapter5/operator_aim_marker.gd", "res://scene/chapter5/operator_sword_burst.gd", "res://scene/chapter5/operator_big_fireball.gd", "res://scene/chapter5/operator_afflictions.gd", "res://scene/chapter5/operator_burn_field.gd"]
 
 var room: Node2D = null
 
@@ -35,11 +40,19 @@ func _member(point: Vector2, role: String = "w") -> Variant:
 	actor.dev_invincible = true
 	return actor
 
-func _boss(key: String, point: Vector2 = Vector2.ZERO) -> Variant:
+## extra_skills=false 时关闭四个副技能，旧用例的轮数与时序断言不受影响；tweaks 在入树前改配置。
+func _boss(key: String, point: Vector2 = Vector2.ZERO, extra_skills: bool = false, tweaks: Dictionary = {}) -> Variant:
 	var boss: Variant = (load(EnemyPaths.scene_path(key)) as PackedScene).instantiate()
 	## 测试只核时序与判定：复制配置并把移速置0，避免无导航测试房里走位改变距离。
 	boss.config = boss.config.duplicate()
 	boss.config.move_speed = 0.0
+	if not extra_skills:
+		boss.config.far_mode_distance = 0.0
+		boss.config.rain_cooldown = 0.0
+		boss.config.big_fireball_every = 0
+		boss.config.dive_cooldown = 0.0
+	for field_name: String in tweaks:
+		boss.config.set(field_name, tweaks[field_name])
 	boss.position = point
 	room.add_child(boss)
 	boss.set_physics_process(false)
@@ -50,6 +63,44 @@ func _boss(key: String, point: Vector2 = Vector2.ZERO) -> Variant:
 func _advance(boss: Variant, seconds: float) -> void:
 	for _frame: int in range(roundi(seconds / DT)):
 		boss._physics_process(DT)
+
+## 记录原始伤害的支援组探针（不经过玩家防御、无敌与危机倍率）。
+func _probe(point: Vector2) -> DamageProbe:
+	var probe: DamageProbe = DamageProbe.new()
+	probe.position = point
+	probe.add_to_group(&"chapter4_support")
+	room.add_child(probe)
+	return probe
+
+## 递归收集房间内仍在场的副技能节点（瞄准框、小剑雨、大火球、单位身上的状态节点）。
+func _skill_nodes(parent: Node, result: Array[Node]) -> void:
+	for child: Node in parent.get_children():
+		var script: Script = child.get_script() as Script
+		if script != null and SKILL_NODE_SCRIPTS.has(script.resource_path) and not child.is_queued_for_deletion():
+			result.append(child)
+		if child.get_child_count() > 0:
+			_skill_nodes(child, result)
+
+## 指定脚本文件名的副技能节点。
+func _named(file_name: String) -> Array[Node]:
+	var nodes: Array[Node] = []
+	_skill_nodes(room, nodes)
+	var result: Array[Node] = []
+	for node: Node in nodes:
+		if (node.get_script() as Script).resource_path.ends_with(file_name):
+			result.append(node)
+	return result
+
+## Boss 与房间内副技能节点同帧推进。
+func _advance_world(boss: Variant, seconds: float) -> void:
+	for _frame: int in range(roundi(seconds / DT)):
+		if is_instance_valid(boss) and not boss.is_dead:
+			boss._physics_process(DT)
+		var nodes: Array[Node] = []
+		_skill_nodes(room, nodes)
+		for node: Node in nodes:
+			if is_instance_valid(node) and not node.is_queued_for_deletion():
+				node.call("_physics_process", DT)
 
 func _events(boss: Variant, type: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -82,6 +133,16 @@ func _run() -> void:
 	_clear_room()
 	_test_targeting()
 	_clear_room()
+	_test_exusiai_far()
+	_clear_room()
+	_test_texas_rain()
+	_clear_room()
+	_test_eyja_big_fireball()
+	_clear_room()
+	_test_angelina_dive()
+	_clear_room()
+	await _test_fireball_obstacle()
+	_clear_room()
 	await _test_corpse_fade()
 	_clear_room()
 	await _test_arena_positioning()
@@ -104,6 +165,14 @@ func _test_configs() -> void:
 		_check(data.enemy_type == 4, key + " boss type")
 	_check(load(EnemyPaths.config_path("enemy_exusiai")).projectile_damage == 1.5, "exusiai bullet 1.5")
 	_check(load(EnemyPaths.config_path("enemy_eyjafjalla")).projectile_damage == 1.5, "eyja fireball 1.5")
+	var exusiai: Variant = load(EnemyPaths.config_path("enemy_exusiai"))
+	_check(exusiai.far_mode_distance == 110.0 and exusiai.far_attack_interval == 1.4 and exusiai.far_lock_seconds == 1.0, "exusiai aimed volley beyond 110px every 1.4s")
+	var texas: Variant = load(EnemyPaths.config_path("enemy_texas"))
+	_check(texas.rain_cooldown == 12.0 and texas.rain_volleys == 2 and texas.rain_radius == 24.0 and texas.rain_swords == 4 and texas.rain_range == 200.0, "texas small rain 12s CD, 2 volleys, r24, 4 swords, 200px")
+	var eyja: Variant = load(EnemyPaths.config_path("enemy_eyjafjalla"))
+	_check(eyja.big_fireball_every == 5 and eyja.big_fireball_damage == 2.5 and eyja.burn_seconds == 3.0 and eyja.burn_damage == 0.5 and eyja.resist_down == 0.5 and eyja.resist_down_seconds == 3.0, "eyja big fireball every 5th: 2.5 + 3s burning field 0.5/s + res-0.5 3s")
+	var angelina: Variant = load(EnemyPaths.config_path("enemy_angelina"))
+	_check(angelina.dive_cooldown == 15.0 and angelina.dive_length == 160.0 and angelina.dive_width == 64.0 and angelina.dive_damage == 1.5 and angelina.dive_kind == &"direct" and angelina.dive_windup == 0.8 and angelina.dive_speed_scale > 1.0 and angelina.dive_airborne == 2.0, "angelina dive 15s CD, 160x64, 0.8s windup, 1.5 physical, airborne 2s")
 
 ## 能天使：普通4发/1秒；技能7发集束/0.5秒共20簇140发；持续10秒后才进25秒CD。
 func _test_exusiai() -> void:
@@ -374,6 +443,231 @@ func _test_cleanup() -> void:
 	_advance(exu, DT)
 	_check(exu.get("_shots").size() == 0, "stun drops pending burst")
 	_check(eyja.event_log.size() > 0 and boss.field == null, "dead boss released field")
+
+## 能天使远距离：四个方框在目标身边抖动并跟随，1秒锁定后落点冻结，长弹落下；间隔1.4秒，近距离仍是四连发。
+func _test_exusiai_far() -> void:
+	var target: Variant = _member(Vector2(150, 0))
+	var probe: DamageProbe = _probe(Vector2(150, 0))
+	var boss: Variant = _boss("enemy_exusiai", Vector2.ZERO, true)
+	_advance_world(boss, DT)
+	var markers: Array[Node] = _named("operator_aim_marker.gd")
+	_check(_events(boss, "far_round").size() == 1 and _events(boss, "round").is_empty(), "exusiai beyond 110px uses aimed volley instead of the burst")
+	_check(markers.size() == 4, "four aim boxes (got %d)" % markers.size())
+	var close: bool = true
+	for marker: Node in markers:
+		close = close and (marker as Node2D).global_position.distance_to(Vector2(150, 0)) <= 13.5
+	_check(close, "boxes appear close around the target")
+	target.position = Vector2(150, 20)
+	probe.position = Vector2(150, 20)
+	_advance_world(boss, 1.03)
+	var spots: Dictionary = {}
+	var locked: bool = true
+	for marker: Node in markers:
+		var point: Vector2 = (marker as Node2D).global_position
+		spots[point] = true
+		locked = locked and marker.get("phase") == &"fall" and point.distance_to(Vector2(150, 20)) <= 3.6
+	_check(locked, "boxes followed the target and locked onto it after 1s")
+	_check(spots.size() >= 2, "four boxes do not fully overlap (%d distinct)" % spots.size())
+	target.position = Vector2(150, 60)
+	probe.position = Vector2(150, 60)
+	_advance_world(boss, 0.3)
+	_check(probe.hits.is_empty(), "landing point frozen after lock: stepping away dodges the bullets")
+	_advance_world(boss, 0.12)
+	var volleys: Array[Dictionary] = _events(boss, "far_round")
+	_check(volleys.size() == 2 and _near(float(volleys[1]["t"]) - float(volleys[0]["t"]), 1.4, DT + 0.001), "aimed volley every 1.4s")
+	_advance_world(boss, 1.3)
+	var all_bullets: bool = probe.hits.size() == 4
+	for hit: Dictionary in probe.hits:
+		all_bullets = all_bullets and is_equal_approx(float(hit["damage"]), 1.5) and hit["kind"] == &"projectile"
+	_check(all_bullets, "standing still takes four 1.5 physical bullets (got %d)" % probe.hits.size())
+	target.position = Vector2(100, 0)
+	probe.position = Vector2(100, 0)
+	_advance_world(boss, 1.5)
+	var rounds: Array[Dictionary] = _events(boss, "round")
+	_check(rounds.size() >= 1 and int(rounds[0]["count"]) == 4 and _events(boss, "far_round").size() == 2, "within 110px keeps the four-shot burst")
+	target.position = Vector2(150, 0)
+	probe.position = Vector2(150, 0)
+	_advance_world(boss, 0.7)
+	_check(_events(boss, "far_round").size() == 3 and _named("operator_aim_marker.gd").size() == 4, "aimed volley resumes at long range")
+	boss.apply_stun(1.0)
+	_advance_world(boss, DT)
+	_check(_named("operator_aim_marker.gd").is_empty(), "stun withdraws boxes still locking")
+
+## 德克萨斯小剑雨：200px内队员脚下各落一片，第二批1秒后锁新位置；不与大剑雨同时，进行中大剑雨顺延。
+func _test_texas_rain() -> void:
+	var near: Variant = _member(Vector2(60, 0), "kingslayer")
+	var second: Variant = _member(Vector2(-60, 40))
+	var third: Variant = _member(Vector2(0, -90), "kingslayer")
+	var far: Variant = _member(Vector2(320, 0))
+	near.dev_invincible = false
+	near.current_hp = 20.0
+	near.shield_cells = 0.0
+	var boss: Variant = _boss("enemy_texas", Vector2.ZERO, true, {"dash_distance": 0.0})
+	_advance_world(boss, 3.95)
+	_check(_events(boss, "rain_start").is_empty(), "no small rain before 4s")
+	_advance_world(boss, 0.1)
+	var volleys: Array[Dictionary] = _events(boss, "rain_volley")
+	_check(volleys.size() == 1 and int(volleys[0]["count"]) == 3, "first volley locks the three members within 200px")
+	var bursts: Array[Node] = _named("operator_sword_burst.gd")
+	var spots: Array[Vector2] = []
+	for burst: Node in bursts:
+		spots.append((burst as Node2D).global_position)
+	_check(bursts.size() == 3 and spots.has(Vector2(60, 0)) and spots.has(Vector2(-60, 40)) and spots.has(Vector2(0, -90)) and not spots.has(Vector2(320, 0)), "one burst under each member in range")
+	near.position = Vector2(60, 80)
+	_advance_world(boss, 1.0)
+	volleys = _events(boss, "rain_volley")
+	_check(volleys.size() == 2 and _near(float(volleys[1]["t"]) - float(volleys[0]["t"]), 1.0, DT + 0.001), "second volley 1s later")
+	var relocked: bool = false
+	for burst: Node in _named("operator_sword_burst.gd"):
+		relocked = relocked or (burst as Node2D).global_position == Vector2(60, 80)
+	_check(relocked, "second volley relocks the member's new position")
+	boss.skill_phase = &"ready"
+	_advance_world(boss, DT)
+	_check(boss.skill_phase == &"ready", "big rain waits while small rain is still falling")
+	_advance_world(boss, 0.75)
+	_check(float(near.current_hp) < 20.0 and near.status.stun_time_left > 0.0, "centre sword lands on the locked spot: spell damage + stun")
+	_advance_world(boss, 0.4)
+	_check(boss.skill_phase == &"active" and boss.field != null, "big rain starts once the small rain has landed")
+	boss.set("_rain_left", 0.0)
+	_advance_world(boss, 1.0)
+	_check(_events(boss, "rain_start").size() == 1, "no small rain during the big rain")
+	_advance_world(boss, 9.0)
+	var ends: Array[Dictionary] = _events(boss, "skill_end")
+	var starts: Array[Dictionary] = _events(boss, "rain_start")
+	_check(ends.size() == 1 and starts.size() == 2 and float(starts[1]["t"]) >= float(ends[0]["t"]) - 0.0001, "small rain resumes after the big rain ends")
+	second.position = Vector2(900, 900)
+	third.position = Vector2(900, 900)
+	far.position = Vector2(900, 900)
+
+## 艾雅法拉：第五次普攻换大火球，近炸2.5法伤 + 3秒法抗-0.5，原地留3秒燃烧领域（每秒0.5法伤）；之后每第五次再来。
+func _test_eyja_big_fireball() -> void:
+	var w: Variant = _member(Vector2(124, 6))
+	w.dev_invincible = false
+	w.current_hp = 30.0
+	w.shield_cells = 0.0
+	var base_resistance: float = float(w.call("get_magic_resistance"))
+	var probe: DamageProbe = _probe(Vector2(120, 0))
+	var boss: Variant = _boss("enemy_eyjafjalla", Vector2.ZERO, true, {"first_skill_delay": 100.0})
+	_advance_world(boss, 3.95)
+	_check(_events(boss, "round").size() == 4 and boss.big_fireballs == 0, "four normal rounds first")
+	_advance_world(boss, 0.1)
+	_check(boss.big_fireballs == 1 and _events(boss, "round").size() == 4, "fifth normal attack replaced by one big fireball")
+	_check(_named("operator_big_fireball.gd").size() == 1, "big fireball node in flight")
+	_advance_world(boss, 1.6)
+	_check(_named("operator_big_fireball.gd").is_empty(), "big fireball exploded near the target")
+	_check(probe.hits.size() == 1 and is_equal_approx(float(probe.hits[0]["damage"]), 2.5) and probe.hits[0]["kind"] == &"spell", "blast deals 2.5 spell")
+	var fields: Array[Node] = _named("operator_burn_field.gd")
+	_check(fields.size() == 1 and _near(float(fields[0].get("radius")), 28.0, 0.001), "blast leaves a burning field as large as the blast")
+	_check(_near(FIELDS.resist_penalty(w), 0.5, 0.0001) and _near(float(w.call("get_magic_resistance")), base_resistance - 0.5, 0.0001), "magic resistance -0.5 while debuffed")
+	_advance_world(boss, 1.05)
+	_check(probe.hits.size() == 2 and is_equal_approx(float(probe.hits[1]["damage"]), 0.5) and probe.hits[1]["kind"] == &"spell", "standing in the field burns 0.5 spell per second")
+	probe.position = Vector2(400, 400)
+	_advance_world(boss, 2.1)
+	_check(probe.hits.size() == 2, "leaving the field stops the burn")
+	_check(fields.size() == 1 and is_instance_valid(fields[0]) and int(fields[0].get("ticks")) == 3, "field ticks three times over 3s")
+	_check(FIELDS.resist_penalty(w) == 0.0 and not w.has_meta(FIELDS.RESIST_KEY), "resistance debuff expires after 3s")
+	_advance_world(boss, 0.4)
+	_check(boss.big_fireballs == 2 and _events(boss, "round").size() == 8, "tenth normal attack is the next big fireball")
+	AFFLICTIONS.apply_resist_down(probe, 3.0, 0.5, room)
+	probe.is_dead = true
+	_advance_world(boss, DT)
+	_check(probe.get_node_or_null("OperatorAfflictions") == null or probe.get_node("OperatorAfflictions").is_queued_for_deletion(), "dead unit drops its statuses")
+	_check(not probe.has_meta(FIELDS.RESIST_KEY), "debuff metadata removed on death")
+
+## 安洁莉娜俯冲：只沿上下左右，占用普攻出手时机，起手0.8秒预警，略快于移速冲160px宽64px，
+## 命中1.5物理并浮空2秒；浮空不能移动/翻滚，地面近战不选；领域期间不用；CD15秒。
+func _test_angelina_dive() -> void:
+	var victim: Variant = _member(Vector2(100, 0), "kingslayer")
+	var side: Variant = _member(Vector2(100, 26))
+	var outside: Variant = _member(Vector2(100, 60))
+	for unit: Variant in [victim, side]:
+		unit.dev_invincible = false
+		unit.current_hp = 30.0
+		unit.shield_cells = 0.0
+	var probe: DamageProbe = _probe(Vector2(110, -10))
+	var boss: Variant = _boss("enemy_angelina", Vector2.ZERO, true, {"first_skill_delay": 100.0, "move_speed": 34.0})
+	var base_speed: float = float(victim.call("_get_effective_move_spped"))
+	_advance_world(boss, 5.95)
+	_check(_events(boss, "dive").is_empty(), "dive waits for cooldown and the next attack slot (normal attack at 4.5s, dive at 6.0s)")
+	_advance_world(boss, 0.15)
+	var rounds_before: int = _events(boss, "round").size()
+	_check(_events(boss, "dive").size() == 1 and boss.get("_dive_phase") == &"windup" and boss.get("_dive_warning") != null, "dive winds up with a warning band")
+	_check(boss.get("_dive_dir") == Vector2.RIGHT, "dive snaps to a cardinal direction")
+	_advance_world(boss, 0.6)
+	_check(boss.position.length() < 0.01 and boss.get("_dive_phase") == &"windup", "boss holds still during the 0.8s windup")
+	_advance_world(boss, 0.25)
+	var dash_start: Vector2 = boss.position
+	_advance_world(boss, 1.0)
+	var dash_speed: float = (boss.position - dash_start).length()
+	_check(dash_speed > 34.0 and dash_speed < 34.0 * 1.6, "dive is only slightly faster than walking (%.1f px/s vs 34)" % dash_speed)
+	_advance_world(boss, 0.9)
+	_check(boss.get("_dive_phase") == &"dash", "still diving across the squad")
+	_check(probe.hits.size() == 1 and is_equal_approx(float(probe.hits[0]["damage"]), 1.5) and probe.hits[0]["kind"] == &"direct", "dive deals 1.5 physical")
+	_check(FIELDS.airborne(victim) and FIELDS.airborne(side) and FIELDS.airborne(probe) and not FIELDS.airborne(outside), "hit units become airborne, 60px off the line does not")
+	_check(float(victim.call("_get_effective_move_spped")) == 0.0, "airborne cannot move")
+	_check(int(victim.get("dodge_charges")) > 0 and not victim.request_dodge(Vector2.RIGHT), "airborne cannot roll")
+	_check(victim.centurion_stun_left <= 0.0 and not victim.status.is_stunned(), "airborne can still attack (not stunned)")
+	var enemy: Variant = load("res://resources/enemies/common/chapter4_actor.gd").new()
+	enemy.configure(load("res://resources/config/chapter4_unit_catalog.gd").actor_config("rhodes_melee"), "enemy", null, Vector2.ZERO)
+	enemy.position = Vector2(100, 12)
+	room.add_child(enemy)
+	enemy.set_physics_process(false)
+	var chosen: Node2D = enemy.choose_target()
+	_check(chosen != victim and chosen != side, "ground melee does not pick airborne members")
+	_advance_world(boss, 1.9)
+	_check(boss.get("_dive_phase") == &"" and boss.position.x > 150.0, "dive travels ~160px (x=%.1f)" % boss.position.x)
+	_check(_events(boss, "round").size() == rounds_before, "no normal attacks during the dive")
+	_check(_events(boss, "dive_hit").size() == 3, "victim, side member and support in the 64px band are hit (got %d)" % _events(boss, "dive_hit").size())
+	_check(not FIELDS.airborne(victim) and _near(float(victim.call("_get_effective_move_spped")), base_speed, 0.01), "airborne ends after 2s and movement returns")
+	_check(victim.request_dodge(Vector2.RIGHT), "rolling allowed again after landing")
+	boss.set("_dive_left", 0.0)
+	boss.set("_attack_left", 0.0)
+	boss.skill_phase = &"active"
+	_check(not bool(boss.call("_try_begin_dive", victim)), "no dive while the domain is active")
+	boss.skill_phase = &"cooldown"
+	boss.skill_left = 100.0
+	_check(not bool(boss.call("_try_begin_dive", outside)), "diagonal target outside the cardinal 64px band is not dived")
+	boss.call("_end_dive")
+	boss.set("_dive_left", 15.0)
+	_advance_world(boss, 16.6)
+	var dives: Array[Dictionary] = _events(boss, "dive")
+	_check(dives.size() >= 2, "dive comes back after its 15s cooldown")
+	enemy.queue_free()
+
+## 大火球撞墙即爆、飞满射程也爆（真实物理墙体）。
+func _test_fireball_obstacle() -> void:
+	var wall: StaticBody2D = StaticBody2D.new()
+	wall.collision_layer = 1
+	var shape: CollisionShape2D = CollisionShape2D.new()
+	var rect: RectangleShape2D = RectangleShape2D.new()
+	rect.size = Vector2(8, 80)
+	shape.shape = rect
+	wall.add_child(shape)
+	wall.position = Vector2(60, 0)
+	room.add_child(wall)
+	for _frame: int in range(3):
+		await physics_frame
+	var ball: Node2D = (load(BIG_FIREBALL_PATH) as Script).new() as Node2D
+	ball.set("direction", Vector2.RIGHT)
+	room.add_child(ball)
+	ball.set_physics_process(false)
+	for _frame: int in range(240):
+		if bool(ball.get("exploded")):
+			break
+		ball.call("_physics_process", DT)
+	_check(bool(ball.get("exploded")) and ball.global_position.x < 57.0, "big fireball bursts on the wall (x=%.1f)" % ball.global_position.x)
+	var free_ball: Node2D = (load(BIG_FIREBALL_PATH) as Script).new() as Node2D
+	free_ball.set("direction", Vector2.LEFT)
+	free_ball.set("max_distance", 50.0)
+	free_ball.position = Vector2(0, -150)
+	room.add_child(free_ball)
+	free_ball.set_physics_process(false)
+	for _frame: int in range(120):
+		if bool(free_ball.get("exploded")):
+			break
+		free_ball.call("_physics_process", DT)
+	_check(bool(free_ball.get("exploded")) and _near(float(free_ball.get("traveled")), 50.0, 0.01), "big fireball bursts at the end of its range")
+	await process_frame
 
 ## 四名干员Boss死亡：倒地身体先出现，播完倒地动作短暂停留后淡出释放，本体同样离场，不留在原地。
 func _test_corpse_fade() -> void:

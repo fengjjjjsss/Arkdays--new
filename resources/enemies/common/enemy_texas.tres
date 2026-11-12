@@ -46,3 +46,4 @@ sword_hit_radius = 10.0
 sword_damage = 1.0
 sword_stun = 0.5
 sword_hit_lockout = 0.6
+rain_cooldown = 12.0

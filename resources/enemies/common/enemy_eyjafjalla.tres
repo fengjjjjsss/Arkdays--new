@@ -43,3 +43,5 @@ skill_projectile_damage = 1.5
 skill_projectile_kind = &"spell"
 windmill_ways = 5
 windmill_degrees_per_second = 90.0
+big_fireball_every = 5
+resist_down = 0.5

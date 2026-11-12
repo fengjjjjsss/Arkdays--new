@@ -244,6 +244,8 @@ func request_manual_dodge() -> bool:
 func request_dodge(dir: Vector2) -> bool:
 	if centurion_stun_left > 0.0 or status.is_stunned() or role_id != "kingslayer" or is_downed or dodge_charges <= 0 or dodge_time_left > 0.0 or dir.length_squared() < 0.01:
 		return false
+	if OPERATOR_FIELDS.airborne(self):
+		return false ## 安洁莉娜浮空：不能翻滚。
 	dodge_charges -= 1
 	_dodge_dir = dir.normalized()
 	_dodge_duration = 0.25 if sprint_time_left > 0.0 else 0.4
@@ -1181,6 +1183,8 @@ func request_w_platform_toggle() -> bool:
 		return false
 	if is_downed or centurion_stun_left > 0.0 or status.is_stunned() or _transition_left > 0.0 or mount_cooldown > 0.0:
 		return false
+	if OPERATOR_FIELDS.airborne(self):
+		return false ## 浮空中不能上下台或交接。
 	if try_handoff():
 		return true
 	if is_elevated:

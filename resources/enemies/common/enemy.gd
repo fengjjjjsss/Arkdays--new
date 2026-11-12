@@ -684,7 +684,7 @@ const ELEVATED_TARGET_THREAT_MULTIPLIER := 0.6
 
 ## 兼容碎骨架枪与通用高台占位；只影响评分，不改变命中/射程/动作锁。
 func _target_is_elevated(candidate: Node2D) -> bool:
-	return candidate != null and (candidate.get("is_elevated") == true or candidate.get("on_platform") == true or bool(candidate.get_meta(&"on_platform", false)))
+	return candidate != null and (candidate.get("is_elevated") == true or candidate.get("on_platform") == true or bool(candidate.get_meta(&"on_platform", false)) or OPERATOR_FIELDS.airborne(candidate))
 
 ## Boss威胁=最近2秒实际扣血+未来2秒可造成伤害；普通怪按有效距离。
 func _target_score(candidate: Player) -> float:
@@ -777,7 +777,7 @@ func get_defense() -> float:
 
 ## 法术抗性与防御独立；破防及精英防御不影响法抗。
 func get_magic_resistance() -> float:
-	return maxf(0.0, (config.magic_resistance if config != null else 0.0) + _room_enemy_stat_bonus(&"enemy_magic_resistance_bonus") + preload("res://scene/chapter5/chapter5_boss_auras.gd").resistance_bonus(self) - _arts_shred - _spell_penetration)
+	return maxf(0.0, (config.magic_resistance if config != null else 0.0) + _room_enemy_stat_bonus(&"enemy_magic_resistance_bonus") + preload("res://scene/chapter5/chapter5_boss_auras.gd").resistance_bonus(self) - _arts_shred - _spell_penetration - OPERATOR_FIELDS.resist_penalty(self))
 
 
 ## 统一计算受伤量：法术总是扣法抗，其余攻击沿用防御与半点保底。

@@ -166,7 +166,7 @@ func _find_player() -> Player:
 
 ## Platform height protects allies from ground swords.
 func _player_elevated(player: Player) -> bool:
-	return bool(player.get_meta(&"on_platform", false)) or (player is SkullActor and (player as SkullActor).is_elevated)
+	return bool(player.get_meta(&"on_platform", false)) or (player is SkullActor and (player as SkullActor).is_elevated) or OPERATOR_FIELDS.airborne(player)
 
 ## Ordinary weapon reach is separate from body contact radius.
 func _attack_range() -> float:

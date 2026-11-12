@@ -6,6 +6,8 @@
 ##   active 按半开区间 [0,duration) 用"轮次序号×间隔"调度，不累计浮点误差，结束时不补发。
 ##   普通攻击按"轮次起点间隔"计时；轮内逐发由有限发射队列执行，人物八帧动作只播一次。
 ##   眩晕期间技能时钟照常走、领域照常存在，但不移动不开火，并丢弃尚未发出的队列。
+##   副技能（能天使远距离瞄准、德克萨斯小剑雨、艾雅法拉大火球、安洁莉娜俯冲）各有独立冷却，
+##   冷却在眩晕期间照常推进；眩晕撤回未锁定的瞄准框、未落下的剑雨批次并中止俯冲。
 extends Enemy
 class_name OperatorBoss
 
@@ -17,6 +19,13 @@ const BOSS_AURAS: Script = preload("res://scene/chapter5/chapter5_boss_auras.gd"
 const PROJECTILE: Script = preload("res://scene/chapter5/operator_boss_projectile.gd")
 const FIELD_SCRIPT: Script = preload("res://scene/chapter5/operator_boss_field.gd")
 const SLASH_FX: Script = preload("res://scene/chapter4/chapter4_slash_fx.gd")
+const AIM_MARKER: Script = preload("res://scene/chapter5/operator_aim_marker.gd")
+const SWORD_BURST: Script = preload("res://scene/chapter5/operator_sword_burst.gd")
+const BIG_FIREBALL: Script = preload("res://scene/chapter5/operator_big_fireball.gd")
+const AFFLICTIONS: Script = preload("res://scene/chapter5/operator_afflictions.gd")
+const BODY_MASK: int = 1 | 16 | 128 ## 平时的碰撞掩码：墙体、残骸与支援兵身体。
+const DIVE_MASK: int = 1 | 16 ## 俯冲只被墙体与残骸挡住，穿过支援兵身体。
+const DIVE_TRAIL_SECONDS: float = 0.05 ## 俯冲风痕生成间隔（纯显示）。
 const SOURCE_BODY_HEIGHT: float = 117.0 ## 八帧图集内待机可见身高（352格内，约4纹素/世界像素）。
 const SCAN_INTERVAL: float = 0.2 ## 索敌刷新间隔。
 const ELEVATED_PENALTY: float = 48.0 ## 远程对高台目标按额外距离评分（同第四章）。
@@ -65,6 +74,24 @@ var _station: Vector2 = Vector2(INF, INF) ## 远程当前站位；INF=原地或�
 var _station_left: float = 0.0 ## 距下次重算站位。
 var _station_aim: Vector2 = Vector2(INF, INF) ## 计算站位时的目标位置，目标走远即重算。
 var _forced_left: float = 0.0 ## 防放风筝强制换人后的锁定秒数。
+var _markers: Array = [] ## 能天使瞄准方框（可能已释放，逐个校验）。
+var far_volleys: int = 0 ## 累计瞄准射击轮数（测试读取）。
+var _rain_left: float = 0.0 ## 德克萨斯小剑雨冷却剩余。
+var _rain_volleys_left: int = 0 ## 本次小剑雨尚未施放的批数。
+var _rain_next_left: float = 0.0 ## 距下一批小剑雨。
+var _rain_busy_left: float = 0.0 ## 小剑雨最后一批落完前的剩余秒数；>0 时大剑雨顺延。
+var rain_casts: int = 0 ## 累计小剑雨施放次数（测试读取）。
+var _normal_rounds: int = 0 ## 普通攻击轮数（艾雅法拉大火球计数）。
+var big_fireballs: int = 0 ## 累计大火球数（测试读取）。
+var _dive_left: float = 0.0 ## 安洁莉娜俯冲冷却剩余。
+var _dive_phase: StringName = &"" ## 空 / windup / dash
+var _dive_clock: float = 0.0
+var _dive_dir: Vector2 = Vector2.ZERO ## 起手锁定方向，不逐帧追踪。
+var _dive_remaining: float = 0.0 ## 剩余可冲距离（起手时按墙体截短）。
+var _dive_hits: Dictionary = {} ## 本次俯冲已命中的单位实例ID。
+var _dive_trail_left: float = 0.0
+var _dive_warning: Node2D = null ## 起手预警带。
+var dive_casts: int = 0 ## 累计俯冲次数（测试读取）。
 
 ## 配置体型、受击体积与碰撞层；关闭接触伤害。
 func _ready() -> void:
@@ -73,7 +100,7 @@ func _ready() -> void:
 	rng.randomize()
 	add_to_group(&"operator_boss")
 	collision_layer = 4 | 256
-	collision_mask = 1 | 16 | 128
+	collision_mask = BODY_MASK
 	touch_damage_area.monitoring = false
 	animated_sprite.centered = false
 	animated_sprite.offset = Vector2(-176.0, -263.0)
@@ -88,6 +115,8 @@ func _ready() -> void:
 		set_meta(&"ranged_attacker", true) ## 远程Boss与远程敌人一样看不见隐匿目标。
 	skill_phase = &"wait"
 	skill_left = data.first_skill_delay
+	_rain_left = data.rain_first_delay
+	_dive_left = data.dive_first_delay
 	_set_anim(&"idle", true)
 
 ## 地面网格与第四章Boss一致：读取房间实际瓦片碰撞。
@@ -109,6 +138,7 @@ func _physics_process(delta: float) -> void:
 			_target_ref = weakref(picked) if picked != null else null
 			_scan_left = SCAN_INTERVAL
 	_tick_skill_clock(delta)
+	_tick_secondary_clocks(delta)
 	if field != null:
 		field.call("step", delta, global_position, ally_units())
 	velocity = Vector2.ZERO
@@ -119,6 +149,8 @@ func _physics_process(delta: float) -> void:
 	_attack_left = maxf(0.0, _attack_left - delta * BOSS_AURAS.attack_rate_scale(self))
 	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
 	_process_shots()
+	if data.rain_cooldown > 0.0:
+		_step_sword_rain(delta)
 	if data.melee_damage > 0.0:
 		_step_melee(delta)
 	else:
@@ -137,7 +169,7 @@ func _tick_skill_clock(delta: float) -> void:
 			if skill_left <= 0.0:
 				skill_phase = &"ready"
 		&"ready":
-			if not status.is_stunned() and _alive(current_target()):
+			if not status.is_stunned() and _alive(current_target()) and _rain_volleys_left <= 0 and _rain_busy_left <= 0.0 and _dive_phase == &"":
 				_begin_windup()
 		&"windup":
 			skill_left -= delta
@@ -246,13 +278,30 @@ func _fire_windmill(at: float) -> void:
 ## 技能生效与起手期间普通攻击被替换；其余按轮次起点间隔开火。
 func _step_ranged(delta: float) -> void:
 	var target: Node2D = current_target()
+	if _dive_phase != &"":
+		_step_dive(delta)
+		return
+	if _try_begin_dive(target):
+		return
 	var replaced: bool = skill_phase == &"active" or skill_phase == &"windup"
 	if not replaced and _attack_left <= 0.0 and _alive(target):
 		var distance: float = global_position.distance_to(target.global_position)
 		if distance <= data.attack_range and _line_clear(_muzzle_center(), target.global_position):
-			_attack_left = data.attack_interval
-			_queue_round(data.attack_count, data.attack_shot_gap, data.attack_fan_degrees, data.attack_spread_degrees, data.projectile_damage, data.projectile_kind, target)
+			_fire_normal_round(target, distance)
 	_move_ranged(delta, target)
+
+## 一轮普通攻击：能天使远距离改为瞄准射击（间隔更长），艾雅法拉每第N轮改为大火球，其余照常排队发射。
+func _fire_normal_round(target: Node2D, distance: float) -> void:
+	if data.far_mode_distance > 0.0 and distance > data.far_mode_distance:
+		_attack_left = data.far_attack_interval
+		_begin_far_volley(target)
+		return
+	_attack_left = data.attack_interval
+	_normal_rounds += 1
+	if data.big_fireball_every > 0 and _normal_rounds % data.big_fireball_every == 0:
+		_fire_big_fireball(target)
+		return
+	_queue_round(data.attack_count, data.attack_shot_gap, data.attack_fan_degrees, data.attack_spread_degrees, data.projectile_damage, data.projectile_kind, target)
 
 ## 远程走位：当前位置在射程带内、有视线且四周开阔就站定输出；否则走向就近的合法站位。
 ## 站位沿用第四章 _reachable_attack_position 的连通区广度搜索，另要求离墙一格、头顶不贴墙，
@@ -580,6 +629,11 @@ func _cancel_actions() -> void:
 	if _dash_left > 0.0:
 		_dash_left = 0.0
 		_dash_cooldown = data.dash_cooldown
+	_cancel_markers()
+	if _rain_volleys_left > 0:
+		_rain_volleys_left = 0
+		_rain_left = data.rain_cooldown
+	_end_dive()
 	velocity = Vector2.ZERO
 
 # ---------------------------------------------------------------------------
@@ -637,8 +691,9 @@ func _alive(node: Variant) -> bool:
 		return false
 	return unit.get("current_hp") == null or float(unit.get("current_hp")) > 0.0
 
+## 高台或浮空：近战与俯冲都打不到，远程照常。
 func _elevated(unit: Node) -> bool:
-	return unit.get("is_elevated") == true or unit.get("on_platform") == true
+	return unit.get("is_elevated") == true or unit.get("on_platform") == true or OPERATOR_FIELDS.airborne(unit)
 
 ## 墙体遮挡（世界层），角色不遮挡。
 func _line_clear(from: Vector2, to: Vector2) -> bool:
@@ -781,4 +836,277 @@ func _play_death_animation() -> void:
 ## 换房/重置直接释放时也撤去领域与特效。
 func _exit_tree() -> void:
 	_shots.clear()
+	_cancel_markers()
 	_shutdown_skill_state()
+
+# ---------------------------------------------------------------------------
+# 副技能
+# ---------------------------------------------------------------------------
+
+## 副技能冷却：与主技能时钟一样在眩晕期间照常推进；施放过程中不计。
+func _tick_secondary_clocks(delta: float) -> void:
+	_rain_busy_left = maxf(0.0, _rain_busy_left - delta)
+	if _rain_volleys_left <= 0:
+		_rain_left = maxf(0.0, _rain_left - delta)
+	if _dive_phase == &"":
+		_dive_left = maxf(0.0, _dive_left - delta)
+
+## 能天使远距离模式：目标周围出现四个瞄准方框，一秒内抖动收拢并锁定，随后长弹从天而降。
+func _begin_far_volley(target: Node2D) -> void:
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	var offset: Vector2 = target.global_position - global_position
+	if absf(offset.x) > 0.01:
+		facing = offset.normalized()
+	_prune_markers()
+	var count: int = maxi(1, data.attack_count)
+	var base: float = rng.randf() * TAU
+	for index: int in range(count):
+		var angle: float = base + TAU * float(index) / float(count) + rng.randf_range(-0.3, 0.3)
+		var marker: Node2D = AIM_MARKER.new() as Node2D
+		marker.set("target_ref", weakref(target))
+		marker.set("source_ref", weakref(self))
+		marker.set("start_offset", Vector2.from_angle(angle) * data.far_marker_spread * rng.randf_range(0.6, 1.0))
+		marker.set("final_offset", Vector2.from_angle(angle + rng.randf_range(-0.5, 0.5)) * rng.randf_range(minf(1.5, data.far_final_spread), data.far_final_spread))
+		marker.set("lock_seconds", data.far_lock_seconds)
+		marker.set("fall_seconds", data.far_fall_seconds)
+		marker.set("hit_radius", data.far_hit_radius)
+		marker.set("damage", data.projectile_damage)
+		marker.set("damage_kind", data.projectile_kind)
+		parent.add_child(marker)
+		_markers.append(marker)
+	far_volleys += 1
+	_log("far_round", count)
+	_play_once(&"attack", RANGED_POSE_SECONDS)
+	OperatorBossFx.burst(self, &"muzzle_sniper", _muzzle_center(), Vector2.UP, 0.06)
+
+## 撤回仍在锁定阶段的瞄准方框；已冻结落点的长弹照常落下。
+func _cancel_markers() -> void:
+	for raw: Variant in _markers:
+		if is_instance_valid(raw):
+			(raw as Node).call("cancel")
+	_markers.clear()
+
+## 去掉已释放的方框引用，列表不随战斗时长增长。
+func _prune_markers() -> void:
+	var kept: Array = []
+	for raw: Variant in _markers:
+		if is_instance_valid(raw) and not (raw as Node).is_queued_for_deletion():
+			kept.append(raw)
+	_markers = kept
+
+## 德克萨斯小剑雨：冷却好且大剑雨未起手/生效时，对射程内队员脚下分两批定向落剑。
+func _step_sword_rain(delta: float) -> void:
+	if _rain_volleys_left > 0:
+		_rain_next_left -= delta
+		if _rain_next_left <= 0.0:
+			_cast_rain_volley()
+		return
+	if _rain_left > 0.0 or skill_phase == &"windup" or skill_phase == &"active":
+		return
+	if _rain_targets().is_empty():
+		return
+	_rain_volleys_left = maxi(1, data.rain_volleys)
+	rain_casts += 1
+	_log("rain_start")
+	_cast_rain_volley()
+
+## 小剑雨目标：射程内存活的玩家小队成员，按距离由近到远，最多三人。
+func _rain_targets() -> Array[Node2D]:
+	var result: Array[Node2D] = []
+	for node: Node in get_tree().get_nodes_in_group(&"player"):
+		if _alive(node) and global_position.distance_to((node as Node2D).global_position) <= data.rain_range:
+			result.append(node as Node2D)
+	var center: Vector2 = global_position
+	result.sort_custom(func(a: Node2D, b: Node2D) -> bool: return center.distance_squared_to(a.global_position) < center.distance_squared_to(b.global_position))
+	if result.size() > data.rain_max_targets:
+		result.resize(data.rain_max_targets)
+	return result
+
+## 一批小剑雨：每名目标脚下锁定一片；最后一批之后开始冷却。
+func _cast_rain_volley() -> void:
+	var parent: Node = get_parent()
+	var targets: Array[Node2D] = _rain_targets()
+	for unit: Node2D in targets:
+		if parent == null:
+			break
+		var burst: Node2D = SWORD_BURST.new() as Node2D
+		burst.set("radius", data.rain_radius)
+		burst.set("sword_count", data.rain_swords)
+		burst.set("warning", data.sword_warning)
+		burst.set("fall", data.sword_fall)
+		burst.set("hit_radius", data.sword_hit_radius)
+		burst.set("sword_damage", data.sword_damage)
+		burst.set("sword_stun", data.sword_stun)
+		burst.set("hit_lockout", data.sword_hit_lockout)
+		burst.set("source_ref", weakref(self))
+		burst.position = (parent as Node2D).to_local(unit.global_position) if parent is Node2D else unit.global_position
+		parent.add_child(burst)
+	_rain_volleys_left -= 1
+	_rain_next_left = data.rain_volley_gap
+	var landing: float = data.sword_warning + data.sword_fall + SWORD_BURST.SWORD_GAP * float(maxi(0, data.rain_swords - 1))
+	_rain_busy_left = maxf(_rain_busy_left, landing + data.rain_volley_gap * float(_rain_volleys_left))
+	if _rain_volleys_left <= 0:
+		_rain_left = data.rain_cooldown
+	_log("rain_volley", targets.size())
+
+## 艾雅法拉第N次普通攻击：替换为一枚朝目标慢速飞行的大火球。
+func _fire_big_fireball(target: Node2D) -> void:
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	var offset: Vector2 = target.global_position - global_position
+	if absf(offset.x) > 0.01:
+		facing = offset.normalized()
+	var origin: Vector2 = _muzzle_center()
+	var aim: Vector2 = origin.direction_to(target.global_position)
+	if aim.is_zero_approx():
+		aim = facing if not facing.is_zero_approx() else Vector2.RIGHT
+	var ball: Node2D = BIG_FIREBALL.new() as Node2D
+	ball.set("direction", aim)
+	ball.set("speed", data.big_fireball_speed)
+	ball.set("max_distance", data.attack_range)
+	ball.set("radius", data.big_fireball_radius)
+	ball.set("fuse_radius", data.big_fireball_fuse)
+	ball.set("blast_radius", data.big_fireball_blast)
+	ball.set("damage", data.big_fireball_damage)
+	ball.set("damage_kind", data.projectile_kind)
+	ball.set("burn_seconds", data.burn_seconds)
+	ball.set("burn_damage", data.burn_damage)
+	ball.set("resist_amount", data.resist_down)
+	ball.set("resist_seconds", data.resist_down_seconds)
+	ball.set("source_ref", weakref(self))
+	ball.set("room_ref", weakref(parent))
+	ball.position = (parent as Node2D).to_local(origin) if parent is Node2D else origin
+	ball.z_index = 4
+	parent.add_child(ball)
+	big_fireballs += 1
+	_log("big_fireball")
+	_play_once(&"attack", RANGED_POSE_SECONDS)
+	OperatorBossFx.burst(self, &"muzzle_fire", origin, aim, 0.12)
+
+## 安洁莉娜俯冲：只沿上下左右；领域起手/生效期间与普攻冷却未好时不用。目标须落在该方向
+## 俯冲带内（距离不超过俯冲长度、横向不超过半宽）且脚下连线无墙，起手锁定方向并显示预警带。
+func _try_begin_dive(target: Node2D) -> bool:
+	if data.dive_cooldown <= 0.0 or _dive_left > 0.0 or not _alive(target) or _elevated(target):
+		return false
+	if skill_phase == &"windup" or skill_phase == &"active" or _attack_left > 0.0:
+		return false ## 俯冲占用一次普通攻击的出手时机，结束后重新计普攻间隔。
+	var offset: Vector2 = target.global_position - global_position
+	var direction: Vector2 = _cardinal(offset)
+	var along: float = offset.dot(direction)
+	if along < 1.0 or along > data.dive_length or absf(offset.dot(direction.orthogonal())) > data.dive_width * 0.5:
+		return false
+	if not _line_clear(global_position + Vector2(0.0, -3.0), target.global_position + Vector2(0.0, -3.0)):
+		return false
+	_dive_dir = direction
+	if absf(_dive_dir.x) > 0.01:
+		facing = _dive_dir
+	_dive_phase = &"windup"
+	_dive_clock = 0.0
+	_dive_trail_left = 0.0
+	_dive_hits.clear()
+	_dive_remaining = _clear_distance(global_position, _dive_dir, data.dive_length)
+	var warning: DiveWarning = DiveWarning.new()
+	warning.direction = _dive_dir
+	warning.length = _dive_remaining
+	warning.width = data.dive_width
+	warning.show_behind_parent = true
+	add_child(warning)
+	_dive_warning = warning
+	dive_casts += 1
+	_log("dive")
+	return true
+
+## 俯冲推进：起手预警结束后按真实碰撞高速位移，逐帧扫掠路径上的我方单位；撞墙或冲满即停。
+func _step_dive(delta: float) -> void:
+	_dive_clock += delta
+	if _dive_phase == &"windup":
+		if _dive_clock < data.dive_windup:
+			return
+		_dive_phase = &"dash"
+		_free_dive_warning()
+		collision_mask = DIVE_MASK
+	var previous: Vector2 = global_position
+	var step: float = minf(_dive_remaining, _get_speed() * data.dive_speed_scale * delta)
+	if step <= 0.0:
+		_end_dive()
+		return
+	velocity = _dive_dir * step / maxf(delta, 0.000001)
+	move_and_slide()
+	var traveled: float = previous.distance_to(global_position)
+	_dive_remaining = maxf(0.0, _dive_remaining - traveled)
+	_sweep_dive(previous, global_position)
+	_dive_trail_left -= delta
+	if traveled > 0.1 and _dive_trail_left <= 0.0:
+		_dive_trail_left = DIVE_TRAIL_SECONDS
+		OperatorBossFx.burst(self, &"muzzle_wind", global_position + Vector2(0.0, -10.0), _dive_dir, 0.2)
+	if _dive_remaining <= 0.0 or traveled < step * 0.8:
+		_end_dive()
+
+## 扫掠本帧位移线段：宽度内、未被墙隔开的地面我方单位各命中一次，未受保护者浮空。
+func _sweep_dive(start: Vector2, finish: Vector2) -> void:
+	var travel: Vector2 = finish - start
+	for unit: Node2D in ally_units():
+		var key: int = unit.get_instance_id()
+		if _dive_hits.has(key) or _elevated(unit):
+			continue
+		if travel.length() > 0.001 and (unit.global_position - start).dot(travel.normalized()) < 0.0:
+			continue
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(unit.global_position, start, finish)
+		if unit.global_position.distance_to(nearest) > data.dive_width * 0.5:
+			continue
+		if not _line_clear(nearest + Vector2(0.0, -3.0), unit.global_position + Vector2(0.0, -3.0)):
+			continue
+		_dive_hits[key] = true
+		var shielded: bool = AFFLICTIONS.shielded(unit)
+		_hit_unit(unit, data.dive_damage, data.dive_kind)
+		if not shielded:
+			AFFLICTIONS.apply_airborne(unit, data.dive_airborne, get_parent())
+		_log("dive_hit")
+
+## 俯冲结束（冲满、撞墙、眩晕或死亡）：恢复碰撞掩码，撤去预警并开始冷却。
+func _end_dive() -> void:
+	if _dive_phase == &"":
+		return
+	_dive_phase = &""
+	_dive_left = data.dive_cooldown
+	_dive_remaining = 0.0
+	_attack_left = maxf(_attack_left, data.attack_interval)
+	collision_mask = BODY_MASK
+	velocity = Vector2.ZERO
+	_free_dive_warning()
+
+## 释放起手预警带。
+func _free_dive_warning() -> void:
+	if _dive_warning != null and is_instance_valid(_dive_warning):
+		_dive_warning.queue_free()
+	_dive_warning = null
+
+## 俯冲方向吸附到上下左右（同黑蓑突刺）。
+func _cardinal(offset: Vector2) -> Vector2:
+	if absf(offset.x) >= absf(offset.y):
+		return Vector2.RIGHT if offset.x >= 0.0 else Vector2.LEFT
+	return Vector2.DOWN if offset.y >= 0.0 else Vector2.UP
+
+## 墙体射线截短俯冲距离（同黑蓑突刺），留出身体半径。
+func _clear_distance(origin: Vector2, direction: Vector2, length: float) -> float:
+	if length <= 0.001 or not is_inside_tree():
+		return 0.0
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(origin, origin + direction * length, DIVE_MASK)
+	query.hit_from_inside = true
+	query.exclude = [get_rid()]
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
+	return maxf(0.0, origin.distance_to(hit["position"]) - 6.0) if not hit.is_empty() else length
+
+## 俯冲预警带：起手期间在地面画出锁定方向上真实的判定宽度与长度（同黑蓑突刺预警）。
+class DiveWarning extends Node2D:
+	var direction: Vector2 = Vector2.RIGHT ## 锁定方向。
+	var length: float = 0.0 ## 截墙后的俯冲长度。
+	var width: float = 64.0 ## 判定宽度。
+
+	## 半透明红色矩形，从Boss脚下沿方向展开。
+	func _draw() -> void:
+		var side: Vector2 = direction.orthogonal() * width * 0.5
+		draw_colored_polygon(PackedVector2Array([-side, side, direction * length + side, direction * length - side]), Color(0.9, 0.2, 0.25, 0.25))

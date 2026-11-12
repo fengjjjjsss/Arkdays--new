@@ -1130,8 +1130,9 @@ func reduce_skill_cooldown(seconds: float) -> float:
 
 
 ## 三名角色共用每角色法抗访问器；不受物理防御或站台影响。
+## 艾雅法拉大火球的法抗降低在此扣减；负值由 damage_after_magic_resistance 按0结算。
 func get_magic_resistance() -> float:
-	return GameState.get_magic_resistance_bonus(effect_role())
+	return GameState.get_magic_resistance_bonus(effect_role()) - OPERATOR_FIELDS.resist_penalty(self)
 
 ## 医疗恢复使用角色真实生命上限；队伍角色可覆写。
 func get_max_health() -> int:

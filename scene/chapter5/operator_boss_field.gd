@@ -72,18 +72,32 @@ func _resolve_sword(point: Vector2, allies: Array[Node2D]) -> void:
 			continue
 		_lockouts[key] = hit_lockout
 		sword_hits += 1
-		var protected: bool = unit.get("is_invincible") == true or unit.get("dev_invincible") == true or float(unit.get("dodge_protection_left") if unit.get("dodge_protection_left") != null else 0.0) > 0.0
-		if unit.has_method("take_unit_damage"):
-			unit.call("take_unit_damage", sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), &"spell", "enemy")
-		elif unit.has_method("take_damage"):
-			unit.call("receive_attack", sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), &"spell", get_parent()) if unit.has_method("receive_attack") else unit.call("take_damage", sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), &"spell")
-		if protected:
-			continue ## 无敌/翻滚保护期间命中不眩晕。
-		var status: Variant = unit.get("status")
-		if status is ActorStatus:
-			(status as ActorStatus).apply_stun(sword_stun)
-		elif unit.has_method("apply_stun"):
-			unit.call("apply_stun", sword_stun)
+		strike(unit, sword_damage + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(get_parent(), &"spell"), sword_stun, get_parent())
+
+## 可被落剑命中：存活、未倒地、仍在场的二维单位（德克萨斯小剑雨按组扫描时使用）。
+static func can_strike(node: Variant) -> bool:
+	if not is_instance_valid(node) or not node is Node2D:
+		return false
+	var unit: Node2D = node as Node2D
+	if not unit.is_inside_tree() or unit.is_queued_for_deletion() or unit.get("is_dead") == true or unit.get("is_downed") == true:
+		return false
+	return unit.get("current_hp") == null or float(unit.get("current_hp")) > 0.0
+
+## 一把剑命中一名我方单位：法术伤害（已含光环加值）后附加眩晕；无敌/翻滚保护期间不眩晕。
+## 大剑雨与德克萨斯小剑雨共用同一结算。
+static func strike(unit: Node, amount: float, stun: float, attacker: Node) -> void:
+	var protected: bool = unit.get("is_invincible") == true or unit.get("dev_invincible") == true or float(unit.get("dodge_protection_left") if unit.get("dodge_protection_left") != null else 0.0) > 0.0
+	if unit.has_method("take_unit_damage"):
+		unit.call("take_unit_damage", amount, &"spell", "enemy")
+	elif unit.has_method("take_damage"):
+		unit.call("receive_attack", amount, &"spell", attacker) if unit.has_method("receive_attack") else unit.call("take_damage", amount, &"spell")
+	if protected:
+		return
+	var status: Variant = unit.get("status")
+	if status is ActorStatus:
+		(status as ActorStatus).apply_stun(stun)
+	elif unit.has_method("apply_stun"):
+		unit.call("apply_stun", stun)
 
 ## 实时进出：范围内登记修正，离开立即撤销，没有离场残留。
 func _step_domain(center: Vector2, allies: Array[Node2D]) -> void:
