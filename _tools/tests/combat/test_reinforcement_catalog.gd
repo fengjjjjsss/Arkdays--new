@@ -8,14 +8,15 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 ## 收集失败而不中断后续独立案例。
-## 新机制系列标记真实章节，所有等级概率恒定且最高级必须顺序获得。
+## 新机制系列标记真实章节，所有等级概率恒定；直出上限按本局模式读取，III（稀有度4）必须顺序获得。
 func _effects() -> void:
 	var engine: Script = load("res://scene/items/effect_pool_engine.gd") as Script
 	for role: String in SERIES:
 		var id: String = str(SERIES[role])
 		var entry: Dictionary = EffectCatalog.series_row(id)
 		_check(entry.get("character", "") == role and int(entry.get("min_chapter", 0)) == 4, "series identity and chapter gate")
-		_check(int(entry.get("max_direct_drop_level", 0)) == 1 and EffectCatalog.max_level(id) == 3, "mechanic requires sequential upgrades to III")
+		var direct: int = EffectCatalog.direct_drop_level(id)
+		_check(direct == (2 if role == "skull" else 1) and EffectCatalog.max_level(id) == 3, "mechanic requires sequential upgrades to III")
 		for level: int in range(1, 4):
 			var row: Dictionary = EffectCatalog.level_row(id, level)
 			_check(int(row.get("rarity", 0)) == level + 1 and int(row.get("min_chapter", 0)) == 4, "I/II/III rarity and chapter metadata")
@@ -32,8 +33,10 @@ func _effects() -> void:
 			for role: String in SERIES:
 				for level: int in range(1, 4):
 					var effect_id: String = str(SERIES[role]) + "_%d" % level
+					## 合法等级：高于已有，且不超过直出上限或恰为下一级。
+					var legal: bool = level > current and (level <= EffectCatalog.direct_drop_level(str(SERIES[role])) or level == current + 1)
 					var found: bool = candidates.any(func(row: Dictionary) -> bool: return str(row["effect_id"]) == effect_id)
-					_check(found == (chapter >= 4 and level == current + 1), "real chapter and sequential prerequisites filter all levels")
+					_check(found == (chapter >= 4 and legal), "real chapter and sequential prerequisites filter all levels")
 		request.erase("chapter")
 		var missing: Array = engine.call("candidate_weights", request)
 		_check(not missing.any(func(row: Dictionary) -> bool: return str(row["effect_id"]).begins_with("w_compatriots") or str(row["effect_id"]).begins_with("ks_usurp") or str(row["effect_id"]).begins_with("sk_reunion")), "missing chapter never treats final stage as chapter four")

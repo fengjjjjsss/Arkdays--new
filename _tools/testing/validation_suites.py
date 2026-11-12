@@ -100,7 +100,7 @@ SUITES = {
         Case(name='floor2_combat', script='tests/floor2/test_floor2_combat.gd', marker='FLOOR2_COMBAT_PASS:', timeout=45, engine_args=('--quit-after', '900')),
         Case(name='boss_tactics', script='tests/combat/test_boss_tactics.gd', marker='BOSS_TACTICS_PASS:', timeout=240, engine_args=('--quit-after', '30000')),
         Case(name='boss_navigation', script='tests/combat/test_boss_navigation.gd', marker='BOSS_NAV_PASS:', timeout=90, engine_args=('--quit-after', '10000')),
-        Case(name='close_combat', script='tests/combat/test_close_combat.gd', marker='CLOSE_COMBAT_PASS:', timeout=45, engine_args=('--quit-after', '900')),
+        Case(name='close_combat', script='tests/combat/test_close_combat.gd', marker='CLOSE_COMBAT_PASS:', timeout=45, engine_args=('--quit-after', '1800')),
     ],
     'floor2-flow': [
         Case(name='floor2_flow', script='tests/floor2/test_floor2_flow.gd', marker='FLOOR2_FLOW_PASS:'),

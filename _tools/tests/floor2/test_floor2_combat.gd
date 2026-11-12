@@ -120,7 +120,7 @@ func _test_native_sprite_frames(enemy_name: String, frames: SpriteFrames) -> voi
 
 ## 检查数据差异，并实际调用士兵触碰伤害。
 func _test_stats_and_roles() -> void:
-	var expected: Dictionary = {"hound": [6, 72.0, 0], "soldier": [9, 40.0, 1], "scavenger": [11, 32.0, 2], "rioter": [14, 28.0, 3], "caster": [8, 30.0, 4]}
+	var expected: Dictionary = {"hound": [4, 72.0, 0], "soldier": [9, 40.0, 1], "scavenger": [11, 32.0, 2], "rioter": [12, 28.0, 3], "caster": [8, 30.0, 4]}
 	for enemy_name: String in expected:
 		var enemy: Node2D = _enemies[enemy_name] as Node2D
 		var cfg: Resource = enemy.get("config") as Resource

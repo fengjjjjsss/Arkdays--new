@@ -4,7 +4,7 @@
 extends SceneTree
 
 ## 第四层兵种目录、演员配置与门战规则的基线摘要（第五层扩展前采集，排除第五层新增字段）。
-const CHAPTER4_DIGEST: String = "5db761cdd73ce5e9debb6facb42f0c6737788b09b5acd9704deec143b15ec58c" ## 装甲车、罗德岛全员、军警、黑蓑与法术大师A2改为4倍密度高清帧（visual_scale/偏移/枪口随之换算）；其余第四层目录和参数保持。
+const CHAPTER4_DIGEST: String = "76699ab9400ad80b15c202c9edf890d873baf60ab2874abfcfee018fc2e4fe30" ## 装甲车、罗德岛全员、军警、黑蓑与法术大师A2改为4倍密度高清帧（visual_scale/偏移/枪口随之换算）；敌人配置新增 weapon_damage 字段（第四层兵种均为缺省0）；其余第四层目录和参数保持。
 const CHAPTER5_FIELDS: Array[String] = ["weapon_mode", "min_attack_range", "fuse_seconds", "wreck_kind", "wreck_hp", "wreck_art", "idle_animation"]
 ## 设计文档第3.3节：代号 -> 精确组成。
 const EXPECTED: Dictionary = {
