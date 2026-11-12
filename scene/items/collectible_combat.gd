@@ -11,6 +11,10 @@ static var _basic_source_id: int = 0 ## 正在结算普攻命中的角色实例�
 static var _alarm_cooldown_left: float = 0.0 ## C064 全队共享冷却（队伍物理时间），换房清零。
 static var _sheath: Dictionary = {} ## C066 队员实例 id -> {"window": 剩余出鞘时限, "cooldown": 剩余冷却}；换房清零。
 const SHEATH_TINT: Color = Color(0.60, 0.86, 1.0, 0.90) ## C066 斩光沿用陈的蓝白刀光。
+const AFFLICTIONS_PATH: String = "res://scene/chapter5/operator_afflictions.gd" ## C070 浮空沿用干员Boss状态节点（运行时加载）。
+const FIREBALL_PATH: String = "res://scene/chapter5/operator_big_fireball.gd" ## C069 大火球沿用艾雅法拉大火球（运行时加载）。
+const FIREBALL_KEYS: Array[String] = ["speed", "max_distance", "fuse_radius", "blast_radius", "damage", "burn_seconds", "burn_damage", "resist_amount", "resist_seconds"] ## C069 参数名与大火球属性同名。
+static var _volcano_count: int = 0 ## C069 主控普攻出手计数：切人保留，换房清零。
 
 ## 队伍角色归因：只认有效的 Player 来源（W/弑君者/碎骨），支援、敌人与抑制期间返回空。
 static func party_role(source: Object) -> String:
@@ -46,6 +50,7 @@ static func reset_transient() -> void:
 	_basic_source_id = 0
 	_alarm_cooldown_left = 0.0
 	_sheath.clear()
+	_volcano_count = 0
 
 ## 队员新倒地：C064 冷却结束时对场上所有存活敌人造成真实伤害（无视防御与法抗，不算队伍攻击）；
 ## 冷却全队共享，同帧多人倒地只触发一次。返回是否触发。
@@ -139,6 +144,7 @@ static func after_hit(enemy: Object, source: Object) -> void:
 	_expansion_after_hit(enemy, source)
 	if CollectibleCatalog.has_owned("C066"):
 		_try_sheath_slash(enemy as Node2D, source)
+	_operator_after_hit(enemy, source)
 	if not CollectibleCatalog.has_owned("C024") or enemy.get("is_dead") == true:
 		return
 	if float(enemy.get("_collectible_resonance_left")) > 0.0:
@@ -152,6 +158,67 @@ static func after_hit(enemy: Object, source: Object) -> void:
 	begin_suppressed()
 	enemy.call("_take_damage", float(CollectibleCatalog.parameter("C024", "damage", 2.0)), source if is_instance_valid(source) else null, &"direct", true)
 	end_suppressed()
+
+## C068／C070：当前主控命中后目标仍存活时按概率追加；追加法伤不算队伍攻击事件。
+## C068 法伤后再晕眩（Boss晕眩按既有衰减）；C070 浮空沿用干员Boss浮空，Boss按晕眩衰减比例缩短。
+static func _operator_after_hit(enemy: Object, source: Object) -> void:
+	var target: Node2D = enemy as Node2D
+	if target == null or not is_instance_valid(target) or target.get("is_dead") == true:
+		return
+	var role: String = party_role(source)
+	if role.is_empty() or role != CollectibleCatalog.controlled_role():
+		return
+	if CollectibleCatalog.has_owned("C068") and randf() < float(CollectibleCatalog.parameter("C068", "chance", 0.15)):
+		OperatorBossFx.burst(target, &"hit_sniper", target.global_position + Vector2(0.0, -10.0), Vector2.DOWN, 0.12)
+		begin_suppressed()
+		target.call("take_spell_damage", float(CollectibleCatalog.parameter("C068", "damage", 1.0)), source if source is Player else null)
+		end_suppressed()
+		if is_instance_valid(target) and target.get("is_dead") != true and target.has_method("apply_stun"):
+			target.call("apply_stun", float(CollectibleCatalog.parameter("C068", "stun_seconds", 0.5)))
+	if CollectibleCatalog.has_owned("C070") and is_instance_valid(target) and target.get("is_dead") != true and randf() < float(CollectibleCatalog.parameter("C070", "chance", 0.15)):
+		var seconds: float = float(CollectibleCatalog.parameter("C070", "airborne_seconds", 2.5))
+		var status: Variant = target.get("status")
+		if status is ActorStatus and (status as ActorStatus).is_boss:
+			seconds *= ActorStatus.BOSS_STUN_SCALE
+		(load(AFFLICTIONS_PATH) as Script).call("apply_airborne", target, seconds, _room_of(target))
+
+## C069：当前主控每出手一次普攻计数一次（不论命中，切人不清零），满N次时额外朝出手方向发射大火球。
+static func on_basic_attack(source: Node, direction: Vector2) -> void:
+	if not CollectibleCatalog.has_owned("C069") or not (source is Node2D):
+		return
+	var role: String = party_role(source)
+	if role.is_empty() or role != CollectibleCatalog.controlled_role():
+		return
+	_volcano_count += 1
+	if _volcano_count < maxi(1, int(CollectibleCatalog.parameter("C069", "every", 10))):
+		return
+	_volcano_count = 0
+	spawn_volcano_fireball(source as Node2D, direction)
+
+## C069 大火球：数值同艾雅法拉大火球，只命中敌方单位；伤害归属发射者，但不算队伍攻击事件。
+static func spawn_volcano_fireball(source: Node2D, direction: Vector2) -> Node2D:
+	var parent: Node = source.get_parent()
+	if parent == null or not source.is_inside_tree() or direction.is_zero_approx():
+		return null
+	var aim: Vector2 = direction.normalized()
+	var ball: Node2D = (load(FIREBALL_PATH) as Script).new() as Node2D
+	ball.set("target_team", &"enemy")
+	ball.set("direction", aim)
+	for key: String in FIREBALL_KEYS:
+		ball.set(key, float(CollectibleCatalog.parameter("C069", key, float(ball.get(key)))))
+	ball.set("source_ref", weakref(source))
+	ball.set("room_ref", weakref(_room_of(source)))
+	ball.z_index = 4
+	parent.add_child(ball)
+	ball.global_position = source.global_position + aim * 8.0
+	return ball
+
+## 单位所在房间（场景树根下的第一层节点）。
+static func _room_of(unit: Node) -> Node:
+	var room: Node = unit
+	while room.get_parent() != null and room.get_parent() != unit.get_tree().root:
+		room = room.get_parent()
+	return room
 
 ## 真实精英死亡：C022 令半径内仍存活的敌方单位进入虚弱（ActorStatus 默认一级倍率）。
 static func on_elite_death(enemy: Node2D) -> void:

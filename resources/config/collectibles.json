@@ -39,6 +39,34 @@
         ],
         "fast_seconds": 150.0,
         "slow_seconds": 420.0
+      },
+      "exusiai": {
+        "collectible_ids": [
+          "C067"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
+      "texas": {
+        "collectible_ids": [
+          "C068"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
+      "eyjafjalla": {
+        "collectible_ids": [
+          "C069"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
+      "angelina": {
+        "collectible_ids": [
+          "C070"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
       }
     }
   },
@@ -1074,6 +1102,82 @@
       "unique": true,
       "phase": 4,
       "boss_id": "chen_hoshiguma"
+    },
+    {
+      "collectible_id": "C067",
+      "display_name": "快速扩容弹夹",
+      "rarity": "特殊",
+      "description": "当前主控攻速+25%。",
+      "effect_type": "controlled_attack_speed",
+      "effect_parameters": {
+        "attack_speed_bonus": 0.25
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c067.png",
+      "unique": true,
+      "phase": 8,
+      "boss_id": "exusiai"
+    },
+    {
+      "collectible_id": "C068",
+      "display_name": "先锋光剑",
+      "rarity": "特殊",
+      "description": "当前主控攻击有15%概率附加1点法术伤害，并使敌人晕眩0.5秒。",
+      "effect_type": "vanguard_blade",
+      "effect_parameters": {
+        "chance": 0.15,
+        "damage": 1.0,
+        "stun_seconds": 0.5
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c068.png",
+      "unique": true,
+      "phase": 8,
+      "boss_id": "texas"
+    },
+    {
+      "collectible_id": "C069",
+      "display_name": "火山灰",
+      "rarity": "特殊",
+      "description": "主控每出手10次普攻，额外发射一枚大火球：爆炸造成2.5点法术伤害并使法抗-0.5，持续3秒，原地燃烧3秒。切换主控不清空计数。",
+      "effect_type": "volcanic_fireball",
+      "effect_parameters": {
+        "every": 10,
+        "speed": 80.0,
+        "max_distance": 200.0,
+        "fuse_radius": 12.0,
+        "blast_radius": 28.0,
+        "damage": 2.5,
+        "burn_seconds": 3.0,
+        "burn_damage": 0.5,
+        "resist_amount": 0.5,
+        "resist_seconds": 3.0
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c069.png",
+      "unique": true,
+      "phase": 8,
+      "boss_id": "eyjafjalla"
+    },
+    {
+      "collectible_id": "C070",
+      "display_name": "轻飘飘信封",
+      "rarity": "特殊",
+      "description": "当前主控攻击有15%概率使敌人浮空2.5秒：浮空期间不能移动，地面近战无法命中。",
+      "effect_type": "airborne_letter",
+      "effect_parameters": {
+        "chance": 0.15,
+        "airborne_seconds": 2.5
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c070.png",
+      "unique": true,
+      "phase": 8,
+      "boss_id": "angelina"
     },
     {
       "collectible_id": "hot_water_kettle",

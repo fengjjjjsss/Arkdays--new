@@ -40,7 +40,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 | 战斗插曲 | `test_battle_interludes.gd`：前三层/第四层冻结计划、审核槽替换、实际出生/攻击/取消、奖励去重和既有随机源隔离；第五层另见统一套件；战斗模式第三层由 `test_battle_layer3.gd` 逐行核对原槽与名册，并在真实房间强制三种主题实际出兵、登记目标 |
 | 普通池与五选一 | `test_standard_effect_pool.gd`、`test_standard_pool_claims.gd`、`test_special5_effect_pool.gd`、`test_effect_pool_engine.gd`：普通3/4同档随机、基础角色防饿死、系列防重、商店真实购买；特殊五选一验证同种子确定性、请求不变、角色/稀有度资格和耗尽，不锁历史候选清单或旧结果SHA |
 | 角色扩展机制 | `test_character_effect_expansion.gd`：揭瓦、交接、佣兵、看破、超会心、挑战者、奇兵、瞬爆、重炮、重刃、优势枪位、感召；`test_new_character_effects.gd`：替身分伤与致命损坏、换形冷却／墙体／高台占位、破片、荫蔽只共享队友同款负面、疾走、荆棘施害者归因与星熊互反终止；`test_new_effect_catalog.gd`核对新效果资格与换形／回收互斥，`test_w_random_projectiles.gd`逐类检查现有随机弹体、W归因及友方安全。均在 `effects` 组 |
-| 藏品 | `python _tools/testing/validation_runner.py collectibles`：目录/图标、来源隔离、唯一领取、耗尽兜底和效果联动；`test_survival_collectibles.gd` 覆盖C058–C065的全队复起、主控免死、救援生命、上限交换、晕眩伤害、倒地冲击与复制叠加。候选数来自现行配置，不复写旧版本总数 |
+| 藏品 | `python _tools/testing/validation_runner.py collectibles`：目录/图标、来源隔离、唯一领取、耗尽兜底和效果联动；`test_survival_collectibles.gd` 覆盖C058–C065的全队复起、主控免死、救援生命、上限交换、晕眩伤害、倒地冲击与复制叠加；`test_operator_collectibles.gd` 覆盖C067–C070的主控攻速、光剑晕眩、火山灰计数与大火球、信封浮空及干员Boss掉落。候选数来自现行配置，不复写旧版本总数 |
 | 危机等级 | `test_crisis_levels.gd`：0—5级生命／攻击取整、出生槽与编队减员、源石锭与掉率、稀有度表、额外藏品、全占领／隐藏／第四层Boss搜刮、解锁档案与旧中断局作废、C066真实受击拔刀 |
 | 本局/档案/银行 | `test_save_system.gd`、`test_permanent_unlocks.gd`、`test_state_pickup_lifecycle.gd`、`test_mainline_squad.gd`：入场检查点、保存/继续/新局、槽位隔离、银行与钱包崩溃窗口、全员倒地终局 |
 | 选路/章首 | `test_early_floor_routes.gd`、`test_early_route_guarantees.gd`、`test_chapter4_route.gd`、`test_floor_start.gd`、`test_route_presentation.gd`：配额、不重图、商店/奖励保证、旧快照、标题/出口身份 |

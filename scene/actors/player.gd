@@ -478,6 +478,7 @@ func _try_shoot(shoot_input: Vector2) -> void:
 	# 成功射出子弹 → 启动冷却计时器
 	if _fire_bullets(shoot_input):
 		shooting_timer.start(_get_effective_fire_interval())
+		CollectibleCombat.on_basic_attack(self, shoot_input)
 
 
 ## 发射子弹 — 螺旋模式四个正交方向各一发，普通模式单发
@@ -550,6 +551,7 @@ func _try_auto_spiral_shoot() -> void:
 	if has_spawned_bullet:
 		spiral_phase = wrap(spiral_phase + SPIRAL_PHASE_STEP, 0.0, TAU)
 		shooting_timer.start(_get_effective_fire_interval())
+		CollectibleCombat.on_basic_attack(self, spiral_direction)
 
 
 # =============================================================================

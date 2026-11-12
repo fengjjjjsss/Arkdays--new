@@ -3,7 +3,7 @@ extends RefCounted
 class_name CollectibleCatalog
 
 const CONFIG_PATH: String = "res://resources/config/collectibles.json"
-const CONTROLLED_ONLY: Array[String] = ["C002", "C027"] ## 只对当前主控生效的数值藏品。
+const CONTROLLED_ONLY: Array[String] = ["C002", "C027", "C067"] ## 只对当前主控生效的数值藏品。
 const COPY_ID: String = "C065" ## 复写纸：获得时复制本件之前最后获得的一件。
 static var _config: Dictionary = {} ## 唯一数据源；未实现藏品不投放也不生效。
 

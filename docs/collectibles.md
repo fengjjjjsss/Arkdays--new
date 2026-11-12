@@ -1,6 +1,6 @@
 # 藏品：唯一维护表
 
-本文是藏品名称、说明、数值、投放开关及目录字段的唯一维护源；[运行时 JSON](../resources/config/collectibles.json)由本表生成，不手改。正式目录 C001–C066；C019、C037停用，C062设计阶段取消、编号空缺不复用，另有可重复的兜底热水壶。来源字段空缺表示沿用运行时默认通用来源，最低层空缺表示沿用运行时默认；空缺与显式值严格区分。
+本文是藏品名称、说明、数值、投放开关及目录字段的唯一维护源；[运行时 JSON](../resources/config/collectibles.json)由本表生成，不手改。正式目录 C001–C070；C019、C037停用，C062设计阶段取消、编号空缺不复用，另有可重复的兜底热水壶。来源字段空缺表示沿用运行时默认通用来源，最低层空缺表示沿用运行时默认；空缺与显式值严格区分。
 
 修改下表后运行 `python _tools/data/build_collectibles_json.py`，检查一致性用 `python _tools/data/build_collectibles_json.py --check`（只读）。先检查 `git diff`，再按开发指南运行回归。参数和说明各自独立，修改数值时同步玩家说明。表格机器列使用合法 JSON；`—`仅表示“未设置来源/最低层字段”，其余字段须保留。JSON 内竖线写成 `\u007c`，名称/说明内不要直接写竖线或换行。其他字段列完整保存图标、唯一性、阶段、背景小字、危机门槛、Boss身份与兜底标记等；禁止在列间重复同一字段。
 
@@ -54,6 +54,34 @@
         ],
         "fast_seconds": 150.0,
         "slow_seconds": 420.0
+      },
+      "exusiai": {
+        "collectible_ids": [
+          "C067"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
+      "texas": {
+        "collectible_ids": [
+          "C068"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
+      "eyjafjalla": {
+        "collectible_ids": [
+          "C069"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
+      "angelina": {
+        "collectible_ids": [
+          "C070"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
       }
     }
   }
@@ -130,6 +158,10 @@
 | C064 | 同袍警报器 | 稀有 | 有队友倒地时，对场上所有敌人造成5点真实伤害；触发冷却10秒。 | downed_alarm | {"downed_alarm_damage":5,"downed_alarm_cooldown":10} | true | "general" | — | {"flavor_text":"不是撤退，是回头。","icon_path":"res://resources/texture/collectibles/c064.tres","unique":true,"phase":7} |
 | C065 | 复写纸 | 特殊 | 获得时，复制本局上一次获得的藏品。 | copy_previous | {} | true | "general" | — | {"flavor_text":"上一页留下的压痕，也能成为新的凭据。","icon_path":"res://resources/texture/collectibles/c065.tres","unique":true,"phase":7} |
 | C066 | 赤霄·鞘 | 特殊 | 队员受到伤害后，其下一次攻击附带拔刀斩：对周围敌人造成2.5点物理伤害并使其破防。每名队员冷却6秒。 | sheath_counter | {"damage":2.5,"radius":72.0,"cooldown":6.0,"window_seconds":4.0} | true | "boss" | — | {"flavor_text":"有人在前面挡着，剑才拔得出来。","icon_path":"res://resources/texture/collectibles/c066.tres","unique":true,"phase":4,"boss_id":"chen_hoshiguma"} |
+| C067 | 快速扩容弹夹 | 特殊 | 当前主控攻速+25%。 | controlled_attack_speed | {"attack_speed_bonus":0.25} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c067.png","unique":true,"phase":8,"boss_id":"exusiai"} |
+| C068 | 先锋光剑 | 特殊 | 当前主控攻击有15%概率附加1点法术伤害，并使敌人晕眩0.5秒。 | vanguard_blade | {"chance":0.15,"damage":1.0,"stun_seconds":0.5} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c068.png","unique":true,"phase":8,"boss_id":"texas"} |
+| C069 | 火山灰 | 特殊 | 主控每出手10次普攻，额外发射一枚大火球：爆炸造成2.5点法术伤害并使法抗-0.5，持续3秒，原地燃烧3秒。切换主控不清空计数。 | volcanic_fireball | {"every":10,"speed":80.0,"max_distance":200.0,"fuse_radius":12.0,"blast_radius":28.0,"damage":2.5,"burn_seconds":3.0,"burn_damage":0.5,"resist_amount":0.5,"resist_seconds":3.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c069.png","unique":true,"phase":8,"boss_id":"eyjafjalla"} |
+| C070 | 轻飘飘信封 | 特殊 | 当前主控攻击有15%概率使敌人浮空2.5秒：浮空期间不能移动，地面近战无法命中。 | airborne_letter | {"chance":0.15,"airborne_seconds":2.5} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c070.png","unique":true,"phase":8,"boss_id":"angelina"} |
 | hot_water_kettle | 热水壶 | 普通 | 暂无实际效果。 | placeholder | {} | true | — | — | {"icon_path":"res://resources/texture/rewards/hot_water_kettle.png","unique":false,"fallback_only":true,"phase":0} |
 <!-- /collectible-table -->
 
@@ -148,8 +180,9 @@
 - C059 只保护当前主控，免疫整次致命伤害并还原受击前生命、护盾与血盾；按房间身份每份每房一次，队伍共享，切人与同房重进不刷新；先于孤注等角色保命判断，失败才倒地。C060 只作用于队友救援完成，1.5为起身基础生命，不吃治疗增益、不超上限，清场起身与 C058 仍为1血。
 - C061 只改上限，获得时站立队员当前生命直接+1（非治疗事件），倒地与零血行动者不变；护盾上限沿用既有下限1，超出截断。C063 按每名敌人实际晕眩时间每满1秒结算1点法术伤害，刚晕眩不立即结算，晕眩结束清空不足1秒的进度。C064 仅在新发生倒地的瞬间触发（含主控），冷却由全队共享、换房清零，同帧多人倒地只触发一次；伤害无视防御与法抗，不算队伍攻击事件。
 - C066 只认队员真实受击（生命或护盾实际减少）后4秒内的下一次普攻命中，以该队员为圆心斩击周围敌人；每名队员独立6秒冷却，不算队伍攻击事件，原本未破防的存活敌人施加一次破防；援军与友方支援不触发，复写纸复制不重复触发。第四层Boss以整场陈／星熊用时结算掉率，并在共享血池归零时判定。
+- C067–C070 是第五层四名干员Boss的专属掉落：首次击败对应干员永久解锁，掉率按该干员自身激活后的用时计算（集团内每名干员各自结算），本局每名干员至多一次。C067 只加当前主控攻速，切人随身份转移。C068／C070 只认当前主控的队伍攻击事件，目标命中后仍存活才判定；C068 追加法伤不算队伍攻击，晕眩与 Boss 晕眩衰减沿用既有规则。C070 浮空沿用干员Boss浮空：不能移动，仍可攻击，弑君者近战、碎骨刺刀与支援近战打不到，强化突刺可命中；Boss 浮空时长按晕眩衰减比例缩短，换房清除。C069 计数当前主控每次普攻出手（射击一次、近战起手一刀均计1次，不论命中），切人保留、换房清零；大火球数值同艾雅法拉，只伤敌方，伤害与燃烧领域归属发射者但不算队伍攻击事件。
 - 背景小字由其他字段的 `flavor_text` 保存，当前不在任何界面显示。图标从 `icon_path` 引用，世界像素采样与现有 Atlas/独立图资源保持。
 
-运行时入口是 `scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd`，角色命中与切人由既有事件钩子接入。离线表测试：`python _tools/data/test_collectible_table.py`；数值一致不代表自然游玩平衡。功能回归见 `_tools/tests/items/test_collectibles.gd`、`test_collectible_links.gd`、`test_collectible_pools.gd`、`test_collectible_boss_drops.gd`、`test_p2_collectibles.gd`、`test_pickup_collectibles.gd`、`test_survival_collectibles.gd`，统一验证流程见[开发指南](development_guide.md)。
+运行时入口是 `scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd`，角色命中与切人由既有事件钩子接入。离线表测试：`python _tools/data/test_collectible_table.py`；数值一致不代表自然游玩平衡。功能回归见 `_tools/tests/items/test_collectibles.gd`、`test_collectible_links.gd`、`test_collectible_pools.gd`、`test_collectible_boss_drops.gd`、`test_p2_collectibles.gd`、`test_pickup_collectibles.gd`、`test_survival_collectibles.gd`、`test_operator_collectibles.gd`，统一验证流程见[开发指南](development_guide.md)。
 
 美术打包器 `_tools/assets/pack_collectible_expansion.py`、`pack_rescue_collectibles.py`、`pack_p2_collectibles.py`、`pack_pickup_collectibles.py`、`pack_survival_collectibles.py`、`pack_crisis_collectibles.py`仅处理图集/Atlas及预览报告，不生成藏品目录，避免形成第二个数值源。

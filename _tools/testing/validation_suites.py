@@ -14,6 +14,7 @@ SUITES = {
         Case(name='collectible_pools', script='tests/items/test_collectible_pools.gd', timeout=120),
         Case(name='collectible_links', script='tests/items/test_collectible_links.gd', timeout=120),
         Case(name='survival_collectibles', script='tests/items/test_survival_collectibles.gd', timeout=300),
+        Case(name='operator_collectibles', script='tests/items/test_operator_collectibles.gd', timeout=300),
     ],
     'effects': [
         Case(name='test_new_character_effects', script='tests/actors/test_new_character_effects.gd', timeout=120),

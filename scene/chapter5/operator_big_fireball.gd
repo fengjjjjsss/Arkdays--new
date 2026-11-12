@@ -1,7 +1,9 @@
-## ===== 艾雅法拉大火球：慢速飞行，靠近我方单位、撞上障碍或飞到射程尽头时爆炸 =====
-## 爆炸对半径内（墙体遮挡）的每名我方单位结算一次法术伤害并附加法抗降低，
+## ===== 艾雅法拉大火球：慢速飞行，靠近受击方单位、撞上障碍或飞到射程尽头时爆炸 =====
+## 爆炸对半径内（墙体遮挡）的每名受击方单位结算一次法术伤害并附加法抗降低，
 ## 并在原地留下与爆炸范围等大的燃烧领域（operator_burn_field.gd）。
 ## 不是普通弹体：不进实体弹的反射/拦截流程，飞行与爆炸都由本节点逐物理帧推进。
+## 受击方默认是我方（艾雅法拉）；藏品火山灰（C069）由主控发射，target_team=enemy 只命中敌方，
+## 伤害归属发射者但不算队伍攻击事件（不再触发命中类藏品）。
 extends Node2D
 
 const PROJECTILE: Script = preload("res://scene/chapter5/operator_boss_projectile.gd")
@@ -13,11 +15,12 @@ const FIRE_CORE: Color = Color(1.0, 0.95, 0.65)
 const FIRE_MID: Color = Color(1.0, 0.6, 0.16)
 const FIRE_DEEP: Color = Color(0.82, 0.2, 0.08)
 
+var target_team: StringName = &"player" ## 受击阵营：player=我方队员与支援，enemy=敌方单位。
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 80.0
 var max_distance: float = 200.0
 var radius: float = 7.0 ## 球体显示半径。
-var fuse_radius: float = 12.0 ## 我方单位进入此距离即引爆。
+var fuse_radius: float = 12.0 ## 受击方单位进入此距离即引爆。
 var blast_radius: float = 28.0
 var damage: float = 2.5
 var damage_kind: StringName = &"spell"
@@ -25,7 +28,7 @@ var burn_seconds: float = 3.0 ## 燃烧领域持续时间。
 var burn_damage: float = 0.5 ## 燃烧领域每秒一跳的法术伤害。
 var resist_amount: float = 0.5
 var resist_seconds: float = 3.0
-var source_ref: WeakRef = null ## 艾雅法拉；存活时伤害经其光环结算。
+var source_ref: WeakRef = null ## 发射者：艾雅法拉（存活时伤害经其光环结算）或持有火山灰的主控。
 var room_ref: WeakRef = null ## 状态随房间撤销。
 var traveled: float = 0.0
 var exploded: bool = false
@@ -48,7 +51,7 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = to
 	traveled += step
-	for node: Node in _allies():
+	for node: Node in _targets():
 		if (node as Node2D).global_position.distance_to(global_position) <= fuse_radius:
 			explode()
 			return
@@ -57,11 +60,18 @@ func _physics_process(delta: float) -> void:
 		return
 	queue_redraw()
 
-## 存活、未倒地的我方单位（队员与支援兵）。
-func _allies() -> Array[Node]:
+## 存活、未倒地的受击方单位：我方为队员与支援兵，敌方为敌人组内的敌对单位。
+func _targets() -> Array[Node]:
+	return targets_of(get_tree(), target_team)
+
+## 受击方单位表（燃烧领域共用）。
+static func targets_of(tree: SceneTree, team: StringName) -> Array[Node]:
 	var result: Array[Node] = []
-	for node: Node in get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(&"chapter4_support"):
+	var pool: Array[Node] = tree.get_nodes_in_group(&"enemy") if team == &"enemy" else tree.get_nodes_in_group(&"player") + tree.get_nodes_in_group(&"chapter4_support")
+	for node: Node in pool:
 		if not is_instance_valid(node) or not node is Node2D or not node.is_inside_tree() or node.is_queued_for_deletion():
+			continue
+		if team == &"enemy" and node.get("team") != null and str(node.get("team")) != "enemy":
 			continue
 		if node.get("is_dead") == true or node.get("is_downed") == true:
 			continue
@@ -78,7 +88,7 @@ func explode() -> void:
 	var source: Node = source_ref.get_ref() as Node if source_ref != null else null
 	var room: Node = room_ref.get_ref() as Node if room_ref != null else null
 	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
-	for node: Node in _allies():
+	for node: Node in _targets():
 		var point: Vector2 = (node as Node2D).global_position
 		if point.distance_to(global_position) > blast_radius:
 			continue
@@ -86,7 +96,9 @@ func explode() -> void:
 			continue
 		hits += 1
 		var shielded: bool = AFFLICTIONS.shielded(node)
-		if is_instance_valid(source) and source.has_method("_hit_unit") and source.get("is_dead") != true:
+		if target_team == &"enemy":
+			strike_enemy(node, damage, source)
+		elif is_instance_valid(source) and source.has_method("_hit_unit") and source.get("is_dead") != true:
 			source.call("_hit_unit", node, damage, damage_kind)
 		elif node.has_method("take_unit_damage"):
 			node.call("take_unit_damage", damage, damage_kind, "enemy")
@@ -99,6 +111,14 @@ func explode() -> void:
 	_play_blast()
 	queue_free()
 
+## 我方发射时对一名敌方单位结算法术伤害：归属发射者以计击杀，抑制命中类藏品联动。
+static func strike_enemy(node: Node, amount: float, source: Node) -> void:
+	if not node.has_method("take_spell_damage"):
+		return
+	CollectibleCombat.begin_suppressed()
+	node.call("take_spell_damage", amount, source if source is Player else null)
+	CollectibleCombat.end_suppressed()
+
 ## 原地留下与爆炸范围等大的燃烧领域。
 func _leave_burn_field() -> void:
 	var parent: Node = get_parent()
@@ -108,6 +128,8 @@ func _leave_burn_field() -> void:
 	burn.set("radius", blast_radius)
 	burn.set("duration", burn_seconds)
 	burn.set("tick_damage", burn_damage)
+	burn.set("target_team", target_team)
+	burn.set("source_ref", source_ref)
 	burn.position = position
 	parent.add_child(burn)
 

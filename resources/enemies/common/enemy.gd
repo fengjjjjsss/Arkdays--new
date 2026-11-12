@@ -1243,7 +1243,7 @@ func _room_drop_weight_scale(candidate: PickupConfig) -> float:
 
 ## Shared height gate; callers pass anti-air only for the empowered thrust.
 func can_receive_melee(_source: Player = null, can_hit_air: bool = false) -> bool:
-	return not is_dead and not on_platform and not bool(get_meta(&"on_platform", false)) and (not is_air or can_hit_air)
+	return not is_dead and not on_platform and not bool(get_meta(&"on_platform", false)) and ((not is_air and not OPERATOR_FIELDS.airborne(self)) or can_hit_air)
 
 ## 当前是否会把命中反弹给攻击者；队友AI据此暂停主动攻击，默认敌人没有反伤。
 func reflects_attacks() -> bool:

@@ -340,6 +340,7 @@ func _begin_attack(direction: Vector2) -> void:
 	_attack_hit = false
 	_thrust_hit_ids.clear()
 	_attack_cooldown = get_attack_interval()
+	CollectibleCombat.on_basic_attack(self, direction)
 
 ## 按真实普通刀扇、刀圈或突刺范围结算一次伤害，墙体不挡刀光。
 func _resolve_slash() -> void:
@@ -1447,6 +1448,7 @@ func _begin_relay_attack() -> bool:
 	_attack_hit = false
 	_thrust_hit_ids.clear()
 	_attack_cooldown = get_attack_interval()
+	CollectibleCombat.on_basic_attack(self, _attack_dir)
 	return true
 
 

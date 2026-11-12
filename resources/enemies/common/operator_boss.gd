@@ -23,6 +23,7 @@ const AIM_MARKER: Script = preload("res://scene/chapter5/operator_aim_marker.gd"
 const SWORD_BURST: Script = preload("res://scene/chapter5/operator_sword_burst.gd")
 const BIG_FIREBALL: Script = preload("res://scene/chapter5/operator_big_fireball.gd")
 const AFFLICTIONS: Script = preload("res://scene/chapter5/operator_afflictions.gd")
+const BOSS_DROPS: Script = preload("res://scene/items/collectible_boss_drops.gd") ## 专属藏品独立掉落（C067–C070），按本Boss出场用时。
 const BODY_MASK: int = 1 | 16 | 128 ## 平时的碰撞掩码：墙体、残骸与支援兵身体。
 const DIVE_MASK: int = 1 | 16 ## 俯冲只被墙体与残骸挡住，穿过支援兵身体。
 const DIVE_TRAIL_SECONDS: float = 0.05 ## 俯冲风痕生成间隔（纯显示）。
@@ -123,6 +124,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead or not active:
 		return
+	BOSS_DROPS.begin(self)
+	BOSS_DROPS.advance(self, delta)
 	_advance_effect_status(delta)
 	_update_external_slow(delta)
 	_update_hit_blink(delta)
@@ -800,6 +803,7 @@ func _anim_seconds(base: StringName) -> float:
 func _die() -> void:
 	if is_dead:
 		return
+	BOSS_DROPS.settle(self, data.boss_id)
 	_cancel_actions()
 	_shutdown_skill_state()
 	collision_layer = 0
