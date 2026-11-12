@@ -218,6 +218,10 @@ func _finish_attack() -> void:
 			_burst_timer = float(_burst_profile.get("gap", 0.18))
 	queue_redraw()
 
+## 武器攻击原始伤害取自兵种资源的 weapon_damage；出手处再经 resolve_outgoing_damage 结算。
+func _weapon_damage() -> float:
+	return config.weapon_damage if config != null else 0.0
+
 ## A locked-direction sword swing strikes only nearby ground allies in its arc.
 func _swing() -> void:
 	for candidate: Node in get_tree().get_nodes_in_group(&"player"):
@@ -226,7 +230,7 @@ func _swing() -> void:
 			continue
 		var offset: Vector2 = player.global_position - global_position
 		if offset.length() <= _attack_range() and (offset.is_zero_approx() or _aim.dot(offset.normalized()) >= 0.35) and _has_sight(player.global_position):
-			player.receive_attack(resolve_outgoing_damage(2.0 if role == Role.GREATSWORD else 1.0), &"melee", self)
+			player.receive_attack(resolve_outgoing_damage(_weapon_damage()), &"melee", self)
 
 ## Reuse proven straight projectile collision for the ordinary archer.
 func _fire_bullet(direction: Vector2) -> void:
@@ -234,7 +238,7 @@ func _fire_bullet(direction: Vector2) -> void:
 	bullet.hostile_source_ref = weakref(self)
 	bullet.speed = 132.0
 	bullet.max_lifetime = 3.0
-	bullet.setup(direction, resolve_outgoing_damage(1.0))
+	bullet.setup(direction, resolve_outgoing_damage(_weapon_damage()))
 	## 射手弹改深琥珀色，在第三层沙地上更醒目；其他兵种保留原浅黄。
 	bullet.configure_pixel_visual(Color(0.78, 0.45, 0.08) if role == Role.ARCHER else Color(0.9, 0.83, 0.49), role == Role.ARCHER)
 	get_parent().add_child(bullet)
@@ -246,6 +250,7 @@ func _launch_shell(landing: Vector2) -> void:
 	shell.set("source", self)
 	shell.set("start", global_position)
 	shell.set("landing", landing)
+	shell.set("damage", _weapon_damage())
 	get_parent().add_child(shell)
 
 ## New sword infantry have no contact damage; damage belongs to the visible swing.
@@ -282,7 +287,7 @@ func _start_laser(player: Player, extra_warning: float = 0.0) -> void:
 	if extra_warning > 0.0:
 		_laser.set("warning_duration", float(_laser.get("warning_duration")) + extra_warning)
 	_laser.set("reach", caster_laser_length)
-	_laser.set("damage", resolve_outgoing_damage(1.5 if is_elite else 1.0))
+	_laser.set("damage", resolve_outgoing_damage(_weapon_damage()))
 	_laser.set("target", player)
 	_laser.set("direction", _aim.rotated(deg_to_rad(25.0) * _sweep_side))
 	_sweep_side *= -1.0

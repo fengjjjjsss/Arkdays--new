@@ -94,8 +94,8 @@ func _run() -> void:
 			if ordered:
 				order_ok += 1
 	_check(order_ok == wave_total, "热点房 %d/%d 波的小队等待与档位完全一致" % [order_ok, wave_total])
-	## 各房删去第二波后少了 6 个错开小队（原 60）；2026-10-22 二三层压缩波次后再少 9 个；2026-11-03 一二三层再删波后再少 8 个。
-	_check(hot_total == 37, "热点房间共错开 %d 个小队（应为 37）" % hot_total)
+	## 各房删去第二波后少了 6 个错开小队（原 60）；2026-10-22 二三层压缩波次后再少 9 个；2026-11-03 一二三层再删波后再少 8 个；风蚀峡谷加一波后多 1 个。
+	_check(hot_total == 38, "热点房间共错开 %d 个小队（应为 38）" % hot_total)
 
 	## 2) 真实房间：第二队出生点（SpawnPoint3）在 8 秒前不能有人。
 	change_scene_to_file("res://scene/chapter3/chapter3_heart.tscn")

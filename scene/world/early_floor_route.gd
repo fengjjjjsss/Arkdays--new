@@ -5,7 +5,8 @@ extends RefCounted
 const REGISTRY: String = "res://resources/config/early_floor_rooms.json"
 var chapter: int = 2 ## 第二层六房、第三层八房，含安全房与Boss。
 var _events_enabled: bool = true ## v1旧快照保持原候选顺序。
-var _route_version: int = 6 ## v1/v2原路线，v3随机图，v4增加安全与跨层商店保底，v5商店可重复且更常出现，v6加入饮料机与先行一步。
+const ROUTE_VERSION: int = 7 ## 新路线的版本。
+var _route_version: int = ROUTE_VERSION ## v1/v2原路线，v3随机图，v4增加安全与跨层商店保底，v5商店可重复且更常出现，v6加入饮料机与先行一步，v7风蚀峡谷升为难图。
 const SHOP_CHANCE: float = 0.4 ## v5：混合节点按种子以此概率把商店排进两个出口之一。
 var prior_floor_shop: bool = false ## 第三层携带第二层实际走过的商店记录。
 var _safe_deadline: int = 1 ## 本层混合节点内，按种子确定安全房最晚出现位置。
@@ -14,7 +15,7 @@ var visited: Array[String] = [] ## 当前房也计入，禁止重复。
 var rooms: Array[Dictionary] = [] ## 当前章节独立候选池。
 
 ## 新路线二层随机普通首战，三层保留章首教学；旧快照重放原入口。
-func start(floor_number: int, seed_number: int, events_enabled: bool = true, routing_version: int = 6, previous_floor_shop: bool = false) -> void:
+func start(floor_number: int, seed_number: int, events_enabled: bool = true, routing_version: int = ROUTE_VERSION, previous_floor_shop: bool = false) -> void:
 	_events_enabled = events_enabled
 	_route_version = routing_version
 	prior_floor_shop = previous_floor_shop if floor_number == 3 else false
@@ -29,7 +30,9 @@ func start(floor_number: int, seed_number: int, events_enabled: bool = true, rou
 	for row: Dictionary in data.get("rooms", []):
 		## 新事件带introduced_version，旧版本快照的候选池与原序保持不变。
 		if int(row["chapter"]) == chapter and (_events_enabled or str(row["tier"]) != "event") and int(row.get("introduced_version", 0)) <= _route_version:
-			rooms.append(row.duplicate(true))
+			var entry: Dictionary = row.duplicate(true)
+			entry["tier"] = _tier_at(entry, _route_version)
+			rooms.append(entry)
 	if chapter == 3:
 		visited.append("chapter3_reward0")
 	elif _route_version < 3:
@@ -169,7 +172,7 @@ func capture() -> Dictionary:
 
 ## 校验后原子恢复，非法快照不破坏当前路线。
 func restore(data: Dictionary) -> bool:
-	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4, 5, 6] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
+	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4, 5, 6, 7] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
 		return false
 	var ids: Array = data["visited"]
 	var candidate: EarlyFloorRoute = EarlyFloorRoute.new()
@@ -203,5 +206,11 @@ static func tier_for_path(path: String) -> String:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
 	for row: Dictionary in data.get("rooms", []):
 		if str(row.get("scene_path", "")) == path:
-			return str(row.get("tier", "normal"))
+			return _tier_at(row, ROUTE_VERSION)
 	return "normal"
+
+## 房间在某个路线版本下的难度档：v7起读 tier_v7（风蚀峡谷加编为难图），旧快照沿用原 tier 以便照原样重放。
+static func _tier_at(row: Dictionary, version: int) -> String:
+	if version >= 7 and row.has("tier_v7"):
+		return str(row["tier_v7"])
+	return str(row.get("tier", "normal"))

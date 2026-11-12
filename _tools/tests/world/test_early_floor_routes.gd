@@ -37,7 +37,7 @@ func _run() -> void:
 			var route: EarlyFloorRoute = EarlyFloorRoute.new()
 			route.start(chapter, seed)
 			check(route.room_count() == (6 if chapter == 2 else 8), "room count")
-			check(int(route.capture()["version"]) == 6, "new routes use version six")
+			check(int(route.capture()["version"]) == 7, "new routes use version seven")
 			while not route.choices().is_empty():
 				var options: Array[Dictionary] = route.choices()
 				var next_depth: int = route.visited.size()

@@ -40,7 +40,7 @@ func prepare() -> void:
 		route = candidate
 	elif id == "chapter3_reward0":
 		var previous_shop: bool = restored and ((candidate.chapter == 2 and candidate.has_visited_shop()) or (candidate.chapter == 3 and candidate.prior_floor_shop))
-		candidate.start(chapter, int(Time.get_unix_time_from_system() * 1000.0), true, 6, previous_shop)
+		candidate.start(chapter, int(Time.get_unix_time_from_system() * 1000.0), true, EarlyFloorRoute.ROUTE_VERSION, previous_shop)
 		route = candidate
 	if route != null:
 		GameState.early_floor_route_state = route.capture()

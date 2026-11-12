@@ -13,12 +13,12 @@
 [sub_resource type="Resource" id="E0_0"]
 script = ExtResource("3_entry")
 enemy_scene = ExtResource("s0")
-count = 5
+count = 2
 
 [sub_resource type="Resource" id="E0_1"]
 script = ExtResource("3_entry")
 enemy_scene = ExtResource("s1")
-count = 3
+count = 1
 
 [sub_resource type="Resource" id="E0_2"]
 script = ExtResource("3_entry")
@@ -34,7 +34,7 @@ patrol_points = Array[String](["W2", "W7", "W5"])
 [sub_resource type="Resource" id="E1_0"]
 script = ExtResource("3_entry")
 enemy_scene = ExtResource("s3")
-count = 6
+count = 4
 
 [sub_resource type="Resource" id="E1_1"]
 script = ExtResource("3_entry")

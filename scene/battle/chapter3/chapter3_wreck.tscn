@@ -48,8 +48,7 @@ initial_guards = Array[Dictionary]([{
 "platform": "TacticalPlatform4",
 "scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn"
 }])
-ordinary_enemy_hp_multiplier = 2.0
-boss_hp_multiplier = 2.0
+ordinary_enemy_hp_multiplier = 1.25
 
 [node name="WaveSpawner" parent="." index="0" unique_id=743441155]
 level_config = ExtResource("8")

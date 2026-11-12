@@ -140,10 +140,24 @@ func _battle_chapter3_case() -> void:
 	_begin("battle")
 	var quarry: Node = await _enter("res://scene/chapter3/chapter3_quarry.tscn")
 	check(quarry.scene_file_path.begins_with(RunMode.BATTLE_ROOT), "battle layer 2 loads its own chapter 3 copy")
+	check(is_equal_approx(float(quarry.get_meta(&"ordinary_enemy_hp_multiplier", 0.0)), 1.25) and is_equal_approx(float(quarry.get_meta(&"boss_hp_multiplier", 0.0)), 1.0), "battle layer 2 uses the chapter 2 health multipliers")
 	var baoling: PackedScene = load("res://resources/enemies/drone/enemy_drone_baoling.tscn") as PackedScene
 	var swapped: PackedScene = quarry.get_node("WaveSpawner").call("_substituted", baoling) as PackedScene
 	check(swapped != null and swapped.resource_path.get_file() == "enemy_sarkaz_archer.tscn", "battle layer 2 replaces Baoling drones")
 	check(str(root.get_node("SaveManager").call("floor_label", quarry.scene_file_path)) == "第二层", "battle chapter 3 is labelled layer 2")
+	var canyon_level: Resource = load("res://resources/config/chapter3_level_3.tres") as Resource
+	var canyon_scene: String = FileAccess.get_file_as_string("res://scene/battle/chapter3/chapter3_canyon.tscn")
+	check(canyon_level != null and (canyon_level.get("waves") as Array).size() == 5 and canyon_scene.contains("/chapter3_level_3.tres"), "the canyon fields five waves")
+	check(EarlyFloorRoute.tier_for_path("res://scene/chapter3/chapter3_canyon.tscn") == "hard", "battle canyon is a hard room")
+	var openers: Dictionary = {}
+	for seed_number: int in range(200):
+		var route: EarlyFloorRoute = EarlyFloorRoute.new()
+		route.start(3, seed_number)
+		openers[str((route.choices()[0] as Dictionary)["id"])] = true
+	check(not openers.has("chapter3_canyon") and openers.has("chapter3_sandridge") and openers.has("chapter3_quarry") and openers.has("chapter3_wreck"), "layer 2 never opens with the canyon")
+	var legacy: EarlyFloorRoute = EarlyFloorRoute.new()
+	legacy.start(3, 1, true, 6)
+	check(str(legacy.descriptor("chapter3_canyon")["tier"]) == "normal", "v6 snapshots replay the canyon as a normal room")
 	var room: Node = await _enter(AFTER_FLOOR1)
 	check(CollectibleCatalog.current_chapter() == 2 and CollectibleCatalog.content_chapter() == 3, "chapter 3 content runs on battle layer 2 rules")
 	var squad: Node = room.get_node_or_null("MainlineSquad")
@@ -161,6 +175,7 @@ func _story_contrast_case() -> void:
 	check(room.get_node_or_null("MainlineSquad") == null, "story floor1 stays W solo")
 	check(room.scene_file_path == "res://scene/floor1/floor1_1.tscn" and room.get_node_or_null("BattlePlatform1") == null, "story floor1 keeps the original map")
 	check(RunMode.scene_for("res://scene/chapter3/chapter3_quarry.tscn") == "res://scene/chapter3/chapter3_quarry.tscn", "story mode ignores battle copies")
+	check(EarlyFloorRoute.tier_for_path("res://scene/chapter3/chapter3_canyon.tscn") == "hard", "story canyon is a hard room too")
 	var reward: Node = await _enter("res://scene/floor1/floor1_reward.tscn")
 	var gate: Node = reward.get_node_or_null("LevelGate")
 	check(gate != null and str(gate.get("next_level_path")) == STORY_AFTER_FLOOR1, "story floor1 safety room leads to chapter 2")

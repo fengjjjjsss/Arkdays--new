@@ -75,6 +75,12 @@ func _run() -> void:
 		_check(not unit.call("can_receive_melee", w, true), key + " high ground protects from ground melee")
 		unit.set("on_platform", false)
 		unit.queue_free()
+	## 萨卡兹步兵的武器伤害只来自兵种资源的 weapon_damage。
+	var attack_rows: Dictionary = {"sarkaz_blade": 1.0, "sarkaz_greatsword": 2.0, "sarkaz_shieldman": 1.0, "sarkaz_archer": 1.0, "sarkaz_caster": 1.0, "sarkaz_caster_elite": 1.5, "sarkaz_mortar": 2.0}
+	for key: String in attack_rows:
+		var armed: Node2D = _spawn("enemy_" + key)
+		_check(is_equal_approx(float(armed.get("config").get("weapon_damage")), float(attack_rows[key])) and is_equal_approx(float(armed.call("_weapon_damage")), float(attack_rows[key])), key + " attack damage comes from its resource")
+		armed.queue_free()
 	await process_frame
 	_prepare_target(w, Vector2(201, 104))
 	var blade: Node2D = _spawn("enemy_sarkaz_blade")

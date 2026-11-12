@@ -52,14 +52,14 @@ func early_routes() -> void:
 							check(str(option["tier"]) in ["normal", "hard", "reward", "shop", "event"], "mixed candidates exclude extreme")
 							hard_seen = hard_seen or str(option["id"]) == ("floor2_hard" if floor_number == 2 else "chapter3_hard")
 					var copy: EarlyFloorRoute = EarlyFloorRoute.new()
-					check(int(route.capture()["version"]) == 6, "default early route captures v6")
+					check(int(route.capture()["version"]) == 7, "default early route captures v7")
 					check(copy.restore(JSON.parse_string(JSON.stringify(route.capture()))) and copy.choices() == options, "early v3 round-trip candidates")
 					if not options.is_empty():
 						check(route.choose(str(options[strategy % options.size()]["id"])), "offered early choice accepted")
 				check(route.visited.size() == (6 if floor_number == 2 else 8), "early route lengths unchanged")
 			for revision: int in [1, 2]:
 				legacy_early_route(floor_number, route_seed, revision)
-		check(first_seen.size() == 4, "all four normal opening identities reached")
+		check(first_seen.size() == (4 if floor_number == 2 else 3) and not first_seen.has("chapter3_canyon"), "every normal opening identity reached, never the canyon")
 		check(extreme_seen.size() == 2, "both floor extremes reached at reserved tail")
 		check(hard_seen, "dedicated hard map appears in mixed candidates")
 		check(repeat_shop_seen, "v5 routes can revisit the floor shop")

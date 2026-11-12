@@ -46,8 +46,7 @@ reward_room = false
 reward_id = ""
 room_title = "2-1 沙脊哨道"
 initial_guards = Array[Dictionary]([{"scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn", "checkpoint": "W6", "platform": "TacticalPlatform3"}])
-ordinary_enemy_hp_multiplier = 2.0
-boss_hp_multiplier = 2.0
+ordinary_enemy_hp_multiplier = 1.25
 
 [node name="WaveSpawner" parent="." index="0"]
 level_config = ExtResource("8")

@@ -125,6 +125,7 @@
       "id": "chapter3_canyon",
       "title": "风蚀峡谷",
       "tier": "normal",
+      "tier_v7": "hard",
       "scene_path": "res://scene/chapter3/chapter3_canyon.tscn"
     },
     {

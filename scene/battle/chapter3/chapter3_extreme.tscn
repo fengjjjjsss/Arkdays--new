@@ -46,8 +46,7 @@ reward_room = false
 reward_id = ""
 room_title = "荒原合围"
 initial_guards = Array[Dictionary]([{"scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn", "checkpoint": "W6", "platform": "TacticalPlatform3"}, {"scene": "res://resources/enemies/sarkaz/enemy_sarkaz_mortar.tscn", "checkpoint": "W7", "platform": "TacticalPlatform5"}, {"scene": "res://resources/enemies/sarkaz/enemy_sarkaz_caster.tscn", "checkpoint": "W9", "platform": "TacticalPlatform1"}])
-ordinary_enemy_hp_multiplier = 2.0
-boss_hp_multiplier = 2.0
+ordinary_enemy_hp_multiplier = 1.25
 
 [node name="WaveSpawner" parent="." index="0"]
 level_config = ExtResource("8")

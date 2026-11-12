@@ -42,6 +42,9 @@ enum EnemyType {
 @export var scales_with_room_multiplier: bool = true
 ## 法术抗性为固定减伤，精英沿用配置值，不套用精英物理防御或伤害倍率。
 @export_range(0.0, 9.0, 0.5, "or_greater") var magic_resistance: float = 0.0
+## 武器攻击原始伤害：挥砍、弹体、激光或炮弹每次命中的数值，出手时再经敌方攻击倍率结算。
+## 只有带独立攻击动作的兵种（萨卡兹步兵）读取；其余兵种缺省 0，仍用 touch_damage。
+@export_range(0.0, 99.0, 0.5, "or_greater") var weapon_damage: float = 0.0
 
 # ---------- Animation Resources ----------
 @export var enemy_frames: SpriteFrames

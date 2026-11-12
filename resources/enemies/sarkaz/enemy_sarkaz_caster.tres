@@ -16,6 +16,7 @@ move_speed = 28.0
 collision_radius = 5.0
 defense = 1
 scales_with_room_multiplier = false
+weapon_damage = 1.0
 enemy_frames = ExtResource("2")
 pickup_drop_chance = 0.38
 pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
