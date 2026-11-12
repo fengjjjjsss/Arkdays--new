@@ -374,14 +374,26 @@ static func elite_health_multiplier() -> float:
 
 ## 当前场景的规则层：剧情模式为内容章节，战斗模式为所在层；奖励、商店与事件按此取值。
 static func current_chapter() -> int:
-	return RunMode.rule_floor(content_chapter())
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var layer: int = _battle_layer_of(tree.current_scene.scene_file_path) if tree != null and tree.current_scene != null else 0
+	return layer if layer > 0 else RunMode.rule_floor(content_chapter())
 
-## 只识别真实场景章节；前三层借用第四层目录的商店优先排除，未知场景保守为0。
+## 战斗模式独立层目录（scene/battle/layerN/）的层号；其余场景为0。
+static func _battle_layer_of(path: String) -> int:
+	for layer: int in range(1, RunMode.MAX_LAYER + 1):
+		if path.contains("/battle/layer%d/" % layer):
+			return layer
+	return 0
+
+## 只识别真实场景章节；前三层借用第四层目录的商店优先排除，战斗模式独立层取该层所用的内容章节，未知场景保守为0。
 static func content_chapter() -> int:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null or tree.current_scene == null:
 		return 0
 	var path: String = tree.current_scene.scene_file_path
+	var layer: int = _battle_layer_of(path)
+	if layer > 0:
+		return int(RunMode.LAYER_CHAPTERS.get(layer, layer))
 	for chapter: int in range(1, 10):
 		if path.get_file() == "chapter4_shop_floor%d.tscn" % chapter:
 			return chapter

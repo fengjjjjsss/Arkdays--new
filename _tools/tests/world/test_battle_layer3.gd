@@ -144,6 +144,8 @@ func _rooms_case() -> void:
 		if room_id == opener:
 			check(not bool(room.get("standalone_preview")), "the opener loads on the formal route")
 		check(room.get_node_or_null("MainlineSquad") != null, "the trio enters " + room_id)
+		var catalog: Script = load("res://scene/items/collectible_catalog.gd") as Script
+		check(int(catalog.call("current_chapter")) == 3 and int(catalog.call("content_chapter")) == 2, "rules resolve to layer 3 in " + room_id)
 		if str(entry["tier"]) in ["normal", "hard", "extreme", "boss"]:
 			check(int(entry["red_gates"]) == 1 and int(entry["blue_gates"]) in [4, 5], "one red gate and four or five blue gates in " + room_id)
 			var details: TileMapLayer = room.get_node("DynamicMapDetails") as TileMapLayer

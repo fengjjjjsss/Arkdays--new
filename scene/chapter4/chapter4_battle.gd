@@ -492,7 +492,8 @@ func _flush_support_queue() -> void:
 
 
 ## 紧急召唤只抽一轮，从距主控最近的友方门入场；不修改任何正常倒计时。
-func request_emergency_reinforcements() -> bool:
+## 信标由拾取的碰撞回调触发，物理查询期间不能立即生成带碰撞体的援军：deferred 为真时本轮先入队，落地推迟到查询结束之后。
+func request_emergency_reinforcements(deferred: bool = false) -> bool:
 	if completed or not enabled or _room == null or _room.get("reward_room") == true:
 		return false
 	var origin: Vector2 = _support_fallback_point()
@@ -505,7 +506,10 @@ func request_emergency_reinforcements() -> bool:
 				nearest = distance
 				entrance = door.global_position + door.spawn_offset
 	_queue_support_round(entrance)
-	_flush_support_queue()
+	if deferred:
+		call_deferred("_flush_support_queue")
+	else:
+		_flush_support_queue()
 	return true
 
 

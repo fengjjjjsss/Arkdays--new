@@ -715,7 +715,7 @@ func apply_pickup(config: PickupConfig) -> bool:
 		if not can_apply_support_pickup(config):
 			return false
 		var battle: Node = get_tree().current_scene.get_node_or_null("WaveSpawner")
-		if not bool(battle.call("request_emergency_reinforcements")):
+		if not bool(battle.call("request_emergency_reinforcements", true)):
 			return false
 		_publish_pickup_notice(config, "召唤一轮援军")
 		return true
