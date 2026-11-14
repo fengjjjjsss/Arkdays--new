@@ -59,16 +59,22 @@ func prepare() -> void:
 	if spare != null:
 		spare.call("deactivate")
 	if id == "floor1_4" and gate != null:
-		gate.set("next_level_path", _floor1_safety_path())
-		if str(gate.get("next_level_path")).contains("/events/"):
-			_label_gate(gate, "未知的区域")
+		gate.set("next_level_path", RunMode.AFTER_FLOOR1 if RunMode.is_battle() else _floor1_safety_path())
+	if id == "pompeii_reward" and gate != null and RunMode.is_battle():
+		var destination: String = _floor1_safety_path()
+		var saved_loot: Dictionary = GameState.chapter4_loot.get(loot_key, {})
+		## 已开过旧版备战箱的中断局仍可到原补给房领取第二件藏品。
+		if destination.ends_with("/floor1_reward.tscn") and str(saved_loot.get("tier", "")) != "reward":
+			destination = RunMode.LAYER1_BOSS_ROOM
+		gate.set("next_level_path", destination)
+	if id in ["floor1_4", "pompeii_reward"] and gate != null and str(gate.get("next_level_path")).contains("/events/"):
+		_label_gate(gate, "未知的区域")
 	if id in ["floor1_0", "floor1_tutorial_reward"] and gate != null:
 		if GameState.floor1_parallel_path.is_empty():
 			GameState.floor1_parallel_path = "res://scene/floor1/floor1_%d.tscn" % randi_range(1, 2)
 		gate.set("next_level_path", GameState.floor1_parallel_path)
-	## 战斗模式第一层安全房之后直接接第二层（第3章章首），不经过第2章。
 	if id == "floor1_reward" and gate != null and RunMode.is_battle():
-		gate.set("next_level_path", RunMode.AFTER_FLOOR1)
+		gate.set("next_level_path", _battle_floor1_safety_exit())
 	if route != null:
 		options = route.choices()
 		if not options.is_empty() and gate != null:
@@ -105,7 +111,7 @@ func prepare() -> void:
 		loot_ui._room = room
 		room.add_child(loot_ui)
 		if options.is_empty() and gate != null:
-			var after_floor1: String = RunMode.AFTER_FLOOR1 if RunMode.is_battle() else "res://scene/floor2/floor2_start.tscn"
+			var after_floor1: String = _battle_floor1_safety_exit() if RunMode.is_battle() else "res://scene/floor2/floor2_start.tscn"
 			gate.set("next_level_path", after_floor1 if chapter == 1 else "res://scene/floor2/floor2_arena.tscn" if chapter == 2 else "res://scene/chapter3/chapter3_heart.tscn")
 		_setup_event()
 	elif id.begins_with("chapter4_shop_floor"):
@@ -131,7 +137,11 @@ func _install_interlude(spawner: Node, id: String) -> void:
 	room.add_child(task)
 	task.attach_spawner(spawner)
 
-## 一层只替换庞贝后的安全槽，消费记录不随房间重试回滚。
+## 已从一层关底进入安全槽的旧档继续前往二层；新路线由安全槽进入关底。
+func _battle_floor1_safety_exit() -> String:
+	return RunMode.AFTER_FLOOR1 if GameState.chapter4_loot.has("early:1:floor1_4") else RunMode.LAYER1_BOSS_ROOM
+
+## 一层安全槽按局抽签：剧情模式在关底后，战斗模式在关底前。
 func _floor1_safety_path() -> String:
 	var key: String = "route:floor1_workshop"
 	if not GameState.chapter4_events.has(key):

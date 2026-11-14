@@ -10,13 +10,13 @@ const BATTLE: String = "battle" ## 战斗模式：三人组出发，不播操作
 ## 战斗模式各层所用的内容章节：第一层沿用第1章，第二层为第3章，第三层另做（沿用第2章瓦片与关卡名），四五层不变。
 const LAYER_CHAPTERS: Dictionary = {1: 1, 2: 3, 3: 2, 4: 4, 5: 5}
 const MAX_LAYER: int = 5 ## 战斗模式层数。
-const AFTER_FLOOR1: String = "res://scene/chapter3/chapter3_reward0.tscn" ## 战斗模式第一层安全房之后接第二层（第3章）章首。
+const AFTER_FLOOR1: String = "res://scene/chapter3/chapter3_reward0.tscn" ## 战斗模式第一层关底之后接第二层（第3章）章首。
 const OPENING_ROOM: String = "res://scene/floor1/floor1_tutorial_reward.tscn" ## 战斗模式不进初始教学房，直接从初次补给开局。
 const LAYER3_START: String = "res://scene/battle/layer3/layer3_start.tscn" ## 战斗模式第二层Boss之后进入第三层初始房。
 const BATTLE_ROOT: String = "res://scene/battle/" ## 战斗模式独立场景目录，镜像 res://scene/ 下的相对路径与文件名。
 ## 战斗模式第一层商店之后的平行大道：皇后大道与东南巢穴（东南巢穴只有战斗版）。
 const FLOOR1_AVENUES: Array[String] = ["res://scene/floor1/floor1_3.tscn", "res://scene/floor1/floor1_5.tscn"]
-## 战斗模式第一层在备战补给后抽庞贝或狂躁猎犬，两个房间共用关底身份。
+## 战斗模式第一层在关底入口抽庞贝或狂躁猎犬，两个房间共用关底身份。
 const LAYER1_BOSS_ROOM: String = "res://scene/floor1/floor1_4.tscn"
 const LAYER1_HOUND_ROOM: String = "res://scene/battle/floor1/floor1_rabid_hound.tscn"
 const LAYER1_BOSS_KEY: String = "route:layer1_boss"

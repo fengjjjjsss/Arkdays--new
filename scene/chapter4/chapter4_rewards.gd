@@ -93,8 +93,10 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 		if CollectibleCatalog.has_owned("C020") and rng.randf() < float(CollectibleCatalog.parameter("C020", "chance")):
 			bonus += int(CollectibleCatalog.parameter("C020", "ingots"))
 		loot["clear_bonus_ingots"] = bonus
-	if tier == "reward":
+	if tier in ["reward", "battle_preparation"]:
 		_add_collectible(loot, rng, false)
+		if tier == "battle_preparation":
+			_add_collectible(loot, rng, false, true)
 		return loot
 	if tier == "tutorial":
 		## 新号开局奖励房：一次效果三选一，惊喜I由效果池教学例外补入。

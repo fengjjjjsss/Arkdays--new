@@ -95,11 +95,13 @@ func _roles(room: Node) -> Array[String]:
 			roles.append(str(member.get("role_id")))
 	return roles
 
-## 第一层各房：三人组入场、庞贝不播招募对白且可切人，安全房出口接第3章章首。
+## 第一层各房：三人组入场，备战补给经安全房接关底，关底接第二层。
 func _battle_floor1_case() -> void:
 	_begin("battle")
 	for path: String in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn", "res://scene/floor1/floor1_3.tscn", "res://scene/floor1/floor1_5.tscn", "res://scene/chapter4/chapter4_shop_floor1.tscn"]:
 		var room: Node = await _enter(path)
+		if path in RunMode.FLOOR1_AVENUES:
+			check(str(room.get_node("LevelGate").get("next_level_path")) == "res://scene/pompeii_reward.tscn", "both battle avenues lead to preparation")
 		check(_roles(room).size() == 3, "battle trio enters " + path.get_file() + ": " + str(_roles(room)))
 		if path.contains("/floor1/"):
 			check(room.scene_file_path.begins_with(RunMode.BATTLE_ROOT) and RunMode.canonical(room.scene_file_path) == path, "battle loads its own copy of " + path.get_file())
@@ -132,14 +134,35 @@ func _battle_floor1_case() -> void:
 		var before: int = int(squad.get("controlled_index"))
 		squad.call("switch_control")
 		check(int(squad.get("controlled_index")) != before, "battle Pompeii allows switching before the clear")
-	var reward: Node = await _enter("res://scene/floor1/floor1_reward.tscn")
-	var gate: Node = reward.get_node_or_null("LevelGate")
-	check(gate != null and str(gate.get("next_level_path")) == AFTER_FLOOR1, "battle floor1 safety room leads to chapter 3")
-	check(reward.find_child("SquadFloorHint0", true, false) == null, "battle mode hides floor operation hints")
-	check(_roles(reward).size() == 3, "battle safety room keeps the trio")
-	var workshop: Node = await _enter("res://scene/events/floor1_event_workshop.tscn")
-	var workshop_gate: Node = workshop.get_node_or_null("LevelGate")
-	check(workshop_gate != null and str(workshop_gate.get("next_level_path")) == AFTER_FLOOR1, "battle floor1 workshop leads to chapter 3")
+	check(str(pompeii.get_node("LevelGate").get("next_level_path")) == AFTER_FLOOR1, "battle Pompeii leads directly to layer 2")
+	for safety_path: String in ["res://scene/floor1/floor1_reward.tscn", "res://scene/events/floor1_event_workshop.tscn"]:
+		events["route:floor1_workshop"] = {"scene_path": safety_path}
+		var preparation: Node = await _enter("res://scene/pompeii_reward.tscn")
+		var workshop: bool = safety_path.ends_with("floor1_event_workshop.tscn")
+		var destination: String = safety_path if workshop else RunMode.LAYER1_BOSS_ROOM
+		check(str(preparation.get_node("LevelGate").get("next_level_path")) == destination, "preparation routes to the workshop or directly to the boss")
+		var chest: Node2D = preparation.get_node("RewardChest") as Node2D
+		var preparation_squad: Node = preparation.get_node("MainlineSquad")
+		var player: Node2D = preparation_squad.get("members")[int(preparation_squad.get("controlled_index"))] as Node2D
+		player.global_position = chest.global_position + Vector2(0, 16)
+		check(bool(chest.call("try_open")), "the battle preparation chest opens")
+		var loot: Dictionary = root.get_node("GameState").get("chapter4_loot")
+		var items: Array = loot["early:1:pompeii_reward"]["items"]
+		check(items.size() == (1 if workshop else 2), "the chest combines both rewards only on the direct boss route")
+		for item: Dictionary in items:
+			check(item["kind"] == "collectible", "preparation offers a collectible")
+		if not workshop and items.size() == 2:
+			check(items[0]["collectible_id"] != items[1]["collectible_id"], "the combined chest rolls distinct collectibles when available")
+		var flow: Node = preparation.get_node("EarlyFloorFlow")
+		flow.get("loot_ui").call("close_loot")
+		if not workshop:
+			var resumed: Node = await _enter("res://scene/pompeii_reward.tscn")
+			check(bool(resumed.get_node("RewardChest").get("is_open")), "the reopened preparation room keeps its chest open")
+			check(str(resumed.get_node("LevelGate").get("next_level_path")) == RunMode.LAYER1_BOSS_ROOM, "the reopened combined room still skips the duplicate reward room")
+		loot.erase("early:1:pompeii_reward")
+		if workshop:
+			var safety: Node = await _enter(safety_path)
+			check(str(safety.get_node("LevelGate").get("next_level_path")) == RunMode.LAYER1_BOSS_ROOM, "the battle workshop leads to the floor-one boss")
 
 ## 第3章章首按战斗模式第二层取规则，不播碎骨高台教学。
 func _battle_chapter3_case() -> void:
@@ -168,11 +191,35 @@ func _battle_chapter3_case() -> void:
 	check(CollectibleCatalog.current_chapter() == 2 and CollectibleCatalog.content_chapter() == 3, "chapter 3 content runs on battle layer 2 rules")
 	var squad: Node = room.get_node_or_null("MainlineSquad")
 	check(squad != null and _roles(room).size() == 3, "battle chapter 3 entry keeps the trio")
-	if squad != null:
-		squad.call("request_reward_exit")
-		await process_frame
-		check(str(squad.get("phase")) != "skull_tutorial", "battle mode skips the skull platform tutorial")
-		check(str(room.get("practice_stage")) == "done", "battle mode skips the platform practice")
+	check(room.scene_file_path.begins_with(RunMode.BATTLE_ROOT) and RunMode.canonical(room.scene_file_path) == AFTER_FLOOR1, "battle supply room keeps its route identity")
+	var ground: TileMapLayer = room.get_node("GroundTileMapLayer") as TileMapLayer
+	check(ground.get_used_rect().size == Vector2i(18, 12), "battle supply room uses the standard reward-room size")
+	check(get_nodes_in_group(&"tactical_platform").is_empty(), "battle supply room has no practice platform")
+	check(str(room.get("practice_stage")) == "done", "battle mode skips the platform practice")
+	check(bool(room.get_node("LevelGate").get("gate_active")), "battle supply exit opens on entry")
+	var chest: Node2D = room.get_node_or_null("RewardChest") as Node2D
+	check(chest != null, "battle supply room has a chest")
+	if chest == null:
+		return
+	check(chest.position == Vector2(152, 72), "battle supply chest sits on the center marker")
+	Input.action_press(&"move_up")
+	for frame: int in range(30):
+		if bool(chest.call("in_reach")):
+			break
+		await physics_frame
+	Input.action_release(&"move_up")
+	check(bool(chest.call("try_open")), "the active operator can walk up and open the supply chest")
+	var flow: Node = room.get_node("EarlyFloorFlow")
+	var loot_key: String = str(flow.get("loot_key"))
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	var items: Array = rewards.call("items", loot_key)
+	check(items.size() == 1 and str(items[0]["kind"]) == "collectible", "the chest offers one collectible")
+	if items.size() == 1:
+		var loot_ui: Node = flow.get("loot_ui") as Node
+		loot_ui.call("claim_item", str(items[0]["id"]))
+		var claimed: Array = rewards.call("items", loot_key)
+		check(bool(claimed[0]["claimed"]), "the collectible can be claimed")
+		loot_ui.call("close_loot")
 
 ## 剧情模式对照：第一层仍是W单人，安全房出口仍接第2章章首。
 func _story_contrast_case() -> void:
@@ -185,8 +232,9 @@ func _story_contrast_case() -> void:
 	var reward: Node = await _enter("res://scene/floor1/floor1_reward.tscn")
 	var gate: Node = reward.get_node_or_null("LevelGate")
 	check(gate != null and str(gate.get("next_level_path")) == STORY_AFTER_FLOOR1, "story floor1 safety room leads to chapter 2")
-	await _enter(AFTER_FLOOR1)
+	var supply: Node = await _enter(AFTER_FLOOR1)
 	check(CollectibleCatalog.current_chapter() == 3, "story chapter 3 keeps chapter rules")
+	check(supply.scene_file_path == AFTER_FLOOR1 and supply.has_node("PracticePlatform"), "story supply room keeps its practice platform")
 
 ## 用真实F1入口跳关、跳波并走战后出口，验证本局模式贯穿整个流程。
 func _battle_dev_jump_case() -> void:
@@ -306,7 +354,7 @@ func _hound_boss_case() -> void:
 	check(RoomPresentation.is_boss_destination(room.scene_file_path), "hound room is a boss destination")
 	var flow: Node = room.get_node("EarlyFloorFlow")
 	var gate: Node = room.get_node("LevelGate")
-	check(flow.loot_key == "early:1:floor1_4" and str(gate.get("next_level_path")).ends_with(".tscn"), "hound uses floor-one boss loot and safety slot")
+	check(flow.loot_key == "early:1:floor1_4" and str(gate.get("next_level_path")) == AFTER_FLOOR1, "hound shares floor-one boss loot and exits to layer 2")
 	var squad: Node = room.get_node("MainlineSquad")
 	var members: Array = squad.get("members")
 	for actor: Node2D in members:
@@ -371,6 +419,9 @@ func _hound_boss_case() -> void:
 			check(bool(rewards.call("claim_item", flow.loot_key, str(item["id"]))), "vaccine can be claimed from boss loot")
 	check(drops == 1 and int(state.get("collectibles").get("C072", 0)) == 1, "vaccine is listed and granted once in the real room")
 	loot.call("close_loot")
+	for safety_path: String in ["res://scene/floor1/floor1_reward.tscn", "res://scene/events/floor1_event_workshop.tscn"]:
+		var safety: Node = await _enter(safety_path)
+		check(str(safety.get_node("LevelGate").get("next_level_path")) == AFTER_FLOOR1, "old post-boss safety checkpoint continues to layer 2")
 
 ## 在开阔处跑完攻击动画，再检查疫苗随最后一条猎犬离场关闭额外防御。
 func _hound_actions_and_vaccine(room: Node, boss: Node2D, members: Array) -> void:

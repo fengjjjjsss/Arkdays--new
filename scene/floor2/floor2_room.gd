@@ -104,8 +104,12 @@ func _reward_key() -> String:
 	return "early:%d:%s" % [_chapter(), scene_file_path.get_file().get_basename()]
 
 
-## 开局奖励房分老档补给与新号效果教学池，其余奖励房发一件全队藏品。
+## 开局区分补给池；战斗模式直通关底的备战房合并发放两件藏品。
 func _loot_tier() -> String:
+	if reward_id == "pompeii_reward" and RunMode.is_battle():
+		var gate: Node = get_node_or_null("LevelGate")
+		if gate != null and str(gate.get("next_level_path")) == RunMode.LAYER1_BOSS_ROOM:
+			return "battle_preparation"
 	if reward_id != TUTORIAL_REWARD_ID:
 		return "reward"
 	return "opening" if _opening_room() else "tutorial"
