@@ -428,7 +428,7 @@ func _hound_actions_and_vaccine(room: Node, boss: Node2D, members: Array) -> voi
 	var actor: Node2D = members[0] as Node2D
 	for member: Node2D in members:
 		member.global_position = Vector2(280, 248) if member == actor else Vector2(200, 280)
-	boss.global_position = Vector2(220, 248)
+	boss.global_position = Vector2(160, 248)
 	boss.call("_return_to_run")
 	boss.set("_recovery", 0.0)
 	boss.set("_combat_target", actor)
@@ -450,6 +450,8 @@ func _hound_actions_and_vaccine(room: Node, boss: Node2D, members: Array) -> voi
 		var action: StringName = boss.get("_action")
 		furthest = maxf(furthest, boss.global_position.x)
 		if action == &"pounce":
+			if not saw_pounce:
+				check(is_equal_approx(float(boss.get("_pounce_cooldown_left")), 4.5), "pounce starts its 4.5 second cooldown")
 			saw_pounce = true
 			pounce_hp = minf(pounce_hp, float(actor.current_hp))
 		saw_bite = saw_bite or action == &"bite"
@@ -459,9 +461,30 @@ func _hound_actions_and_vaccine(room: Node, boss: Node2D, members: Array) -> voi
 			hop_hp = float(actor.current_hp)
 		if saw_hop and action == &"run":
 			break
-	check(saw_pounce and furthest > start.x + 25.0 and pounce_hp < hp, "pounce=%s forward=%.2f initial_hp=%.2f pounce_hp=%.2f" % [saw_pounce, furthest - start.x, hp, pounce_hp])
+	check(saw_pounce and furthest > start.x + 76.0 and pounce_hp < hp, "pounce=%s forward=%.2f initial_hp=%.2f pounce_hp=%.2f" % [saw_pounce, furthest - start.x, hp, pounce_hp])
 	check(saw_bite and saw_hop and boss.global_position.x < hop_start - 12.0 and is_equal_approx(actor.current_hp, hop_hp), "bite=%s hop=%s retreat=%.2f hop_hp=%.2f after_hp=%.2f" % [saw_bite, saw_hop, hop_start - boss.global_position.x, hop_hp, actor.current_hp])
+	actor.global_position = boss.global_position + Vector2(110, 0)
+	boss.set("_recovery", 0.0)
+	await physics_frame
+	await physics_frame
+	check(boss.get("_action") == &"run" and float(boss.get("_pounce_cooldown_left")) > 0.0, "pounce cannot restart within its cooldown")
 	actor.dev_invincible = true
+	var close_start: Vector2 = Vector2(160, 248)
+	boss.global_position = close_start
+	actor.global_position = close_start + Vector2(40, 0)
+	boss.set("_pounce_cooldown_left", 0.0)
+	boss.set("_recovery", 0.0)
+	boss.set("_target_switch_left", 5.0)
+	var close_travel: float = 0.0
+	var close_hit: bool = false
+	for frame: int in range(60):
+		await physics_frame
+		if boss.get("_action") == &"pounce":
+			close_travel = maxf(close_travel, boss.global_position.x - close_start.x)
+			close_hit = close_hit or not (boss.get("_hit_targets") as Dictionary).is_empty()
+		elif close_travel > 0.0:
+			break
+	check(close_hit and close_travel >= 56.0 and close_travel < 66.0, "close hit continues to one body length: %.2f" % close_travel)
 	var state: Node = root.get_node("GameState")
 	var owned: Dictionary = state.get("collectibles")
 	var defense: float = state.call("get_defense_bonus")

@@ -7,9 +7,11 @@ const RUN: StringName = &"run"
 const POUNCE: StringName = &"pounce"
 const BITE: StringName = &"bite"
 const BACKHOP: StringName = &"backhop"
-const POUNCE_RANGE: float = 76.0
+const POUNCE_RANGE: float = 152.0
+const POUNCE_MIN_TRAVEL: float = 56.0 ## 左向奔跑图集的可见身长约224纹素，按0.25换算。
+const POUNCE_COOLDOWN: float = 4.5
 const BITE_RANGE: float = 26.0
-const POUNCE_SPEED: float = 230.0
+const POUNCE_SPEED: float = 460.0
 const BACKHOP_SPEED: float = 145.0
 const HIT_RADIUS: float = 13.0
 const ATTACK_RECOVERY: float = 0.65
@@ -17,8 +19,10 @@ const ATTACK_RECOVERY: float = 0.65
 var _action: StringName = RUN
 var _heading: Vector2 = Vector2.LEFT
 var _recovery: float = 0.25 ## 出生后短暂缓冲，避免贴身刷出时立即起咬。
+var _pounce_cooldown_left: float = 0.0 ## 从前扑起手计时，撕咬和后跳期间也递减。
 var _hit_targets: Dictionary = {}
-var _pounce_stopped: bool = false ## 命中或碰墙后在落点收势。
+var _pounce_origin: Vector2 = Vector2.ZERO ## 计算实际前扑位移。
+var _pounce_stopped: bool = false ## 碰墙或命中且达到最短距离后收势。
 var _hud: BossHud
 
 ## 应用基类危机与图集倍率，建立血条并从出场开始计时。
@@ -36,6 +40,7 @@ func _physics_process(delta: float) -> void:
 		return
 	BOSS_DROPS.advance(self, delta)
 	_recovery = maxf(0.0, _recovery - delta)
+	_pounce_cooldown_left = maxf(0.0, _pounce_cooldown_left - delta)
 	if _action != RUN:
 		_advance_action(delta)
 		return
@@ -43,7 +48,8 @@ func _physics_process(delta: float) -> void:
 	var target: Player = _find_player()
 	if target != null and not _lure_active() and not is_attack_suppressed() and _recovery <= 0.0 and not _target_is_elevated(target):
 		var distance: float = global_position.distance_to(target.global_position)
-		if distance <= POUNCE_RANGE and _line_clear(global_position, target.global_position):
+		var attack_range: float = POUNCE_RANGE if _pounce_cooldown_left <= 0.0 else BITE_RANGE
+		if distance <= attack_range and _line_clear(global_position, target.global_position):
 			var direction: Vector2 = global_position.direction_to(target.global_position)
 			_start_action(BITE if distance <= BITE_RANGE else POUNCE, direction)
 			return
@@ -57,6 +63,9 @@ func _physics_process(delta: float) -> void:
 ## 动作开始时锁定方向并清空本次命中账本，动画帧决定移动与伤害窗口。
 func _start_action(action: StringName, direction: Vector2) -> void:
 	_action = action
+	if action == POUNCE:
+		_pounce_cooldown_left = POUNCE_COOLDOWN
+		_pounce_origin = global_position
 	_hit_targets.clear()
 	_pounce_stopped = false
 	velocity = Vector2.ZERO
@@ -78,7 +87,8 @@ func _advance_action(delta: float) -> void:
 	if _action == POUNCE and not _pounce_stopped and frame >= 2 and frame <= 4:
 		var collision: KinematicCollision2D = move_and_collide(_heading * POUNCE_SPEED * delta)
 		_hit_sweep(start, global_position)
-		_pounce_stopped = collision != null or not _hit_targets.is_empty()
+		var minimum_reached: bool = _pounce_origin.distance_squared_to(global_position) >= POUNCE_MIN_TRAVEL * POUNCE_MIN_TRAVEL
+		_pounce_stopped = collision != null or (minimum_reached and not _hit_targets.is_empty())
 	elif _action == BITE and frame >= 2 and frame <= 3:
 		_hit_sweep(start, start)
 	elif _action == BACKHOP and frame >= 1 and frame <= 4:
