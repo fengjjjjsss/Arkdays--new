@@ -121,7 +121,16 @@ static func stat(key: String, role: String = "") -> float:
 	if key == "attack_speed_bonus" and has_owned("C033"):
 		var ingots: float = maxf(0.0, float(state.get("originium_ingots")))
 		total += minf(ingots * owned_parameter("C033", "attack_speed_per_ingot"), owned_parameter("C033", "attack_speed_cap"))
+	if key == "defense_bonus" and has_owned("C072") and _has_live_hound(state.get_tree()):
+		total += owned_parameter("C072", "hound_defense_bonus")
 	return total
+
+## 仅存活的敌方猎犬触发；精英版本与Boss均由资源标记兵种。
+static func _has_live_hound(tree: SceneTree) -> bool:
+	for hound: Node in tree.get_nodes_in_group(&"hound_enemy"):
+		if hound.get("is_dead") == false and not hound.is_queued_for_deletion() and hound.is_in_group(&"enemy"):
+			return true
+	return false
 
 ## 治疗事件先合并基础量，再统一加成一次；零治疗不是新的治疗事件。
 ## C029：战斗中治疗在加成之后整体乘 0.5（只乘一次）；清房治疗传 in_combat=false 不减半。

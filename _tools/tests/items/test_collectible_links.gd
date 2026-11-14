@@ -75,8 +75,8 @@ func _catalog() -> void:
 		if id.begins_with("C") and bool(row["enabled"]):
 			enabled.append(id)
 			_check(bool(row["unique"]), "formal collectible remains unique: " + id)
-	_check(enabled.size() == 67, "67 formal collectibles enabled (含 C067–C070 干员Boss专属)")
-	for id: String in ["C019", "C037"]:
+	_check(enabled.size() == 70, "70 formal collectibles enabled")
+	for id: String in ["C019"]:
 		_check(not enabled.has(id), "deferred item stays disabled: " + id)
 	for number: int in range(21, 33):
 		_check(enabled.has("C%03d" % number), "phase 2/3 item enabled: C%03d" % number)

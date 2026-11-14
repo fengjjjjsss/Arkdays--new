@@ -9,13 +9,13 @@
 
 [resource]
 script = ExtResource("1")
-magic_resistance = 0.5
 display_name = "大剑手"
 max_hp = 23
 move_speed = 24.0
 collision_radius = 7.0
 defense = 2
 scales_with_room_multiplier = false
+magic_resistance = 0.5
 weapon_damage = 2.0
 enemy_frames = ExtResource("2")
 pickup_drop_chance = 0.48

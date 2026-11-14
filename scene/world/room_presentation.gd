@@ -61,6 +61,6 @@ static func tier_for_destination(path: String) -> String:
 
 ## 固定出口和开发直达同样按目的地判断Boss，不依赖随机路线实例。
 static func is_boss_destination(path: String) -> bool:
-	if path in ["res://scene/floor1/floor1_4.tscn","res://scene/floor2/floor2_arena.tscn","res://scene/chapter3/chapter3_heart.tscn","res://scene/chapter4/chapter4_boss.tscn"]:
+	if RunMode.canonical(path) in [RunMode.LAYER1_BOSS_ROOM, "res://scene/floor2/floor2_arena.tscn", RunMode.LAYER2_BOSS_ROOM, "res://scene/chapter4/chapter4_boss.tscn"]:
 		return true
 	return false

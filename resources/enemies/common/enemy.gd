@@ -132,6 +132,8 @@ func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING  # 俯视角：FLOATING 关闭"地板"语义，贴墙不粘滞
 	add_to_group(&"enemy")  # 加入 enemy 组，供 AI 扫描/未来系统使用
 	_apply_config()
+	if config != null and config.is_hound:
+		add_to_group(&"hound_enemy")
 	_assign_collectible_birth_id()
 	# Boss 的晕眩时长按 ActorStatus.BOSS_STUN_SCALE 衰减（震荡III 不再锁死 Boss）
 	status.is_boss = config != null and config.enemy_type == EnemyConfig.EnemyType.BOSS

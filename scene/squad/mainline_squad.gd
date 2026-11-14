@@ -23,6 +23,14 @@ const CENTURION_FRAMES: SpriteFrames = preload("res://resources/animation/sarkaz
 const CH3_INTRO: DialogueScript = preload("res://resources/dialogue/ch3_intro.tres")
 ## 2-8 开场：W 与百夫长的三句对峙。
 const CH3_BOSS_INTRO: DialogueScript = preload("res://resources/dialogue/ch3_boss_intro.tres")
+## 战斗模式 2-8 不灭旗帜开场：W 与哨兵的两句对峙。
+const CH3_SENTINEL_INTRO: DialogueScript = preload("res://resources/dialogue/ch3_sentinel_intro.tres")
+## 哨兵对白头像：持旗者正面行走首帧上半身。
+const SENTINEL_FRAMES: SpriteFrames = preload("res://resources/animation/sarkaz/enemy_sarkaz_sentinel_frames.tres")
+## 战斗模式 2-8 马拉松大赛开场：W 与“冠军”穿刺手的两句对白。
+const CH3_PIERCER_INTRO: DialogueScript = preload("res://resources/dialogue/ch3_piercer_intro.tres")
+## 穿刺手对白头像：侧面行走首帧上半身。
+const PIERCER_FRAMES: SpriteFrames = preload("res://resources/animation/sarkaz/enemy_sarkaz_piercer_frames.tres")
 ## 2-1/2-2 的三人作战技巧提示（弑君者带操作为主，碎骨补高台与架枪）。
 const CH3_HINT_SANDRIDGE: DialogueScript = preload("res://resources/dialogue/ch3_hint_sandridge.tres")
 const CH3_HINT_QUARRY: DialogueScript = preload("res://resources/dialogue/ch3_hint_quarry.tres")
@@ -272,6 +280,12 @@ func _initialize() -> void:
 		if _map_name == "chapter3_heart":
 			_begin_story([], "ch3_boss_intro")
 			return
+		if _map_name == "chapter3_sentinel":
+			_begin_story([], "ch3_sentinel_intro")
+			return
+		if _map_name == "chapter3_piercer":
+			_begin_story([], "ch3_piercer_intro")
+			return
 		_start_combat()
 		if _map_name == "floor2_street":
 			_hint_lines.assign(_texts_of(HINT_FLOOR2_STREET))
@@ -373,6 +387,10 @@ func _begin_story(lines: Array[String], story_phase: String) -> void:
 		exchange = _exchange_from(_table_of(CH3_INTRO))
 	elif story_phase == "ch3_boss_intro":
 		exchange = _exchange_from(_table_of(CH3_BOSS_INTRO))
+	elif story_phase == "ch3_sentinel_intro":
+		exchange = _exchange_from(_table_of(CH3_SENTINEL_INTRO))
+	elif story_phase == "ch3_piercer_intro":
+		exchange = _exchange_from(_table_of(CH3_PIERCER_INTRO))
 	elif story_phase == "hint_exchange":
 		exchange = _exchange_from(_hint_exchange)
 	elif story_phase == "pompeii_reward":
@@ -413,6 +431,10 @@ func _exchange_from(table: Array[Dictionary]) -> Array[Dictionary]:
 					line["frames"] = SKULL_FRAMES
 			"百夫长":
 				line["frames"] = CENTURION_FRAMES
+			"哨兵":
+				line["frames"] = SENTINEL_FRAMES
+			"穿刺手":
+				line["frames"] = PIERCER_FRAMES
 		exchange.append(line)
 	return exchange
 
@@ -505,7 +527,7 @@ func _finish_story() -> void:
 		_start_combat()
 		if _hint_pending:
 			_show_entry_hint()
-	elif finished_phase == "ch3_boss_intro":
+	elif finished_phase in ["ch3_boss_intro", "ch3_sentinel_intro", "ch3_piercer_intro"]:
 		_start_combat()
 	elif finished_phase == "skull_tutorial":
 		if _room.has_method("begin_platform_practice"):

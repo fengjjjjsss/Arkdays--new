@@ -273,7 +273,7 @@ func restore_room_checkpoint() -> void:
 	squad_support_order = str(room_checkpoint.get("squad_support_order", "attack"))
 
 ## 控制台跳关（用户要求：跳关不该清空本局成长）：只把目标关当成"满血重新进场"，
-## 成长的六项、已领奖励与 W 的装备库存都跟着走；招募标记由跳关入口按目标章节设置。
+## 局内跳关保留本局模式、危机等级与成长；招募标记由跳关入口按目标章节设置。
 func jump_to_level(level_index: int) -> void:
 	var kept_damage: int = damage_bonus
 	var kept_speed: float = speed_bonus
@@ -298,7 +298,11 @@ func jump_to_level(level_index: int) -> void:
 	var kept_fallback: Dictionary = chapter4_fallback_counts.duplicate(true)
 	var kept_max_health: Dictionary = role_max_health_bonus.duplicate(true)
 	var kept_play_seconds: float = run_play_seconds
+	var kept_mode: String = run_mode if run_timer_active else RunMode.STORY
+	var kept_crisis: int = crisis_level if run_timer_active else CrisisLevel.default_level()
 	reset_run()
+	run_mode = kept_mode
+	crisis_level = kept_crisis
 	run_play_seconds = kept_play_seconds
 	damage_bonus = kept_damage
 	speed_bonus = kept_speed
@@ -692,7 +696,7 @@ func get_defense_bonus(role: String = "") -> float:
 
 ## 每角色法抗来自覆盖式法抗系列，不叠加其低级版本。
 func get_magic_resistance_bonus(role: String = "") -> float:
-	return maxf(0.0, get_effect_stat(role, "magic_resistance"))
+	return maxf(0.0, get_effect_stat(role, "magic_resistance") + collectible_stat("magic_resistance_bonus", role))
 
 
 ## 移速加成 = 旧共享值 + 该角色移速系列。

@@ -1,0 +1,5 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_archer.tscn" id="1"]
+[ext_resource type="Resource" path="res://resources/enemies/sarkaz/enemy_sarkaz_archer_elite.tres" id="2"]
+[node name="SarkazArcherElite" instance=ExtResource("1")]
+config = ExtResource("2")

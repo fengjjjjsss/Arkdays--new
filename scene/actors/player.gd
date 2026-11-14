@@ -169,6 +169,8 @@ var ai_enabled: bool = false
 var currrunt_move_speed_multiplier: float = DEFAULT_MOVE_SPEED_MULTIPULIER
 ## 基础移速倍率（Buff 结束后的恢复目标）
 var base_move_speed_multiplier := DEFAULT_MOVE_SPEED_MULTIPULIER
+## 马拉松大赛缝隙气流的移速倍率（房间逐帧维护，1.0 为不受影响）
+var air_current_multiplier: float = 1.0
 
 # ——— 射速倍率（双层设计） ———
 ## 普通射速 Buff (RAPID 道具使用，优先级低于形态覆盖)
@@ -1020,9 +1022,9 @@ func _update_pickup_effects(delta: float) -> void:
 # 属性计算（所有"有效值"的计算都集中在这里）
 # =============================================================================
 
-## 有效移动速度 = 基础速度 × 当前移速倍率 × 轻装（技能未满时提高）
+## 有效移动速度 = 基础速度 × 当前移速倍率 × 气流 × C071冲锋 × 轻装（技能未满时提高）
 func _get_effective_move_spped() -> float:
-	return move_speed * currrunt_move_speed_multiplier * (1.0 + GameState.get_speed_bonus(effect_role())) * light_foot_multiplier() * CollectibleCatalog.normal_move_multiplier() * OPERATOR_FIELDS.move_multiplier(self)
+	return move_speed * currrunt_move_speed_multiplier * air_current_multiplier * CollectibleCombat.forward_multiplier(self) * (1.0 + GameState.get_speed_bonus(effect_role())) * light_foot_multiplier() * CollectibleCatalog.normal_move_multiplier() * OPERATOR_FIELDS.move_multiplier(self)
 
 
 ## 轻装：技能储存未满时移速小幅提高；未获得该效果时恒为 1.0（旧行为不变）。

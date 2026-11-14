@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor1/rabid_hound_promax_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+enemy_type = 4
+display_name = "卡普阿"
+is_hound = true
+max_hp = 180
+move_speed = 92.0
+collision_radius = 7.0
+touch_damage = 1.5
+move_animation_name = &"run"
+enemy_frames = ExtResource("2")
+pickup_drop_chance = 0.0

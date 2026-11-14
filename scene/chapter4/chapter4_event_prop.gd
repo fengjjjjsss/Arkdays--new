@@ -67,6 +67,22 @@ func _build_art() -> void:
 		idle.play()
 		add_child(idle)
 		has_npc_art = true
+	elif kind == "sarkaz":
+		## 来讨回断旗的萨卡兹们：复用萨卡兹刀兵行走帧，三人并排，脚底对齐实物原点。
+		var frames: SpriteFrames = preload("res://resources/animation/sarkaz/enemy_sarkaz_blade_frames.tres")
+		var bounds: Rect2i = frames.get_frame_texture(&"move",0).get_image().get_used_rect()
+		for index: int in range(3):
+			var soldier: AnimatedSprite2D = AnimatedSprite2D.new()
+			soldier.sprite_frames = frames
+			soldier.animation = &"move"
+			soldier.centered = false
+			soldier.offset = Vector2(-float(bounds.get_center().x),-float(bounds.end.y))
+			soldier.scale = Vector2.ONE * (26.0/maxf(1.0,float(bounds.size.y)))
+			soldier.position = Vector2(float(index-1)*14.0,-2.0 if index == 1 else 0.0)
+			soldier.flip_h = index == 2
+			soldier.speed_scale = 0.0
+			add_child(soldier)
+		has_npc_art = true
 	elif kind == "girl":
 		var frames: SpriteFrames = preload("res://resources/animation/floor4/rhodes_reserve_caster_hair_pink_frames.tres")
 		var wounded: Texture2D = _trim(frames.get_frame_texture(&"down",1))
@@ -134,6 +150,8 @@ func _foot_size() -> Vector2:
 		return Vector2(10,8)
 	if kind == "centurion":
 		return Vector2(16,10)
+	if kind == "sarkaz":
+		return Vector2(36,10)
 	if kind == "merchant":
 		return Vector2(30,10)
 	if kind == "cage":

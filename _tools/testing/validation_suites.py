@@ -89,12 +89,16 @@ SUITES = {
         Case(name='centurion_support', script='tests/chapter3/test_centurion_support.gd'),
         Case(name='centurion_hazards', script='tests/chapter3/test_centurion_hazards.gd'),
         Case(name='centurion_boss', script='tests/chapter3/test_centurion_boss.gd'),
+        Case(name='sentinel_boss', script='tests/chapter3/test_sentinel_boss.gd', marker='SENTINEL_BOSS checks=', timeout=240),
+        Case(name='piercer_boss', script='tests/chapter3/test_piercer_boss.gd', marker='PIERCER_BOSS checks=', timeout=240),
         Case(name='squad_stagger', script='tests/squad/test_squad_stagger.gd'),
     ],
     'centurion': [
         Case(name='centurion_support', script='tests/chapter3/test_centurion_support.gd'),
         Case(name='centurion_hazards', script='tests/chapter3/test_centurion_hazards.gd'),
         Case(name='centurion_boss', script='tests/chapter3/test_centurion_boss.gd'),
+        Case(name='sentinel_boss', script='tests/chapter3/test_sentinel_boss.gd', marker='SENTINEL_BOSS checks=', timeout=240),
+        Case(name='piercer_boss', script='tests/chapter3/test_piercer_boss.gd', marker='PIERCER_BOSS checks=', timeout=240),
     ],
     'floor2-combat': [
         Case(name='floor2_combat', script='tests/floor2/test_floor2_combat.gd', marker='FLOOR2_COMBAT_PASS:', timeout=45, engine_args=('--quit-after', '900')),

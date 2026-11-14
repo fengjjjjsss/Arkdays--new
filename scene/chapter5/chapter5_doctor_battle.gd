@@ -24,6 +24,7 @@ const LEG_ARRIVAL: float = 24.0 ## 行军锚离路点这么近就算走完这一
 const ROAD_REACH: float = 24.0 ## 敌人离最近大道格不超过此距离才算百夫长可接敌。
 const STALL_SECONDS: float = 3.0 ## 百夫长行军中整队中心这么久几乎不动即重置锚点与路径。
 const PERF_INTERVAL_MS: int = 5000 ## 开发期性能日志的写入间隔（真实毫秒）。
+const RETURNED_STANDARD_OFFSET: Vector2 = Vector2(40, 0) ## 交还断旗后开场战旗立在开局站位前方的偏移。
 
 var _centurion_routes: RefCounted = null ## 百夫长与八名卫队共用的专用大道导航。
 var _avenue_arrivals: Array[int] = [0, 0, 0] ## 每处两队侧攻、一队继续推进，门权与在途人数会跳过已足额目标。
@@ -39,6 +40,8 @@ var _central_capture: int = 40 ## 中央蓝门占领需求。
 var _small_capture: int = 10 ## 小蓝门占领需求。
 var _perf_file: FileAccess = null ## 开发期性能日志；随战斗节点释放自动关闭。
 var _perf_next_ms: int = 0 ## 下次写日志的真实时刻；写不了文件时置为极大值停用。
+var standard_planted: bool = false ## 开场战旗已判定（交还断旗才真正立起）。
+var returned_standard: WeakRef = null ## 交还断旗换来的开场战旗（测试/审计）。
 
 ## 接入第五层门战后建立博士指挥并固定占领需求。
 func configure(room: Node2D, door_list: Array[Chapter4Door], tier: String, seed_value: int, room_id: String = "") -> void:
@@ -65,6 +68,8 @@ func step(delta: float) -> void:
 	super.step(delta)
 	if completed:
 		return
+	if not standard_planted:
+		_plant_returned_standard()
 	_flush_centurion()
 	if _doctor_defeat_pending:
 		_resolve_doctor_defeat()
@@ -515,6 +520,28 @@ func _flush_centurion() -> void:
 	unit.add_child(ally)
 	ally.call("setup", unit, self)
 	centurion_unit = weakref(unit)
+
+## ===== 萨卡兹战旗 =====
+
+## 开战第一帧：本局在萨卡兹旗帜事件中交还了断旗，就在开局站位前方立起战旗（持续时间读事件配置）。
+## 战旗沿用 C037 的吸引与冲击：主控攻击旗下敌人时发出冲击。只判定一次，重试按重新开战再立。
+func _plant_returned_standard() -> void:
+	standard_planted = true
+	if _room == null or not EventTransactions.standard_returned():
+		return
+	var standard: Node2D = (load(CollectibleCombat.STANDARD_PATH) as Script).new() as Node2D
+	standard.set("left", EventTransactions.standard_banner_seconds())
+	standard.set("radius", float(CollectibleCatalog.parameter("C037", "radius", 64.0)))
+	standard.set("damage", float(CollectibleCatalog.parameter("C037", "damage", 1.0)))
+	standard.set("cooldown", float(CollectibleCatalog.parameter("C037", "cooldown", 2.0)))
+	var anchor: Node2D = _room.get_node_or_null("Player") as Node2D
+	standard.position = (anchor.position if anchor != null else Vector2.ZERO) + RETURNED_STANDARD_OFFSET
+	standard.name = "ReturnedStandard"
+	_room.add_child(standard)
+	returned_standard = weakref(standard)
+	var ui: Node = _room.get_node_or_null("UI")
+	if ui != null and ui.has_method(&"show_pickup_notice"):
+		ui.call("show_pickup_notice", "萨卡兹们立起了战旗")
 
 ## ===== 胜负 =====
 

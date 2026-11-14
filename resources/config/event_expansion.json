@@ -27,6 +27,13 @@
     "chapters": [5],
     "collectible_id": "C036"
   },
+  "standard": {
+    "chapters": [5],
+    "collectible_id": "C037",
+    "effect_series": "w_compatriots",
+    "effect_level": 3,
+    "banner_seconds": 60.0
+  },
   "scout": {
     "chapters": [2, 3, 4],
     "effect_choices": 3,

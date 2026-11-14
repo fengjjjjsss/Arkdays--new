@@ -36,6 +36,7 @@ const INTER_WAVE_SECONDS: float = 1.0 ## 大波次之间统一等待1秒；首�
 @export var enabled: bool = true ## Reward rooms keep the shared controller idle.
 @export var combat_music: String = "main" ## Chapter-specific existing BGM selection.
 var interlude: Node = null ## P4房内冻结插曲（BattleInterludeTask）；空=原出怪逐帧不变，不改共享Resource。
+var wave_gate: Callable = Callable() ## 房间提供的波次门槛 (波次下标) -> bool；无效时所有波次照常推进。
 
 # ---------- State Machine ----------
 enum State { IDLE, DELAYING, SPAWNING, WAITING_CLEAR }
@@ -90,7 +91,7 @@ func _process(delta: float) -> void:
 			_process_spawning(delta)
 
 		State.WAITING_CLEAR:
-			if _alive_enemies.is_empty():
+			if _alive_enemies.is_empty() and _gate_open(_current_wave_index + 1):
 				_start_next_wave()
 
 
@@ -272,10 +273,15 @@ func _crisis_skips(enemy: Enemy, gs: GroupState) -> bool:
 
 func _on_wave_spawning_done() -> void:
 	var wave: WaveConfig = level_config.waves[_current_wave_index]
-	if wave.wait_until_cleared and not _alive_enemies.is_empty():
+	if (wave.wait_until_cleared and not _alive_enemies.is_empty()) or not _gate_open(_current_wave_index + 1):
 		_state = State.WAITING_CLEAR
 	else:
 		_start_next_wave()
+
+
+## 房间门槛未放行时停在等待清场，清场后继续轮询；开发跳波不经过门槛。
+func _gate_open(wave_index: int) -> bool:
+	return not wave_gate.is_valid() or bool(wave_gate.call(wave_index))
 
 
 # =============================================================================

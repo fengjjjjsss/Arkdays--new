@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://bnumncs7ttohi"]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_piercer.tscn" id="s0"]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_blade.tscn" id="s1"]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_archer.tscn" id="s2"]
+
+[sub_resource type="Resource" id="E0_0"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s0")
+
+[sub_resource type="Resource" id="G0"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("E0_0")])
+
+[sub_resource type="Resource" id="E1_0"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s1")
+count = 2
+
+[sub_resource type="Resource" id="E1_1"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s2")
+
+[sub_resource type="Resource" id="G1"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("E1_0"), SubResource("E1_1")])
+start_delay = 6
+patrol_points = Array[String](["Outer2", "Outer3", "Outer4"])
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "冠军冲线"
+spawn_groups = Array[ExtResource("2_group")]([SubResource("G0"), SubResource("G1")])

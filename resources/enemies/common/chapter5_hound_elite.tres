@@ -11,6 +11,7 @@
 script = ExtResource("1")
 actor_id = "c5_hound_elite"
 display_name = "猎犬 · 精英"
+is_hound = true
 max_hp = 2
 move_speed = 79.2
 defense = 0.0

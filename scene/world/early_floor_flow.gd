@@ -30,7 +30,8 @@ static func install(target: Node2D) -> void:
 
 ## 按场景身份恢复路线；直达普通房不捏造正式已选路径。
 func prepare() -> void:
-	var id: String = room.scene_file_path.get_file().get_basename()
+	var identity: String = RunMode.canonical(room.scene_file_path)
+	var id: String = (identity if identity == RunMode.LAYER1_BOSS_ROOM else room.scene_file_path).get_file().get_basename()
 	chapter = 3 if id.begins_with("chapter3_") or id.ends_with("shop_floor3") else 2 if id.begins_with("floor2_") or id.ends_with("shop_floor2") else 1
 	if room.get("event_floor") != null:
 		chapter = int(room.get("event_floor"))
@@ -89,7 +90,7 @@ func prepare() -> void:
 		gate.set("next_level_path", "res://scene/floor2/floor2_arena.tscn" if chapter == 2 else "res://scene/chapter3/chapter3_heart.tscn")
 	if id == "chapter4_shop_floor1" and gate != null:
 		gate.set("next_level_path", _floor1_avenue_path())
-	if id == "chapter3_heart" and gate != null and options.is_empty():
+	if RunMode.canonical(room.scene_file_path) == RunMode.LAYER2_BOSS_ROOM and gate != null and options.is_empty():
 		## 第三章末关（百夫长）打完不再弹 VICTORY：出口接第四章路线入口，队伍与成长照常带过去。
 		## 进入 2-8 说明本局还没开始第四章，清掉可能残留的旧路线，入口会按新种子开局。
 		GameState.chapter4_route_state.clear()
@@ -206,8 +207,8 @@ func complete_combat() -> void:
 	if loot_ui != null:
 		loot_ui.presentation_busy = true
 	var tier: String = str(route.current_room().get("tier", "normal")) if route != null else str((preload("res://scene/world/early_floor_route.gd") as Script).call("tier_for_path", RunMode.canonical(room.scene_file_path)))
-	if room.scene_file_path.ends_with("floor1/floor1_4.tscn"):
-		tier = "boss" ## 庞贝房不在选路注册表，按Boss搜刮结算。
+	if RunMode.canonical(room.scene_file_path) == RunMode.LAYER1_BOSS_ROOM:
+		tier = "boss" ## 第一层关底不在选路注册表，按Boss搜刮结算。
 	if tier not in ["normal", "hard", "extreme", "boss"]:
 		tier = "normal"
 	## 奖励与解锁按规则层结算：剧情模式为章节，战斗模式为所在层。
@@ -250,7 +251,7 @@ func _open_loot() -> void:
 			break
 		await get_tree().process_frame
 	if is_inside_tree() and not transitioning and loot_ui != null:
-		var story_id: String = "chapter3_outro" if room.scene_file_path.ends_with("chapter3_heart.tscn") else ""
+		var story_id: String = "chapter3_outro" if room.scene_file_path.ends_with("chapter3_heart.tscn") else "ch3_sentinel_outro" if room.scene_file_path.ends_with("chapter3_sentinel.tscn") else "ch3_piercer_outro" if room.scene_file_path.ends_with("chapter3_piercer.tscn") else ""
 		await loot_ui.present_after_clear(story_id)
 
 ## 第一层单人商店和两层路线商店共用库存与永久银行。

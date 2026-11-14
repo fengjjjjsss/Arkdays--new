@@ -20,6 +20,7 @@ const LEVELS: Array[Dictionary] = [
 	{"name": "0-3 皇后大道", "path": "res://scene/floor1/floor1_3.tscn", "index": 3},
 	{"name": "备战补给（庞贝之前）", "path": "res://scene/pompeii_reward.tscn", "index": 4},
 	{"name": "0-4 乐此不疲", "path": "res://scene/floor1/floor1_4.tscn", "index": 5},
+	{"name": "0-4 卡普阿 · 见利忘义（战斗模式）", "path": RunMode.LAYER1_HOUND_ROOM, "index": 5},
 	{"name": "行军补给（奖励房）", "path": "res://scene/floor1/floor1_reward.tscn", "index": 6},
 	{"name": "1-1 废城封锁线", "path": "res://scene/floor2/floor2_street.tscn", "index": 7},
 	{"name": "1-2 排水暗渠", "path": "res://scene/floor2/floor2_canal.tscn", "index": 8},
@@ -41,6 +42,8 @@ const LEVELS: Array[Dictionary] = [
 	{"name": "荒原补给站（奖励房）", "path": "res://scene/chapter3/chapter3_reward3b.tscn", "index": 24},
 	{"name": "2-7 空营计", "path": "res://scene/chapter3/chapter3_camp.tscn", "index": 25},
 	{"name": "2-8 魔剑所指", "path": "res://scene/chapter3/chapter3_heart.tscn", "index": 26},
+	{"name": "2-8 不灭旗帜（战斗模式）", "path": "res://scene/battle/chapter3/chapter3_sentinel.tscn", "index": 26},
+	{"name": "2-8 马拉松大赛（战斗模式）", "path": "res://scene/battle/chapter3/chapter3_piercer.tscn", "index": 26},
 	{"name": "第二层 · 交错封锁", "path": "res://scene/floor2/floor2_hard.tscn", "index": 11},
 	{"name": "第二层 · 工业围剿", "path": "res://scene/floor2/floor2_extreme.tscn", "index": 12},
 	{"name": "第三层 · 岩隘交火", "path": "res://scene/chapter3/chapter3_hard.tscn", "index": 21},
@@ -52,6 +55,8 @@ const LEVELS: Array[Dictionary] = [
 
 var _panel: Control = null
 var _open: bool = false
+var _level_list: VBoxContainer = null ## 房间按钮随当前模式刷新。
+var _level_list_mode: String = ""
 var _invincible: bool = false
 var _invincible_button: Button = null
 var _ai_controller: Node = null
@@ -90,6 +95,8 @@ func _toggle() -> void:
 	_open = not _open
 	_panel.visible = _open
 	if _open:
+		if _level_list_mode != RunMode.current():
+			_refresh_level_list()
 		_refresh_player_status()
 
 
@@ -185,17 +192,12 @@ func _build_panel() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
-	var level_list: VBoxContainer = VBoxContainer.new()
-	level_list.name = "LevelList"
-	level_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	level_list.add_theme_constant_override("separation", 4)
-	scroll.add_child(level_list)
-	for lv: Dictionary in room_entries():
-		var btn: Button = Button.new()
-		btn.text = "进入 %s" % (preload("res://scene/world/room_presentation.gd") as Script).title_without_number(str(lv["name"]))
-		btn.custom_minimum_size = Vector2(320.0, 30.0)
-		btn.pressed.connect(_goto_level.bind(lv))
-		level_list.add_child(btn)
+	_level_list = VBoxContainer.new()
+	_level_list.name = "LevelList"
+	_level_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_level_list.add_theme_constant_override("separation", 4)
+	scroll.add_child(_level_list)
+	_refresh_level_list()
 
 	# 无敌开关
 	_invincible_button = Button.new()
@@ -259,12 +261,28 @@ func _make_title(text: String) -> Label:
 	return title
 
 
+## 模式变更后刷新房间按钮，保证战斗模式入口与当前局一致。
+func _refresh_level_list() -> void:
+	_level_list_mode = RunMode.current()
+	for child: Node in _level_list.get_children():
+		_level_list.remove_child(child)
+		child.queue_free()
+	for lv: Dictionary in room_entries():
+		var btn: Button = Button.new()
+		btn.text = "进入 %s" % (preload("res://scene/world/room_presentation.gd") as Script).title_without_number(str(lv["name"]))
+		btn.custom_minimum_size = Vector2(320.0, 30.0)
+		btn.pressed.connect(_goto_level.bind(lv))
+		_level_list.add_child(btn)
+
+
 ## 保留旧章节入口，并从唯一地图注册表补齐第四章全部房间。
 func room_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = [{"name": "教程 · 初始房", "path": "res://scene/tutorial.tscn", "index": 0}]
 	var paths: Dictionary = {"res://scene/tutorial.tscn": true}
 	for entry: Dictionary in LEVELS:
 		var scene_path: String = str(entry["path"])
+		if scene_path == RunMode.LAYER1_HOUND_ROOM and not RunMode.is_battle():
+			continue
 		if scene_path.contains("/chapter4/") and not scene_path.ends_with("chapter4_room.tscn"):
 			continue
 		entries.append(entry.duplicate(true))
@@ -333,7 +351,8 @@ func _goto_level(lv: Dictionary) -> void:
 	var tree: SceneTree = get_tree()
 	if tree != null:
 		tree.paused = false
-		tree.change_scene_to_file(lv["path"])
+		var target: String = RunMode.scene_for(str(lv["path"]), false)
+		tree.change_scene_to_file(target)
 	_close()
 
 

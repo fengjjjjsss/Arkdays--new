@@ -4,6 +4,7 @@ class_name EventTransactions
 
 const CONFIG_PATH: String = "res://resources/config/event_expansion.json" ## 事件概率、类别与投放边界。
 const CENTURION_LEDGER: String = "run:centurion" ## 百夫长事件在chapter4_events中的本局账目：是否交出魔剑。
+const STANDARD_LEDGER: String = "run:standard" ## 萨卡兹旗帜事件在chapter4_events中的本局账目：是否交还断旗。
 static var _config: Dictionary = {} ## 配置缓存不保存单局结果。
 
 ## 读取统一配置，测试可检查分类但不需要写存档。
@@ -344,6 +345,48 @@ static func centurion_choose(key: String, pledge: bool, members: Array, chapter:
 static func centurion_pledged() -> bool:
 	var record: Variant = GameState.chapter4_events.get(CENTURION_LEDGER, {})
 	return record is Dictionary and bool((record as Dictionary).get("pledged", false))
+
+## 本局仍持有萨卡兹们要拿回的断旗。
+static func standard_held() -> bool:
+	var banner: String = str(config().get("standard", {}).get("collectible_id", ""))
+	return not banner.is_empty() and int(GameState.collectibles.get(banner, 0)) > 0
+
+## 萨卡兹旗帜二选一：交还断旗则失去该藏品、W的同胞直接升到III、博士战开场立起战旗；留下断旗则站立队员生命回满。一房一次。
+static func standard_choose(key: String, give_back: bool, members: Array, chapter: int) -> bool:
+	var record: Dictionary = state(key)
+	if bool(record.get("resolved", false)) or not _chapter_allowed("standard", chapter) or not standard_held():
+		return false
+	var rules: Dictionary = config()["standard"]
+	if give_back:
+		var next: Dictionary = GameState.collectibles.duplicate(true)
+		next.erase(str(rules["collectible_id"]))
+		GameState.collectibles = next
+		## 事件直接给到指定等级（只升不降），不走效果池的逐级与危机门槛。
+		var series: String = str(rules["effect_series"])
+		var levels: Dictionary = GameState.get_role_effects("w")
+		levels[series] = maxi(int(levels.get(series, 0)), int(rules["effect_level"]))
+		GameState.role_effect_levels[GameState.normalize_role("w")] = levels
+		record["last_notice"] = "萨卡兹们收回断旗，W获得同胞III，决战时会立起战旗"
+	else:
+		for member: Node in members:
+			if is_instance_valid(member) and member.get("is_downed") != true and float(member.get("current_hp")) > 0.0:
+				member.set("current_hp", float(member.call("get_max_health")))
+				member.emit_signal("hp_changed", float(member.get("current_hp")))
+		record["last_notice"] = "全队生命已回满"
+	GameState.chapter4_events[STANDARD_LEDGER] = {"returned": give_back, "from_key": key}
+	record["resolved"] = true
+	record["standard_returned"] = give_back
+	_sync_checkpoint()
+	return true
+
+## 本局是否已在萨卡兹旗帜事件中交还断旗；博士关底据此在开场立起战旗。
+static func standard_returned() -> bool:
+	var record: Variant = GameState.chapter4_events.get(STANDARD_LEDGER, {})
+	return record is Dictionary and bool((record as Dictionary).get("returned", false))
+
+## 博士战开场战旗的持续秒数。
+static func standard_banner_seconds() -> float:
+	return float(config().get("standard", {}).get("banner_seconds", 60.0))
 
 ## 库存不在死亡回滚范围，仍同步检查点显式副本并截断容量，避免未来恢复旧物。
 static func _sync_checkpoint() -> void:

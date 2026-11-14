@@ -498,7 +498,7 @@ static func room_title(room: Node) -> String:
 	var key: String = room.scene_file_path.get_file().get_basename()
 	var names: Dictionary = {
 		"tutorial": "初始房", "floor1_0": "小试牛刀", "floor1_1": "虫虫游乐场", "floor1_2": "旋转木马",
-		"floor1_3": "皇后大道", "floor1_5": "东南巢穴", "floor1_4": "乐此不疲", "floor1_reward": "行军补给", "floor1_tutorial_reward": "初次补给", "pompeii_reward": "备战补给",
+		"floor1_3": "皇后大道", "floor1_5": "东南巢穴", "floor1_4": "乐此不疲", "floor1_rabid_hound": "见利忘义", "floor1_reward": "行军补给", "floor1_tutorial_reward": "初次补给", "pompeii_reward": "备战补给",
 		"floor2_street": "废城封锁线", "floor2_canal": "排水暗渠", "floor2_yard": "货运堆场",
 		"floor2_reward1": "前线补给", "floor2_depot": "废弃仓库", "floor2_junction": "断桥枢纽",
 		"floor2_foundry": "冶炼车间", "floor2_reward2": "战前整备", "floor2_arena": "骨肉何在",

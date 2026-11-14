@@ -13,8 +13,13 @@ static var _sheath: Dictionary = {} ## C066 队员实例 id -> {"window": 剩余
 const SHEATH_TINT: Color = Color(0.60, 0.86, 1.0, 0.90) ## C066 斩光沿用陈的蓝白刀光。
 const AFFLICTIONS_PATH: String = "res://scene/chapter5/operator_afflictions.gd" ## C070 浮空沿用干员Boss状态节点（运行时加载）。
 const FIREBALL_PATH: String = "res://scene/chapter5/operator_big_fireball.gd" ## C069 大火球沿用艾雅法拉大火球（运行时加载）。
+const STANDARD_PATH: String = "res://scene/items/collectible_standard.gd" ## C037 断旗战旗实体（运行时加载）。
 const FIREBALL_KEYS: Array[String] = ["speed", "max_distance", "fuse_radius", "blast_radius", "damage", "burn_seconds", "burn_damage", "resist_amount", "resist_seconds"] ## C069 参数名与大火球属性同名。
 static var _volcano_count: int = 0 ## C069 主控普攻出手计数：切人保留，换房清零。
+## C071 冲锋中的队员实例 ID 与已加速秒数。
+static var _forward: Dictionary = {}
+const SPARKS_PATH: String = "res://scene/effects/piercer_sparks.gd" ## C071 撞击沿用穿刺手的卡肉火星（运行时加载）。
+const FORWARD_MIN_SPEED: float = 10.0 ## C071 冲锋撞击要求的最低移动速度：站着不动贴着敌人不算撞。
 
 ## 队伍角色归因：只认有效的 Player 来源（W/弑君者/碎骨），支援、敌人与抑制期间返回空。
 static func party_role(source: Object) -> String:
@@ -51,6 +56,7 @@ static func reset_transient() -> void:
 	_alarm_cooldown_left = 0.0
 	_sheath.clear()
 	_volcano_count = 0
+	_forward.clear()
 
 ## 队员新倒地：C064 冷却结束时对场上所有存活敌人造成真实伤害（无视防御与法抗，不算队伍攻击）；
 ## 冷却全队共享，同帧多人倒地只触发一次。返回是否触发。
@@ -73,6 +79,7 @@ static func advance_party(delta: float) -> void:
 		var entry: Dictionary = _sheath[key]
 		entry["window"] = maxf(0.0, float(entry.get("window", 0.0)) - delta)
 		entry["cooldown"] = maxf(0.0, float(entry.get("cooldown", 0.0)) - delta)
+	_advance_forward(delta)
 
 ## C066：队员真实受击（生命或护盾减少）后，冷却结束时开启一次出鞘时限。
 static func on_party_damaged(actor: Node) -> void:
@@ -111,12 +118,88 @@ static func _try_sheath_slash(target: Node2D, source: Object) -> void:
 			enemy.call("apply_defense_break", 1)
 	end_suppressed()
 
-## 真实切换主控：C021 新主控技能冷却 -1 秒；C023 原主控获得一次普攻 +1 令牌（不叠加）。
+## 真实切换主控：C021 新主控技能冷却 -1 秒；C023 原主控获得一次普攻 +1 令牌（不叠加）；C071 新主控开始冲锋。
 static func on_control_switch(previous: Node, current: Node) -> void:
+	start_forward(current)
 	if current != null and is_instance_valid(current) and CollectibleCatalog.has_owned("C021") and current.has_method("reduce_skill_cooldown"):
 		current.call("reduce_skill_cooldown", float(CollectibleCatalog.parameter("C021", "seconds", 1.0)))
 	if previous != null and is_instance_valid(previous) and CollectibleCatalog.has_owned("C023"):
 		previous.set_meta(HANDOFF_META, float(CollectibleCatalog.parameter("C023", "damage", 1.0)))
+
+## C071：冲锋只跟着新主控，再次切人时原主控的冲锋立即结束，三人轮切也只有一人加速。
+static func start_forward(current: Node) -> void:
+	_forward.clear()
+	if current != null and is_instance_valid(current) and CollectibleCatalog.has_owned("C071") and not party_role(current).is_empty():
+		_forward[current.get_instance_id()] = 0.0
+
+## 判断队员是否正在冲锋，含尚未积累移速的起步时刻。
+static func forward_active(actor: Object) -> bool:
+	return is_instance_valid(actor) and _forward.has(actor.get_instance_id())
+
+## 读取前进号从起步到满速所需的秒数。
+static func _forward_ramp_seconds() -> float:
+	return maxf(0.001, float(CollectibleCatalog.parameter("C071", "seconds", 5.0)))
+
+## 按冲锋时间线性累积移速加成，到达上限后保持。
+static func forward_multiplier(actor: Object) -> float:
+	if not forward_active(actor) or not CollectibleCatalog.has_owned("C071"):
+		return 1.0
+	var progress: float = float(_forward[actor.get_instance_id()]) / _forward_ramp_seconds()
+	return 1.0 + progress * float(CollectibleCatalog.parameter("C071", "move_bonus", 0.25))
+
+## C071 撞击伤害取该队员当前普攻伤害：近战角色读 get_attack_damage，W 按单发子弹伤害。
+static func forward_attack(actor: Node) -> float:
+	if actor.has_method("get_attack_damage"):
+		return float(actor.call("get_attack_damage"))
+	var state: Node = CollectibleCatalog._state()
+	var bonus: float = float(state.call("get_damage_bonus", "w")) if state != null else 0.0
+	return 1.0 + bonus + float(actor.get("temp_damage_bonus"))
+
+## C071 冲锋计时，并检查冲锋中的队员是否撞上敌人；倒地或离场即结束。
+static func _advance_forward(delta: float) -> void:
+	for key: Variant in _forward.keys():
+		var actor: Node2D = instance_from_id(int(key)) as Node2D
+		if actor == null or not actor.is_inside_tree() or actor.get("is_downed") == true or not CollectibleCatalog.has_owned("C071"):
+			_forward.erase(key)
+			continue
+		_forward[key] = minf(float(_forward[key]) + delta, _forward_ramp_seconds())
+		try_forward_ram(actor)
+
+## C071：达到满速的队员迎面撞上地面敌人时，按当前攻击力造成一次物理伤害（计防御，不算队伍攻击事件），
+## 迸出火星并结束冲锋。台上、浮空与飞行目标不算；站着不动或背向敌人不算撞。返回是否撞上。
+static func try_forward_ram(actor: Node2D) -> bool:
+	if not forward_active(actor) or not CollectibleCatalog.has_owned("C071") or float(actor.get("current_hp")) <= 0.0:
+		return false
+	if float(_forward[actor.get_instance_id()]) < _forward_ramp_seconds():
+		return false
+	if actor.get("is_elevated") == true or actor.get("on_platform") == true or bool(actor.get_meta(&"on_platform", false)):
+		return false
+	var motion: Vector2 = actor.get("velocity") as Vector2
+	if motion.length() < FORWARD_MIN_SPEED:
+		return false
+	var reach: float = float(CollectibleCatalog.parameter("C071", "reach", 10.0))
+	for node: Node in actor.get_tree().get_nodes_in_group(&"enemy"):
+		var enemy: Node2D = node as Node2D
+		if enemy == null or not is_instance_valid(enemy) or enemy.get("is_dead") == true or not enemy.has_method("_take_damage"):
+			continue
+		if enemy.get("team") != null and enemy.get("team") != "enemy":
+			continue
+		if enemy.has_method("can_receive_melee") and not bool(enemy.call("can_receive_melee", actor, false)):
+			continue
+		var radius: float = float(enemy.call("_collision_radius")) if enemy.has_method("_collision_radius") else 8.0
+		var offset: Vector2 = enemy.global_position - actor.global_position
+		if offset.length() > radius + reach or motion.dot(offset) <= 0.0:
+			continue
+		_forward.erase(actor.get_instance_id())
+		begin_suppressed()
+		enemy.call("_take_damage", forward_attack(actor), actor, &"direct", false)
+		end_suppressed()
+		var sparks: Script = load(SPARKS_PATH) as Script
+		var room: Node = _room_of(actor)
+		if sparks != null and room != null:
+			sparks.call("burst", room, enemy.global_position, offset.normalized())
+		return true
+	return false
 
 ## 修正一次已结算（防御/法抗之后）的队伍命中：先加 C023 令牌，再乘 C025 标记加成；
 ## 同时登记 C024 命中角色与 C025 主控标记。返回最终扣血量。
@@ -141,6 +224,7 @@ static func modify_hit(enemy: Object, reduced: float, source: Object, role: Stri
 ## 命中后（目标仍存活）检查 C024：三名不同角色均在窗口内命中且冷却结束 → 追加固定伤害。
 ## 追加伤害为 direct 且无视防御，经 _take_damage 走各Boss自身受伤规则，抑制期间不再递归计数。
 static func after_hit(enemy: Object, source: Object) -> void:
+	_standard_after_hit(enemy, source)
 	_expansion_after_hit(enemy, source)
 	if CollectibleCatalog.has_owned("C066"):
 		_try_sheath_slash(enemy as Node2D, source)
@@ -311,9 +395,48 @@ static func apply_burn(target: Node2D, source: Object, seconds: float, spread: b
 static func on_enemy_death(enemy: Node2D) -> void:
 	if enemy.get("is_dead") == true:
 		return
+	_try_drop_standard(enemy)
 	var burn: Node = _effect(enemy, &"collectible_burn")
 	if burn != null:
 		burn.call("spread")
+
+## C037：队伍真实击杀敌方单位时按概率在原地留下战旗；追加伤害与支援的击杀不算。
+static func _try_drop_standard(enemy: Node2D) -> void:
+	if not CollectibleCatalog.has_owned("C037") or enemy == null or not enemy.is_inside_tree() or not enemy.is_in_group(&"enemy"):
+		return
+	var faction: Variant = enemy.get("team")
+	if faction != null and str(faction) != "enemy":
+		return
+	var killer: Object = enemy.call("kill_credit") if enemy.has_method("kill_credit") else null
+	if party_role(killer).is_empty() or randf() >= float(CollectibleCatalog.parameter("C037", "chance", 0.15)):
+		return
+	spawn_standard(enemy, killer)
+
+## C037 战旗挂在房间节点下，原地立起；敌人死亡动画不会带走它。
+static func spawn_standard(at: Node2D, source: Object) -> Node2D:
+	var room: Node = _room_of(at)
+	if room == null or not (room is Node2D):
+		return null
+	var standard: Node2D = (load(STANDARD_PATH) as Script).new() as Node2D
+	standard.set("left", float(CollectibleCatalog.parameter("C037", "seconds", 4.0)))
+	standard.set("radius", float(CollectibleCatalog.parameter("C037", "radius", 64.0)))
+	standard.set("damage", float(CollectibleCatalog.parameter("C037", "damage", 1.0)))
+	standard.set("cooldown", float(CollectibleCatalog.parameter("C037", "cooldown", 2.0)))
+	standard.set("source_ref", weakref(source) if is_instance_valid(source) else null)
+	standard.position = (room as Node2D).to_local(at.global_position)
+	room.add_child(standard)
+	return standard
+
+## C037：当前主控的队伍攻击命中战旗范围内的敌人时，该旗发出一次冲击（目标是否存活都算）。
+## 只看场上战旗，不要求仍持有断旗：萨卡兹旗帜事件交还断旗后，博士战开场立起的战旗同样响应。
+static func _standard_after_hit(enemy: Object, source: Object) -> void:
+	var role: String = party_role(source)
+	var target: Node2D = enemy as Node2D
+	if role.is_empty() or role != CollectibleCatalog.controlled_role() or target == null or not is_instance_valid(target) or not target.is_inside_tree():
+		return
+	for node: Node in target.get_tree().get_nodes_in_group(&"collectible_standard"):
+		if not node.is_queued_for_deletion() and bool(node.call("covers", target.global_position)):
+			node.call("strike", source)
 
 ## 易伤对追加法术、爆炸与支援也只乘一次。
 static func vulnerability_multiplier(enemy: Node) -> float:

@@ -9,7 +9,6 @@
 
 [resource]
 script = ExtResource("1")
-magic_resistance = 0.5
 enemy_type = 5
 display_name = "炮手"
 max_hp = 13
@@ -17,6 +16,7 @@ move_speed = 26.0
 collision_radius = 6.0
 defense = 1
 scales_with_room_multiplier = false
+magic_resistance = 0.5
 weapon_damage = 2.0
 enemy_frames = ExtResource("2")
 pickup_drop_chance = 0.43

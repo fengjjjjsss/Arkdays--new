@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[node name="RouteNetwork" type="Node2D"]
+z_index = 20
+
+[node name="OuterLoop" type="Line2D" parent="."]
+points = PackedVector2Array(152, 56, 488, 56, 488, 392, 152, 392, 152, 56)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="NorthCrossing" type="Line2D" parent="."]
+points = PackedVector2Array(152, 168, 488, 168)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="SouthCrossing" type="Line2D" parent="."]
+points = PackedVector2Array(152, 280, 488, 280)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="WestCrossing" type="Line2D" parent="."]
+points = PackedVector2Array(264, 56, 264, 392)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="EastCrossing" type="Line2D" parent="."]
+points = PackedVector2Array(376, 56, 376, 392)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="SoutheastDiagonal" type="Line2D" parent="."]
+points = PackedVector2Array(264, 168, 376, 280)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)
+
+[node name="SouthwestDiagonal" type="Line2D" parent="."]
+points = PackedVector2Array(376, 168, 264, 280)
+width = 4.0
+default_color = Color(0.9, 0.12, 0.12, 0.7)

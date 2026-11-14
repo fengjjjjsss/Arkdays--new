@@ -19,6 +19,13 @@
         "fast_seconds": 30.0,
         "slow_seconds": 150.0
       },
+      "rabid_hound_promax": {
+        "collectible_ids": [
+          "C072"
+        ],
+        "fast_seconds": 30.0,
+        "slow_seconds": 150.0
+      },
       "skullshatterer": {
         "collectible_ids": [
           "C035"
@@ -29,6 +36,20 @@
       "sarkaz_centurion": {
         "collectible_ids": [
           "C036"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
+      "sarkaz_sentinel": {
+        "collectible_ids": [
+          "C037"
+        ],
+        "fast_seconds": 120.0,
+        "slow_seconds": 300.0
+      },
+      "sarkaz_piercer": {
+        "collectible_ids": [
+          "C071"
         ],
         "fast_seconds": 60.0,
         "slow_seconds": 240.0
@@ -619,7 +640,7 @@
       "collectible_id": "C037",
       "display_name": "断旗",
       "rarity": "特殊",
-      "description": "击杀后有概率留下吸引敌人的战旗，三人合击触发范围冲击。",
+      "description": "队伍击杀敌人有15%概率在原地留下战旗4秒，吸引附近敌人；当前主控攻击战旗范围内的敌人时，战旗发出冲击，对范围内敌人造成1点伤害（每面旗冷却2秒）。",
       "effect_type": "battle_standard",
       "effect_parameters": {
         "chance": 0.15,
@@ -628,12 +649,12 @@
         "damage": 1.0,
         "cooldown": 2.0
       },
-      "enabled": false,
+      "enabled": true,
       "acquisition_pool": "boss",
       "icon_path": "res://resources/texture/collectibles/c037.tres",
       "unique": true,
       "phase": 4,
-      "boss_id": "unreleased_sarkaz_boss"
+      "boss_id": "sarkaz_sentinel"
     },
     {
       "collectible_id": "C038",
@@ -1178,6 +1199,41 @@
       "unique": true,
       "phase": 8,
       "boss_id": "angelina"
+    },
+    {
+      "collectible_id": "C071",
+      "display_name": "前进号",
+      "rarity": "特殊",
+      "description": "切换主控后，新主控的移速加成在5秒内逐渐升至25%并保持。达到满速后撞到敌人时，造成等同当前攻击力的伤害并结束加速。",
+      "effect_type": "forward_charge",
+      "effect_parameters": {
+        "seconds": 5.0,
+        "move_bonus": 0.25,
+        "reach": 10.0
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c071.png",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "sarkaz_piercer"
+    },
+    {
+      "collectible_id": "C072",
+      "display_name": "狂犬疫苗",
+      "rarity": "特殊",
+      "description": "小队全员法抗+1。场上有存活的猎犬类敌人时，小队全员额外防御+1。",
+      "effect_type": "hound_vaccine",
+      "effect_parameters": {
+        "magic_resistance_bonus": 1.0,
+        "hound_defense_bonus": 1.0
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c072.png",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "rabid_hound_promax"
     },
     {
       "collectible_id": "hot_water_kettle",

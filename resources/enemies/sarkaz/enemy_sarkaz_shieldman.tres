@@ -9,13 +9,13 @@
 
 [resource]
 script = ExtResource("1")
-magic_resistance = 0.5
 display_name = "大盾哥"
 max_hp = 26
 move_speed = 22.0
 collision_radius = 7.0
 defense = 2
 scales_with_room_multiplier = false
+magic_resistance = 0.5
 weapon_damage = 1.0
 enemy_frames = ExtResource("2")
 pickup_drop_chance = 0.48

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3 uid="uid://jc3brakpdmr6"]
+
+[ext_resource type="PackedScene" path="res://resources/enemies/reunion/enemy_reunion_hound.tscn" id="enemy_reunion_hound"]
+[ext_resource type="PackedScene" path="res://resources/enemies/reunion/enemy_reunion_scavenger.tscn" id="enemy_reunion_scavenger"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="entry"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="group"]
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="wave"]
+
+[sub_resource type="Resource" id="Entry1"]
+script = ExtResource("entry")
+enemy_scene = ExtResource("enemy_reunion_hound")
+count = 8
+
+[sub_resource type="Resource" id="Group1"]
+script = ExtResource("group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("entry")]([SubResource("Entry1")])
+
+[sub_resource type="Resource" id="Entry2"]
+script = ExtResource("entry")
+enemy_scene = ExtResource("enemy_reunion_hound")
+count = 8
+
+[sub_resource type="Resource" id="Group2"]
+script = ExtResource("group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("entry")]([SubResource("Entry2")])
+
+[sub_resource type="Resource" id="Entry3"]
+script = ExtResource("entry")
+enemy_scene = ExtResource("enemy_reunion_scavenger")
+count = 3
+
+[sub_resource type="Resource" id="Group3"]
+script = ExtResource("group")
+spawn_point_name = "SpawnPoint4"
+spawn_entries = Array[ExtResource("entry")]([SubResource("Entry3")])
+
+[resource]
+script = ExtResource("wave")
+wave_name = "犬群"
+spawn_groups = Array[ExtResource("group")]([SubResource("Group1"), SubResource("Group2"), SubResource("Group3")])

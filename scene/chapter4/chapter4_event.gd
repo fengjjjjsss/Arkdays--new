@@ -334,7 +334,7 @@ func combat_is_active() -> bool:
 
 ## 新事件的实物选择，交换三个选项样式相同，不显示稀有度提示。
 func _build_expansion() -> bool:
-	if kind not in ["exchange","wish","duel","infighting","ambush","drink","scout","centurion"]:
+	if kind not in ["exchange","wish","duel","infighting","ambush","drink","scout","centurion","standard"]:
 		return false
 	var record: Dictionary = EVENTS.state(key)
 	var resolved: bool = bool(record["resolved"])
@@ -396,6 +396,16 @@ func _build_expansion() -> bool:
 				## 进房前魔剑已经换走：百夫长无话可说，房间直接结案开门。
 				record["resolved"] = true
 				record["last_notice"] = "你们手里已没有那把剑，百夫长不再理会你们"
+	elif kind == "standard":
+		_prop("sarkaz",Vector2(144,62),"萨卡兹们","")
+		if not resolved:
+			if EventTransactions.standard_held():
+				_prop("crate",Vector2(96,119),"交还断旗","standard:return")
+				_prop("crate",Vector2(192,119),"留下断旗","standard:keep")
+			else:
+				## 进房前断旗已经换走：萨卡兹们无旗可取，房间直接结案开门。
+				record["resolved"] = true
+				record["last_notice"] = "你们手里已没有那面旗，萨卡兹们不再理会你们"
 	return true
 
 ## 已入队且仍在队中的角色都能先行，本章排除的队员不出牌（第四层不派碎骨）；实际站立校验在队伍确认时进行。
@@ -451,6 +461,10 @@ func _expansion_description(action: String) -> String:
 		return "把萨卡兹魔剑交给他。（失去该藏品；博士战中百夫长率部驰援）"
 	if action == "centurion:keep":
 		return "握紧魔剑，不交给他。（全队生命回满；博士战中百夫长不参战）"
+	if action == "standard:return":
+		return "萨卡兹们要拿回破损的旗帜。（失去断旗；W获得同胞III；博士战开场立起战旗，持续%d秒）" % int(EventTransactions.standard_banner_seconds())
+	if action == "standard:keep":
+		return "握紧断旗，不还给他们。（全队生命回满）"
 	return ""
 
 ## 选择原子提交，参与战斗后不再保留其他选项。
@@ -497,6 +511,8 @@ func _execute_expansion(action: String) -> bool:
 		success = true
 	elif action.begins_with("centurion:"):
 		success = EventTransactions.centurion_choose(key,action == "centurion:pledge",get_tree().get_nodes_in_group(&"player"),chapter)
+	elif action.begins_with("standard:"):
+		success = EventTransactions.standard_choose(key,action == "standard:return",get_tree().get_nodes_in_group(&"player"),chapter)
 	else:
 		return false
 	notice_left = 2.5
@@ -670,6 +686,10 @@ func _decorate_choice(object: Node2D, action: String) -> void:
 	elif action == "centurion:pledge":
 		textures.append(preload("res://resources/texture/collectibles/c036.tres"))
 	elif action == "centurion:keep":
+		textures.append(preload("res://resources/texture/heart.png"))
+	elif action == "standard:return":
+		textures.append(preload("res://resources/texture/collectibles/c037.tres"))
+	elif action == "standard:keep":
 		textures.append(preload("res://resources/texture/heart.png"))
 	if not textures.is_empty():
 		object.call("set_display_items",textures)

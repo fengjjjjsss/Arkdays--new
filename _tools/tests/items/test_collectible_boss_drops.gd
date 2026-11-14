@@ -42,11 +42,11 @@ func _rng(success: bool, probability: float) -> RandomNumberGenerator:
 	_check(false, "find deterministic random seed")
 	return rng
 
-## 对三个正式Boss验证计时映射、掉率曲线及获取来源。
+## 对各正式Boss验证计时映射、掉率曲线及获取来源。
 func _curves_and_sources() -> void:
 	## 曲线边界按0级（不加危机掉率）校验；危机加成见 test_crisis_levels。
 	state.set("crisis_level", 0)
-	for id: String in ["pompeii", "skullshatterer", "sarkaz_centurion"]:
+	for id: String in ["pompeii", "skullshatterer", "sarkaz_centurion", "rabid_hound_promax"]:
 		var previous: float = 1.0
 		for second: int in range(0, 1000, 5):
 			var probability: float = DROPS.chance(id, float(second))
@@ -56,8 +56,8 @@ func _curves_and_sources() -> void:
 		_check(is_equal_approx(DROPS.chance(id, 0.0), 0.95), id + " fastest limit")
 		_check(is_equal_approx(DROPS.chance(id, 9999.0), 0.20), id + " slowest limit")
 		for row: Dictionary in CollectibleCatalog.reward_rows():
-			_check(not str(row.get("collectible_id", "")) in ["C034", "C035", "C036", "C037"], "boss excluded from general")
-	_check(not bool(CollectibleCatalog.row("C037").get("enabled", true)), "unreleased flag stays disabled")
+			_check(not str(row.get("collectible_id", "")) in ["C034", "C035", "C036", "C037", "C071", "C072"], "boss excluded from general")
+	_check(bool(CollectibleCatalog.row("C037").get("enabled", false)) and str(CollectibleCatalog.row("C037").get("boss_id", "")) == "sarkaz_sentinel", "broken flag is the sentinel's exclusive drop")
 	state.set("crisis_level", CrisisLevel.default_level())
 
 ## 队伍对白、暂停与百夫长前置保护不得偷跑计时。
@@ -92,10 +92,10 @@ func _timing() -> void:
 
 ## 每Boss真实死亡路径授予自身专属藏品，重复调用与重试不可重复授予。
 func _settlement() -> void:
-	var identities: Array[String] = ["pompeii", "skullshatterer", "sarkaz_centurion"]
-	var keys: Array[String] = ["enemy_boss", "enemy_skullshatterer", "enemy_sarkaz_centurion"]
-	var ids: Array[String] = ["C034", "C035", "C036"]
-	for index: int in range(3):
+	var identities: Array[String] = ["pompeii", "skullshatterer", "sarkaz_centurion", "rabid_hound_promax"]
+	var keys: Array[String] = ["enemy_boss", "enemy_skullshatterer", "enemy_sarkaz_centurion", "enemy_reunion_rabid_hound"]
+	var ids: Array[String] = ["C034", "C035", "C036", "C072"]
+	for index: int in range(identities.size()):
 		state.reset_run()
 		var room: Node2D = _room_fixture()
 		var boss: Node = _boss(room, keys[index])
@@ -148,9 +148,9 @@ func _failure_and_cleanup() -> void:
 
 ## 正式伤害入口真实触发死亡，不依赖测试直接调用settle。
 func _actual_damage() -> void:
-	var identities: Array[String] = ["pompeii", "skullshatterer", "sarkaz_centurion"]
-	var keys: Array[String] = ["enemy_boss", "enemy_skullshatterer", "enemy_sarkaz_centurion"]
-	for index: int in range(3):
+	var identities: Array[String] = ["pompeii", "skullshatterer", "sarkaz_centurion", "rabid_hound_promax"]
+	var keys: Array[String] = ["enemy_boss", "enemy_skullshatterer", "enemy_sarkaz_centurion", "enemy_reunion_rabid_hound"]
+	for index: int in range(identities.size()):
 		state.reset_run()
 		var room: Node2D = _room_fixture()
 		var boss: Node = _boss(room, keys[index])

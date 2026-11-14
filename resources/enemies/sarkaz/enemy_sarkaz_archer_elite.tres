@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" uid="uid://cg63mnnonjaxs" path="res://resources/enemies/enemy_config.gd" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://rnlnf86o4asx" path="res://resources/animation/sarkaz/enemy_sarkaz_archer_frames.tres" id="2"]
+[ext_resource type="Resource" uid="uid://bf47cxqhin4tg" path="res://resources/pickups/pickup_rapid.tres" id="drop_0"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_ally_shield.tres" id="drop_1"]
+[ext_resource type="Resource" path="res://resources/pickups/pickup_pierce.tres" id="drop_2"]
+[ext_resource type="Script" uid="uid://w6t3rusn6uuf" path="res://resources/pickups/pickup_config.gd" id="pc"]
+
+[resource]
+script = ExtResource("1")
+magic_resistance = 0.5
+enemy_type = 5
+display_name = "精英射手"
+max_hp = 10
+move_speed = 36.0
+collision_radius = 5.0
+scales_with_room_multiplier = false
+weapon_damage = 1.0
+enemy_frames = ExtResource("2")
+pickup_drop_chance = 0.4
+pickup_drop_configs = Array[ExtResource("pc")]([ExtResource("drop_0"), ExtResource("drop_1"), ExtResource("drop_2")])
+pickup_drop_weights = Array[float]([5.0, 4.0, 3.0])
+is_elite = true
+elite_scale = 1.15

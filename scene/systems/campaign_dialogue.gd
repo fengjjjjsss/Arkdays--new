@@ -35,6 +35,8 @@ const STORY_PATHS: Dictionary = {
 	"ch3_intro": "res://resources/dialogue/ch3_intro.tres",
 	"floor2_intro": "res://resources/dialogue/floor2_intro.tres",
 	"chapter3_outro": "res://resources/dialogue/chapter3_outro.tres",
+	"ch3_sentinel_outro": "res://resources/dialogue/ch3_sentinel_outro.tres",
+	"ch3_piercer_outro": "res://resources/dialogue/ch3_piercer_outro.tres",
 	"chapter4_intro": "res://resources/dialogue/chapter4_intro.tres",
 	"battle_layer3_intro": "res://resources/dialogue/battle_layer3_intro.tres",
 	"battle_layer3_outro": "res://resources/dialogue/battle_layer3_outro.tres",
@@ -65,12 +67,14 @@ const STORY_PATHS: Dictionary = {
 ## 战斗模式第三层初始房先讲门战：沿用第4章开场的红蓝门、占领与夺回讲解。
 const STORY_SLICES: Dictionary = {"battle_layer3_gates": ["chapter4_intro", 4, 10]}
 ## 战斗模式改播的台词版本：story_id -> 台词资源；看过记录仍记在原 story_id。
-## 门战讲解与部下、钥匙的交代已移到第三层初始房，第四层开场只留合流后的三句。
-const BATTLE_VARIANTS: Dictionary = {"chapter4_intro": "res://resources/dialogue/battle_layer4_intro.tres"}
+## 门战讲解与部下、钥匙的交代已移到第三层初始房，第四层开场只留合流后的三句；百夫长战后只认输并答应届时出手。
+const BATTLE_VARIANTS: Dictionary = {"chapter4_intro": "res://resources/dialogue/battle_layer4_intro.tres", "chapter3_outro": "res://resources/dialogue/battle_centurion_outro.tres"}
 const SKIP_HINT: String = "长按 Enter 跳过本段" ## 可跳过时显示在对白面板右上角。
 const SKIP_HOLD_SECONDS: float = 0.6 ## 长按多久整段跳过；短按仍是加速当前句。
 ## 百夫长头像与 2-8 对峙同一来源：SquadDialogue 取 plant 帧上半身。
 const CENTURION_FRAMES: SpriteFrames = preload("res://resources/animation/sarkaz/enemy_sarkaz_centurion_frames.tres")
+## 不灭旗帜战后认输的萨卡兹们：用萨卡兹刀兵的行走首帧上半身。
+const SARKAZ_FRAMES: SpriteFrames = preload("res://resources/animation/sarkaz/enemy_sarkaz_blade_frames.tres")
 ## 陈与星熊用各自现行动作帧的正面上半身，不借用队友头像。
 const CHEN_FRAMES: SpriteFrames = preload("res://resources/animation/floor4/boss_chen_frames.tres")
 const HOSHIGUMA_FRAMES: SpriteFrames = preload("res://resources/animation/floor4/boss_hoshiguma_frames.tres")
@@ -249,6 +253,8 @@ func _build_exchange(resource: DialogueScript) -> Array[Dictionary]:
 		var entry: Dictionary = {"text": line.text, "name": speaker_name}
 		if speaker_name == "百夫长":
 			entry["frames"] = CENTURION_FRAMES
+		elif speaker_name == "萨卡兹们":
+			entry["frames"] = SARKAZ_FRAMES
 		elif speaker_name == "陈":
 			entry["frames"] = CHEN_FRAMES
 		elif speaker_name == "星熊":

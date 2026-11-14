@@ -27,9 +27,9 @@ func _catalog() -> void:
 			var pixels: Image = icon.get_image()
 			_check(pixels != null and pixels.get_pixel(0, 0).a == 0.0, "icon corners are transparent instead of chart background")
 	_check(enabled > 0, "current catalog contains enabled formal entries")
-	_check(not bool(CollectibleCatalog.row("C019")["enabled"]) and not bool(CollectibleCatalog.row("C037")["enabled"]), "both deferred definitions disabled")
-	state.collectibles = {"C037": 1}
-	_check(not CollectibleCatalog.has_owned("C037"), "force-owned deferred banner cannot activate")
+	_check(not bool(CollectibleCatalog.row("C019")["enabled"]) and bool(CollectibleCatalog.row("C037")["enabled"]), "C019 stays deferred; C037 is enabled as the sentinel drop")
+	state.collectibles = {"C019": 1}
+	_check(not CollectibleCatalog.has_owned("C019"), "force-owned deferred definition cannot activate")
 	state.collectibles.clear()
 
 ## 商店与奖励池都不能泄漏对应Boss专属，拥有项从所有候选排除。

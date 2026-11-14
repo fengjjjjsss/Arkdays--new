@@ -27,6 +27,8 @@ enum EnemyType {
 # ---------- Basic Info ----------
 @export var enemy_type: EnemyType = EnemyType.BASIC
 @export var display_name: String = "Base Enemy"
+## 猎犬兵种供全队藏品判定使用。
+@export var is_hound: bool = false
 
 # ---------- Core Stats ----------
 @export_range(1, 999, 1, "or_greater") var max_hp: int = 3

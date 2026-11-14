@@ -12,6 +12,8 @@ var _laser: Node2D = null ## Active warning/sweep holds the attack pose.
 var _sweep_side: float = 1.0 ## Alternate the initial aim offset.
 const SHELL: Script = preload("res://scene/chapter3/chapter3_mortar_shell.gd")
 const MORTAR_ATTACK_INTERVAL: float = 7.2 ## 炮手起手间隔：3.6→7.2 秒（用户要求削弱炮手 100%）。
+var sentinel_flag: Node2D = null ## 第二层不灭旗帜派给本单位的扶旗目标。
+var sentinel_flag_radius: float = 0.0 ## 进入旗圈后驻足，继续对附近队员作战。
 var _cooldown: float = 1.4 ## Spawn reaction window.
 var _windup: float = 0.0 ## Ordinary attack preparation.
 var _aim: Vector2 = Vector2.RIGHT ## Direction locked at attack start.
@@ -176,10 +178,20 @@ func _attack_range() -> float:
 		return 25.0
 	return 265.0 if role == Role.MORTAR else (caster_laser_length if role == Role.CASTER else 210.0)
 
+## 扶旗命令覆盖巡逻和追击，既有诱饵仍然可将扶旗者拉走。
+func _get_nav_target_position() -> Vector2:
+	if is_instance_valid(sentinel_flag) and not _lure_active():
+		return sentinel_flag.global_position
+	return super._get_nav_target_position()
+
 ## Preparation and occupied platforms hold position; ranged units keep standoff.
 func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
 	if on_platform or bool(get_meta(&"on_platform", false)) or _windup > 0.0 or _burst_left > 0 or (is_instance_valid(_laser) and not _laser.is_queued_for_deletion()):
 		return Vector2.ZERO
+	if is_instance_valid(sentinel_flag) and not _lure_active():
+		if global_position.distance_squared_to(target_pos) <= sentinel_flag_radius * sentinel_flag_radius * 0.64:
+			return Vector2.ZERO
+		return super._compute_move_direction(delta, target_pos)
 	var player: Player = _find_player()
 	if nav_mode == NavMode.CHASE_PLAYER and _valid_target(player):
 		var distance: float = global_position.distance_to(player.global_position)

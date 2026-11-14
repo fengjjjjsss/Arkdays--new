@@ -261,6 +261,17 @@
       "encounter_path": "res://resources/config/chapter5_event_centurion.tres",
       "blue_gates": 0,
       "red_gates": 0
+    },
+    {
+      "id": "c5_event_standard",
+      "title": "萨卡兹旗帜",
+      "tier": "event",
+      "introduced_version": 3,
+      "requires_collectible": "C037",
+      "scene_path": "res://scene/chapter5/chapter5_event_standard.tscn",
+      "encounter_path": "res://resources/config/chapter5_event_standard.tres",
+      "blue_gates": 0,
+      "red_gates": 0
     }
   ],
   "route_rules": {

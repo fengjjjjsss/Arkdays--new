@@ -1,0 +1,441 @@
+{
+  "generator": "ImageGen",
+  "source": "rabid_hound_promax_imagegen.png",
+  "prompt": "rabid_hound_promax_prompt.txt",
+  "source_sha256": "aaca42d02bc129e178070075e3f1feffe27432d91290a4ae290a96e30738ff24",
+  "texture_sha256": "409e937dd36b18c31633b90493c6d4f87b406b11b25300df40beb7bcbc91d752",
+  "cell": [
+    320,
+    256
+  ],
+  "anchor": [
+    160,
+    176
+  ],
+  "density": 4,
+  "palette": 96,
+  "sampling": "native source pixels; binary alpha threshold 128",
+  "facing": "left",
+  "frames": [
+    {
+      "animation": "run",
+      "frame": 0,
+      "source_crop": [
+        13,
+        56,
+        241,
+        183
+      ],
+      "cell_offset": [
+        46,
+        49
+      ]
+    },
+    {
+      "animation": "run",
+      "frame": 1,
+      "source_crop": [
+        270,
+        57,
+        496,
+        182
+      ],
+      "cell_offset": [
+        47,
+        51
+      ]
+    },
+    {
+      "animation": "run",
+      "frame": 2,
+      "source_crop": [
+        526,
+        56,
+        754,
+        182
+      ],
+      "cell_offset": [
+        46,
+        50
+      ]
+    },
+    {
+      "animation": "run",
+      "frame": 3,
+      "source_crop": [
+        781,
+        44,
+        1012,
+        160
+      ],
+      "cell_offset": [
+        45,
+        37
+      ]
+    },
+    {
+      "animation": "run",
+      "frame": 4,
+      "source_crop": [
+        1036,
+        58,
+        1267,
+        183
+      ],
+      "cell_offset": [
+        45,
+        51
+      ]
+    },
+    {
+      "animation": "run",
+      "frame": 5,
+      "source_crop": [
+        1295,
+        56,
+        1526,
+        183
+      ],
+      "cell_offset": [
+        45,
+        49
+      ]
+    },
+    {
+      "animation": "pounce",
+      "frame": 0,
+      "source_crop": [
+        22,
+        275,
+        237,
+        386
+      ],
+      "cell_offset": [
+        53,
+        65
+      ]
+    },
+    {
+      "animation": "pounce",
+      "frame": 1,
+      "source_crop": [
+        277,
+        275,
+        494,
+        386
+      ],
+      "cell_offset": [
+        52,
+        65
+      ]
+    },
+    {
+      "animation": "pounce",
+      "frame": 2,
+      "source_crop": [
+        522,
+        255,
+        745,
+        382
+      ],
+      "cell_offset": [
+        49,
+        45
+      ]
+    },
+    {
+      "animation": "pounce",
+      "frame": 3,
+      "source_crop": [
+        768,
+        239,
+        1012,
+        361
+      ],
+      "cell_offset": [
+        38,
+        29
+      ]
+    },
+    {
+      "animation": "pounce",
+      "frame": 4,
+      "source_crop": [
+        1036,
+        272,
+        1269,
+        386
+      ],
+      "cell_offset": [
+        44,
+        62
+      ]
+    },
+    {
+      "animation": "pounce",
+      "frame": 5,
+      "source_crop": [
+        1298,
+        275,
+        1525,
+        386
+      ],
+      "cell_offset": [
+        47,
+        65
+      ]
+    },
+    {
+      "animation": "bite",
+      "frame": 0,
+      "source_crop": [
+        21,
+        450,
+        242,
+        586
+      ],
+      "cell_offset": [
+        50,
+        40
+      ]
+    },
+    {
+      "animation": "bite",
+      "frame": 1,
+      "source_crop": [
+        275,
+        449,
+        496,
+        585
+      ],
+      "cell_offset": [
+        50,
+        40
+      ]
+    },
+    {
+      "animation": "bite",
+      "frame": 2,
+      "source_crop": [
+        527,
+        456,
+        753,
+        584
+      ],
+      "cell_offset": [
+        47,
+        48
+      ]
+    },
+    {
+      "animation": "bite",
+      "frame": 3,
+      "source_crop": [
+        788,
+        460,
+        1011,
+        584
+      ],
+      "cell_offset": [
+        49,
+        52
+      ]
+    },
+    {
+      "animation": "bite",
+      "frame": 4,
+      "source_crop": [
+        1052,
+        449,
+        1264,
+        582
+      ],
+      "cell_offset": [
+        54,
+        43
+      ]
+    },
+    {
+      "animation": "bite",
+      "frame": 5,
+      "source_crop": [
+        1296,
+        453,
+        1518,
+        585
+      ],
+      "cell_offset": [
+        49,
+        44
+      ]
+    },
+    {
+      "animation": "backhop",
+      "frame": 0,
+      "source_crop": [
+        20,
+        668,
+        235,
+        792
+      ],
+      "cell_offset": [
+        53,
+        52
+      ]
+    },
+    {
+      "animation": "backhop",
+      "frame": 1,
+      "source_crop": [
+        280,
+        659,
+        496,
+        790
+      ],
+      "cell_offset": [
+        52,
+        45
+      ]
+    },
+    {
+      "animation": "backhop",
+      "frame": 2,
+      "source_crop": [
+        540,
+        644,
+        753,
+        774
+      ],
+      "cell_offset": [
+        54,
+        29
+      ]
+    },
+    {
+      "animation": "backhop",
+      "frame": 3,
+      "source_crop": [
+        799,
+        631,
+        996,
+        768
+      ],
+      "cell_offset": [
+        62,
+        16
+      ]
+    },
+    {
+      "animation": "backhop",
+      "frame": 4,
+      "source_crop": [
+        1055,
+        648,
+        1257,
+        790
+      ],
+      "cell_offset": [
+        59,
+        34
+      ]
+    },
+    {
+      "animation": "backhop",
+      "frame": 5,
+      "source_crop": [
+        1302,
+        667,
+        1522,
+        791
+      ],
+      "cell_offset": [
+        50,
+        52
+      ]
+    },
+    {
+      "animation": "death",
+      "frame": 0,
+      "source_crop": [
+        21,
+        864,
+        231,
+        997
+      ],
+      "cell_offset": [
+        55,
+        43
+      ]
+    },
+    {
+      "animation": "death",
+      "frame": 1,
+      "source_crop": [
+        274,
+        880,
+        492,
+        997
+      ],
+      "cell_offset": [
+        51,
+        59
+      ]
+    },
+    {
+      "animation": "death",
+      "frame": 2,
+      "source_crop": [
+        526,
+        889,
+        746,
+        997
+      ],
+      "cell_offset": [
+        50,
+        68
+      ]
+    },
+    {
+      "animation": "death",
+      "frame": 3,
+      "source_crop": [
+        781,
+        906,
+        1005,
+        997
+      ],
+      "cell_offset": [
+        48,
+        85
+      ]
+    },
+    {
+      "animation": "death",
+      "frame": 4,
+      "source_crop": [
+        1036,
+        916,
+        1267,
+        1000
+      ],
+      "cell_offset": [
+        45,
+        92
+      ]
+    },
+    {
+      "animation": "death",
+      "frame": 5,
+      "source_crop": [
+        1293,
+        921,
+        1526,
+        1003
+      ],
+      "cell_offset": [
+        44,
+        94
+      ]
+    }
+  ]
+}
