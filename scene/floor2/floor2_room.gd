@@ -96,12 +96,13 @@ func open_pool_panel() -> void:
 
 ## 本房所在内容章节：按场景目录判断；奖励规则另经 RunMode.rule_floor 换算。
 func _chapter() -> int:
-	return 3 if scene_file_path.contains("/chapter3/") else 2 if scene_file_path.contains("/floor2/") else 1
+	var path: String = RunMode.content_scene(scene_file_path)
+	return 3 if path.contains("/chapter3/") else 2 if path.contains("/floor2/") else 1
 
 
 ## 本房奖励身份，与早层流程的搜刮身份一致。
 func _reward_key() -> String:
-	return "early:%d:%s" % [_chapter(), scene_file_path.get_file().get_basename()]
+	return "early:%d:%s" % [_chapter(), RunMode.content_scene(scene_file_path).get_file().get_basename()]
 
 
 ## 开局区分补给池；战斗模式直通关底的备战房合并发放两件藏品。

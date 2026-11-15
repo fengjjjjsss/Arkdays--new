@@ -241,6 +241,18 @@ func _run() -> void:
 	check(str((saves.call("_read_run", 1) as Dictionary).get("scene_path", "")) == "res://scene/floor1/floor1_tutorial_reward.tscn", "battle run checkpoint starts at the opening room")
 	saves.call("return_to_title")
 	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "return after battle-mode run")
+	await _wait_fade()
+	## 旧中断局保存实际进过的关底和入房藏品账本；即使抽签记录不同也要恢复该场景。
+	var legacy_battle_room: String = RunMode.BATTLE_ROOT + "chapter3/chapter3_piercer.tscn"
+	state.get("chapter4_events")[RunMode.LAYER2_BOSS_KEY] = {"boss": "centurion"}
+	check(bool(state.call("claim_collectible_entry_shield", legacy_battle_room)), "legacy battle room records its entry shield")
+	check(bool(saves.call("_write_run", legacy_battle_room, "马拉松大赛")), "write a checkpoint with the previous battle path")
+	check(bool(saves.call("can_continue", 1)) and bool(saves.call("continue_game")), "old battle checkpoint can continue")
+	check(await _wait_scene(RunMode.LAYER2_PIERCER_ROOM, 3.0), "old checkpoint resumes the exact boss in the layer 2 folder")
+	check(not bool(state.call("claim_collectible_entry_shield", RunMode.LAYER2_PIERCER_ROOM)), "renamed battle room honours the saved shield claim")
+	await _wait_fade()
+	saves.call("return_to_title")
+	check(await _wait_scene("res://scene/title_screen.tscn", 3.0), "return after resuming the old battle checkpoint")
 	saves.call("start_new_game", 1, 0)
 	check(await _wait_scene("res://scene/tutorial.tscn", 3.0), "story mode returns to the tutorial room")
 

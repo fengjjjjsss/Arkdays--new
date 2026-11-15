@@ -1057,6 +1057,8 @@ func _start_explode() -> void:
 	_apply_explosion_damage()
 	var anim_name: StringName = config.explode_animation_name
 	if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation(anim_name):
+		## 爆炸帧继续按原本的范围显示。
+		animated_sprite.scale /= config.body_sprite_scale
 		animated_sprite.sprite_frames.set_animation_loop(anim_name, false)
 		animated_sprite.play(anim_name)
 	else:
@@ -1686,12 +1688,12 @@ func _apply_sprite_density() -> void:
 	if frame == null or frame.atlas == null:
 		return
 	var atlas_path: String = frame.atlas.resource_path
-	## 首层每个世界像素对应四个纹素，包含世界画布为 64px 的庞贝。
+	## 首层图集每个基础世界像素对应四个纹素。
 	var density: float = 4.0
 	if atlas_path.begins_with("res://resources/texture/floor3/"):
 		density = maxf(1.0, frame.region.size.x / 32.0)
 	elif not atlas_path.begins_with("res://resources/texture/floor1/"):
 		return
-	animated_sprite.scale = Vector2.ONE * (config.elite_scale if is_elite else 1.0) / density
+	animated_sprite.scale = Vector2.ONE * config.body_sprite_scale * (config.elite_scale if is_elite else 1.0) / density
 	if _elite_outline != null:
 		_elite_outline.scale = animated_sprite.scale * 1.16

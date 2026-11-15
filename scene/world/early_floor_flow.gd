@@ -31,13 +31,13 @@ static func install(target: Node2D) -> void:
 ## 按场景身份恢复路线；直达普通房不捏造正式已选路径。
 func prepare() -> void:
 	var identity: String = RunMode.canonical(room.scene_file_path)
-	var id: String = (identity if identity == RunMode.LAYER1_BOSS_ROOM else room.scene_file_path).get_file().get_basename()
+	var id: String = (identity if identity == RunMode.LAYER1_BOSS_ROOM else RunMode.content_scene(room.scene_file_path)).get_file().get_basename()
 	chapter = 3 if id.begins_with("chapter3_") or id.ends_with("shop_floor3") else 2 if id.begins_with("floor2_") or id.ends_with("shop_floor2") else 1
 	if room.get("event_floor") != null:
 		chapter = int(room.get("event_floor"))
 	var candidate: EarlyFloorRoute = EarlyFloorRoute.new()
 	var restored: bool = not GameState.early_floor_route_state.is_empty() and candidate.restore(GameState.early_floor_route_state)
-	if restored and str(candidate.current_room().get("scene_path", "")) == RunMode.canonical(room.scene_file_path):
+	if restored and str(candidate.current_room().get("scene_path", "")) == identity:
 		route = candidate
 	elif id == "chapter3_reward0":
 		var previous_shop: bool = restored and ((candidate.chapter == 2 and candidate.has_visited_shop()) or (candidate.chapter == 3 and candidate.prior_floor_shop))
@@ -261,7 +261,8 @@ func _open_loot() -> void:
 			break
 		await get_tree().process_frame
 	if is_inside_tree() and not transitioning and loot_ui != null:
-		var story_id: String = "chapter3_outro" if room.scene_file_path.ends_with("chapter3_heart.tscn") else "ch3_sentinel_outro" if room.scene_file_path.ends_with("chapter3_sentinel.tscn") else "ch3_piercer_outro" if room.scene_file_path.ends_with("chapter3_piercer.tscn") else ""
+		var path: String = room.scene_file_path
+		var story_id: String = "chapter3_outro" if RunMode.content_scene(path) == RunMode.LAYER2_BOSS_ROOM else "ch3_sentinel_outro" if path == RunMode.LAYER2_SENTINEL_ROOM else "ch3_piercer_outro" if path == RunMode.LAYER2_PIERCER_ROOM else ""
 		await loot_ui.present_after_clear(story_id)
 
 ## 第一层单人商店和两层路线商店共用库存与永久银行。

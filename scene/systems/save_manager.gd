@@ -289,7 +289,7 @@ func _read_run(slot: int) -> Dictionary:
 	if not value is Dictionary:
 		return {}
 	var data: Dictionary = value as Dictionary
-	var path: String = str(data.get("scene_path", ""))
+	var path: String = RunMode.migrate_battle_scene(str(data.get("scene_path", "")))
 	if int(data.get("version", 0)) != RUN_VERSION:
 		## 危机等级之前的旧中断局不能补出可靠的等级，直接作废。
 		_remove_run(slot)
@@ -305,6 +305,7 @@ func _read_run(slot: int) -> Dictionary:
 		var bank: ConfigFile = ConfigFile.new()
 		if bank.parse(bank_text) != OK:
 			return {}
+	data["scene_path"] = path
 	return data
 
 
@@ -495,7 +496,7 @@ func _unlocked_role_list(state: Node) -> Array[String]:
 static func room_title(room: Node) -> String:
 	if room == null:
 		return ""
-	var key: String = room.scene_file_path.get_file().get_basename()
+	var key: String = RunMode.content_scene(room.scene_file_path).get_file().get_basename()
 	var names: Dictionary = {
 		"tutorial": "初始房", "floor1_0": "小试牛刀", "floor1_1": "虫虫游乐场", "floor1_2": "旋转木马",
 		"floor1_3": "皇后大道", "floor1_5": "东南巢穴", "floor1_4": "乐此不疲", "floor1_rabid_hound": "见利忘义", "floor1_reward": "行军补给", "floor1_tutorial_reward": "初次补给", "pompeii_reward": "备战补给",

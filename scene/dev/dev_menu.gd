@@ -42,8 +42,8 @@ const LEVELS: Array[Dictionary] = [
 	{"name": "荒原补给站（奖励房）", "path": "res://scene/chapter3/chapter3_reward3b.tscn", "index": 24},
 	{"name": "2-7 空营计", "path": "res://scene/chapter3/chapter3_camp.tscn", "index": 25},
 	{"name": "2-8 魔剑所指", "path": "res://scene/chapter3/chapter3_heart.tscn", "index": 26},
-	{"name": "2-8 不灭旗帜（战斗模式）", "path": "res://scene/battle/chapter3/chapter3_sentinel.tscn", "index": 26},
-	{"name": "2-8 马拉松大赛（战斗模式）", "path": "res://scene/battle/chapter3/chapter3_piercer.tscn", "index": 26},
+	{"name": "2-8 不灭旗帜（战斗模式）", "path": "res://scene/battle/layer2/layer2_sentinel.tscn", "index": 26},
+	{"name": "2-8 马拉松大赛（战斗模式）", "path": "res://scene/battle/layer2/layer2_piercer.tscn", "index": 26},
 	{"name": "第二层 · 交错封锁", "path": "res://scene/floor2/floor2_hard.tscn", "index": 11},
 	{"name": "第二层 · 工业围剿", "path": "res://scene/floor2/floor2_extreme.tscn", "index": 12},
 	{"name": "第三层 · 岩隘交火", "path": "res://scene/chapter3/chapter3_hard.tscn", "index": 21},
@@ -337,7 +337,7 @@ func _goto_level(lv: Dictionary) -> void:
 		gs.call("jump_to_level", int(lv["index"]))
 		if int(lv["index"]) >= 5:
 			gs.set("kingslayer_unlocked", true) # 后续关卡调试跳转保留该阶段已招募队友。
-		if str(lv["path"]).contains("chapter3_"):
+		if RunMode.content_scene(str(lv["path"])).contains("chapter3_"):
 			gs.set("skullshatterer_unlocked", true)
 			gs.set("w_bomb_unlocked", true)
 		gs.set("run_timer_active", true) # 从开始界面直达时也计本局时间（结算档案显示）。

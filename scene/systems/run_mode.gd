@@ -13,20 +13,25 @@ const MAX_LAYER: int = 5 ## 战斗模式层数。
 const AFTER_FLOOR1: String = "res://scene/chapter3/chapter3_reward0.tscn" ## 战斗模式第一层关底之后接第二层（第3章）章首。
 const OPENING_ROOM: String = "res://scene/floor1/floor1_tutorial_reward.tscn" ## 战斗模式不进初始教学房，直接从初次补给开局。
 const LAYER3_START: String = "res://scene/battle/layer3/layer3_start.tscn" ## 战斗模式第二层Boss之后进入第三层初始房。
-const BATTLE_ROOT: String = "res://scene/battle/" ## 战斗模式独立场景目录，镜像 res://scene/ 下的相对路径与文件名。
+const BATTLE_ROOT: String = "res://scene/battle/" ## 战斗模式专用场景按层保存。
+## 复用早层路线的房间身份；字典值为战斗场景对应的层目录与文件名前缀。
+const BATTLE_SCENE_PREFIXES: Dictionary = {
+	"res://scene/floor1/floor1_": BATTLE_ROOT + "layer1/layer1_",
+	"res://scene/chapter3/chapter3_": BATTLE_ROOT + "layer2/layer2_",
+}
 ## 战斗模式第一层商店之后的平行大道：皇后大道与东南巢穴（东南巢穴只有战斗版）。
-const FLOOR1_AVENUES: Array[String] = ["res://scene/floor1/floor1_3.tscn", "res://scene/floor1/floor1_5.tscn"]
+const FLOOR1_AVENUES: Array[String] = ["res://scene/floor1/floor1_3.tscn", BATTLE_ROOT + "layer1/layer1_5.tscn"]
 ## 战斗模式第一层在关底入口抽庞贝或狂躁猎犬，两个房间共用关底身份。
 const LAYER1_BOSS_ROOM: String = "res://scene/floor1/floor1_4.tscn"
-const LAYER1_HOUND_ROOM: String = "res://scene/battle/floor1/floor1_rabid_hound.tscn"
+const LAYER1_HOUND_ROOM: String = "res://scene/battle/layer1/layer1_rabid_hound.tscn"
 const LAYER1_BOSS_KEY: String = "route:layer1_boss"
 const LAYER1_BOSSES: Array[String] = ["pompeii", "rabid_hound_promax"]
 
 ## 战斗模式第二层Boss房：百夫长（2-8 魔剑所指）、萨卡兹哨兵（2-8 不灭旗帜）与“冠军”穿刺手（2-8 马拉松大赛）按局抽一位，重试不重抽。
 ## 魔剑所指与不灭旗帜共用2-8地图，马拉松大赛另有方形地图。
 const LAYER2_BOSS_ROOM: String = "res://scene/chapter3/chapter3_heart.tscn" ## 第二层Boss房的身份路径（路线注册表与出口都指向它）。
-const LAYER2_SENTINEL_ROOM: String = "res://scene/battle/chapter3/chapter3_sentinel.tscn" ## 不灭旗帜：战斗模式独有，身份还原为Boss房。
-const LAYER2_PIERCER_ROOM: String = "res://scene/battle/chapter3/chapter3_piercer.tscn" ## 马拉松大赛：战斗模式独有，身份还原为Boss房。
+const LAYER2_SENTINEL_ROOM: String = "res://scene/battle/layer2/layer2_sentinel.tscn" ## 不灭旗帜：战斗模式独有，身份还原为Boss房。
+const LAYER2_PIERCER_ROOM: String = "res://scene/battle/layer2/layer2_piercer.tscn" ## 马拉松大赛：战斗模式独有，身份还原为Boss房。
 const LAYER2_BOSSES: Array[String] = ["centurion", "sentinel", "piercer"] ## 第二层Boss池。
 const LAYER2_BOSS_KEY: String = "route:layer2_boss" ## 抽签结果记在本局事件账本。
 
@@ -82,9 +87,10 @@ static func min_floor_of(row: Dictionary) -> int:
 static func first_room(mode: String, story_room: String) -> String:
 	return OPENING_ROOM if mode == BATTLE else story_room
 
-## 换房目的地：战斗模式下 scene/battle/ 有同路径副本时改用副本，否则沿用原场景（如第四、五层）。
+## 换房目的地：战斗模式优先使用对应层的专用场景，共用房间沿用原路径。
 ## 开发菜单点名Boss时跳过抽签，只映射到对应战斗副本。
 static func scene_for(path: String, use_run_boss: bool = true) -> String:
+	path = migrate_battle_scene(path)
 	if not is_battle() or not path.begins_with("res://scene/") or path.begins_with(BATTLE_ROOT):
 		return path
 	if use_run_boss and path == LAYER1_BOSS_ROOM and _run_boss(LAYER1_BOSS_KEY, LAYER1_BOSSES) == "rabid_hound_promax":
@@ -95,16 +101,40 @@ static func scene_for(path: String, use_run_boss: bool = true) -> String:
 				return LAYER2_SENTINEL_ROOM
 			"piercer":
 				return LAYER2_PIERCER_ROOM
-	var variant: String = BATTLE_ROOT + path.trim_prefix("res://scene/")
-	return variant if ResourceLoader.exists(variant) else path
+	for prefix: String in BATTLE_SCENE_PREFIXES:
+		if path.begins_with(prefix):
+			var variant: String = BATTLE_SCENE_PREFIXES[prefix] + path.trim_prefix(prefix)
+			return variant if ResourceLoader.exists(variant) else path
+	return path
 
-## 场景身份路径：战斗副本还原为对应的原场景路径，供路线注册表、难度与出口判断比对。
+## 还原早层房间的内容身份，保留不同Boss的标题、对白和奖励标识。
+static func content_scene(path: String) -> String:
+	for prefix: String in BATTLE_SCENE_PREFIXES:
+		var variant: String = BATTLE_SCENE_PREFIXES[prefix]
+		if path.begins_with(variant):
+			return prefix + path.trim_prefix(variant)
+	return path
+
+## 读取旧中断局的战斗地图路径，保留上次实际进入的Boss房。
+static func migrate_battle_scene(path: String) -> String:
+	for prefix: String in BATTLE_SCENE_PREFIXES:
+		var legacy_prefix: String = BATTLE_ROOT + prefix.trim_prefix("res://scene/")
+		if path.begins_with(legacy_prefix):
+			return BATTLE_SCENE_PREFIXES[prefix] + path.trim_prefix(legacy_prefix)
+	return path
+
+## 沿用早层房间重命名前的藏品账本路径，使旧中断局已用的次数继续有效。
+static func collectible_scene_key(path: String) -> String:
+	var content: String = content_scene(path)
+	return BATTLE_ROOT + content.trim_prefix("res://scene/") if content != path else path
+
+## 路线身份路径：平行Boss归入同一个关底节点。
 static func canonical(path: String) -> String:
 	if path == LAYER1_HOUND_ROOM:
 		return LAYER1_BOSS_ROOM
 	if path == LAYER2_SENTINEL_ROOM or path == LAYER2_PIERCER_ROOM:
 		return LAYER2_BOSS_ROOM
-	return "res://scene/" + path.trim_prefix(BATTLE_ROOT) if path.begins_with(BATTLE_ROOT) else path
+	return content_scene(path)
 
 ## 战斗模式第二层本局Boss：首次需要时随机抽取并记入本局事件账本，同局重试沿用；没有 GameState 时取百夫长。
 static func layer2_boss() -> String:

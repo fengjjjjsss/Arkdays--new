@@ -95,7 +95,7 @@ const MISHA_SEIZED_NOTICE: String = "米莎被掳走了，拦住他们！" ## �
 ## 在父房间_enter_tree调用，替换尚未_ready的W，控制原波次首次启动。
 func prepare_room(room: Node2D) -> void:
 	_room = room
-	_map_name = room.scene_file_path.get_file().get_basename()
+	_map_name = RunMode.content_scene(room.scene_file_path).get_file().get_basename()
 	if _map_name.begins_with("chapter4_shop_floor") and not _map_name.ends_with("floor4"):
 		_map_name = "chapter3_shop" if _map_name.ends_with("floor3") else "floor2_shop" if _map_name.ends_with("floor2") else "floor1_shop"
 	if _map_name.begins_with("floor2_") or _map_name.begins_with("chapter3_") or _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_") or _map_name.begins_with("layer3_"):

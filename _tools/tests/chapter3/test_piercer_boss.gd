@@ -8,7 +8,7 @@ extends "res://_tools/tests/support/test_harness.gd"
 
 const RUN_MODE: String = "res://scene/systems/run_mode.gd" ## 模式与场景换算。
 const HEART: String = "res://scene/chapter3/chapter3_heart.tscn" ## 第二层Boss房身份路径。
-const PIERCER_ROOM: String = "res://scene/battle/chapter3/chapter3_piercer.tscn" ## 马拉松大赛场景。
+const PIERCER_ROOM: String = "res://scene/battle/layer2/layer2_piercer.tscn" ## 马拉松大赛场景。
 const PIERCER_SCENE: String = "res://resources/enemies/sarkaz/enemy_sarkaz_piercer.tscn" ## 穿刺手场景。
 const LAYER3_START: String = "res://scene/battle/layer3/layer3_start.tscn" ## 第三层初始房。
 const BOSS_KEY: String = "route:layer2_boss" ## 本局抽签账本键。
@@ -619,7 +619,7 @@ func _art_music_case() -> void:
 	check(stream != null and stream.animation == &"air", "gaps show the authored air current animation")
 	var audio: Node = root.get_node("AudioManager")
 	var piercer_bgm: Variant = audio.call("bgm_for_scene", PIERCER_ROOM)
-	check(piercer_bgm == audio.call("bgm_for_scene", "res://scene/battle/chapter3/chapter3_heart.tscn") and piercer_bgm == audio.call("bgm_for_scene", "res://scene/battle/chapter3/chapter3_sentinel.tscn"), "马拉松大赛 plays the same Boss room music as the other 2-8 rooms")
+	check(piercer_bgm == audio.call("bgm_for_scene", "res://scene/battle/layer2/layer2_heart.tscn") and piercer_bgm == audio.call("bgm_for_scene", "res://scene/battle/layer2/layer2_sentinel.tscn"), "马拉松大赛 plays the same Boss room music as the other 2-8 rooms")
 
 ## 对白：开场W与穿刺手各一句，战后穿刺手开溜。
 func _dialogue_case() -> void:

@@ -16,6 +16,7 @@ enemy_type = 4
 display_name = "庞贝"
 max_hp = 100
 touch_damage = 0.5
+body_sprite_scale = 1.5
 enemy_frames = ExtResource("2_frames")
 phase_hp_thresholds = Array[float]([0.5, 0.3, 0.0])
 phase_routes = Array[Array]([Array[String](["W1", "W2", "W3", "W4"]), Array[String](["W4", "W5", "W6", "W2"]), Array[String](["W1", "W5", "W3", "W6", "W1"])])

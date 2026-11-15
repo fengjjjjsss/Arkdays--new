@@ -123,7 +123,7 @@ func _show_level_intro() -> void:
 		"sandridge": "2-1 沙脊哨道", "quarry": "2-2 碎石矿场", "canyon": "2-3 风蚀峡谷",
 		"reward3a": "峡谷补给站", "wreck": "2-4 坠机残骸", "watchtower": "2-5 白骨哨塔",
 		"pass": "2-6 白石隘口", "reward3b": "荒原补给站", "camp": "2-7 空营计", "heart": "2-8 魔剑所指"}
-	var scene_key: String = scene.scene_file_path.get_file().get_basename()
+	var scene_key: String = RunMode.content_scene(scene.scene_file_path).get_file().get_basename()
 	var intro_text: String = str(names.get(scene_key, names.get(scene.name, "")))
 	if scene_key.begins_with("chapter3_"):
 		intro_text = str(chapter3_names.get(scene_key.trim_prefix("chapter3_"), ""))

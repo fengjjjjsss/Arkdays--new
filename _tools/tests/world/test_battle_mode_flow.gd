@@ -100,11 +100,11 @@ func _battle_floor1_case() -> void:
 	_begin("battle")
 	for path: String in ["res://scene/floor1/floor1_1.tscn", "res://scene/floor1/floor1_2.tscn", "res://scene/floor1/floor1_3.tscn", "res://scene/floor1/floor1_5.tscn", "res://scene/chapter4/chapter4_shop_floor1.tscn"]:
 		var room: Node = await _enter(path)
-		if path in RunMode.FLOOR1_AVENUES:
+		if path == RunMode.FLOOR1_AVENUES[0] or room.scene_file_path == RunMode.FLOOR1_AVENUES[1]:
 			check(str(room.get_node("LevelGate").get("next_level_path")) == "res://scene/pompeii_reward.tscn", "both battle avenues lead to preparation")
 		check(_roles(room).size() == 3, "battle trio enters " + path.get_file() + ": " + str(_roles(room)))
 		if path.contains("/floor1/"):
-			check(room.scene_file_path.begins_with(RunMode.BATTLE_ROOT) and RunMode.canonical(room.scene_file_path) == path, "battle loads its own copy of " + path.get_file())
+			check(room.scene_file_path.begins_with("res://scene/battle/layer1/layer1_") and RunMode.canonical(room.scene_file_path) == path, "battle loads its own copy of " + path.get_file())
 			var platform: Node = room.get_node_or_null("BattlePlatform1")
 			check(platform != null and platform.is_in_group(&"tactical_platform"), "battle copy adds platforms to " + path.get_file())
 		if path.ends_with("chapter4_shop_floor1.tscn"):
@@ -168,14 +168,14 @@ func _battle_floor1_case() -> void:
 func _battle_chapter3_case() -> void:
 	_begin("battle")
 	var quarry: Node = await _enter("res://scene/chapter3/chapter3_quarry.tscn")
-	check(quarry.scene_file_path.begins_with(RunMode.BATTLE_ROOT), "battle layer 2 loads its own chapter 3 copy")
+	check(quarry.scene_file_path == "res://scene/battle/layer2/layer2_quarry.tscn", "battle quarry uses the layer 2 directory and filename")
 	check(is_equal_approx(float(quarry.get_meta(&"ordinary_enemy_hp_multiplier", 0.0)), 1.25) and is_equal_approx(float(quarry.get_meta(&"boss_hp_multiplier", 0.0)), 1.0), "battle layer 2 uses the chapter 2 health multipliers")
 	var baoling: PackedScene = load("res://resources/enemies/drone/enemy_drone_baoling.tscn") as PackedScene
 	var swapped: PackedScene = quarry.get_node("WaveSpawner").call("_substituted", baoling) as PackedScene
 	check(swapped != null and swapped.resource_path.get_file() == "enemy_sarkaz_archer.tscn", "battle layer 2 replaces Baoling drones")
 	check(str(root.get_node("SaveManager").call("floor_label", quarry.scene_file_path)) == "第二层", "battle chapter 3 is labelled layer 2")
 	var canyon_level: Resource = load("res://resources/config/chapter3_level_3.tres") as Resource
-	var canyon_scene: String = FileAccess.get_file_as_string("res://scene/battle/chapter3/chapter3_canyon.tscn")
+	var canyon_scene: String = FileAccess.get_file_as_string("res://scene/battle/layer2/layer2_canyon.tscn")
 	check(canyon_level != null and (canyon_level.get("waves") as Array).size() == 5 and canyon_scene.contains("/chapter3_level_3.tres"), "the canyon fields five waves")
 	check(EarlyFloorRoute.tier_for_path("res://scene/chapter3/chapter3_canyon.tscn") == "hard", "battle canyon is a hard room")
 	var openers: Dictionary = {}
@@ -191,7 +191,7 @@ func _battle_chapter3_case() -> void:
 	check(CollectibleCatalog.current_chapter() == 2 and CollectibleCatalog.content_chapter() == 3, "chapter 3 content runs on battle layer 2 rules")
 	var squad: Node = room.get_node_or_null("MainlineSquad")
 	check(squad != null and _roles(room).size() == 3, "battle chapter 3 entry keeps the trio")
-	check(room.scene_file_path.begins_with(RunMode.BATTLE_ROOT) and RunMode.canonical(room.scene_file_path) == AFTER_FLOOR1, "battle supply room keeps its route identity")
+	check(room.scene_file_path == "res://scene/battle/layer2/layer2_reward0.tscn" and RunMode.canonical(room.scene_file_path) == AFTER_FLOOR1, "battle supply room keeps its route identity")
 	var ground: TileMapLayer = room.get_node("GroundTileMapLayer") as TileMapLayer
 	check(ground.get_used_rect().size == Vector2i(18, 12), "battle supply room uses the standard reward-room size")
 	check(get_nodes_in_group(&"tactical_platform").is_empty(), "battle supply room has no practice platform")
@@ -241,7 +241,7 @@ func _battle_dev_jump_case() -> void:
 	var dev: Node = root.get_node("DevMenu")
 	var state: Node = root.get_node("GameState")
 	var entries: Array = dev.call("room_entries")
-	var centurion_copy: String = RunMode.BATTLE_ROOT + RunMode.LAYER2_BOSS_ROOM.trim_prefix("res://scene/")
+	var centurion_copy: String = "res://scene/battle/layer2/layer2_heart.tscn"
 	var targets: Dictionary = {
 		RunMode.LAYER2_BOSS_ROOM: centurion_copy,
 		RunMode.LAYER2_SENTINEL_ROOM: RunMode.LAYER2_SENTINEL_ROOM,
@@ -296,19 +296,23 @@ func _follow_dev_boss_exit(dev: Node, destination: String) -> void:
 		## 跳波会释放驻场哨兵且绕开持旗交接。用真实致死和物理帧推进本房。
 		for member: Node in room.get_node("MainlineSquad").get("members"):
 			member.set("dev_invincible", true)
+		## 各波带延时编队，按战斗时间加速等待，保留持旗门槛与完整的交接过程。
+		var previous_time_scale: float = Engine.time_scale
+		Engine.time_scale = 4.0
 		var clear_deadline: int = Time.get_ticks_msec() + 30000
 		while Time.get_ticks_msec() < clear_deadline and bool(spawner.get("deferred_final_clear")):
 			for enemy: Node in get_nodes_in_group(&"enemy"):
 				if room.is_ancestor_of(enemy) and not bool(enemy.get("is_dead")):
 					enemy.call("_take_damage", 9999.0)
 			await physics_frame
+		Engine.time_scale = previous_time_scale
 	else:
 		for wave: int in range(waves.size() + 1):
 			if int(spawner.call("get_current_wave_index")) >= waves.size():
 				break
 			dev.call("_skip_wave")
 			await process_frame
-	if room.scene_file_path.ends_with("chapter3_heart.tscn"):
+	if RunMode.content_scene(room.scene_file_path) == RunMode.LAYER2_BOSS_ROOM:
 		## 百夫长驻场与两批定时增援也走房间自己的清场逻辑。
 		dev.call("_skip_wave")
 		await process_frame
@@ -344,10 +348,10 @@ func _hound_boss_case() -> void:
 	var state: Node = root.get_node("GameState")
 	var events: Dictionary = state.get("chapter4_events")
 	var chosen: String = RunMode.scene_for(RunMode.LAYER1_BOSS_ROOM)
-	check(chosen in [RunMode.LAYER1_HOUND_ROOM, "res://scene/battle/floor1/floor1_4.tscn"], "floor-one boss draw")
+	check(chosen in [RunMode.LAYER1_HOUND_ROOM, "res://scene/battle/layer1/layer1_4.tscn"], "floor-one boss draw")
 	check(RunMode.scene_for(RunMode.LAYER1_BOSS_ROOM) == chosen and events.has(RunMode.LAYER1_BOSS_KEY), "floor-one draw is frozen")
 	events[RunMode.LAYER1_BOSS_KEY] = {"boss": "rabid_hound_promax"}
-	check(RunMode.scene_for(RunMode.LAYER1_BOSS_ROOM, false).ends_with("/floor1_4.tscn"), "explicit Pompeii jump skips draw")
+	check(RunMode.scene_for(RunMode.LAYER1_BOSS_ROOM, false).ends_with("/layer1_4.tscn"), "explicit Pompeii jump skips draw")
 	var room: Node = await _enter(RunMode.LAYER1_BOSS_ROOM)
 	check(room.scene_file_path == RunMode.LAYER1_HOUND_ROOM and RunMode.canonical(room.scene_file_path) == RunMode.LAYER1_BOSS_ROOM, "hound boss room identity")
 	check(str(root.get_node("SaveManager").call("room_title", room)) == "见利忘义" and _roles(room).size() == 3, "hound room title and squad")

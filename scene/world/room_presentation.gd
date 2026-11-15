@@ -38,6 +38,7 @@ static func area_for_path(path: String) -> String:
 
 ## 目的地房型：先查路线注册表，再按场景命名归类（章首/教程/奖励/商店为安全，事件为未知）。
 static func tier_for_destination(path: String) -> String:
+	path = RunMode.canonical(path)
 	if _tiers_by_path.is_empty():
 		for registry: String in [EARLY_REGISTRY, CHAPTER4_REGISTRY]:
 			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(registry))

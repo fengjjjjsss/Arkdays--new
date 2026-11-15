@@ -7,7 +7,7 @@ const FADE_PATH: NodePath = ^"/root/RoomFade"
 const RUN_MODE = preload("res://scene/systems/run_mode.gd") ## 战斗模式把目的地换成 scene/battle/ 下的副本。
 
 
-## 切换到 path：有 RoomFade 走渐黑衔接，否则等价于 change_scene_to_file；战斗模式优先进入同路径的战斗副本。
+## 切换到 path：有 RoomFade 走渐黑衔接，否则等价于 change_scene_to_file；战斗模式优先进入对应层的战斗场景。
 static func go(path: String) -> Error:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null:

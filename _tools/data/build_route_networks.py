@@ -584,8 +584,9 @@ def sketch_mask(image_path, room, walk, guess, color='red'):
 # ---------- 输出 ----------
 
 def scene_dir(name):
-    """房间场景目录（相对 scene/）：第四、五层按章节前缀，战斗模式第三层在 battle/layer3。"""
-    return 'battle/layer3' if name.startswith('layer3_') else name.split('_')[0]
+    """房间场景目录（相对 scene/），战斗专用图按所在层归档。"""
+    prefix = name.split('_', 1)[0]
+    return f'battle/{prefix}' if prefix.startswith('layer') else prefix
 
 
 def network_scene(name, polylines):

@@ -127,6 +127,7 @@ func _restore_bgm_volume() -> void:
 
 ## 房型优先于所属层：明确安全房用轻松曲，危险事件仍保留本层潜伏氛围。
 func bgm_for_scene(scene_path: String, room_id: String = "", bgm_name: String = "main") -> AudioStream:
+	scene_path = RunMode.content_scene(scene_path)
 	var path_identity: String = scene_path.get_file().get_basename().trim_prefix("chapter4_")
 	var identity: String = room_id if not room_id.is_empty() else path_identity
 	var basename: String = scene_path.get_file().get_basename()

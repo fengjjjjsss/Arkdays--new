@@ -7,7 +7,7 @@ extends "res://_tools/tests/support/test_harness.gd"
 
 const RUN_MODE: String = "res://scene/systems/run_mode.gd" ## 模式与场景换算。
 const HEART: String = "res://scene/chapter3/chapter3_heart.tscn" ## 第二层Boss房身份路径。
-const SENTINEL_ROOM: String = "res://scene/battle/chapter3/chapter3_sentinel.tscn" ## 不灭旗帜场景。
+const SENTINEL_ROOM: String = "res://scene/battle/layer2/layer2_sentinel.tscn" ## 不灭旗帜场景。
 const LAYER3_START: String = "res://scene/battle/layer3/layer3_start.tscn" ## 第三层初始房。
 const BOSS_KEY: String = "route:layer2_boss" ## 本局抽签账本键。
 const COMBAT: String = "res://scene/items/collectible_combat.gd" ## 藏品战斗钩子（运行时加载）。
@@ -121,7 +121,7 @@ func _pool_case() -> void:
 	check(str(run_mode.call("scene_for", HEART)) == SENTINEL_ROOM, "battle mode routes the drawn sentinel to 不灭旗帜")
 	check(str(run_mode.call("canonical", SENTINEL_ROOM)) == HEART, "不灭旗帜 keeps the 2-8 Boss room identity")
 	_begin("centurion")
-	check(str(run_mode.call("scene_for", HEART)) == "res://scene/battle/chapter3/chapter3_heart.tscn", "battle mode keeps the centurion copy when drawn")
+	check(str(run_mode.call("scene_for", HEART)) == "res://scene/battle/layer2/layer2_heart.tscn", "battle mode keeps the centurion copy when drawn")
 	var state: Node = _begin("sentinel")
 	state.set("run_mode", "story")
 	check(str(run_mode.call("scene_for", HEART)) == HEART, "story mode always fights the centurion")

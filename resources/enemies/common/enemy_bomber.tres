@@ -14,6 +14,7 @@ enemy_type = 3
 display_name = "自爆敌人"
 max_hp = 2
 move_speed = 15.0
+body_sprite_scale = 1.4
 enemy_frames = ExtResource("1_dmrur")
 explode_on_death = true
 explode_damage = 1.0

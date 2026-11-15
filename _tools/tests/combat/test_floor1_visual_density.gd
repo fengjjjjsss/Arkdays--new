@@ -49,9 +49,9 @@ func _check_head_dip(sprite: AnimatedSprite2D) -> void:
 	var dip: Tween = tweens.back()
 	dip.pause()
 	dip.custom_step(0.08)
-	_check(sprite.scale.is_equal_approx(Vector2(0.25, 0.2125)), "庞贝开火时只压缩纵向")
+	_check(sprite.scale.is_equal_approx(Vector2(0.375, 0.31875)), "庞贝开火时只压缩纵向")
 	dip.custom_step(0.13)
-	_check(sprite.scale.is_equal_approx(Vector2(0.25, 0.25)), "庞贝开火后恢复原体型")
+	_check(sprite.scale.is_equal_approx(Vector2(0.375, 0.375)), "庞贝开火后恢复原体型")
 
 ## 检查第五层正式配置实例化后仍使用原图与精英比例。
 func _check_floor5(room: Node2D) -> void:
@@ -80,18 +80,25 @@ func _run() -> void:
 			continue
 		var side: float = 256.0 if key == "enemy_boss" else 128.0
 		var elite: float = 1.25 if key == "enemy_bomber_elite" else 1.0
-		_check(sprite.scale.is_equal_approx(Vector2.ONE * (0.25 * elite)), key + " 显示密度与精英比例")
+		var body_scale: float = 1.5 if key == "enemy_boss" else 1.4 if key.begins_with("enemy_bomber") else 1.0
+		_check(sprite.scale.is_equal_approx(Vector2.ONE * (0.25 * elite * body_scale)), key + " 显示密度、本体比例和精英比例")
 		_check_frames(sprite, key, &"move", 3, side, FLOOR1_TEXTURES)
 		_check_frames(sprite, key, &"death", 3, side, FLOOR1_TEXTURES)
 		if key == "enemy_boss":
 			_check_head_dip(sprite)
 		if key == "enemy_bomber_elite":
 			var outline: AnimatedSprite2D = sprite.get_parent().get_node_or_null("EliteOutline") as AnimatedSprite2D
-			_check(outline != null and outline.scale.is_equal_approx(Vector2.ONE * 0.3625), key + " 轮廓随本体缩放")
+			_check(outline != null and outline.scale.is_equal_approx(Vector2.ONE * 0.5075), key + " 轮廓随本体缩放")
 		if key.begins_with("enemy_bomber"):
 			_check_frames(sprite, key, &"explode", 5, 192.0, FLOOR1_TEXTURES)
 			var frames: SpriteFrames = sprite.sprite_frames
 			if frames != null and frames.has_animation(&"explode") and frames.get_frame_count(&"explode") > 0:
+				var enemy: Node = sprite.get_parent()
+				var body: CircleShape2D = (enemy.get_node("CollisionShape2D") as CollisionShape2D).shape as CircleShape2D
+				var blast_shape: CircleShape2D = (enemy.get_node("ExplosionArea/CollisionShape2D") as CollisionShape2D).shape as CircleShape2D
+				_check(is_equal_approx(body.radius, 8.0), key + " 保持通行半径")
+				_check(is_equal_approx(blast_shape.radius, 44.0 if elite > 1.0 else 30.0), key + " 保持爆炸判定")
+				enemy.call("_start_explode")
 				var blast: Texture2D = frames.get_frame_texture(&"explode", 0)
 				_check(blast != null and (blast.get_size() * sprite.scale).is_equal_approx(Vector2.ONE * (48.0 * elite)), key + " 爆炸保留世界尺寸")
 	for key: String in ["enemy_floor2_basic", "enemy_floor2_fast", "enemy_floor2_shelled", "enemy_floor2_bomber", "enemy_floor2_supply"]:

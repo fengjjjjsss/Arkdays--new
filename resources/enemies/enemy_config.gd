@@ -49,6 +49,8 @@ enum EnemyType {
 @export_range(0.0, 99.0, 0.5, "or_greater") var weapon_damage: float = 0.0
 
 # ---------- Animation Resources ----------
+## 高密度图集的本体倍率，爆炸动画仍沿用基础显示比例。
+@export_range(1.0, 3.0, 0.05) var body_sprite_scale: float = 1.0
 @export var enemy_frames: SpriteFrames
 @export var move_animation_name: StringName = &"move"
 @export var death_animation_name: StringName = &"death"

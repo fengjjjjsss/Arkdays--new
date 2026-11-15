@@ -769,7 +769,7 @@ func platform_cooldown_multiplier(role: String = "") -> float:
 
 ## 藏品"每房一次"类账目共用的房间身份：场景、房间序号与本局路线种子；重试同房不变。
 func collectible_room_key(room_path: String) -> String:
-	return "%s:%d:%s" % [room_path, current_level_index, str(chapter4_route_state.get("seed_value", early_floor_route_state.get("seed_value", 0)))]
+	return "%s:%d:%s" % [RunMode.collectible_scene_key(room_path), current_level_index, str(chapter4_route_state.get("seed_value", early_floor_route_state.get("seed_value", 0)))]
 
 ## 只在真实战斗房领取一次入房护盾；重试恢复的是已补盾的检查点。
 func claim_collectible_entry_shield(room_path: String) -> bool:
