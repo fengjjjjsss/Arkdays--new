@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="SpriteFrames" path="res://resources/animation/floor5/rhodes_specialist_i_frames.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+actor_id = "c5_rhodes_specialist_i"
+display_name = "罗德岛特种I"
+max_hp = 14
+move_speed = 38.0
+defense = 1.0
+touch_damage = 0.0
+collision_radius = 6.0
+scales_with_room_multiplier = false
+enemy_frames = ExtResource("2")
+death_animation_name = &"down"
+attack_damage = 1.0
+attack_interval = 3.0
+attack_range = 24.0
+ranged = true
+projectile_speed = 245.0
+projectile_anchor = Vector2(124, 71)
+attack_release_advance = 0.1
+visual_scale = 0.25
+visual_offset = Vector2(0, -56)
+weapon_mode = "repulsor"
+displacement_distance = 82.0

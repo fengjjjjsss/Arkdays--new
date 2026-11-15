@@ -155,7 +155,7 @@ func _physics_process(delta: float) -> void:
 		_grenade_cast_points.clear()
 		_update_skull_pose()
 		return
-	if _hook_left > 0.0:
+	if _hook_left > 0.0 and not is_being_displaced():
 		## 机动贝塔：钩爪拉拽期间不做常规移动（被钩子拽着走）
 		_update_hook(delta)
 		_update_skull_pose()
@@ -228,7 +228,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## 普通8秒CD，疾行期间上下台免CD但动作仍保留。
 func request_platform_toggle() -> bool:
-	if centurion_stun_left > 0.0 or status.is_stunned() or (not is_elevated and _has_burning_ground()):
+	if is_being_displaced() or centurion_stun_left > 0.0 or status.is_stunned() or (not is_elevated and _has_burning_ground()):
 		return false
 	if OPERATOR_FIELDS.airborne(self):
 		return false ## 安洁莉娜浮空：不能上下台。
@@ -290,7 +290,7 @@ func _begin_mount(target: TacticalPlatform, start: Vector2) -> void:
 
 ## 交接前置：碎骨存活、未晕眩/动作/抬炮/钩爪中；被换上台时还要求没有灼刃火区。碎骨自身冷却不作门槛。
 func handoff_ready(for_mount: bool) -> bool:
-	if is_downed or centurion_stun_left > 0.0 or status.is_stunned() or OPERATOR_FIELDS.airborne(self):
+	if is_downed or is_being_displaced() or centurion_stun_left > 0.0 or status.is_stunned() or OPERATOR_FIELDS.airborne(self):
 		return false
 	if _transition_left > 0.0 or _grenade_cast_left > 0.0 or _hook_left > 0.0:
 		return false

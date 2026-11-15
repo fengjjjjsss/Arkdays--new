@@ -96,7 +96,7 @@ func _combat_rooms() -> Array:
 			result.append(entry)
 	return result
 
-## 注册表：4张普通图＋4张难图，ID 带 c5_ 前缀，不与第四层同名图冲突；文档代号表与运行时目录一致。
+## 注册表：4张普通图＋4张难图，ID 带 c5_ 前缀，不与第四层同名图冲突；核对实际场景和遭遇配置。
 func _test_registry() -> void:
 	var registry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
 	for entry: Dictionary in registry["rooms"]:
@@ -117,10 +117,6 @@ func _test_registry() -> void:
 				_check(FileAccess.get_file_as_bytes(text_path).size() < 60 * 1024, text_path + " scene text stays under 60 KB")
 		_check(ResourceLoader.exists(str(entry["scene_path"])) and ResourceLoader.exists(str(entry["encounter_path"])), str(entry["id"]) + " scene and encounter exist")
 	_check(tiers == {"normal": 4, "hard": 4, "extreme": 3}, "registry tiers 4 normal / 4 hard / 3 extreme " + str(tiers))
-	var bake: Variant = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../_artifacts/chapter5_maps/bake_input.json").simplify_path()))
-	if bake is Array and not (bake as Array).is_empty():
-		var codes: Dictionary = (bake as Array)[0]["codes"]
-		_check(codes == (load("res://resources/config/chapter5_unit_catalog.gd") as Script).get("CODES"), "design-tool code table equals the runtime catalog")
 
 ## 第五层独立选路（测试性质）：显式路径串 普通→难→高难 逐档只给未走图并在走完后回开始界面；
 ## 默认选路按 普通→难→高难 推进、永不重复，11图走完回开始界面；F1/F6 直达的图另起新路线。

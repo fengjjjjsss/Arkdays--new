@@ -103,6 +103,8 @@ func configure(data: Chapter4ActorConfig, faction: String, unit: Node2D, slot: V
 	collision_mask = 0 if is_air else 1 | 16 | (128 if team == "enemy" else 256)
 	var area: Area2D = get_node("ToachDamageArea") as Area2D
 	area.collision_layer = 8 if team == "enemy" else 0
+	if team == "enemy" and data.weapon_mode == "contact":
+		area.collision_mask = 2 | 128 ## 队员和地面援军。
 
 ## Reuse health, shader and damage compatibility; remove inherited hostile registration for support.
 func _ready() -> void:
@@ -130,10 +132,13 @@ func _ready() -> void:
 		configure_damage_volume(Vector2(52.25, 25.25), Vector2(9.625, -19.625))
 	elif actor_data.actor_id == "armored_car":
 		configure_damage_volume(Vector2(54.0, 45.0), Vector2(0.0, -22.5))
+	if actor_data.weapon_mode == "contact":
+		var touch_shape: CollisionShape2D = touch_damage_area.get_node("CollisionShape2D") as CollisionShape2D
+		(touch_shape.shape as CircleShape2D).radius += 1.0 ## 实体先滑动碰撞时，接触区仍能碰到援军。
 	weapon = preload("res://scene/chapter4/chapter4_weapon.gd").new()
 	weapon.setup(self, actor_data)
 	add_child(weapon)
-	_attack_left = 0.4
+	_attack_left = 0.0 if actor_data.weapon_mode == "proximity_blast" else 0.4
 	throttle_partial_routes = true ## 每帧经 _repath_if_needed 推进计时，到不了目标点的路线走完后按间隔重算。
 	_setup_ally_ring()
 	queue_redraw() ## 空中阴影与绿环只需画一次；之后仅动态绘制时逐帧重画。
@@ -251,7 +256,9 @@ func _physics_process(delta: float) -> void:
 	if is_air and not _flight.can_hover(self, global_position) and weapon != null:
 		weapon.cancel()
 	var clearing: bool = combat and combat_target.has_method(&"receive_wreck_damage")
-	if combat and actor_data.attacks_enabled:
+	var contact: bool = actor_data.weapon_mode == "contact"
+	var direct_approach: bool = false
+	if combat and (contact or _uses_weapon()):
 		var distance: float = _target_reach(combat_target)
 		if actor_data.min_attack_range > 0.0 and distance < actor_data.min_attack_range:
 			## 第五层迫击炮：迫近后转移到最小射程外，不起手也不凭空换步枪。
@@ -259,7 +266,7 @@ func _physics_process(delta: float) -> void:
 		elif distance <= actor_data.attack_range and _attack_line_ok(combat_target):
 			route_engaged = true
 			var gate: int = _attack_gate()
-			if (gate < 0 and _attack_left <= 0.0) or gate > 0:
+			if not contact and ((gate < 0 and _attack_left <= 0.0) or gate > 0):
 				perform_attack(combat_target)
 			if not strict_formation or global_position.distance_to(destination) < 8.0:
 				destination = global_position
@@ -269,6 +276,11 @@ func _physics_process(delta: float) -> void:
 			destination = _clear_approach if _clear_approach.is_finite() else combat_target.call(&"nearest_point", global_position) as Vector2 ## 清障走到当前侧可达的边缘。
 		elif actor_data.ranged and not strict_formation:
 			destination = combat_target.global_position + combat_target.global_position.direction_to(global_position) * actor_data.attack_range * 0.75
+			if actor_data.weapon_mode == "repulsor":
+				var firing_point: Vector2 = _repulsor_platform_approach(combat_target)
+				if firing_point.is_finite():
+					destination = firing_point
+					direct_approach = _ground_segment_clear(global_position, firing_point)
 		elif not strict_formation:
 			destination = combat_target.global_position
 	if combat and team == "enemy" and actor_data.can_mount and not on_platform and not network_steer:
@@ -281,7 +293,8 @@ func _physics_process(delta: float) -> void:
 	## 诱饵：W的小丑盒子吸引期间改走向盒子；运输任务成员不离开路线。
 	if team == "enemy" and not _on_mission() and _lure_active():
 		destination = _lure_target.global_position
-	if combat and not is_air and not on_platform:
+		direct_approach = false
+	if combat and not contact and not is_air and not on_platform:
 		destination = _combat_spacing_goal(destination, combat_target)
 	if is_air:
 		destination = _flight.movement_goal(self, destination)
@@ -289,8 +302,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO ## 迫击炮架炮与自爆引信期间原地预警。
 	else:
 		var direction: Vector2 = Vector2.ZERO
-		if global_position.distance_to(destination) > 3.0:
-			if is_air or _steers_directly(delta, destination):
+		if direct_approach or global_position.distance_to(destination) > 3.0:
+			if is_air or direct_approach or _steers_directly(delta, destination):
 				direction = global_position.direction_to(destination)
 			else:
 				_repath_if_needed(delta, destination)
@@ -304,6 +317,37 @@ func _physics_process(delta: float) -> void:
 			velocity = _ground_routes.call("constrain_motion", global_position, velocity * delta) / maxf(delta, 0.0001)
 		move_and_slide()
 	_sync_animation()
+
+## 冲击炮射程仅略大于台体半宽加碰撞半径，沿台角接近够不到目标。
+## 从四边中点选开火位置，优先走可直达的短路线，隔墙时由正常地面导航接近。
+func _repulsor_platform_approach(target: Node2D) -> Vector2:
+	var platform: TacticalPlatform = null
+	if target.get("is_elevated") == true:
+		platform = target.get("platform") as TacticalPlatform
+	elif target.get("on_platform") == true:
+		var platform_ref: WeakRef = target.get_meta(&"tactical_platform", null) as WeakRef
+		platform = platform_ref.get_ref() as TacticalPlatform if platform_ref != null else null
+	if not is_instance_valid(platform):
+		return Vector2.INF
+	var best: Vector2 = Vector2.INF
+	var best_score: float = INF
+	var clearance: Vector2 = platform.platform_size * 0.5 + Vector2.ONE * (_collision_radius() + 0.5)
+	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var point: Vector2 = platform.global_position + side * clearance
+		var distance: float = global_position.distance_to(point)
+		if distance >= best_score or point.distance_to(target.global_position) > actor_data.attack_range:
+			continue
+		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(point, target.global_position, 1)
+		query.hit_from_inside = true
+		if not space.intersect_ray(query).is_empty():
+			continue
+		var score: float = distance if _ground_segment_clear(global_position, point) else distance + actor_data.acquisition_range
+		if score < best_score:
+			best = point
+			best_score = score
+	return best
+
 
 ## 敌方地面近战的目标距自身阵位不超过牵引半径时脱队截击；远程、空中、台上与运输任务成员不受影响。
 func _melee_intercepts(slot: Vector2) -> bool:
@@ -407,6 +451,8 @@ func _entering_blue_gate() -> bool:
 
 ## Search only opposing factions; temporary support remains targetable by all new hostiles.
 func choose_target() -> Node2D:
+	if actor_data.weapon_mode == "heal":
+		return _choose_heal_target()
 	var candidates: Array[Node] = _scan_candidates(team != "enemy")
 	var preferred: Node2D = null
 	if is_instance_valid(formation_unit):
@@ -432,7 +478,12 @@ func choose_target() -> Node2D:
 		if actor == preferred and not elevated:
 			nearest = actor
 			break
-		var effective_distance: float = sqrt(distance) + (ELEVATED_TARGET_DISTANCE_PENALTY if elevated else 0.0)
+		var effective_distance: float = sqrt(distance)
+		if elevated:
+			if actor_data.weapon_mode in ["repulsor", "grapple"] and effective_distance <= actor_data.attack_range and _attack_line_ok(actor):
+				effective_distance *= 0.55 ## 射程内优先处理高台威胁。
+			else:
+				effective_distance += ELEVATED_TARGET_DISTANCE_PENALTY
 		var score: float = effective_distance * effective_distance
 		if actor == preferred:
 			score *= 0.6 ## 高台优先目标保留软偏好，不能绕过高台降权。
@@ -441,6 +492,34 @@ func choose_target() -> Node2D:
 			nearest = actor
 	var blocker: Node2D = _blocking_wreck(nearest)
 	return blocker if blocker != null else nearest
+
+## 治疗小车只瞄准射程内能直射的缺血敌兵，避免隔墙追逐友军或停止原有行军。
+func _choose_heal_target() -> Enemy:
+	var nearest: Enemy = null
+	var best: float = actor_data.attack_range
+	for candidate: Node in _scan_candidates(true):
+		var patient: Enemy = candidate as Enemy
+		if patient == self or not target_is_alive(patient) or patient.current_hp >= patient.max_hp or patient.is_stealthed():
+			continue
+		var distance: float = _target_reach(patient)
+		if distance <= best and _attack_line_ok(patient):
+			nearest = patient
+			best = distance
+	return nearest
+
+## 接受固定生命回复，援军上限沿用入场倍率、固定加值及构筑加值。
+func receive_unit_healing(amount: float) -> void:
+	if is_dead or current_hp <= 0.0:
+		return
+	var limit: float = float(max_hp)
+	if team != "enemy":
+		limit = limit * actor_data.support_health_multiplier + 1.0 + support_hp_bonus
+	if current_hp < limit:
+		current_hp = minf(current_hp + amount, limit)
+
+## 治疗与近距自爆走武器时序，普攻由兵种配置单独控制。
+func _uses_weapon() -> bool:
+	return actor_data.attacks_enabled or actor_data.weapon_mode in ["heal", "proximity_blast"]
 
 ## 索敌候选名单每个物理帧只向场景树取一次，同帧所有单位共用（名单里已死/已释放的由 target_is_alive 过滤）；
 ## 同帧内有单位入组或离组（组人数变化）就重取，脚本测试里刚生成的单位当帧即可被选中。
@@ -473,9 +552,9 @@ func target_is_alive(actor: Variant) -> bool:
 		return false
 	return actor.get("current_hp") == null or float(actor.get("current_hp")) > 0.0
 
-## Begin a weapon animation; contact never substitutes for an authored melee swing.
+## 按射程、视线和武器状态开始一次攻击、治疗或自爆蓄力。
 func perform_attack(target: Variant) -> void:
-	if not actor_data.attacks_enabled or not target_is_alive(target) or weapon == null or weapon.busy():
+	if not _uses_weapon() or not target_is_alive(target) or weapon == null or weapon.busy():
 		return
 	var reach: float = _target_reach(target)
 	if reach > actor_data.attack_range or reach < actor_data.min_attack_range or not _attack_line_ok(target):
@@ -582,9 +661,16 @@ func _try_drop_pickup(point: Vector2 = Vector2(INF, INF)) -> void:
 	if team == "enemy":
 		super._try_drop_pickup(point)
 
-## Existing touch callbacks must not deal extra body damage beside the configured weapon.
-func _on_touch_body_entered(_body: Node2D) -> void:
-	pass
+## 近卫小车接触地面目标时结算一次碰撞伤害。
+func _on_touch_body_entered(body: Node2D) -> void:
+	if actor_data.weapon_mode != "contact" or team != "enemy" or is_dead or is_attack_suppressed():
+		return
+	if not target_is_alive(body) or _target_is_elevated(body):
+		return
+	if body is Player:
+		super._on_touch_body_entered(body)
+	elif body.is_in_group(&"chapter4_support") and body.has_method(&"take_unit_damage"):
+		body.call(&"take_unit_damage", resolve_outgoing_damage(actor_data.touch_damage), &"melee", team)
 
 ## Actively approach a free firing platform; stop seeking once the combat target is gone.
 func _platform_approach() -> Vector2:
@@ -784,7 +870,7 @@ func _attack_line_ok(target: Node2D) -> bool:
 	_line_to = target.global_position
 	return ok
 
-## 第五层自爆：引信走完后按原型爆炸并以正常战斗死亡退场（击杀归属保留最后伤害来源）。
+## 引信走完后主动引爆并以正常战斗死亡退场（击杀归属保留最后伤害来源）。
 func self_destruct() -> void:
 	if is_dead:
 		return
@@ -792,7 +878,7 @@ func self_destruct() -> void:
 	current_hp = 0.0
 	_die()
 
-## 一次性爆炸：沿原型友伤（周围敌我地面与空中单位、玩家与残骸都吃），墙体遮挡，不连锁新爆炸。
+## 一次性爆炸受墙体遮挡。自爆小车只伤及对方地面单位，自爆源石虫沿用原有友伤。
 func _release_blast() -> void:
 	if _blasted:
 		return
@@ -807,9 +893,14 @@ func _release_blast() -> void:
 	_play_sfx(AudioManager.SFX_EXPLOSION, -4.0)
 	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
 	var candidates: Array[Node] = get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(&"chapter4_support") + get_tree().get_nodes_in_group(&"enemy") + get_tree().get_nodes_in_group(&"chapter5_wreck")
+	var opposing_ground_only: bool = actor_data.weapon_mode == "proximity_blast"
+	if opposing_ground_only:
+		candidates = _scan_candidates(false)
 	for candidate: Node in candidates:
 		var body: Node2D = candidate as Node2D
 		if body == null or body == self or not is_instance_valid(body) or body.get("is_dead") == true or body.get("is_downed") == true:
+			continue
+		if opposing_ground_only and (body.get("is_air") == true or _target_is_elevated(body)):
 			continue
 		var aim: Vector2 = body.call(&"nearest_point", origin) as Vector2 if body.has_method(&"nearest_point") else body.global_position
 		if origin.distance_to(aim) > radius:

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Chapter4ActorConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/texture/floor3/l3_guard_cart.png" id="2"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_cart"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2")
+}],
+"loop": true,
+"name": &"move",
+"speed": 5.0
+}]
+
+[resource]
+script = ExtResource("1")
+actor_id = "l3_guard_cart"
+display_name = "近卫小车"
+max_hp = 6
+move_speed = 64.0
+collision_radius = 7.0
+scales_with_room_multiplier = false
+enemy_frames = SubResource("SpriteFrames_cart")
+attacks_enabled = false
+attack_damage = 0.0
+visual_scale = 1.0
+visual_offset = Vector2(0, -9)
+touch_damage = 1.0
+attack_range = 0.0
+weapon_mode = "contact"

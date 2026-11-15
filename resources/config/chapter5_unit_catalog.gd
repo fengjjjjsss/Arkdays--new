@@ -1,4 +1,4 @@
-## ===== 第五层兵种与固定编制目录（作用域隔离：只认 c5_ 前缀，其余委托第四层） =====
+## ===== 第五层兵种与固定编制目录（作用域隔离：c5_ 与战斗模式 l3_ 前缀，其余委托第四层） =====
 ## 文档代号 P/R/S/... 只在 CODES 里映射到语义模板ID，运行时只用模板ID，不另造第二套真源。
 extends RefCounted
 class_name Chapter5UnitCatalog
@@ -12,7 +12,12 @@ const CODES: Dictionary = {
 "q": "c5_weak_squad_mortar_cover5", "Q": "c5_strong_squad_mortar_suppress5",
 "D": "c5_strong_squad_hound_elite6", "E": "c5_strong_phalanx_shell_cover6", "X": "c5_strong_squad_breach5",
 "T": "c5_strong_group_elite_car6", "V": "c5_strong_group_mech_artillery8",
-"J": "c5_strong_group_elite_air8", "Z": "c5_strong_group_elite_air11", "K": "c5_strong_group_commander6"
+"J": "c5_strong_group_elite_air8", "Z": "c5_strong_group_elite_air11", "K": "c5_strong_group_commander6",
+"Y": "c5_strong_squad_rhodes_specialists5",
+"p": "c5_strong_squad_rhodes_repulsor5",
+"h": "c5_strong_squad_rhodes_grapple5",
+"m": "c5_strong_squad_rhodes_grapple_melee5",
+"d": "c5_strong_squad_rhodes_repulsor_defender5"
 }
 
 ## 每个复用的第四层模板在第五层的精确固定编制（不掷混编随机）；G 在第五层只带2名重装。
@@ -28,6 +33,16 @@ const REUSED_ROSTERS: Dictionary = {
 ## c5_interlude_* 只由第五层插曲白名单替换自然波槽位使用，不进 CODES、自然波、反扑或堡垒卫队。
 ## doctor=true 只属博士部署名册（执旗手队）；ally=true 是关底百夫长驰援的我方编制，均不进任何敌方或默认支援池。
 const TEMPLATES: Dictionary = {
+"c5_strong_squad_rhodes_specialists5": {"name":"罗德岛特种小队", "category":"strong_squad", "formation":"loose",
+	"order":["c5_rhodes_specialist_i","c5_rhodes_specialist_ii","rhodes_defender","rhodes_sniper","rhodes_caster"]},
+"c5_strong_squad_rhodes_repulsor5": {"name":"罗德岛冲击炮小队", "category":"strong_squad", "formation":"loose",
+	"order":["c5_rhodes_specialist_i", "c5_rhodes_specialist_i", "c5_rhodes_specialist_i", "c5_rhodes_specialist_i", "c5_rhodes_specialist_i"]},
+"c5_strong_squad_rhodes_grapple5": {"name":"罗德岛钩索小队", "category":"strong_squad", "formation":"loose",
+	"order":["c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii"]},
+"c5_strong_squad_rhodes_grapple_melee5": {"name":"罗德岛钩索近战小队", "category":"strong_squad", "formation":"loose", "front":true,
+	"order":["rhodes_melee", "rhodes_melee", "rhodes_melee", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii"]},
+"c5_strong_squad_rhodes_repulsor_defender5": {"name":"罗德岛冲击炮重装小队", "category":"strong_squad", "formation":"loose", "front":true,
+	"order":["rhodes_defender", "rhodes_defender", "rhodes_defender", "c5_rhodes_specialist_i", "c5_rhodes_specialist_i"]},
 "c5_weak_squad_mortar_cover5": {"name":"迫击炮掩护小队", "category":"weak_squad", "formation":"grid", "front":true,
 	"order":["police_melee","police_melee","c5_police_mortar","c5_police_mortar"]},
 "c5_strong_squad_mortar_suppress5": {"name":"迫击炮压制小队", "category":"strong_squad", "formation":"grid", "front":true,
@@ -70,7 +85,15 @@ const TEMPLATES: Dictionary = {
 	"order":["c5_flag_bearer","rhodes_melee","rhodes_melee"]},
 "c5_centurion_ally13": {"name":"百夫长驰援", "category":"support", "formation":"loose", "ally":true,
 	"order":["support_sarkaz_centurion","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_greatsword","support_sarkaz_archer","support_sarkaz_archer","support_sarkaz_caster","support_sarkaz_caster"]},
-## 战斗模式第三层：罗德岛预备干员与妖怪、暴鸰、威龙；人数按第四层同类编制削减（小队4种、方阵5种、集团1种）。
+## 战斗模式第三层：罗德岛预备干员、无人机与地面小车。
+"l3_squad_guard_cart3": {"name":"近卫小车小队", "category":"weak_squad", "formation":"loose",
+	"order":["l3_guard_cart","l3_guard_cart","l3_guard_cart"]},
+"l3_squad_medic_cart3": {"name":"治疗小车小队", "category":"weak_squad", "formation":"loose",
+	"order":["l3_medic_cart","l3_medic_cart","l3_medic_cart"]},
+"l3_squad_bomb_cart2": {"name":"自爆小车小队", "category":"strong_squad", "formation":"loose",
+	"order":["l3_bomb_cart","l3_bomb_cart"]},
+"l3_squad_mixed_cart4": {"name":"近卫治疗小车小队", "category":"strong_squad", "formation":"grid", "front":true,
+	"order":["l3_guard_cart","l3_guard_cart","l3_medic_cart","l3_medic_cart"]},
 "l3_squad_rhodes3": {"name":"罗德岛三人小队", "category":"weak_squad", "formation":"loose",
 	"order":["rhodes_melee","rhodes_melee","rhodes_sniper"]},
 "l3_squad_rhodes4": {"name":"罗德岛四人混编", "category":"strong_squad", "formation":"loose",
@@ -110,7 +133,7 @@ const ELITE_WRECK: Dictionary = {
 "helicopter": ["helicopter", 28.0, "res://resources/texture/floor5/props/wreck_elite_helicopter.png"]
 }
 
-## 第五层全部 19 个敌方编队（文档代号顺序）。
+## 第五层全部 20 个敌方编队（文档代号顺序）。
 static func hostile_template_ids() -> Array[String]:
 	var result: Array[String] = []
 	for code: String in CODES:
@@ -163,6 +186,8 @@ static func actor_config(id: String) -> Chapter4ActorConfig:
 		return load("res://resources/config/chapter5_support_mortar.tres") as Chapter4ActorConfig
 	if id.begins_with("c5_"):
 		return load(EnemyPaths.config_path("chapter5_" + id.trim_prefix("c5_"))) as Chapter4ActorConfig
+	if id.begins_with("l3_"):
+		return load(EnemyPaths.config_path(id)) as Chapter4ActorConfig
 	return Chapter4UnitCatalog.actor_config(id)
 
 ## 六个完整Boss集团；普通代号池另见 CODES。

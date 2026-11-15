@@ -5,10 +5,17 @@ extends SceneTree
 
 ## 第四层兵种目录、演员配置与门战规则的基线摘要（第五层扩展前采集，排除第五层新增字段）。
 const CHAPTER4_DIGEST: String = "76699ab9400ad80b15c202c9edf890d873baf60ab2874abfcfee018fc2e4fe30" ## 装甲车、罗德岛全员、军警、黑蓑与法术大师A2改为4倍密度高清帧（visual_scale/偏移/枪口随之换算）；敌人配置新增 weapon_damage 字段（第四层兵种均为缺省0）；其余第四层目录和参数保持。
-const CHAPTER5_FIELDS: Array[String] = ["weapon_mode", "min_attack_range", "fuse_seconds", "wreck_kind", "wreck_hp", "wreck_art", "idle_animation"]
+const CHAPTER5_FIELDS: Array[String] = ["weapon_mode", "min_attack_range", "fuse_seconds", "wreck_kind", "wreck_hp", "wreck_art", "idle_animation", "healing_amount", "displacement_distance"]
+## 基线生成后添加的通用字段；只在值仍为原默认值时跳过。
+const NEW_SHARED_DEFAULTS: Dictionary = {"is_hound": false, "body_sprite_scale": 1.0}
 ## 设计文档第3.3节：代号 -> 精确组成。
 const EXPECTED: Dictionary = {
 "P": {"police_melee":2, "police_ranged":2}, "R": {"rhodes_melee":2, "rhodes_defender":1, "rhodes_sniper":1, "rhodes_caster":1},
+"Y": {"c5_rhodes_specialist_i":1, "c5_rhodes_specialist_ii":1, "rhodes_defender":1, "rhodes_sniper":1, "rhodes_caster":1},
+"p": {"c5_rhodes_specialist_i": 5},
+"h": {"c5_rhodes_specialist_ii": 5},
+"m": {"rhodes_melee": 3, "c5_rhodes_specialist_ii": 2},
+"d": {"rhodes_defender": 3, "c5_rhodes_specialist_i": 2},
 "M": {"police_melee":4, "police_ranged":4},
 "G": {"rhodes_defender":2, "rhodes_melee":2, "rhodes_sniper":2, "rhodes_caster":2, "rhodes_elite":1},
 "C": {"armored_car":1, "police_melee":3, "police_ranged":3}, "H": {"helicopter":1, "police_melee":2, "police_ranged":2},
@@ -51,18 +58,19 @@ func _run() -> void:
 	await _test_air_rules()
 	await _test_bomber()
 	await _test_melee_adaptation()
+	await _test_specialists()
 	print("CHAPTER5_UNITS_RESULT: checks=%d failures=%d" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
 
-## 19 个编队的精确组成、分类与第四层模板复用边界。
+## 编队的精确组成、分类与第四层模板复用边界。
 func _test_catalog() -> void:
 	var catalog: Script = load("res://resources/config/chapter5_unit_catalog.gd") as Script
 	var codes: Dictionary = catalog.get("CODES") as Dictionary
-	_check(codes.size() == 19, "19 formation codes")
+	_check(codes.size() == EXPECTED.size(), "all authored formation codes are covered")
 	for removed: String in ["S", "B", "F", "U"]:
 		_check(not codes.has(removed), removed + " left the floor-5 code table")
 	var ids: Array = catalog.call("hostile_template_ids")
-	_check(ids.size() == 19 and _unique(ids), "19 distinct runtime template ids")
+	_check(ids.size() == EXPECTED.size() and _unique(ids), "distinct runtime template ids")
 	var unit_catalog: Script = load("res://resources/config/chapter4_unit_catalog.gd") as Script
 	for code: String in EXPECTED:
 		var id: String = str(codes[code])
@@ -82,6 +90,8 @@ func _test_catalog() -> void:
 ## 运行时素材：动画行与帧数按真实源图行。
 func _test_frames() -> void:
 	var expect: Dictionary = {
+		"res://resources/animation/floor5/rhodes_specialist_i_frames.tres": {"move":4, "attack":2, "down":2},
+		"res://resources/animation/floor5/rhodes_specialist_ii_frames.tres": {"move":4, "attack":2, "down":2},
 		"res://resources/animation/floor5/lungmen_police_mortar_frames.tres": {"move":8, "attack":6, "recover":2, "idle":8, "down":8},
 		"res://resources/animation/floor5/fortress_steel_frames.tres": {"idle":4, "fire":4, "door":4, "damage":4},
 		"res://resources/animation/floor5/fortress_sandstone_frames.tres": {"idle":4, "fire":4, "door":4, "damage":4},
@@ -126,7 +136,10 @@ func _test_chapter4_digest() -> void:
 		var fields: PackedStringArray = PackedStringArray()
 		for property: Dictionary in config.get_property_list():
 			if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not CHAPTER5_FIELDS.has(str(property["name"])):
-				var value: Variant = config.get(str(property["name"]))
+				var field: String = str(property["name"])
+				var value: Variant = config.get(field)
+				if NEW_SHARED_DEFAULTS.has(field) and value == NEW_SHARED_DEFAULTS[field]:
+					continue
 				if value is Resource:
 					value = (value as Resource).resource_path
 				elif value is Array:
@@ -345,6 +358,180 @@ func _test_melee_adaptation() -> void:
 	var before: float = float(defender.get("current_hp"))
 	await _wait(240)
 	_check(float(defender.get("current_hp")) < before, "elite hound/shelled melee hits the opposing support")
+
+## 用两张正式遭遇和实战弹体验证特种兵，覆盖地面、上下台方向与落点被墙封死。
+func _test_specialists() -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.call("reset_run")
+	gs.set("crisis_level", 1)
+	var slots: Array[Array] = [
+		["normal_2", 0, "Blue4", "Y"], ["hard_2", 3, "Blue6", "Y"],
+		["normal_1", 1, "Blue6", "p"],
+		["hard_1", 3, "Blue1", "h"],
+		["normal_4", 1, "Blue5", "m"],
+		["hard_3", 3, "Blue7", "d"],
+		["normal_3", 3, "Blue4", "p"],
+		["extreme_1", 0, "Blue7", "d"],
+		["extreme_2", 0, "Blue9", "m"],
+		["extreme_2", 4, "Blue9", "h"],
+	]
+	var catalog: Script = load("res://resources/config/chapter5_unit_catalog.gd") as Script
+	var codes: Dictionary = catalog.get("CODES") as Dictionary
+	for slot: Array in slots:
+		var encounter: Resource = load("res://resources/config/chapter5_%s.tres" % slot[0])
+		var wave: Dictionary = (encounter.get("waves") as Array)[slot[1]]
+		var template_id: String = str(codes[slot[3]])
+		var roster: Array = catalog.call("roster", template_id, 0)
+		_check(wave["gates"][slot[2]].has(template_id), "%s %s schedules squad %s" % [slot[0], slot[2], slot[3]])
+		_check(wave["rosters"][slot[2]].has(roster), "%s %s schedules its full roster in order" % [slot[0], slot[2]])
+	await _specialist_hit_case(false, false)
+	await _specialist_hit_case(true, false)
+	await _specialist_hit_case(false, true)
+	await _specialist_hit_case(false, true, false, 284.0)
+	await _specialist_hit_case(true, true)
+	await _specialist_hit_case(false, true, true)
+	await _specialist_area_case(false)
+	await _specialist_area_case(true)
+	_room.queue_free()
+	await process_frame
+	for audio: Node in root.get_node("AudioManager").get_children():
+		if audio is AudioStreamPlayer:
+			(audio as AudioStreamPlayer).stop()
+			(audio as AudioStreamPlayer).stream = null
+	await process_frame
+
+
+## 地面使用无防御的玩家，高台使用实装碎骨；特种兵自动索敌、蓄力和发射。
+func _specialist_hit_case(hook: bool, elevated: bool, blocked: bool = false, source_y: float = 320.0) -> void:
+	await _new_room()
+	var target: Node2D = (load("res://scene/player.tscn") as PackedScene).instantiate() as Node2D
+	if elevated:
+		target.set_script(load("res://scene/actors/skull_actor.gd"))
+		target.set("role_id", "skullshatterer")
+	target.position = Vector2(450.0 if hook else 398.0, 320.0) if elevated else Vector2(424.0, 320.0)
+	_room.add_child(target)
+	var platform: Node2D = null
+	if elevated:
+		platform = (load("res://scene/world/tactical_platform.gd") as Script).new() as Node2D
+		platform.position = Vector2(424, 320)
+		platform.set("platform_size", Vector2(32, 32))
+		_room.add_child(platform)
+		_check(bool(target.call("request_platform_toggle")), "fixture climbs the actual platform")
+	if blocked:
+		## 近距的炮口高于受击点，同时封住正前和下侧落点。
+		for barrier: Array in [[Vector2(437, 320), Vector2(6, 120)], [Vector2(424, 344), Vector2(116, 4)]]:
+			var wall: StaticBody2D = StaticBody2D.new()
+			wall.position = barrier[0]
+			wall.collision_layer = 1
+			var shape: CollisionShape2D = CollisionShape2D.new()
+			var rectangle: RectangleShape2D = RectangleShape2D.new()
+			rectangle.size = barrier[1]
+			shape.shape = rectangle
+			wall.add_child(shape)
+			_room.add_child(wall)
+	await _wait(24)
+	_check((target.get("is_elevated") == true) == elevated, "fixture begins at the expected elevation")
+	var source: Vector2 = Vector2(328.0 if hook else 378.0, source_y)
+	var id: String = "c5_rhodes_specialist_ii" if hook else "c5_rhodes_specialist_i"
+	var unit: Node2D = _spawn("c5_strong_squad_rhodes_specialists5", "enemy", source, [id])
+	var actor: Node2D = _first_member(unit) as Node2D
+	actor.global_position = source
+	_check(actor.call("choose_target") == target, id + " acquires the actual ground or high-ground target")
+	## 碎骨默认自带一格盾，此处剥开护盾以单独校验地面与高台的实际减伤。
+	target.set("shield_cells", 0.0)
+	var before: float = float(target.get("current_hp"))
+	await _wait(125)
+	var finish: Vector2 = target.global_position
+	var expected_damage: float = 0.5 if elevated else 1.0
+	var actual_damage: float = before - float(target.get("current_hp"))
+	_check(is_equal_approx(actual_damage, expected_damage), "%s hits once for 1 base damage (actual %.1f, expected %.1f)" % [id, actual_damage, expected_damage])
+	if blocked:
+		_check(target.get("is_elevated") == true and finish.distance_to(Vector2(424, 320)) < 1.0, "blocked exits retain platform occupancy (%s)" % str(finish))
+		return
+	_check(target.get("is_elevated") != true and (platform == null or platform.get("occupant") == null), id + " ends on ground and clears platform occupancy")
+	if hook:
+		_check(finish.x < 363.0 and finish.distance_to(actor.global_position) >= 12.0, "hook pulls toward the caster and stops in front (%s)" % str(finish))
+	else:
+		var push: Vector2 = finish - Vector2(424, 320)
+		_check(push.x > 0.0 and absf(push.length() - 82.0) < 1.0, "cannon pushes 82 pixels in its travel direction (%s)" % str(push))
+
+
+## 真实飞行命中后测邻近双人同受伤和位移、墙外及范围外不受影响、白烟和钩索的显隐时序。
+func _specialist_area_case(hook: bool) -> void:
+	await _new_room()
+	var player_scene: PackedScene = load("res://scene/player.tscn") as PackedScene
+	var targets: Array[Node2D] = []
+	var points: Array[Vector2] = [Vector2(424, 320), Vector2(424, 328), Vector2(424, 334), Vector2(432, 316)]
+	for point: Vector2 in points:
+		var player: Node2D = player_scene.instantiate() as Node2D
+		player.position = point
+		var collider: CollisionShape2D = player.get_node("CollisionShape2D") as CollisionShape2D
+		var circle: CircleShape2D = CircleShape2D.new()
+		circle.radius = 2.0 ## 相邻靶的身体能在微型测试墙两侧各有站位。
+		collider.shape = circle
+		_room.add_child(player)
+		targets.append(player)
+	await _wait(3) ## 初始防墙落点处理结束后再插入测试墙。
+	## 墙挡住主靶后侧的近邻，主靶的接弹与推拉方向仍通畅。
+	var wall: StaticBody2D = StaticBody2D.new()
+	wall.collision_layer = 1
+	wall.position = Vector2(428, 324)
+	var shape: CollisionShape2D = CollisionShape2D.new()
+	var rectangle: RectangleShape2D = RectangleShape2D.new()
+	rectangle.size = Vector2(1.0, 2.0)
+	shape.shape = rectangle
+	wall.add_child(shape)
+	_room.add_child(wall)
+	var id: String = "c5_rhodes_specialist_ii" if hook else "c5_rhodes_specialist_i"
+	var point: Vector2 = Vector2(328.0 if hook else 400.0, 320.0)
+	var unit: Node2D = _spawn("c5_strong_squad_rhodes_specialists5", "enemy", point, [id])
+	var actor: Node2D = _first_member(unit) as Node2D
+	actor.global_position = point
+	## 保留实际武器动画、飞行和碰撞，用指定主靶以消除被遮挡靶的索敌顺序差异。
+	actor.set_physics_process(false)
+	await _wait(3)
+	if not hook:
+		actor.global_position = point - Vector2.RIGHT
+		actor.call("perform_attack", targets[0])
+		var weapon: Node = actor.get("weapon") as Node
+		_check(not bool(weapon.call("busy")), "cannon cannot start at 25 pixels")
+		actor.global_position = point
+	actor.call("perform_attack", targets[0])
+	var rope_script: Script = load("res://scene/chapter5/rhodes_grapple_rope.gd") as Script
+	var smoke_script: Script = load("res://scene/effects/w_box_burst_fx.gd") as Script
+	var flight_seen: bool = false
+	var grab_seen: bool = false
+	var reel_seen: bool = false
+	var smoke_seen: bool = false
+	var effect: Node = null
+	for frame: int in range(120):
+		await physics_frame
+		for node: Node in _room.get_children():
+			if node.get_script() == rope_script:
+				effect = node
+				var reeling: bool = (node.get("_reel_from") as Vector2).is_finite()
+				reel_seen = reel_seen or reeling
+				var shot_ref: WeakRef = node.get("_shot") as WeakRef
+				var shot: Node = shot_ref.get_ref() as Node if shot_ref != null else null
+				if not reeling and is_instance_valid(shot):
+					var grabbed: bool = shot.get("_latched") != null
+					flight_seen = flight_seen or not grabbed
+					grab_seen = grab_seen or grabbed
+			elif node.get_script() == smoke_script and bool(node.get("small_smoke")):
+				effect = node
+				smoke_seen = true
+	var dx: float = -1.0 if hook else 1.0
+	for index: int in range(targets.size()):
+		var hit: bool = index < 2
+		var delta_x: float = targets[index].global_position.x - points[index].x
+		_check(is_equal_approx(float(targets[index].get("current_hp")), 2.0 if hit else 3.0), "%s AoE target %d damages once iff within the area and visible" % [id, index])
+		_check(delta_x * dx > 15.0 if hit else absf(delta_x) < 1.0, "%s AoE target %d is displaced only on hit" % [id, index])
+	_check(not is_instance_valid(effect), id + " visual effect frees after finishing")
+	if hook:
+		_check(flight_seen and grab_seen and reel_seen and not smoke_seen, "grapple shows flight, grab and reeling phases")
+	else:
+		_check(smoke_seen and not flight_seen, "cannon uses the short small white smoke effect")
+
 
 ## 数组元素无重复。
 func _unique(values: Array) -> bool:

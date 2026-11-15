@@ -266,11 +266,11 @@ func _draw_occupancy(origin: Vector2) -> void:
 		draw_rect(Rect2(origin + center, Vector2(6, 6)), color)
 
 ## Force an occupied ally or enemy down without checking the actor's mount cooldown.
-func force_dismount(actor: CharacterBody2D) -> bool:
+func force_dismount(actor: CharacterBody2D, direction: Vector2 = Vector2.ZERO) -> bool:
 	if not is_instance_valid(actor) or occupant == null or occupant.get_ref() != actor:
 		return false
-	var point: Vector2 = find_exit(actor)
-	if not point.is_finite():
+	var point: Vector2 = find_exit(actor) if direction.is_zero_approx() else _find_directional_exit(actor, direction.normalized())
+	if not point.is_finite() and direction.is_zero_approx():
 		point = _find_emergency_exit(actor)
 	if not point.is_finite():
 		return false
@@ -289,6 +289,37 @@ func force_dismount(actor: CharacterBody2D) -> bool:
 			actor.call("_sync_grenade_mode")
 	actor.set_meta(&"on_platform", false)
 	return true
+
+## 推拉按受力侧搜索落点，用实际身体形状验证落点与到岸路段。
+func _find_directional_exit(actor: CharacterBody2D, direction: Vector2) -> Vector2:
+	var collider: CollisionShape2D = actor.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if collider == null or collider.shape == null:
+		return Vector2.INF
+	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	var query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
+	query.shape = collider.shape
+	query.exclude = [actor.get_rid(), get_rid()]
+	var start: Transform2D = collider.global_transform
+	var ground: TileMapLayer = get_parent().get_node_or_null("GroundTileMapLayer") as TileMapLayer
+	var pad: float = exit_pad()
+	for distance: float in [24.0 + pad, 32.0 + pad, 40.0 + pad]:
+		for angle: float in [0.0, PI / 8.0, -PI / 8.0, PI / 4.0, -PI / 4.0]:
+			var point: Vector2 = global_position + direction.rotated(angle) * distance
+			if ground != null and ground.get_cell_tile_data(ground.local_to_map(ground.to_local(point))) == null:
+				continue
+			var offset: Vector2 = point - actor.global_position
+			query.transform = start.translated(offset)
+			query.motion = Vector2.ZERO
+			query.collision_mask = 1 | 2 | 4 | 16
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			query.transform = start
+			query.motion = offset
+			query.collision_mask = 1
+			var path: PackedFloat32Array = space.cast_motion(query)
+			if not path.is_empty() and path[0] >= 1.0:
+				return point
+	return Vector2.INF
 
 ## A blocked ordinary exit may use a wider collision-tested ring, never a wall teleport.
 func _find_emergency_exit(actor: CharacterBody2D) -> Vector2:

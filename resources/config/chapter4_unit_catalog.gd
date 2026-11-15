@@ -89,7 +89,7 @@ static func roster(id: String, seed_value: int) -> Array[String]:
 
 ## Config paths contain resource keys, never enemy scene paths.
 static func actor_config(id: String) -> Chapter4ActorConfig:
-	if id.begins_with("c5_"):
+	if id.begins_with("c5_") or id.begins_with("l3_"):
 		return Chapter5UnitCatalog.actor_config(id)
 	if id == "arts_master":
 		return load(EnemyPaths.config_path("enemy_drone_arts_master")) as Chapter4ActorConfig

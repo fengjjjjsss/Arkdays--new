@@ -219,6 +219,8 @@ const WAVE_PUSH_DISTANCE: float = 8.0 ## 我方被高台冲击波击退的总距
 const WAVE_PUSH_DURATION: float = 0.26 ## 击退耗时：ease-out 三次减速，起速最快、平滑停住，不再末帧猛跳。
 var _wave_push: Vector2 = Vector2.ZERO ## 本次击退的总位移，由 _update_centurion_control 按减速曲线逐帧发放。
 var _wave_push_left: float = 0.0 ## 剩余推力时长（秒）。
+var _wave_push_duration: float = WAVE_PUSH_DURATION ## 特种敌人的牵引时长由命中效果指定。
+var _forced_movement: bool = false ## 强制位移期间暂停主动移动。
 var _ground_layer: TileMapLayer = null
 ## Vector2i -> bool 缓存：避免每一步都读 TileData（换图时 Player 重建，缓存自然失效）
 var _cell_step_cache: Dictionary = {}
@@ -1024,6 +1026,8 @@ func _update_pickup_effects(delta: float) -> void:
 
 ## 有效移动速度 = 基础速度 × 当前移速倍率 × 气流 × C071冲锋 × 轻装（技能未满时提高）
 func _get_effective_move_spped() -> float:
+	if is_being_displaced():
+		return 0.0
 	return move_speed * currrunt_move_speed_multiplier * air_current_multiplier * CollectibleCombat.forward_multiplier(self) * (1.0 + GameState.get_speed_bonus(effect_role())) * light_foot_multiplier() * CollectibleCatalog.normal_move_multiplier() * OPERATOR_FIELDS.move_multiplier(self)
 
 
@@ -1563,8 +1567,7 @@ func receive_centurion_wave(origin: Vector2, push_distance: float = WAVE_PUSH_DI
 		direction = Vector2.DOWN
 	if can_push:
 		# 不再瞬移：只记下位移量，由 _update_centurion_control 逐帧推走（丝滑位移且仍走碰撞）。
-		_wave_push = direction * minf(maxf(push_distance, 0.0), WAVE_PUSH_DISTANCE)
-		_wave_push_left = WAVE_PUSH_DURATION
+		_begin_displacement(direction * minf(maxf(push_distance, 0.0), WAVE_PUSH_DISTANCE), WAVE_PUSH_DURATION)
 	if _centurion_wave_window <= 0.0:
 		_centurion_wave_hits = 0
 	_centurion_wave_window = 4.0
@@ -1579,6 +1582,26 @@ func receive_centurion_wave(origin: Vector2, push_distance: float = WAVE_PUSH_DI
 		if get("dodge_time_left") != null:
 			set("dodge_time_left", 0.0)
 
+## 特种敌人命中后使用既有逐帧位移，推拉过程中暂停主动移速和翻滚位移。
+func receive_forced_displacement(offset: Vector2, duration: float) -> void:
+	if current_hp <= 0.0 or get("is_downed") == true or offset.is_zero_approx():
+		return
+	_begin_displacement(offset, duration)
+	_forced_movement = true
+	if self is SquadActor:
+		(self as SquadActor).dodge_time_left = 0.0
+
+## 供移动与上下台入口判断当前是否处于推拉中。
+func is_being_displaced() -> bool:
+	return _forced_movement and _wave_push_left > 0.0
+
+## 百夫长冲击波和特种兵命中共用减速曲线。
+func _begin_displacement(offset: Vector2, duration: float) -> void:
+	_wave_push = offset
+	_wave_push_duration = duration
+	_wave_push_left = duration
+	_forced_movement = false
+
 ## Shared status clock used by the single-player and all three squad actors.
 func _update_centurion_control(delta: float) -> void:
 	centurion_stun_left = maxf(0.0, centurion_stun_left - delta)
@@ -1587,9 +1610,9 @@ func _update_centurion_control(delta: float) -> void:
 		_centurion_wave_hits = 0
 	if _wave_push_left > 0.0:
 		# 按 ease-out 三次曲线发放：每帧只走曲线上这一帧对应的那一小段，总和恰好等于 _wave_push。
-		var before: float = _wave_push_curve(1.0 - _wave_push_left / WAVE_PUSH_DURATION)
+		var before: float = _wave_push_curve(1.0 - _wave_push_left / _wave_push_duration)
 		_wave_push_left = maxf(0.0, _wave_push_left - delta)
-		var after: float = _wave_push_curve(1.0 - _wave_push_left / WAVE_PUSH_DURATION)
+		var after: float = _wave_push_curve(1.0 - _wave_push_left / _wave_push_duration)
 		var step: Vector2 = _wave_push * (after - before)
 		if _wave_push_left <= 0.0:
 			_wave_push = Vector2.ZERO
@@ -1610,6 +1633,7 @@ func _clear_centurion_control() -> void:
 	_centurion_wave_hits = 0
 	_wave_push = Vector2.ZERO
 	_wave_push_left = 0.0
+	_forced_movement = false
 
 
 ## 永久基础攻击加成；技艺灌注不包含临时道具与暴击倍率。

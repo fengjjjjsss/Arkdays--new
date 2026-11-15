@@ -25,6 +25,10 @@ func _run() -> void:
 	_player = _room.get_node("Player") as Node2D
 	_player.set_physics_process(false)
 	_player.set("dev_invincible", true)
+	## 房间标题会把角色暂时移出物理空间，等恢复后再手动推进Boss物理帧。
+	var hud: Node = _room.get_node("UI")
+	if bool(hud.get("level_intro_playing")):
+		await Signal(hud, &"level_intro_finished")
 	for enemy: Node in get_nodes_in_group(&"enemy"):
 		enemy.queue_free()
 	await physics_frame

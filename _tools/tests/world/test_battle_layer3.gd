@@ -19,6 +19,7 @@ func _run() -> void:
 	_reward_case()
 	await _rooms_case()
 	await _combat_case()
+	await _cart_case()
 	await _interlude_case()
 	await _wiring_case()
 	if current_scene != null:
@@ -224,6 +225,122 @@ func _combat_case() -> void:
 	if outro != null:
 		outro.call("_on_dialogue_finished")
 	check(bool((root.get_node("GameState").get("campaign_dialogue_seen") as Dictionary).get("battle_layer3_outro", false)), "the layer 3 outro completes")
+
+## 校验小车各波的门、槽位、名册和总人数，并通过门战编队的成员创建入口生成。
+func _cart_case() -> void:
+	_begin()
+	var slots: Array[Array] = [
+		["normal_1", 0, "Blue0", 0, "guard_cart3", ["l3_guard_cart", "l3_guard_cart", "l3_guard_cart"]],
+		["normal_1", 2, "Blue0", 0, "mixed_cart4", ["l3_guard_cart", "l3_guard_cart", "l3_medic_cart", "l3_medic_cart"]],
+		["normal_2", 1, "Blue3", 0, "medic_cart3", ["l3_medic_cart", "l3_medic_cart", "l3_medic_cart"]],
+		["normal_2", 3, "Blue2", 1, "bomb_cart2", ["l3_bomb_cart", "l3_bomb_cart"]],
+		["hard_1", 1, "Blue0", 0, "medic_cart3", ["l3_medic_cart", "l3_medic_cart", "l3_medic_cart"]],
+		["hard_1", 2, "Blue4", 0, "mixed_cart4", ["l3_guard_cart", "l3_guard_cart", "l3_medic_cart", "l3_medic_cart"]],
+		["hard_2", 1, "Blue3", 0, "guard_cart3", ["l3_guard_cart", "l3_guard_cart", "l3_guard_cart"]],
+		["extreme_1", 1, "Blue0", 0, "bomb_cart2", ["l3_bomb_cart", "l3_bomb_cart"]],
+		["extreme_1", 2, "Blue1", 1, "medic_cart3", ["l3_medic_cart", "l3_medic_cart", "l3_medic_cart"]],
+	]
+	var unit_script: Script = load("res://scene/chapter4/chapter4_unit.gd") as Script
+	var room: Node2D = Node2D.new()
+	var previous: Node = current_scene
+	current_scene = null
+	if previous != null:
+		previous.queue_free()
+		await process_frame
+	root.add_child(room)
+	current_scene = room
+	for slot: Array in slots:
+		var encounter: Resource = load("res://resources/config/battle_layer3_%s.tres" % slot[0])
+		var wave: Dictionary = (encounter.get("waves") as Array)[slot[1]]
+		var gates: Dictionary = wave["gates"]
+		var rosters: Dictionary = wave["rosters"]
+		var index: int = int(slot[3])
+		var template: String = "l3_squad_" + str(slot[4])
+		var gate_templates: Array = gates[slot[2]] as Array
+		var gate_rosters: Array = rosters[slot[2]] as Array
+		var gate_seeds: Array = (wave["seeds"] as Dictionary)[slot[2]] as Array
+		var valid: bool = gate_templates.size() == gate_rosters.size() and gate_templates.size() == gate_seeds.size() and index < gate_templates.size()
+		check(valid, "cart slot has a template, roster and seed: " + template)
+		if not valid:
+			continue
+		if index > 0:
+			check(gate_templates[0] == "l3_squad_rhodes3" and gate_seeds[0] != gate_seeds[index], "same-gate reinforcement preserves the original squad and uses a distinct seed")
+		var count: int = 0
+		for wave_gate_rosters: Array in rosters.values():
+			for roster: Array in wave_gate_rosters:
+				count += roster.size()
+		check(gate_templates[index] == template and gate_rosters[index] == slot[5] and count == int(wave["hostile_count"]), "authored cart slot and wave count: " + template)
+		var unit: Node2D = unit_script.new() as Node2D
+		unit.call("setup", template, "enemy", 31)
+		unit.call("set_authored_roster", gate_rosters[index])
+		room.add_child(unit)
+		var actual: Array[String] = []
+		for member: Node in unit.get("members"):
+			actual.append(str((member.get("actor_data") as Resource).get("actor_id")))
+		check(actual == slot[5], "cart roster instantiates: " + template)
+		unit.free()
+	await _cart_combat(room)
+
+
+## 真实物理帧验证碰撞、治疗弹被拦截以及引信未走完时被击杀。
+func _cart_combat(room: Node2D) -> void:
+	var player: Node2D = (load("res://scene/player.tscn") as PackedScene).instantiate() as Node2D
+	player.position = Vector2(150, 100)
+	room.add_child(player)
+	player.set_physics_process(false)
+	var guard: Node2D = _spawn_cart_actor(room, "l3_guard_cart", Vector2(100, 100))
+	check(float(guard.get("current_hp")) == 6.0, "guard cart starts with 6 HP")
+	for frame: int in range(60):
+		await physics_frame
+	check(is_equal_approx(float(player.get("current_hp")), 2.0), "guard cart drives into the player for one contact damage")
+	guard.queue_free()
+	player.position = Vector2(250, 180)
+	await physics_frame
+	var medic: Node2D = _spawn_cart_actor(room, "l3_medic_cart", Vector2(100, 100))
+	var patient: Node2D = _spawn_cart_actor(room, "rhodes_melee", Vector2(180, 100))
+	check(float(medic.get("current_hp")) == 10.0, "medic cart starts with 10 HP")
+	patient.set_physics_process(false)
+	var injured: float = float(patient.get("max_hp")) - 3.0
+	patient.set("current_hp", injured)
+	for frame: int in range(100):
+		await physics_frame
+	check(is_equal_approx(float(patient.get("current_hp")), injured + 2.0), "first treatment round restores two HP to the enemy")
+	player.position = Vector2(140, 94)
+	player.set("current_hp", 1.0)
+	patient.set("current_hp", injured)
+	for frame: int in range(150):
+		await physics_frame
+	check(is_equal_approx(float(player.get("current_hp")), 1.5) and is_equal_approx(float(patient.get("current_hp")), injured), "the player intercepts the treatment round for half a heart")
+	medic.queue_free()
+	player.position = Vector2(200, 100)
+	player.set("current_hp", 3.0)
+	player.call("_update_invincibility", 10.0)
+	var bomb: Node2D = _spawn_cart_actor(room, "l3_bomb_cart", Vector2(182, 100))
+	check(float(bomb.get("current_hp")) == 8.0, "bomb cart starts with 8 HP")
+	for frame: int in range(75):
+		await physics_frame
+	var weapon: Node = bomb.get("weapon") as Node
+	check(float(weapon.call("fuse_progress")) >= 0.0 and float(player.get("current_hp")) == 3.0, "bomb cart arms without early damage")
+	bomb.call("_take_damage", 8.0, player)
+	for frame: int in range(125):
+		await physics_frame
+	check(not is_instance_valid(bomb) and float(player.get("current_hp")) == 3.0, "destroying an armed cart cancels its blast")
+	bomb = _spawn_cart_actor(room, "l3_bomb_cart", Vector2(182, 100))
+	for frame: int in range(155):
+		await physics_frame
+	check(not is_instance_valid(bomb) and float(player.get("current_hp")) == 1.0, "the full fuse detonates for two damage")
+	check(is_equal_approx(float(patient.get("current_hp")), injured), "the cart blast leaves nearby enemy HP intact")
+
+
+## 隔离动作测试复用门战演员与名册配置。
+func _spawn_cart_actor(room: Node2D, id: String, point: Vector2) -> Node2D:
+	var catalog: Script = load("res://resources/config/chapter4_unit_catalog.gd") as Script
+	var actor: Node2D = (load("res://resources/enemies/common/chapter4_actor.gd") as Script).new() as Node2D
+	actor.call("configure", catalog.call("actor_config", id), "enemy", null, Vector2.ZERO)
+	actor.position = point
+	room.add_child(actor)
+	return actor
+
 
 ## 等房间里出现播放指定剧情的对白宿主（空串为临场单句）；超时返回 null。
 func _dialogue_host(room: Node, story_id: String) -> Node:

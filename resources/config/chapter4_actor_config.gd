@@ -43,10 +43,13 @@ class_name Chapter4ActorConfig
 @export var attack_release_advance: float = 0.0 ## Seconds before the end of the final attack frame.
 @export var support_health_multiplier: float = 0.5 ## Friendly health scaling; fractional HP is retained.
 
-## ===== 第五层能力字段：默认值保持第四层原判定，第四层配置不写这些键 =====
-@export var weapon_mode: String = "" ## ""=按actor_id原判定；"mortar"=有限曲射；"self_destruct"=预警自爆；"laser"=萨卡兹术士红色激光。
+## ===== 门战特殊能力字段 =====
+## 空值按兵种原判定。特殊武器模式用于曲射、激光、碰撞、治疗、自爆、冲击炮与钩索。
+@export var weapon_mode: String = ""
+@export var healing_amount: float = 0.0 ## 治疗弹命中本方敌兵时的恢复量。
+@export var displacement_distance: float = 0.0 ## 冲击炮位移距离，或钩索收束到发射者身前的间距。
 @export var min_attack_range: float = 0.0 ## 迫击炮最小射程；目标更近时转移而不起手。
-@export var fuse_seconds: float = 0.0 ## 自爆预警时长（沉默/眩晕/目标消失取消）。
+@export var fuse_seconds: float = 0.0 ## 自爆预警时长，沉默与眩晕可打断。
 @export var wreck_kind: String = "" ## 第五层持久残骸："car"/"helicopter"；空=沿用第四层短暂坠毁。
 @export var wreck_hp: float = 0.0 ## 持久残骸耐久，0防0法抗。
 @export var wreck_art: Texture2D = null ## 持久残骸贴图，画布与碰撞足迹等大。

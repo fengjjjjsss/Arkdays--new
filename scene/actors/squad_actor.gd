@@ -242,7 +242,7 @@ func request_manual_dodge() -> bool:
 
 ## 消耗一格闪避；打断刀动作，位移由碰撞体截停。
 func request_dodge(dir: Vector2) -> bool:
-	if centurion_stun_left > 0.0 or status.is_stunned() or role_id != "kingslayer" or is_downed or dodge_charges <= 0 or dodge_time_left > 0.0 or dir.length_squared() < 0.01:
+	if centurion_stun_left > 0.0 or status.is_stunned() or is_being_displaced() or role_id != "kingslayer" or is_downed or dodge_charges <= 0 or dodge_time_left > 0.0 or dir.length_squared() < 0.01:
 		return false
 	if OPERATOR_FIELDS.airborne(self):
 		return false ## 安洁莉娜浮空：不能翻滚。
@@ -1182,7 +1182,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func request_w_platform_toggle() -> bool:
 	if role_id != "w" or not can_mount_platform():
 		return false
-	if is_downed or centurion_stun_left > 0.0 or status.is_stunned() or _transition_left > 0.0 or mount_cooldown > 0.0:
+	if is_downed or is_being_displaced() or centurion_stun_left > 0.0 or status.is_stunned() or _transition_left > 0.0 or mount_cooldown > 0.0:
 		return false
 	if OPERATOR_FIELDS.airborne(self):
 		return false ## 浮空中不能上下台或交接。

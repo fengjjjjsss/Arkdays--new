@@ -271,7 +271,7 @@ waves = Array[Dictionary]([{
 "Blue0": [],
 "Blue1": ["c5_strong_group_elite_car6"],
 "Blue2": [],
-"Blue6": ["strong_squad_rhodes5"],
+"Blue6": ["c5_strong_squad_rhodes_specialists5"],
 "Blue7": ["strong_squad_arts_master1_yaoguai4"],
 "Blue8": []
 },
@@ -281,7 +281,7 @@ waves = Array[Dictionary]([{
 "Blue0": [],
 "Blue1": [Array[String](["police_melee", "police_melee", "c5_armored_car_elite", "police_ranged", "police_ranged", "c5_police_mortar"])],
 "Blue2": [],
-"Blue6": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue6": [Array[String](["c5_rhodes_specialist_i", "c5_rhodes_specialist_ii", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue7": [Array[String](["arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue8": []
 },

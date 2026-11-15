@@ -67,8 +67,10 @@ func begin(target: Node2D) -> bool:
 	kind = "laser" if _data.actor_id == "arts_master" or _data.weapon_mode == "laser" else ("shot" if _data.ranged else "melee")
 	if _data.weapon_mode == "mortar":
 		kind = "mortar" ## 第五层：起手即锁定落点，预警动画结束才发射一枚。
-	elif _data.weapon_mode == "self_destruct":
-		kind = "fuse" ## 第五层：预警引信结束后自爆，与死亡爆炸互斥。
+	elif _data.weapon_mode in ["self_destruct", "proximity_blast"]:
+		kind = "fuse"
+	elif _data.weapon_mode in ["heal", "repulsor", "grapple"]:
+		kind = _data.weapon_mode
 	elif _data.actor_id in ["armored_car", "helicopter"] and _shell_cd <= 0.0:
 		kind = "shell"
 	elif _data.actor_id == "weilong" and _cycle % 2 == 0:
@@ -83,6 +85,10 @@ func begin(target: Node2D) -> bool:
 		return true
 	_start_animation()
 	return true
+
+## 自爆小车引信启动后独立计时，原来的目标撤走或倒下也会引爆。
+func _cycle_target_valid(actor: Enemy, target: Node2D) -> bool:
+	return (kind == "fuse" and _data.weapon_mode == "proximity_blast") or bool(actor.call("target_is_alive", target))
 
 ## 截击：本轮已起手、尚未首次释放（含截击III延长的等待）时取消；首发之后的点射/炮击不受影响。
 ## 冷却由单位在起手时设定，取消后照常进入，不会下一帧立即重开同一攻击。
@@ -102,7 +108,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var actor: Enemy = _actor()
 	var target: Node2D = _target.get_ref() as Node2D if _target != null else null
-	if actor == null or actor.is_dead or not actor.call("target_is_alive", target) or actor.is_attack_suppressed():
+	if actor == null or actor.is_dead or actor.is_attack_suppressed() or not _cycle_target_valid(actor, target):
 		cancel()
 		return
 	if _delay_left > 0.0:
@@ -190,8 +196,16 @@ func _animation_finished() -> void:
 	_waiting = false
 	var actor: Enemy = _actor()
 	var target: Node2D = _target.get_ref() as Node2D if _target != null else null
-	if actor == null or actor.is_dead or not actor.call("target_is_alive", target) or actor.is_attack_suppressed():
+	if actor == null or actor.is_dead or actor.is_attack_suppressed() or not _cycle_target_valid(actor, target):
 		cancel()
+		return
+	if kind == "heal":
+		_emit_healing_shot(actor, target)
+		_finish()
+		return
+	if kind in ["repulsor", "grapple"]:
+		_emit_displacement_shot(actor)
+		_finish()
 		return
 	if kind == "laser":
 		return
@@ -286,6 +300,39 @@ func projectile_origin() -> Vector2:
 ## Keep projectiles under the room rather than a moving formation node.
 func _projectile_parent(actor: Enemy) -> Node:
 	return get_tree().current_scene if get_tree().current_scene != null else actor.get_parent()
+
+## 治疗弹起手后重新对准目标身体，发出后沿直线飞行。
+func _emit_healing_shot(actor: Enemy, target: Node2D) -> void:
+	var origin: Vector2 = projectile_origin()
+	var heading: Vector2 = origin.direction_to(_target_point(target))
+	if heading.is_zero_approx():
+		return
+	var bullet: RangedBullet = preload("res://scene/battle/layer3/layer3_healing_projectile.gd").new()
+	bullet.speed = _data.projectile_speed
+	bullet.max_lifetime = (_data.attack_range + 12.0) / bullet.speed
+	bullet.set("shooter_ref", weakref(actor))
+	bullet.set("healing_amount", _data.healing_amount)
+	bullet.setup(heading, 0.0)
+	_projectile_parent(actor).add_child(bullet)
+	bullet.global_position = origin
+
+## 特种兵按起手时锁定的方向发射，弹体沿途检测单位与墙体。
+func _emit_displacement_shot(actor: Enemy) -> void:
+	var origin: Vector2 = projectile_origin()
+	var heading: Vector2 = origin.direction_to(_point)
+	if heading.is_zero_approx():
+		heading = _aim if not _aim.is_zero_approx() else Vector2.RIGHT
+	var bullet: RangedBullet = preload("res://scene/chapter5/rhodes_specialist_projectile.gd").new()
+	bullet.speed = _data.projectile_speed
+	bullet.max_lifetime = (_data.attack_range + actor.global_position.distance_to(origin)) / bullet.speed
+	bullet.set("shooter_ref", weakref(actor))
+	bullet.set("attacker_team", actor.get("team"))
+	bullet.set("is_hook", kind == "grapple")
+	bullet.set("displacement_distance", _data.displacement_distance)
+	bullet.setup(heading, _data.attack_damage)
+	_projectile_parent(actor).add_child(bullet)
+	bullet.call("start_at", origin)
+	shot_released.emit(origin, heading, _data.attack_damage)
 
 ## Reuse the compatible reflection bullet and each species' actual artwork.
 func _emit_bullet(direction: Vector2) -> void:

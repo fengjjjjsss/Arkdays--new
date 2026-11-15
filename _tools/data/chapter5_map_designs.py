@@ -8,13 +8,14 @@ Cells are 16px. Saved scenes are the geometry source of truth: the baker only
 creates a scene that does not exist yet (or is explicitly forced), so later
 hand edits are never overwritten. Wave letters follow the design document and
 are mapped to runtime template IDs here (CODES mirrors Chapter5UnitCatalog.CODES;
-the Godot validation test asserts both tables agree).
+validation compares both source tables before writing any output).
 """
 from collections import deque
 from pathlib import Path
 import argparse
 import json
 import math
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT.parent / '_artifacts' / 'chapter5_maps'
@@ -26,7 +27,12 @@ CODES = {'P': 'weak_squad_police4', 'R': 'strong_squad_rhodes5',
          'q': 'c5_weak_squad_mortar_cover5', 'Q': 'c5_strong_squad_mortar_suppress5',
          'D': 'c5_strong_squad_hound_elite6', 'E': 'c5_strong_phalanx_shell_cover6', 'X': 'c5_strong_squad_breach5',
          'T': 'c5_strong_group_elite_car6', 'V': 'c5_strong_group_mech_artillery8',
-         'J': 'c5_strong_group_elite_air8', 'Z': 'c5_strong_group_elite_air11', 'K': 'c5_strong_group_commander6'}
+         'J': 'c5_strong_group_elite_air8', 'Z': 'c5_strong_group_elite_air11', 'K': 'c5_strong_group_commander6',
+         'Y': 'c5_strong_squad_rhodes_specialists5',
+         'p': 'c5_strong_squad_rhodes_repulsor5',
+         'h': 'c5_strong_squad_rhodes_grapple5',
+         'm': 'c5_strong_squad_rhodes_grapple_melee5',
+         'd': 'c5_strong_squad_rhodes_repulsor_defender5'}
 BOSS_CODES = {name: 'c5_boss_%s_group' % name for name in ('chen', 'hoshiguma', 'exusiai', 'texas', 'eyjafjalla', 'angelina')}
 BOSS_ROSTERS = {
     'chen': ['enemy_chen'] + ['police_melee'] * 4 + ['police_ranged'] * 4 + ['c5_police_mortar'] * 2,
@@ -37,7 +43,7 @@ BOSS_ROSTERS = {
     'angelina': ['enemy_angelina'] + ['weilong'] * 8 + ['yaoguai'] * 8,
 }
 SIZES = {'P': 4, 'R': 5, 'M': 8, 'G': 9, 'C': 7, 'H': 5, 'W': 2, 'L': 5, 'A': 5, 'q': 4, 'Q': 4,
-         'D': 6, 'E': 6, 'X': 5, 'T': 6, 'V': 8, 'J': 8, 'Z': 11, 'K': 6}
+         'D': 6, 'E': 6, 'X': 5, 'T': 6, 'V': 8, 'J': 8, 'Z': 11, 'K': 6, 'Y': 5, 'p': 5, 'h': 5, 'm': 5, 'd': 5}
 SIZES.update({code: len(roster) for code, roster in BOSS_ROSTERS.items()})
 CATEGORY = {code: ('squad' if 'squad' in tid else 'phalanx' if 'phalanx' in tid else 'group') for code, tid in CODES.items()}
 CATEGORY.update({code: 'group' for code in BOSS_CODES})
@@ -666,6 +672,24 @@ for _design in DATA:
     TABLE[_design['id']]['blue'] = len(_design['blue']) - len(_gone)
 
 
+# Substitute selected ordinary Rhodes squads after wave and gate trimming. Keep their gates and headcount.
+SPECIALIST_SLOTS = {
+    'normal_1': [(1, 6, 'p')],
+    'normal_2': [(0, 4, 'Y')],
+    'normal_3': [(3, 4, 'p')],
+    'normal_4': [(1, 5, 'm')],
+    'hard_1': [(3, 1, 'h')],
+    'hard_2': [(3, 6, 'Y')],
+    'hard_3': [(3, 7, 'd')],
+    'extreme_1': [(0, 7, 'd')],
+    'extreme_2': [(0, 9, 'm'), (4, 9, 'h')],
+}
+for _design in DATA:
+    for _wave_index, _gate, _code in SPECIALIST_SLOTS.get(_design['id'], []):
+        _wave = _design['waves'][_wave_index]
+        _wave[_wave.index((_gate, 'R'))] = (_gate, _code)
+
+
 def active_blue(d):
     """(index, gate) pairs of the initial blue gates still on the map (trimmed gates keep their index)."""
     return [(index, g) for index, g in enumerate(d['blue']) if not g.get('removed')]
@@ -1136,11 +1160,23 @@ def export(report):
     return OUT / 'bake_input.json'
 
 
+def validate_catalog_codes():
+    catalog = ROOT / 'resources/config/chapter5_unit_catalog.gd'
+    source = catalog.read_text(encoding='utf-8')
+    table = re.search(r'^const CODES: Dictionary = (\{[^}]*\})', source, re.MULTILINE)
+    if table is None:
+        raise SystemExit('DESIGN_FAIL: missing CODES in the runtime unit catalog')
+    runtime_codes = json.loads(re.sub(r',\s*}', '}', table[1]))
+    if CODES != runtime_codes:
+        raise SystemExit('DESIGN_FAIL: design-tool code table differs from the runtime unit catalog')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preview', action='store_true')
     parser.add_argument('--export', action='store_true')
     args = parser.parse_args()
+    validate_catalog_codes()
     report = {}
     total = 0
     for d in DATA:

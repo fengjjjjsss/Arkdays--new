@@ -49,7 +49,7 @@ waves = Array[Dictionary]([{
 "Blue0": ["l3_squad_yaoguai4"],
 "Blue1": ["l3_phalanx_melee5"],
 "Blue2": ["l3_phalanx_sniper5"],
-"Blue3": ["l3_squad_rhodes3"]
+"Blue3": ["l3_squad_guard_cart3"]
 },
 "hostile_count": 17.0,
 "name": "02 侧翼交错",
@@ -57,7 +57,7 @@ waves = Array[Dictionary]([{
 "Blue0": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
 "Blue2": [Array[String](["rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])],
-"Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])]
+"Blue3": [Array[String](["l3_guard_cart", "l3_guard_cart", "l3_guard_cart"])]
 },
 "seeds": {
 "Blue0": [336010.0],

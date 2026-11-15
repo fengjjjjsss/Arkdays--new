@@ -40,7 +40,7 @@ waves = Array[Dictionary]([{
 "Blue0": ["l3_squad_rhodes4"],
 "Blue1": ["l3_phalanx_melee5"],
 "Blue2": ["l3_squad_baoling3"],
-"Blue3": ["l3_squad_rhodes3"]
+"Blue3": ["l3_squad_medic_cart3"]
 },
 "hostile_count": 15.0,
 "name": "02 侧翼交错",
@@ -48,7 +48,7 @@ waves = Array[Dictionary]([{
 "Blue0": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
 "Blue2": [Array[String](["baoling", "baoling", "baoling"])],
-"Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])]
+"Blue3": [Array[String](["l3_medic_cart", "l3_medic_cart", "l3_medic_cart"])]
 },
 "seeds": {
 "Blue0": [332010.0],
@@ -81,21 +81,21 @@ waves = Array[Dictionary]([{
 "gates": {
 "Blue0": ["l3_phalanx_drone8"],
 "Blue1": ["l3_squad_baoling3"],
-"Blue2": ["l3_squad_rhodes3"],
+"Blue2": ["l3_squad_rhodes3", "l3_squad_bomb_cart2"],
 "Blue3": ["l3_phalanx_sniper5"]
 },
-"hostile_count": 19.0,
+"hostile_count": 21.0,
 "name": "04 主力投入",
 "rosters": {
 "Blue0": [Array[String](["weilong", "weilong", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue1": [Array[String](["baoling", "baoling", "baoling"])],
-"Blue2": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])],
+"Blue2": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"]), Array[String](["l3_bomb_cart", "l3_bomb_cart"])],
 "Blue3": [Array[String](["rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])]
 },
 "seeds": {
 "Blue0": [332030.0],
 "Blue1": [332031.0],
-"Blue2": [332032.0],
+"Blue2": [332032.0, 332132.0],
 "Blue3": [332033.0]
 }
 }])

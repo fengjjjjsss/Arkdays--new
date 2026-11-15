@@ -300,7 +300,8 @@ func _test_elite_configs() -> void:
 		if sprite != null and sprite.sprite_frames != null:
 			world_width = sprite.sprite_frames.get_frame_texture(&"move", 0).get_width() * sprite.scale.x
 		var config: Resource = elite.get("config") as Resource
-		_expect(is_equal_approx(world_width, 32.0 * float(config.get("elite_scale"))), path + " 精英世界体型倍率")
+		var body_width: float = 32.0 * float(config.get("body_sprite_scale"))
+		_expect(is_equal_approx(world_width, body_width * float(config.get("elite_scale"))), path + " 精英世界体型倍率")
 		_expect(elite.get_node_or_null("EliteOutline") != null, path + " 精英残影节点存在")
 		elite.queue_free()
 		await process_frame

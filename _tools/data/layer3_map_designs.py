@@ -38,13 +38,29 @@ T = {
 }
 CODES = {'a': 'l3_squad_rhodes3', 'b': 'l3_squad_rhodes4', 'c': 'l3_squad_yaoguai4', 'd': 'l3_squad_baoling3',
          'M': 'l3_phalanx_melee5', 'N': 'l3_phalanx_sniper5', 'O': 'l3_phalanx_guard6', 'P': 'l3_phalanx_mixed6',
-         'Q': 'l3_phalanx_drone8', 'G': 'l3_group_rhodes9'}
-SIZES = {'a': 3, 'b': 4, 'c': 4, 'd': 3, 'M': 5, 'N': 5, 'O': 6, 'P': 6, 'Q': 8, 'G': 9}
+         'Q': 'l3_phalanx_drone8', 'G': 'l3_group_rhodes9',
+         'g': 'l3_squad_guard_cart3', 'm': 'l3_squad_medic_cart3',
+         'x': 'l3_squad_bomb_cart2', 'r': 'l3_squad_mixed_cart4'}
+SIZES = {'a': 3, 'b': 4, 'c': 4, 'd': 3, 'M': 5, 'N': 5, 'O': 6, 'P': 6, 'Q': 8, 'G': 9, 'g': 3, 'm': 3, 'x': 2, 'r': 4}
 WAVES = {
     'normal': ['abcd', 'Mdab', 'Pcba', 'NQda'],
     'hard': ['bcda', 'MNac', 'Ocbd', 'PQdb', 'GMca'],
     'extreme': ['bdMca', 'NOacd', 'PQdba', 'GMcdb', 'GOQb'],
     'boss': ['bcd', 'MPa', 'NOd', 'QPb', 'GMc'],
+}
+# Individual natural-wave slots keyed by zero-based wave and position before gate rotation.
+WAVE_REPLACEMENTS = {
+    'normal_1': {(0, 0): 'g', (2, 2): 'r'},
+    'normal_2': {(1, 2): 'm'},
+    'hard_1': {(2, 2): 'r'},
+    'hard_2': {(1, 2): 'g'},
+    'extreme_1': {(1, 4): 'x'},
+}
+# Additional slots keyed by zero-based wave, with explicit blue gate index.
+WAVE_ADDITIONS = {
+    'normal_2': {3: [(2, 'x')]},
+    'hard_1': {1: [(0, 'm')]},
+    'extreme_1': {2: [(1, 'm')]},
 }
 GARRISONS = {'normal': 'a', 'hard': 'ab', 'extreme': 'bac', 'boss': 'a'}
 # id, title, tier, size, platforms, style, seed. Gate anchors come from STYLES (fractions of the map size).
@@ -417,9 +433,17 @@ def user_layout(spec):
                 player=nodes[('.', 'Player')]['cell'], exits=exits, checkpoints=checkpoints, routes={}, garrisons=garrisons, platforms=platforms)
 
 
-def wave_slots(tier, blue_count):
-    """Each wave's formations rotate over the blue gates, starting one gate later every wave."""
-    return [[[(wave_index + i) % blue_count, code] for i, code in enumerate(codes)] for wave_index, codes in enumerate(WAVES[tier])]
+def wave_slots(map_id, tier, blue_count):
+    """Rotate the base slots, then append reinforcements on their assigned gates."""
+    replacements = WAVE_REPLACEMENTS.get(map_id, {})
+    additions = WAVE_ADDITIONS.get(map_id, {})
+    waves = []
+    for wave_index, codes in enumerate(WAVES[tier]):
+        slots = [[(wave_index + i) % blue_count, replacements.get((wave_index, i), code)]
+                 for i, code in enumerate(codes)]
+        slots.extend([gate, code] for gate, code in additions.get(wave_index, []))
+        waves.append(slots)
+    return waves
 
 
 def layout(spec):
@@ -435,7 +459,7 @@ def layout(spec):
         d.pop('tiles')
         # Hand-made maps only take their waves from here (waves_only bake); scene, garrisons and routes stay as saved.
         common.update(d, user_owned=True, keep_tiles=True, ground=[], walls=sorted([list(c) for c in d['walls']]),
-                      waves=wave_slots(tier, len(d['blue'])), decor=[])
+                      waves=wave_slots(map_id, tier, len(d['blue'])), decor=[])
         return common
     tiles, walls, red, blue, offsets, player, exits, checkpoints, routes, garrisons, platforms = place(map_id, style, tier, w, h, platform_count, rng)
     open_cells = {(x, y) for x in range(1, w - 1) for y in range(1, h - 1)} - walls
@@ -444,7 +468,7 @@ def layout(spec):
     rng.shuffle(edge_solids)
     for x, y in edge_solids[:10]:
         decor.append([x, y, rng.choice([2, 3, 4, 5])])
-    waves = wave_slots(tier, len(blue))
+    waves = wave_slots(map_id, tier, len(blue))
     ground = [[x, y, t[0], t[1], t[2]] for (x, y), t in sorted(tiles.items())]
     common.update(user_owned=False, keep_tiles=False, ground=ground, walls=sorted([list(c) for c in walls]), red=[red],
                   blue=[dict(cell=c, offset=o) for c, o in zip(blue, offsets)], platforms=platforms, player=player, exits=exits,
@@ -534,7 +558,7 @@ def main():
     for d in designs:
         problems, ratio = validate(d)
         failed += bool(problems)
-        actors = [sum(SIZES[c] for c in codes) for codes in WAVES[d['tier']]]
+        actors = [sum(SIZES[code] for _, code in slots) for slots in d['waves']]
         print('%-13s %-7s %-8s %sx%s open=%.0f%% red=%d blue=%d platforms=%d waves=%s %s%s' % (
             d['id'], d['tier'], d['style'], d['size'][0], d['size'][1], ratio * 100, len(d['red']), len(d['blue']), len(d['platforms']),
             actors, 'hand-made ' if d['user_owned'] else '', 'OK' if not problems else problems))

@@ -236,7 +236,7 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue5": ["c5_weak_squad_mortar_cover5"],
 "Blue8": [],
-"Blue9": ["strong_squad_rhodes5"]
+"Blue9": ["c5_strong_squad_rhodes_grapple_melee5"]
 },
 "hostile_count": 19.0,
 "name": "01 · 接敌展开",
@@ -246,7 +246,7 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue5": [Array[String](["police_melee", "police_melee", "c5_police_mortar", "c5_police_mortar"])],
 "Blue8": [],
-"Blue9": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])]
+"Blue9": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii"])]
 },
 "seeds": {
 "Blue0": [60000.0, 60002.0],
@@ -344,7 +344,7 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue5": [],
 "Blue8": [],
-"Blue9": ["strong_squad_rhodes5"]
+"Blue9": ["c5_strong_squad_rhodes_grapple5"]
 },
 "hostile_count": 14.0,
 "name": "05 · 战线转折",
@@ -354,7 +354,7 @@ waves = Array[Dictionary]([{
 "Blue3": [],
 "Blue5": [],
 "Blue8": [],
-"Blue9": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])]
+"Blue9": [Array[String](["c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii"])]
 },
 "seeds": {
 "Blue0": [],

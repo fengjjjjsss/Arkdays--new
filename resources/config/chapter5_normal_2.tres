@@ -182,7 +182,7 @@ waves = Array[Dictionary]([{
 "Blue1": [],
 "Blue2": ["c5_weak_squad_mortar_cover5"],
 "Blue3": [],
-"Blue4": ["strong_squad_rhodes5"],
+"Blue4": ["c5_strong_squad_rhodes_specialists5"],
 "Blue6": []
 },
 "hostile_count": 13.0,
@@ -192,7 +192,7 @@ waves = Array[Dictionary]([{
 "Blue1": [],
 "Blue2": [Array[String](["police_melee", "police_melee", "c5_police_mortar", "c5_police_mortar"])],
 "Blue3": [],
-"Blue4": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue4": [Array[String](["c5_rhodes_specialist_i", "c5_rhodes_specialist_ii", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue6": []
 },
 "seeds": {

@@ -108,7 +108,10 @@ func _waves(d: Dictionary) -> Array[Dictionary]:
 			var slot: Dictionary = _slot(d, str(entry[1]))
 			(gates[gate_key] as Array).append(slot["template"])
 			(rosters[gate_key] as Array).append(slot["roster"])
-			(seeds[gate_key] as Array).append(float(30000 + number * 1000 + wave_index * 10 + int(entry[0])))
+			var gate_seeds: Array = seeds[gate_key] as Array
+			## 同门追加编制独立播种，原有首槽的种子保持稳定。
+			var seed_value: int = 30000 + number * 1000 + wave_index * 10 + int(entry[0]) + 100 * gate_seeds.size()
+			gate_seeds.append(float(seed_value))
 			count += (slot["roster"] as Array).size()
 		waves.append({"name": "%02d %s" % [wave_index + 1, WAVE_NAMES[wave_index % WAVE_NAMES.size()]], "gates": gates, "rosters": rosters, "seeds": seeds, "hostile_count": float(count)})
 	return waves

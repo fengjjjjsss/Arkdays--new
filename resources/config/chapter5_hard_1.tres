@@ -276,7 +276,7 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue1": ["strong_squad_rhodes5"],
+"Blue1": ["c5_strong_squad_rhodes_grapple5"],
 "Blue2": [],
 "Blue3": ["c5_strong_group_elite_air8"],
 "Blue4": [],
@@ -286,7 +286,7 @@ waves = Array[Dictionary]([{
 "hostile_count": 21.0,
 "name": "04 · 主力投入",
 "rosters": {
-"Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue1": [Array[String](["c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii", "c5_rhodes_specialist_ii"])],
 "Blue2": [],
 "Blue3": [Array[String](["c5_helicopter_elite", "weilong", "weilong", "arts_master", "yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue4": [],

@@ -49,23 +49,23 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": [],
+"Blue0": ["l3_squad_medic_cart3"],
 "Blue1": ["l3_phalanx_melee5"],
 "Blue2": ["l3_phalanx_sniper5"],
 "Blue3": ["l3_squad_rhodes3"],
 "Blue4": ["l3_squad_yaoguai4"]
 },
-"hostile_count": 17.0,
+"hostile_count": 20.0,
 "name": "02 侧翼交错",
 "rosters": {
-"Blue0": [],
+"Blue0": [Array[String](["l3_medic_cart", "l3_medic_cart", "l3_medic_cart"])],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_melee"])],
 "Blue2": [Array[String](["rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])],
 "Blue3": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])],
 "Blue4": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])]
 },
 "seeds": {
-"Blue0": [],
+"Blue0": [335010.0],
 "Blue1": [335011.0],
 "Blue2": [335012.0],
 "Blue3": [335013.0],
@@ -77,7 +77,7 @@ waves = Array[Dictionary]([{
 "Blue1": [],
 "Blue2": ["l3_phalanx_guard6"],
 "Blue3": ["l3_squad_yaoguai4"],
-"Blue4": ["l3_squad_rhodes4"]
+"Blue4": ["l3_squad_mixed_cart4"]
 },
 "hostile_count": 17.0,
 "name": "03 火力压制",
@@ -86,7 +86,7 @@ waves = Array[Dictionary]([{
 "Blue1": [],
 "Blue2": [Array[String](["rhodes_defender", "rhodes_defender", "rhodes_defender", "rhodes_caster", "rhodes_caster", "rhodes_caster"])],
 "Blue3": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
-"Blue4": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])]
+"Blue4": [Array[String](["l3_guard_cart", "l3_guard_cart", "l3_medic_cart", "l3_medic_cart"])]
 },
 "seeds": {
 "Blue0": [335020.0],

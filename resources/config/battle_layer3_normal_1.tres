@@ -16,7 +16,7 @@ garrisons = Array[Dictionary]([{
 room_id = "l3_normal_1"
 waves = Array[Dictionary]([{
 "gates": {
-"Blue0": ["l3_squad_rhodes3"],
+"Blue0": ["l3_squad_guard_cart3"],
 "Blue1": ["l3_squad_rhodes4"],
 "Blue2": ["l3_squad_yaoguai4"],
 "Blue3": ["l3_squad_baoling3"]
@@ -24,7 +24,7 @@ waves = Array[Dictionary]([{
 "hostile_count": 14.0,
 "name": "01 接敌展开",
 "rosters": {
-"Blue0": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])],
+"Blue0": [Array[String](["l3_guard_cart", "l3_guard_cart", "l3_guard_cart"])],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
 "Blue2": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])],
 "Blue3": [Array[String](["baoling", "baoling", "baoling"])]
@@ -58,7 +58,7 @@ waves = Array[Dictionary]([{
 }
 }, {
 "gates": {
-"Blue0": ["l3_squad_rhodes4"],
+"Blue0": ["l3_squad_mixed_cart4"],
 "Blue1": ["l3_squad_rhodes3"],
 "Blue2": ["l3_phalanx_mixed6"],
 "Blue3": ["l3_squad_yaoguai4"]
@@ -66,7 +66,7 @@ waves = Array[Dictionary]([{
 "hostile_count": 17.0,
 "name": "03 火力压制",
 "rosters": {
-"Blue0": [Array[String](["rhodes_melee", "rhodes_defender", "rhodes_sniper", "rhodes_caster"])],
+"Blue0": [Array[String](["l3_guard_cart", "l3_guard_cart", "l3_medic_cart", "l3_medic_cart"])],
 "Blue1": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_sniper"])],
 "Blue2": [Array[String](["rhodes_melee", "rhodes_melee", "rhodes_melee", "rhodes_sniper", "rhodes_sniper", "rhodes_sniper"])],
 "Blue3": [Array[String](["yaoguai", "yaoguai", "yaoguai", "yaoguai"])]
