@@ -19,6 +19,7 @@ func set_slash(progress: float, direction: Vector2, radius: float) -> void:
 	action_progress = clampf(progress, 0.0, 1.0)
 	aim_direction = direction.normalized() if direction.length_squared() > 0.001 else Vector2.RIGHT
 	body_facing = -1.0 if aim_direction.x < -0.05 else 1.0
+	locomotion_facing = &"left" if body_facing < 0.0 else &"right"
 	slash_trail_radius = maxf(radius, 1.0)
 	crouch_amount = 0.35 * (1.0 - action_progress)
 	var sweep: float = 1.0 - pow(1.0 - action_progress, 2.0)

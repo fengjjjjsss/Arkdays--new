@@ -1,4 +1,4 @@
-## ===== 碎骨像素动作：独立炮管、蓄力蹲身、刺刀与黑焰 =====
+## ===== 碎骨共用美术：身体、独立榴弹炮、刺刀与黑焰 =====
 extends Node2D
 
 var body_sprite: AnimatedSprite2D
@@ -7,54 +7,63 @@ var action_name: String = "idle"
 var action_progress: float = 0.0
 var aim_direction: Vector2 = Vector2.RIGHT
 var body_facing: float = 1.0
+var locomotion_facing: StringName = &"down"
+var locomotion_moving: bool = false
+var weapon_visible: bool = true
+var weapon_scale_factor: float = 1.0
 var flame_clock: float = 0.0
 var crouch_amount: float = 0.0
 var weapon_angle: float = 0.0
 var weapon_lift: float = 0.0
 var body_lean: float = 0.0
-var running_step: float = 0.0
 var slash_trail_radius: float = 38.0
 var slash_trail_points: Array[Vector2] = []
 var slash_trail_rim: Array[Vector2] = []
 var slash_crescent_center_angle: float = 0.0
 var slash_crescent_span: float = 0.0
 var weapon_muzzle_point: Vector2 = Vector2.ZERO
-var weapon_pixel_positions: Array[Vector2] = []
 var grenade_flash_active: bool = false
 var grenade_projectile_point: Vector2 = Vector2.ZERO
 
-const WEAPON_SCALE: float = 0.85
+const BODY_HEIGHT_TEXELS: float = 288.0
+const BODY_SCALE: float = 26.0 / BODY_HEIGHT_TEXELS
+const BODY_FEET: Vector2 = Vector2(0.0, 12.0)
+const ATLAS_FEET: Vector2 = Vector2(192.0, 320.0)
+const LAUNCHER: Texture2D = preload("res://resources/texture/squad/skull_launcher.png")
+const LAUNCHER_LAYOUT_SIZE: Vector2 = Vector2(92.0, 29.0)
+const LAUNCHER_SCALE: float = 0.216 ## 缩小炮身，完整贴图与握点、炮口共用此倍率。
+const LAUNCHER_GRIP: Vector2 = Vector2(52.0, 23.0)
+const LAUNCHER_STOCK: Vector2 = Vector2(2.3, 18.0) ## 正面平持时，披肩下的后手托住炮托。
+const LAUNCHER_MUZZLE: Vector2 = Vector2(75.0, 13.0)
+const LAUNCHER_TIP: Vector2 = Vector2(91.0, 20.0)
 
-const GUN_PIXELS: Array[String] = [
-	"   #####       #+##     ",
-	" ###+++#     ##+s+##    ",
-	"##sO+Os###  #s+=++s#    ",
-	"#sOoO+O+s###s+==s+#     ",
-	"#sO+OoO++s+s+=+=++#     ",
-	"##+OO+Os+s+++==s+s#     ",
-	" #s+O+s###  ##+s++#     ",
-	" ###++##      ##+##     ",
-	"  #+s#          ##      ",
-	"  ###                   "
-]
-const GUN_PALETTE: Dictionary = {
-	"#": Color("17161d"), "s": Color("45404d"),
-	"+": Color("7a707e"), "=": Color("b3a5b1"),
-	"O": Color("ac4c2b"), "o": Color("d37942")
-}
-
-## 接管原精灵的显示，动画帧与受击闪烁仍由 Enemy 驱动。
+## 由绘制层显示身体；倒地时交回Sprite，以便沿用受伤着色和结束信号。
 func configure(sprite: AnimatedSprite2D) -> void:
 	body_sprite = sprite
-	body_sprite.scale = Vector2.ONE * (26.0 / 64.0)
-	body_sprite.position = Vector2(0.0, 12.0 - 32.0 * body_sprite.scale.y)
+	body_sprite.scale = Vector2.ONE * BODY_SCALE
+	_align_body_sprite()
 	body_sprite.visible = false
 	material = body_sprite.material
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	z_index = 1
 	queue_redraw()
 
-## 突击战术安装刺刀，背水一战在身体周围持续燃烧黑焰。
+## 隐藏的原Sprite在倒地时接管显示，使用同一脚锚对齐地面。
+func _align_body_sprite() -> void:
+	var frame: Texture2D = body_sprite.sprite_frames.get_frame_texture(&"idle_down", 0)
+	var centered_feet: Vector2 = ATLAS_FEET - frame.get_size() * 0.5
+	body_sprite.position = BODY_FEET - centered_feet * body_sprite.scale
+
+## 封面以角色的实际站立高度计算显示倍率。
+func body_world_height() -> float:
+	return body_sprite.scale.y * BODY_HEIGHT_TEXELS
+
+## 身体方向与枪口方向分别取自步态和瞄准动作。
+func set_locomotion(facing: StringName, moving: bool) -> void:
+	locomotion_facing = facing
+	locomotion_moving = moving
+
+## 背水一战在身体周围持续燃烧黑焰。
 func set_phase(index: int) -> void:
 	phase_index = clampi(index, 0, 2)
 	_update_pose()
@@ -71,10 +80,11 @@ func set_action(action: String, progress: float, direction: Vector2) -> void:
 	_update_pose()
 	if is_instance_valid(body_sprite):
 		body_sprite.visible = action_name == "dead"
+		body_sprite.flip_h = locomotion_facing == &"left"
 	visible = action_name != "dead"
 	queue_redraw()
 
-## 空闲时也推进火焰和原身体的行走帧；死亡后显示完整原死亡帧。
+## 推进黑焰与冲刺动作，倒地后显示新倒地帧。
 func _process(delta: float) -> void:
 	flame_clock += delta
 	if action_name == "charge":
@@ -89,7 +99,6 @@ func _process(delta: float) -> void:
 func _update_pose() -> void:
 	crouch_amount = 0.0
 	body_lean = 0.0
-	running_step = 0.0
 	slash_trail_radius = 48.0 if phase_index == 2 else 38.0
 	slash_trail_points.clear()
 	slash_trail_rim.clear()
@@ -99,13 +108,14 @@ func _update_pose() -> void:
 	grenade_projectile_point = Vector2.ZERO
 	var turn_sign: float = body_facing
 	match action_name:
+		"idle":
+			weapon_angle = _carry_angle()
 		"charge_windup":
 			crouch_amount = sin(action_progress * PI * 0.5)
 			weapon_angle -= turn_sign * 0.22 * action_progress
 		"charge":
 			body_lean = body_facing * 0.22
-			running_step = sin(flame_clock * 31.0)
-			weapon_lift = -1.0 - absf(running_step) * 0.5
+			weapon_lift = -1.0 - absf(sin(flame_clock * 31.0)) * 0.5
 		"melee_windup":
 			crouch_amount = 0.85 * sin(action_progress * PI * 0.5)
 			weapon_angle -= turn_sign * 1.15 * action_progress
@@ -115,11 +125,10 @@ func _update_pose() -> void:
 			crouch_amount = 0.35 * (1.0 - action_progress)
 			_build_slash_trail()
 		"grenade_windup":
-			weapon_angle = -PI * 0.5
-			weapon_lift = -2.0 * sin(action_progress * PI * 0.5)
+			var start_angle: float = -PI if _carry_angle() == PI else 0.0
+			weapon_angle = lerpf(start_angle, -PI * 0.5, smoothstep(0.0, 1.0, action_progress))
 		"grenade_fire":
 			weapon_angle = -PI * 0.5
-			weapon_lift = -2.0 * (1.0 - action_progress)
 			grenade_flash_active = action_progress <= 0.25
 
 		"shoot_windup":
@@ -128,100 +137,155 @@ func _update_pose() -> void:
 		"shoot":
 			weapon_lift = -3.0 * (1.0 - action_progress)
 			weapon_angle -= turn_sign * (0.32 * (1.0 - action_progress) + 0.18 * sin(action_progress * PI))
-	var shoulder: Vector2 = Vector2(4.0 * body_facing, 3.0 + crouch_amount * 2.0 + weapon_lift)
-	var recoil: float = -1.5 * sin(action_progress * PI) if action_name in ["shoot", "grenade_fire"] else 0.0
-	weapon_muzzle_point = _weapon_pixel_position(shoulder, Vector2(15.0 + recoil, 0.0))
+	weapon_muzzle_point = _launcher_point(LAUNCHER_MUZZLE)
 	if action_name == "grenade_fire":
-		grenade_projectile_point = (weapon_muzzle_point + Vector2.UP * (8.0 * WEAPON_SCALE + action_progress * 20.0)).round()
+		grenade_projectile_point = (weapon_muzzle_point + Vector2.UP * (7.0 + action_progress * 20.0)).round()
 
-## 前后黑焰分层，身体和炮管使用相同的一像素色块尺度。
+## 正面让后手盖住炮托，背面让披风遮住炮身。
 func _draw() -> void:
 	if not is_instance_valid(body_sprite) or body_sprite.sprite_frames == null:
 		return
 	if phase_index == 2:
-		_draw_flames(false)
+		_draw_aura(false)
+	var weapon_behind: bool = locomotion_facing == &"up" and (action_name == "idle" or _uses_grenade_stock() or sin(weapon_angle) < -0.1)
+	if weapon_visible and weapon_behind:
+		_draw_weapon()
 	_draw_body()
 	if action_name == "slash":
 		_draw_slash_trail()
-	_draw_weapon()
-	if grenade_flash_active:
+	if weapon_visible and not weapon_behind:
+		_draw_weapon()
+		if _holds_stock():
+			_draw_stock_hand()
+	if weapon_visible and grenade_flash_active:
 		_draw_grenade_flash()
 	if phase_index == 2:
-		_draw_flames(true)
-		draw_set_transform(Vector2.ZERO)
+		_draw_aura(true)
 
-## 只显示头、躯干与腿的 atlas 区域，移除两侧原静态武器。
-func _draw_body() -> void:
+## 按朝向和步相取得身体帧，供身体及盖在炮托上的手共用。
+func _body_frame() -> AtlasTexture:
 	var frames: SpriteFrames = body_sprite.sprite_frames
-	if not frames.has_animation(body_sprite.animation):
-		return
-	var frame_index: int = body_sprite.frame
-	if action_name == "charge":
-		frame_index = int(flame_clock * 12.0) % frames.get_frame_count(body_sprite.animation)
-	var atlas_frame: AtlasTexture = frames.get_frame_texture(body_sprite.animation, frame_index) as AtlasTexture
-	if atlas_frame == null:
-		return
-	var body_scale: Vector2 = Vector2(body_facing * (1.0 + 0.035 * crouch_amount), 1.0 - 0.16 * crouch_amount)
-	var feet_origin: Vector2 = Vector2(0.0, 12.0)
-	draw_set_transform(feet_origin, body_lean, body_scale)
-	_draw_body_strip(atlas_frame, Rect2(0.0, 0.0, 32.0, 19.0))
-	_draw_body_strip(atlas_frame, Rect2(12.0, 19.0, 12.0, 7.0 if action_name == "charge" else 10.0))
-	if action_name == "charge":
-		_draw_running_feet()
-	# 衔接披风与持枪上臂，避免裁掉旧炮管后出现缺口。
-	draw_rect(Rect2(-5.0, -10.0, 4.0, 5.0), Color("24232a"))
-	draw_rect(Rect2(-4.0, -10.0, 2.0, 4.0), Color("55505a"))
-	draw_rect(Rect2(5.0, -10.0, 3.0, 4.0), Color("29272d"))
+	var animation: StringName = &"idle_down"
+	var index: int = 0
+	if locomotion_moving:
+		animation = &"move_up" if locomotion_facing == &"up" else &"move_right"
+		index = body_sprite.frame
+		if action_name == "charge":
+			index = int(flame_clock * 18.0)
+	elif locomotion_facing == &"up":
+		animation = &"idle_up"
+	index %= frames.get_frame_count(animation)
+	return frames.get_frame_texture(animation, index) as AtlasTexture
+
+## 蓄力和冲刺以脚底为原点，所有动作显示完整身体帧。
+func _draw_body() -> void:
+	var frame: AtlasTexture = _body_frame()
+	var pixel_size: float = body_sprite.scale.x
+	draw_set_transform(_body_origin(), body_lean, _body_transform_scale())
+	draw_texture_rect_region(frame.atlas, Rect2(-ATLAS_FEET * pixel_size, frame.region.size * pixel_size), frame.region)
 	draw_set_transform(Vector2.ZERO)
 
-## 将64px原帧映射到既有32px逻辑坐标，身体与独立炮管保持对齐。
-func _draw_body_strip(atlas_frame: AtlasTexture, strip: Rect2) -> void:
-	var target: Rect2 = Rect2(strip.position - Vector2(16.0, 28.0), strip.size)
-	var ratio: float = 64.0 / 26.0
-	var source_origin: Vector2 = Vector2(64.0, 96.0) + (strip.position - Vector2(16.0, 28.0)) * ratio
-	var source: Rect2 = Rect2(atlas_frame.region.position + source_origin, strip.size * ratio)
-	draw_texture_rect_region(atlas_frame.atlas, target, source)
+## 重绘披肩下的手套，避免炮托盖住本来托炮的那只手。
+func _draw_stock_hand() -> void:
+	var frame: AtlasTexture = _body_frame()
+	var pixel_size: float = body_sprite.scale.x
+	var hand_size: Vector2 = Vector2(1.9, 2.2)
+	var hand_rect: Rect2 = Rect2(_launcher_hand() - hand_size * 0.5, hand_size)
+	var body_pixel_size: Vector2 = _body_transform_scale() * pixel_size
+	var source_origin: Vector2 = ATLAS_FEET + (hand_rect.position - _body_origin()) / body_pixel_size
+	var source: Rect2 = Rect2(frame.region.position + source_origin, hand_rect.size / body_pixel_size)
+	draw_texture_rect_region(frame.atlas, hand_rect, source)
 
-## 冲刺时双腿错相迈步，保留披风帧并让躯干从脚底前倾。
-func _draw_running_feet() -> void:
-	for side: int in range(2):
-		var stride: float = running_step if side == 0 else -running_step
-		var leg_x: float = (-3.0 if side == 0 else 3.0) + roundf(stride * 2.0)
-		var leg_y: float = -1.0 - roundf(maxf(stride, 0.0) * 2.0)
-		draw_rect(Rect2(leg_x, leg_y - 4.0, 2.0, 4.0), Color("393540"))
-		draw_rect(Rect2(leg_x - 1.0, leg_y, 4.0, 2.0), Color("141219"))
-		draw_rect(Rect2(leg_x, leg_y, 1.0, 1.0), Color("655760"))
+## 身体、握点和黑焰共用脚锚。
+func _body_origin() -> Vector2:
+	return BODY_FEET
 
-## 炮管按一像素色簇绘制；旋转后每个像素取整，保留锯齿轮廓与杂色。
-func _draw_weapon() -> void:
-	weapon_pixel_positions.clear()
-	var shoulder: Vector2 = Vector2(4.0 * body_facing, 3.0 + crouch_amount * 2.0 + weapon_lift)
+## 转身镜像；蓄力时以脚底为轴下蹲。
+func _body_transform_scale() -> Vector2:
+	var mirror: float = -1.0 if locomotion_facing == &"left" else 1.0
+	return Vector2(mirror * (1.0 + 0.035 * crouch_amount), 1.0 - 0.16 * crouch_amount)
+
+## 握点落在各方向的前手上，和身体一起蹲伏、前倾。
+func _launcher_hand() -> Vector2:
+	var hand: Vector2 = Vector2(3.2, -7.2)
+	if _holds_stock():
+		# 正面用披肩下、位于画面左侧的后手托炮。
+		hand = Vector2(-3.0, -8.2) if locomotion_moving else Vector2(-4.5, -7.5)
+	elif locomotion_facing == &"up":
+		hand = Vector2(-5.4, -8.7)
+	elif locomotion_moving:
+		hand = Vector2(4.3, -9.1)
+	var body_ratio: float = body_sprite.scale.x / BODY_SCALE if is_instance_valid(body_sprite) else 1.0
+	var offset: Vector2 = (hand * _body_transform_scale() * body_ratio).rotated(body_lean)
+	return _body_origin() + offset + Vector2(0.0, weapon_lift)
+
+## 枪口朝左时沿武器的局部纵轴翻转，枪托与刺刀保持正确上下关系。
+func _launcher_flip() -> Vector2:
+	var mirror: bool = _carry_angle() == PI if action_name == "idle" or _uses_grenade_stock() else aim_direction.x < -0.05
+	return Vector2(1.0, -1.0 if mirror else 1.0)
+
+## 待机与抬炮前摇共用水平起始方向。
+func _carry_angle() -> float:
+	return PI if locomotion_facing in [&"up", &"left"] else 0.0
+
+## 朝天开炮时炮尾始终贴手，枪口绕炮尾抬起。
+func _uses_grenade_stock() -> bool:
+	return action_name in ["grenade_windup", "grenade_fire"]
+
+## 正面平持和朝天开炮都由披肩下的后手托住炮尾。
+func _holds_stock() -> bool:
+	return locomotion_facing == &"down" and (action_name == "idle" or _uses_grenade_stock())
+
+## 将炮身起伏绑定到真实步相，脚步交替时炮管继续保持水平。
+func _carry_sway() -> Vector2:
+	if action_name != "idle" or not locomotion_moving or not is_instance_valid(body_sprite):
+		return Vector2.ZERO
+	var count: int = body_sprite.sprite_frames.get_frame_count(body_sprite.animation)
+	var phase: float = TAU * (float(body_sprite.frame) + body_sprite.frame_progress) / maxi(count, 1)
+	return Vector2(0.2 * sin(phase) * cos(weapon_angle), 0.2 * cos(phase * 2.0))
+
+## 后坐、步相和炮口使用同一个位置。
+func _launcher_origin() -> Vector2:
+	var hand: Vector2 = _launcher_hand()
+	if action_name == "idle":
+		return hand + _carry_sway()
 	var recoil: float = -1.5 * sin(action_progress * PI) if action_name in ["shoot", "grenade_fire"] else 0.0
-	for row: int in range(GUN_PIXELS.size()):
-		for column: int in range(GUN_PIXELS[row].length()):
-			var glyph: String = GUN_PIXELS[row].substr(column, 1)
-			if not GUN_PALETTE.has(glyph):
-				continue
-			var local_pixel: Vector2 = Vector2(float(column) - 6.0 + recoil, float(row) - 4.0)
-			_draw_weapon_pixel(shoulder, local_pixel, GUN_PALETTE[glyph] as Color)
-	if phase_index >= 1:
-		for pixel: int in range(12):
-			var blade_y: float = 4.0 - float(pixel / 4)
-			var blade_color: Color = Color("c1b3bf") if pixel % 3 != 1 else Color("756273")
-			_draw_weapon_pixel(shoulder, Vector2(8.0 + float(pixel) + recoil, blade_y + 1.0), Color("18121d"))
-			_draw_weapon_pixel(shoulder, Vector2(8.0 + float(pixel) + recoil, blade_y), blade_color)
-	_draw_weapon_pixel(shoulder, Vector2(-2.0, 5.0), Color("423743"))
-	_draw_weapon_pixel(shoulder, Vector2(-1.0, 5.0), Color("6f5a67"))
+	return (hand + Vector2(recoil, 0.0).rotated(weapon_angle)).round()
 
-## 所有动态武器像素落在整坐标，无旋转长方形造成的光滑矢量边缘。
-func _draw_weapon_pixel(shoulder: Vector2, local_pixel: Vector2, color: Color) -> void:
-	var pixel: Vector2 = _weapon_pixel_position(shoulder, local_pixel)
-	weapon_pixel_positions.append(pixel)
-	draw_rect(Rect2(pixel, Vector2.ONE), color)
+## 贴图尺寸与锚点同步缩放，供米莎共用。
+static func launcher_rect(size_factor: float, pivot: Vector2 = LAUNCHER_GRIP) -> Rect2:
+	var pixel_size: float = LAUNCHER_SCALE * size_factor
+	return Rect2(-pivot * pixel_size, LAUNCHER_LAYOUT_SIZE * pixel_size)
 
-## 炮管、刺刀、炮口与枪尖共用缩放，身体保持原 atlas 大小。
+## 返回纹理位置相对于握把的世界坐标。
+static func launcher_offset(texture_point: Vector2, size_factor: float, pivot: Vector2 = LAUNCHER_GRIP) -> Vector2:
+	return (texture_point - pivot) * (LAUNCHER_SCALE * size_factor)
+
+## 把武器局部世界坐标变换到身体节点。
 func _weapon_pixel_position(shoulder: Vector2, local_pixel: Vector2) -> Vector2:
-	return (shoulder + (local_pixel * WEAPON_SCALE).rotated(weapon_angle)).round()
+	return (shoulder + (local_pixel * _launcher_flip()).rotated(weapon_angle)).round()
+
+## 绘制、炮口与刀尖使用相同的纹理转轴。
+func _launcher_pivot() -> Vector2:
+	return LAUNCHER_STOCK if _holds_stock() or _uses_grenade_stock() else LAUNCHER_GRIP
+
+## 把实际炮口或刀尖变换到身体节点。
+func _launcher_point(texture_point: Vector2) -> Vector2:
+	return _weapon_pixel_position(_launcher_origin(), launcher_offset(texture_point, weapon_scale_factor, _launcher_pivot()))
+
+## 独立炮身随姿势旋转，主手手套覆盖握把。
+func _draw_weapon() -> void:
+	var origin: Vector2 = _launcher_origin()
+	draw_set_transform(origin, weapon_angle, _launcher_flip())
+	draw_texture_rect(LAUNCHER, launcher_rect(weapon_scale_factor, _launcher_pivot()), false)
+	draw_set_transform(Vector2.ZERO)
+	if locomotion_facing != &"up" and not _holds_stock():
+		draw_rect(Rect2(origin - Vector2(1.0, 1.0), Vector2(3.0, 2.0)), Color("1c1920"))
+		draw_rect(Rect2(origin - Vector2(1.0, 1.0), Vector2(2.0, 1.0)), Color("55505c"))
+
+## 黑焰与身体沿用同一节点坐标。
+func _draw_aura(front: bool) -> void:
+	_draw_flames(front)
 
 ## 朝天发射仅在动作前段点亮炮口，并显示一枚向上飞离的像素榴弹。
 func _draw_grenade_flash() -> void:
@@ -268,10 +332,11 @@ func _draw_slash_trail() -> void:
 		draw_rect(Rect2(pixel, Vector2.ONE), Color("09070d"))
 	for pixel: Vector2 in slash_trail_rim:
 		draw_rect(Rect2(pixel, Vector2.ONE), Color("433248"))
-	var shoulder: Vector2 = Vector2(4.0 * body_facing, 3.0 + crouch_amount * 2.0)
+	var shoulder: Vector2 = _launcher_hand()
+	var blade: Vector2 = launcher_offset(LAUNCHER_TIP, weapon_scale_factor) * _launcher_flip()
 	for ghost: int in range(4):
 		var ghost_angle: float = weapon_angle - body_facing * float(ghost) * 0.14
-		var tip: Vector2 = (shoulder + (Vector2(19.0, 3.0) * WEAPON_SCALE).rotated(ghost_angle)).round()
+		var tip: Vector2 = (shoulder + blade.rotated(ghost_angle)).round()
 		draw_rect(Rect2(tip - Vector2.ONE, Vector2(3.0, 3.0)), Color("433248"))
 		draw_rect(Rect2(tip, Vector2.ONE), Color("09070d"))
 

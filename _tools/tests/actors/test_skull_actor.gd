@@ -167,7 +167,8 @@ func _test_locomotion() -> void:
 	_skull.set("ai_shoot_input", Vector2(1, 1).normalized())
 	_skull.call("_physics_process", 0.0)
 	_check(visual.get("locomotion_facing") == &"right", "高台抬炮期间右下箭头即时侧身，不受锁枪冻结")
-	_check(is_equal_approx(float(visual.get("weapon_angle")), -PI * 0.5), "朝天锁枪期间炮管仍保持向天动作")
+	var raise_angle: float = float(visual.get("weapon_angle"))
+	_check(raise_angle < 0.0 and raise_angle > -PI * 0.5, "朝天锁枪期间炮管继续向上抬")
 
 ## 真实三弹角度/伤害与伤害奖励倍率。
 func _test_fire() -> void:
@@ -549,7 +550,7 @@ func _test_random_cast() -> void:
 	_check(bool(_skull.call("request_grenade")), "常态E开始朝天开炮")
 	_check(is_equal_approx(float(_skull.get("_grenade_cast_left")), 0.4), "朝天开炮总锁枪时间0.4秒")
 	var visual: Node2D = _skull.get("_skull_visual") as Node2D
-	_check(visual.get("action_name") == "grenade_windup" and is_equal_approx(float(visual.get("weapon_angle")), -PI * 0.5), "E起手实际动画抬炮朝天")
+	_check(visual.get("action_name") == "grenade_windup" and is_zero_approx(float(visual.get("weapon_angle"))), "E起手从平持开始抬炮")
 	_check(not bool(_skull.call("request_grenade")), "同次朝天开炮不能重复消耗储能")
 	_check(int(_skull.get("grenade_charges")) == 2, "重复E仅消耗一枚充能")
 	_skull.call("_update_burst", 1.0)
@@ -559,7 +560,7 @@ func _test_random_cast() -> void:
 	root.get_node("GameState").set("damage_bonus", 7)
 	_skull.call("_update_grenade_cast", 0.18)
 	_skull.call("_update_skull_pose")
-	_check(visual.get("action_name") == "grenade_fire" and bool(visual.get("grenade_flash_active")), "抬炮结束播放朝天发射与炮口闪光")
+	_check(visual.get("action_name") == "grenade_fire" and bool(visual.get("grenade_flash_active")) and is_equal_approx(float(visual.get("weapon_angle")), -PI * 0.5), "抬炮结束垂直发射并播放炮口闪光")
 	_check(_shots.size() == 1, "常态E抬炮结束仅生成一枚榴弹")
 	if _shots.size() == 1:
 		_check((_shots[0].get("global_position") as Vector2).is_equal_approx(Vector2(120, 104)), "E锁定按下时准心，抬炮中改准心不改落点")

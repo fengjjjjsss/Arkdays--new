@@ -239,10 +239,14 @@ def comparison(assets):
     draw.text((16, 10), "CHAPTER 3 / Reference-based sprites / 1x and 4x / 8 actions", font=font, fill=(31, 33, 36))
     allies = [("W", ROOT / "resources/texture/W.png", (0, 0, 32, 32)),
               ("Kingslayer", ROOT / "resources/texture/squad/kingslayer_face_fixed.png", (128, 0, 160, 32)),
-              ("Skull", ROOT / "resources/texture/floor2/reunion_skullshatterer.png", (0, 0, 32, 32))]
+              ("Skull", ROOT / "resources/texture/squad/skull_standing.png", None)]
     for index, (name, path, crop) in enumerate(allies):
         if path.exists():
-            sprite = Image.open(path).convert("RGBA").crop(crop)
+            sprite = Image.open(path).convert("RGBA")
+            if crop is not None:
+                sprite = sprite.crop(crop)
+            else:
+                sprite.thumbnail((32, 32), Image.Resampling.NEAREST)
             board.alpha_composite(sprite, (420 + index * 88, 30))
             board.alpha_composite(sprite.resize((128, 128), Image.Resampling.NEAREST), (700 + index * 128, 25))
             draw.text((420 + index * 88, 65), name, font=font, fill=(31, 33, 36))

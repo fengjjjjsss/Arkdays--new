@@ -325,13 +325,13 @@ func _sprite_actor(frames: SpriteFrames, animation: StringName, height: float, p
 	return holder
 
 
-## 碎骨：可玩碎骨的程序化外观（正面站立、不拿武器）。
+## 碎骨：参考图的正面站姿，空手与队友并排。
 func _skull_actor(height: float) -> Node2D:
 	var holder: Node2D = Node2D.new()
 	holder.name = "Actor_skull"
 	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
 	sprite.sprite_frames = SKULL_FRAMES
-	sprite.animation = &"move"
+	sprite.animation = &"idle_down"
 	sprite.frame = 0
 	sprite.position = Vector2(0.0, -12.0)
 	holder.add_child(sprite)
@@ -340,10 +340,10 @@ func _skull_actor(height: float) -> Node2D:
 	holder.add_child(visual)
 	visual.call("configure", sprite)
 	visual.z_index = 0 ## 战斗中的 z=1 会盖住开始界面的面板，这里归零。
-	visual.call("set_phase", 1)
+	visual.set("weapon_visible", false)
 	visual.call("set_locomotion", &"down", false)
 	visual.call("set_action", "idle", 0.0, Vector2.DOWN)
-	var factor: float = height / 26.0
+	var factor: float = height / float(visual.call("body_world_height"))
 	holder.scale = Vector2(factor, factor)
 	return holder
 

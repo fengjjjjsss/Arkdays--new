@@ -70,7 +70,7 @@ var flashburst_crit_roll_source: Callable = Callable() ## 瞬爆：可注入的 
 var flashburst_crits: int = 0 ## 瞬爆：榴弹与刺刀累计暴击次数（测试读取）。
 var heavy_blade_triggers: int = 0 ## 重刃：累计实际触发击退晕眩次数（测试读取）。
 
-## 复用1-7Boss全部身体和炮管，不生成新角色美术。
+## 与Boss共用正式身体帧和独立榴弹炮。
 func configure_role(_role: String) -> void:
 	role_id = "skullshatterer"
 	$CollisionShape2D.position = Vector2.ZERO
@@ -81,20 +81,7 @@ func configure_role(_role: String) -> void:
 	melee_damage = 5
 	melee_range = 56.0
 	melee_interval = 0.85
-	body_sprite.sprite_frames = preload("res://resources/animation/reunion/reunion_skullshatterer_frames.tres").duplicate() as SpriteFrames
-	for pose: StringName in [&"down", &"downed"]:
-		if not body_sprite.sprite_frames.has_animation(pose):
-			body_sprite.sprite_frames.add_animation(pose)
-			body_sprite.sprite_frames.set_animation_loop(pose, false)
-			for index: int in range(body_sprite.sprite_frames.get_frame_count(&"death")):
-				body_sprite.sprite_frames.add_frame(pose, body_sprite.sprite_frames.get_frame_texture(&"death", index))
-	for direction: StringName in [&"up", &"down", &"left", &"right"]:
-		var pose: StringName = StringName("move_%s" % direction)
-		body_sprite.sprite_frames.add_animation(pose)
-		body_sprite.sprite_frames.set_animation_loop(pose, true)
-		body_sprite.sprite_frames.set_animation_speed(pose, 7.0)
-		for index: int in range(body_sprite.sprite_frames.get_frame_count(&"move")):
-			body_sprite.sprite_frames.add_frame(pose, body_sprite.sprite_frames.get_frame_texture(&"move", index))
+	body_sprite.sprite_frames = preload("res://resources/animation/reunion/reunion_skullshatterer_frames.tres")
 	body_sprite.play(&"move_down")
 	if _skull_visual == null:
 		_skull_visual = load("res://scene/actors/skull_actor_visual.gd").new() as Node2D
@@ -1058,6 +1045,7 @@ func _update_skull_pose(shoot_input: Vector2 = Vector2.ZERO) -> void:
 	_skull_visual.position.y = -4.0 if is_elevated else 0.0
 	## 迷彩闪避与隐匿：半透明
 	_skull_visual.modulate.a = 0.45 if _camouflage_flash_left > 0.0 else (STEALTH_BODY_ALPHA if status.is_stealthed() and not is_downed else 1.0)
+	_skull_visual.set("melee_active", _attack_elapsed >= 0.0)
 	_skull_visual.call("set_action", action, progress, gun_direction)
 	var slash_progress: float = -1.0
 	if not is_downed and not is_elevated and _attack_elapsed >= 0.12 and _attack_elapsed <= 0.34:

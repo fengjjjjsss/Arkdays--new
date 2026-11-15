@@ -88,32 +88,6 @@ def stabilize_upper(atlas,name):
         atlas.paste(master,(idle_col*CELL,idle_row*CELL))
     return atlas
 
-def restore_skull_coat(atlas):
-    """Restore missing coat sides behind the preserved hands, using its palette.
-
-    The weapon-free derivative shortened the coat to a narrow, straight vest.
-    The original reference has flared coat sides underneath both upper arms.
-    Small panels follow that contour and never overwrite existing character pixels.
-    """
-    from PIL import ImageDraw
-    palette_tile=atlas.crop((0,0,CELL,CELL))
-    outline=palette_tile.getpixel((76,83))
-    coat=palette_tile.getpixel((76,75))
-    light=palette_tile.getpixel((54,83))
-    for col in range(3):
-        tile=atlas.crop((col*CELL,0,(col+1)*CELL,CELL))
-        under=Image.new('RGBA',(CELL,CELL))
-        draw=ImageDraw.Draw(under)
-        draw.polygon([(50,78),(58,80),(58,87),(55,91),(46,92),(47,87)],fill=outline)
-        draw.polygon([(51,80),(56,82),(56,87),(53,90),(48,90),(49,86)],fill=coat)
-        draw.line([(50,87),(49,89),(53,89)],fill=light,width=1)
-        draw.polygon([(73,80),(81,79),(84,86),(87,91),(77,92),(73,88)],fill=outline)
-        draw.polygon([(75,82),(80,81),(82,86),(84,90),(78,90),(75,87)],fill=coat)
-        draw.line([(80,87),(82,89),(78,89)],fill=light,width=1)
-        under.alpha_composite(tile)
-        atlas.paste(under,(col*CELL,0))
-    return atlas
-
 def export(name,rows,scales,animations,domain='squad'):
     colors=np.concatenate([np.array(f)[np.array(f)[:,:,3]>0,:3] for row in rows for f in row])
     palette=Image.fromarray(colors.reshape(1,-1,3)).quantize(colors=96,dither=Image.Dither.NONE)
@@ -136,7 +110,6 @@ def export(name,rows,scales,animations,domain='squad'):
         for row,idle_col in enumerate([0,1,3,2]):
             neutral=atlas.crop((idle_col*CELL,13*CELL,(idle_col+1)*CELL,14*CELL))
             for col in [0,7]:atlas.paste(neutral,(col*CELL,(row+4)*CELL))
-    if name=='reunion_skullshatterer':atlas=restore_skull_coat(atlas)
     pixels=np.array(atlas);live=pixels[:,:,3]>0;padded=np.pad(live,1)
     neighbors=np.zeros_like(live,dtype='uint8')
     for dy in range(3):
@@ -170,13 +143,10 @@ def export(name,rows,scales,animations,domain='squad'):
     return {'body_height_px':BODY,'cell_px':CELL,'foot_anchor_px':[64,96],'palette_limit':96,'bounds':bounds,'texture_sha256':hashlib.sha256((ROOT/texture).read_bytes()).hexdigest(),'actions':{a:{'frames':len(v[0]),'speed_fps':v[1],'loop':v[2]} for a,v in animations.items()}}
 
 def pack_skull():
-    """Shared by the squad rebuild and the original floor-two packer."""
-    OUT.mkdir(parents=True,exist_ok=True)
-    image=binary(Image.open(SRC/'reunion_source_v2.png'));row=image.crop((0,round(1232*image.height/1536),image.width,image.height));skull=[]
-    for x in range(4):
-        f=row.crop((x*image.width//4,0,(x+1)*image.width//4,row.height));skull.append(f.crop(f.getbbox()))
-    s=BODY/max(f.height for f in skull[:3])
-    return export('reunion_skullshatterer',[skull],[s],{'move':([0,1,2,1],7.,True),'death':([3],4.,False)},'floor2')
+    """Shared by the squad rebuild and the floor-two packer."""
+    from pack_skull_walk import pack
+    return pack()
+
 
 def main():
     global OUT
@@ -241,9 +211,6 @@ def main():
         'direction_body_height_px':64,'w_split_y':80,'kingslayer_split_y':78,
         'walk_fps':13.5,'sprint_fps':21.0,'source_images_preserved':True,
         'reason':'remove independently redrawn face/costume and foot-centroid lateral jitter; preserve leg cycle'}
-    manifest['skull_coat_repair']={'method':'source-palette coat panels behind existing alpha',
-        'reference':'art_source/sources/reunion_source.png','standing_frames':[0,1,2],
-        'preserved':'hood, face, mask, hands, feet, death pose and source originals'}
     (SRC/'squad_assets.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     print('SQUAD_ASSETS_PACKED_64PX')
 

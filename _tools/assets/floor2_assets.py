@@ -56,7 +56,7 @@ def pack_enemies(enemy_sheet, source_filename='reunion_source_v2.png'):
     bands = [(0,256),(256,512),(512,768),(768,1008),(1008,1232),(1232,1536)]
     for row, name in enumerate(ENEMIES):
         if name == 'skullshatterer' and (SOURCES/'squad_assets.json').exists():
-            # Keep the current 64px squad/Boss resource when rebuilding chapter two.
+            # Keep the current shared Skullshatterer art when rebuilding chapter two.
             from pack_squad_assets import pack_skull
             pack_skull()
             continue

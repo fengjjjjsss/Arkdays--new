@@ -1,4 +1,4 @@
-"""Validate directional head continuity, moving legs and restored coat pixels.
+"""Validate directional head continuity, moving legs and preserved Skullshatterer pixels.
 
 Optional --baseline points to an external before-image directory. --output stores
 comparison images, playback GIFs and metrics outside the repository.
@@ -8,6 +8,7 @@ import argparse
 import json
 import numpy as np
 from PIL import Image, ImageDraw
+from pack_skull_walk import ATLAS, BACK_ORDER, CELL as SKULL_CELL, COLUMNS, FRONT_ORDER, WALK, clean_matte, walk_cell
 
 ROOT = Path(__file__).resolve().parents[2]
 CELL = 128
@@ -80,28 +81,22 @@ def main():
                 views.append(view)
             views[0].save(args.output/f'{name}_comparison.gif',save_all=True,
                           append_images=views[1:],duration=74,loop=0)
-    skull=Image.open(ROOT/'resources/texture/floor2/reunion_skullshatterer.png').convert('RGBA')
-    data=np.asarray(skull)
-    assert set(np.unique(data[:,:,3])) == {0,255}, 'skull alpha'
-    assert len(np.unique(data[data[:,:,3]>0,:3],axis=0)) <= 96, 'skull palette'
-    if args.baseline:
-        old=np.asarray(Image.open(args.baseline/'skull_before.png').convert('RGBA'))
-        added=(old[:,:,3]==0)&(data[:,:,3]>0)
-        assert np.array_equal(old[old[:,:,3]>0],data[old[:,:,3]>0]), 'skull existing pixels overwritten'
-        panels=[]
-        for col in range(3):
-            mask=added[:,col*CELL:(col+1)*CELL]
-            panels.append({'left_added_pixels':int(mask[:, :64].sum()),
-                           'right_added_pixels':int(mask[:,64:].sum())})
-            assert panels[-1]['left_added_pixels']>0 and panels[-1]['right_added_pixels']>0
-        assert not added[:,3*CELL:].any(), 'death frame changed'
-        report['skull_coat']=panels
-        board=Image.new('RGB',(768,512),'#26303b')
-        for line,sheet in enumerate([Image.fromarray(old),skull]):
-            for col in range(3):
-                frame=tile(sheet,0,col).resize((256,256),Image.Resampling.NEAREST)
-                board.paste(frame,(col*256,line*256),frame)
-        board.save(args.output/'skull_coat_comparison.png')
+    with Image.open(ATLAS) as skull, Image.open(WALK) as source:
+        assert set(np.unique(np.asarray(skull)[:, :, 3])) == {0, 255}, 'skull alpha'
+        native_frames = 0
+        for row, order in enumerate((FRONT_ORDER, BACK_ORDER)):
+            for col, original in enumerate(order):
+                if original == 'together':
+                    continue
+                index = 8 * row + col
+                x, y = index % COLUMNS * SKULL_CELL, index // COLUMNS * SKULL_CELL
+                tile_image = skull.crop((x, y, x + SKULL_CELL, y + SKULL_CELL))
+                packed = tile_image.crop(tile_image.getbbox())
+                reference = clean_matte(walk_cell(source, row, original))
+                assert np.array_equal(np.asarray(packed), np.asarray(reference)), (
+                    f'skull frame {row + 1}:{original} changed during packing')
+                native_frames += 1
+        report['skull_native_frames'] = native_frames
     (args.output/'metrics.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
     print('SQUAD_ASSET_CONSISTENCY_PASS')

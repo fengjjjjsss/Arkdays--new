@@ -3,23 +3,24 @@ extends RefCounted
 const W_FRAMES: SpriteFrames = preload("res://resources/animation/squad/w_frames.tres")
 const KINGSLAYER_FRAMES: SpriteFrames = preload("res://resources/animation/squad/kingslayer_frames.tres")
 const SKULL_FRAMES: SpriteFrames = preload("res://resources/animation/reunion/reunion_skullshatterer_frames.tres")
+const SKULL_STANDING: Texture2D = preload("res://resources/texture/squad/skull_standing.png")
 const HUD_PORTRAIT_SIZE: int = 32 ## HUD头像框边长
 
 ## 正面站姿上半身裁切，保留头饰与肩部；所有UI使用同一现行来源。
 static func for_role(role: String) -> Texture2D:
 	var frames: SpriteFrames = null
-	var animation: StringName = &"idle_down"
+	var texture: Texture2D = null
 	match role:
 		"w":
 			frames = W_FRAMES
 		"kingslayer":
 			frames = KINGSLAYER_FRAMES
 		"skullshatterer", "skull":
-			frames = SKULL_FRAMES
-			animation = &"move"
+			texture = SKULL_STANDING
 		_:
 			return null
-	var texture: Texture2D = frames.get_frame_texture(animation, 0)
+	if texture == null:
+		texture = frames.get_frame_texture(&"idle_down", 0)
 	var source: Image = texture.get_image()
 	var bounds: Rect2i = source.get_used_rect()
 	if not bounds.has_area():

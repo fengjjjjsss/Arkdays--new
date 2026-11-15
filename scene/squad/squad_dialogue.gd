@@ -93,6 +93,8 @@ func _update_layout() -> void:
 ## W与弑君者使用专属头像；百夫长用 plant 动作第 2 帧（编号 1）的上半部分（用户指定）。
 func _set_portrait(speaker: Node2D, override_frames: SpriteFrames = null) -> void:
 	var role: String = str(speaker.get("role_id")) if is_instance_valid(speaker) else "kingslayer" if override_frames == null else ""
+	if override_frames == PORTRAITS.SKULL_FRAMES:
+		role = "skullshatterer"
 	var portrait: Texture2D = PORTRAITS.for_role(role)
 	if portrait != null:
 		_portrait.texture = portrait

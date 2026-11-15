@@ -1002,51 +1002,191 @@
       }
     },
     "skullshatterer": {
-      "body_height_px": 64,
-      "cell_px": 128,
+      "body_height_px": 288,
+      "cell_px": 384,
+      "columns": 6,
       "foot_anchor_px": [
-        64,
-        96
+        192,
+        320
       ],
-      "palette_limit": 96,
+      "matte_edge_px": 2,
+      "texture_sha256": "241776a02027ffe6ceb1efab1122cdcc885c6b90f2dca7b353adfd24775a2667",
       "bounds": [
         [
-          29,
-          32,
-          73,
-          64
+          123,
+          35,
+          250,
+          320
         ],
         [
-          29,
-          32,
-          73,
-          64
+          122,
+          35,
+          261,
+          320
         ],
         [
-          29,
-          32,
-          73,
-          64
+          127,
+          35,
+          248,
+          320
         ],
         [
-          44,
-          49,
-          74,
-          47
+          124,
+          36,
+          250,
+          320
+        ],
+        [
+          122,
+          37,
+          249,
+          320
+        ],
+        [
+          124,
+          35,
+          261,
+          320
+        ],
+        [
+          122,
+          36,
+          249,
+          320
+        ],
+        [
+          122,
+          32,
+          258,
+          320
+        ],
+        [
+          120,
+          33,
+          261,
+          320
+        ],
+        [
+          123,
+          32,
+          258,
+          320
+        ],
+        [
+          122,
+          32,
+          258,
+          320
+        ],
+        [
+          122,
+          32,
+          257,
+          320
+        ],
+        [
+          122,
+          33,
+          260,
+          320
+        ],
+        [
+          123,
+          32,
+          258,
+          320
+        ],
+        [
+          125,
+          32,
+          257,
+          320
+        ],
+        [
+          34,
+          159,
+          349,
+          320
         ]
       ],
-      "texture_sha256": "84c4e794cb4f9c83c3932808e11642d14005651c7242505080eb9981c261de0e",
       "actions": {
         "move": {
-          "frames": 4,
-          "speed_fps": 7.0,
+          "frames": 7,
+          "speed_fps": 8,
           "loop": true
+        },
+        "move_down": {
+          "frames": 7,
+          "speed_fps": 8,
+          "loop": true
+        },
+        "move_right": {
+          "frames": 7,
+          "speed_fps": 8,
+          "loop": true
+        },
+        "move_left": {
+          "frames": 7,
+          "speed_fps": 8,
+          "loop": true
+        },
+        "move_up": {
+          "frames": 7,
+          "speed_fps": 8,
+          "loop": true
+        },
+        "idle_down": {
+          "frames": 1,
+          "speed_fps": 4,
+          "loop": false
+        },
+        "idle_up": {
+          "frames": 1,
+          "speed_fps": 4,
+          "loop": false
         },
         "death": {
           "frames": 1,
-          "speed_fps": 4.0,
+          "speed_fps": 4,
+          "loop": false
+        },
+        "down": {
+          "frames": 1,
+          "speed_fps": 4,
+          "loop": false
+        },
+        "downed": {
+          "frames": 1,
+          "speed_fps": 4,
           "loop": false
         }
+      },
+      "walk_source_order": {
+        "front": [
+          1,
+          2,
+          "together",
+          4,
+          5,
+          6,
+          7
+        ],
+        "back": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "source": {
+        "walk": "art_source/references/squad/skullshatterer_walk.png",
+        "standing": "art_source/references/squad/skullshatterer_front.png",
+        "launcher": "art_source/references/squad/skullshatterer_launcher.png",
+        "walk_together": "art_source/generated/squad/skullshatterer_walk_together.png",
+        "downed": "art_source/generated/squad/skullshatterer_downed.png"
       }
     }
   },
@@ -1139,15 +1279,5 @@
     "sprint_fps": 21.0,
     "source_images_preserved": true,
     "reason": "remove independently redrawn face/costume and foot-centroid lateral jitter; preserve leg cycle"
-  },
-  "skull_coat_repair": {
-    "method": "source-palette coat panels behind existing alpha",
-    "reference": "art_source/sources/reunion_source.png",
-    "standing_frames": [
-      0,
-      1,
-      2
-    ],
-    "preserved": "hood, face, mask, hands, feet, death pose and source originals"
   }
 }

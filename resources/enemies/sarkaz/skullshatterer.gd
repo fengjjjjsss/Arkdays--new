@@ -43,7 +43,7 @@ var _spacing_retarget_left: float = 0.0 ## 最多每0.3秒扫描一次格心
 const BOSS_HUD_SCRIPT: Script = preload("res://scene/ui/boss_hud.gd")
 var _hud: CanvasLayer
 
-## 初始化原像素身体、独立武器、随机源与复用字体血条。
+## 初始化共用身体与武器、随机源和Boss血条。
 func _ready() -> void:
 	super._ready()
 	BOSS_DROPS.begin(self)
@@ -225,6 +225,13 @@ func _melee_has_sight_from(from: Vector2, target: Vector2) -> bool:
 ## 动作进度与阶段交给独立像素驱动；攻击朝向由状态机决定。
 func _pose(action: String, progress: float, direction: Vector2) -> void:
 	if is_instance_valid(_visual):
+		var facing: StringName = _visual.get("locomotion_facing")
+		if absf(direction.x) >= absf(direction.y) and absf(direction.x) > 0.05:
+			facing = &"left" if direction.x < 0.0 else &"right"
+		elif absf(direction.y) > 0.05:
+			facing = &"up" if direction.y < 0.0 else &"down"
+		var moving: bool = action == "charge" or (action == "idle" and velocity.length_squared() > 1.0)
+		_visual.call("set_locomotion", facing, moving)
 		_visual.call("set_phase", _boss_phase)
 		_visual.call("set_action", action, clampf(progress, 0.0, 1.0), direction)
 

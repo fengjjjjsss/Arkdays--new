@@ -79,12 +79,13 @@ func _run() -> void:
 	var names: Array[String] = ["碎骨","碎骨","弑君者","W","W","W","碎骨"]
 	var texts: Array[String] = ["我输了，随你们处置","米莎......对不起......","要做掉吗？","别那么着急嘛","你在找你姐姐对吧？","我需要一个帮手，跟我走，你们会团聚的","......多谢手下留情"]
 	var skull_portrait: PackedByteArray = _portrait(dialogue)
-	var skull_frames: SpriteFrames = load("res://resources/animation/reunion/reunion_skullshatterer_frames.tres") as SpriteFrames
-	var living_image: Image = skull_frames.get_frame_texture(&"move",0).get_image()
-	var head_bounds: Rect2i = living_image.get_used_rect()
-	head_bounds.size.y = maxi(1,int(ceil(float(head_bounds.size.y)*0.65)))
-	_check(skull_portrait == living_image.get_region(head_bounds).get_data(), "碎骨头像取正常动作头部而非倒地帧")
-	_check(skull_portrait != king_portrait and skull_portrait != w_portrait, "碎骨使用自身原动画素材的头像")
+	var standing: Texture2D = load("res://resources/texture/squad/skull_standing.png") as Texture2D
+	var standing_image: Image = standing.get_image()
+	var head_bounds: Rect2i = standing_image.get_used_rect()
+	head_bounds.size.y = int(ceil(float(head_bounds.size.y) * 0.55))
+	var bust: Image = standing_image.get_region(head_bounds)
+	_check(skull_portrait == bust.get_region(bust.get_used_rect()).get_data(), "战后对白从新版正面站姿裁取碎骨头像")
+	_check(skull_portrait != king_portrait and skull_portrait != w_portrait, "碎骨保留独立头像")
 	for index: int in range(texts.size()):
 		_check((dialogue.get("_name_label") as Label).text == names[index], "逐句说话人正确 %d" % index)
 		_check((dialogue.get("_text_label") as Label).text == texts[index], "逐句文本正确 %d" % index)

@@ -27,8 +27,8 @@ const AIM_SECONDS: float = 0.5 ## 举炮动作总长，期间站定。
 const FIRE_AT: float = 0.15 ## 举炮后多久打出榴弹。
 const RECOIL_SECONDS: float = 0.12 ## 后坐帧持续时间。
 const AIM_HAND: Vector2 = Vector2(6.0, 4.0) ## 举炮时手的位置，朝右。
-const GRIP_COLUMN: float = 2.0 ## 手握的炮身像素列；比碎骨靠后，炮身才不会盖住她的小身板。
-const MUZZLE: Vector2 = Vector2(17.0, 0.0) ## 炮口相对握点的位置。
+const LAUNCHER_SIZE_FACTOR: float = 0.85 ## 按米莎的举炮姿势缩放炮图。
+const LAUNCHER_RECOIL: float = -1.5
 const CARRY_OFFSET: float = 9.0 ## 被拖走时落在队长身后的距离。
 const HELD_EDGE: float = 8.0 ## 头顶道具图标的最长边。
 const HELD_TOP: float = -18.0 ## 头顶道具图标的上沿。
@@ -350,7 +350,7 @@ func _advance_aim(skull: Node2D, delta: float) -> void:
 	var before: float = _aim_elapsed
 	_aim_elapsed += delta
 	if before < FIRE_AT and _aim_elapsed >= FIRE_AT and skull.get("is_downed") != true:
-		skull.call("fire_misha_grenade", global_position + _gun_point(MUZZLE), _aim_direction)
+		skull.call("fire_misha_grenade", global_position + _gun_point(SKULL_VISUAL.LAUNCHER_MUZZLE, LAUNCHER_RECOIL), _aim_direction)
 		_shot_flash = 0.15
 	if _aim_elapsed >= AIM_SECONDS:
 		_aim_elapsed = -1.0
@@ -450,11 +450,15 @@ func _direction_name() -> String:
 		return "right" if _heading.x > 0.0 else "left"
 	return "down" if _heading.y > 0.0 else "up"
 
-## 炮身像素落到节点坐标：与碎骨同缩放，朝左时上下翻转，炮不倒挂。
-func _gun_point(local_pixel: Vector2) -> Vector2:
-	var hand: Vector2 = Vector2(AIM_HAND.x * _facing, AIM_HAND.y)
-	var pixel: Vector2 = Vector2(local_pixel.x, local_pixel.y * _facing)
-	return (hand + (pixel * SKULL_VISUAL.WEAPON_SCALE).rotated(_aim_direction.angle())).round()
+## 以举炮帧的手为支点，向左时翻转炮身，炮口跟随真实射击角度。
+func _gun_hand() -> Vector2:
+	return Vector2(AIM_HAND.x * _facing, AIM_HAND.y)
+
+## 发射点和闪光都与贴图的炮口对齐。
+func _gun_point(texture_point: Vector2, recoil: float = 0.0) -> Vector2:
+	var local: Vector2 = SKULL_VISUAL.launcher_offset(texture_point, LAUNCHER_SIZE_FACTOR)
+	local = Vector2(local.x + recoil, local.y * _facing)
+	return (_gun_hand() + local.rotated(_aim_direction.angle())).round()
 
 ## 头顶的道具图标，举炮时的炮和炮口闪光；身体在这些之下。
 func _draw() -> void:
@@ -462,16 +466,15 @@ func _draw() -> void:
 		_draw_held()
 	if not _aiming():
 		return
-	var recoil: float = -1.5 if _shot_flash > 0.0 else 0.0
-	for row: int in range(SKULL_VISUAL.GUN_PIXELS.size()):
-		var line: String = SKULL_VISUAL.GUN_PIXELS[row]
-		for column: int in range(line.length()):
-			var glyph: String = line.substr(column, 1)
-			if SKULL_VISUAL.GUN_PALETTE.has(glyph):
-				var pixel: Vector2 = _gun_point(Vector2(float(column) - GRIP_COLUMN + recoil, float(row) - 4.0))
-				draw_rect(Rect2(pixel, Vector2.ONE), SKULL_VISUAL.GUN_PALETTE[glyph] as Color)
+	var recoil: float = LAUNCHER_RECOIL if _shot_flash > 0.0 else 0.0
+	var angle: float = _aim_direction.angle()
+	var origin: Vector2 = _gun_hand() + Vector2(recoil, 0.0).rotated(angle)
+	draw_set_transform(origin, angle, Vector2(1.0, _facing))
+	draw_texture_rect(SKULL_VISUAL.LAUNCHER, SKULL_VISUAL.launcher_rect(LAUNCHER_SIZE_FACTOR), false)
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(_gun_hand() - Vector2.ONE, Vector2(2.0, 2.0)), Color("4b434d"))
 	if _shot_flash > 0.0:
-		var muzzle: Vector2 = _gun_point(MUZZLE)
+		var muzzle: Vector2 = _gun_point(SKULL_VISUAL.LAUNCHER_MUZZLE, recoil)
 		draw_rect(Rect2(muzzle - Vector2(2.0, 1.0), Vector2(4.0, 2.0)), Color("b56535"))
 		draw_rect(Rect2(muzzle - Vector2(1.0, 2.0), Vector2(2.0, 4.0)), Color("e1ab6b"))
 

@@ -103,8 +103,8 @@ func _test_native_sprite_frames(enemy_name: String, frames: SpriteFrames) -> voi
 	var dimensions_ok: bool = true
 	var gutters_ok: bool = true
 	var height_ok: bool = true
-	var frame_size: int = 128 if enemy_name == "skullshatterer" else 32
-	var max_height: int = 14 if enemy_name == "hound" else (64 if enemy_name == "skullshatterer" else 22)
+	var frame_size: int = 384 if enemy_name == "skullshatterer" else 32
+	var max_height: int = 14 if enemy_name == "hound" else (288 if enemy_name == "skullshatterer" else 22)
 	for animation: StringName in [&"move", &"death"]:
 		for index: int in range(frames.get_frame_count(animation)):
 			var texture: Texture2D = frames.get_frame_texture(animation, index)
@@ -116,7 +116,7 @@ func _test_native_sprite_frames(enemy_name: String, frames: SpriteFrames) -> voi
 				height_ok = height_ok and bounds.size.y <= max_height
 	_expect(dimensions_ok, enemy_name + " imported frame dimensions match native atlas")
 	_expect(gutters_ok, enemy_name + " transparent gutters without clipping or adjacent-row bleed")
-	_expect(height_ok, enemy_name + " visible height matches player-scale sprite design")
+	_expect(height_ok, enemy_name + " visible height stays within the native sprite bounds")
 
 ## 检查数据差异，并实际调用士兵触碰伤害。
 func _test_stats_and_roles() -> void:
