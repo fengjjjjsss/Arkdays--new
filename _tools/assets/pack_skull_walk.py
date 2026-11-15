@@ -24,6 +24,16 @@ TEXTURES = ROOT / "resources/texture/squad"
 REVIEW = ROOT.parent / "_artifacts/skull_walk"
 FRONT_ORDER = (1, 2, "together", 4, 5, 6, 7)
 BACK_ORDER = (1, 2, 3, 4, 5, 6, 7)
+HEAD_SCALE, BODY_SCALE = 1.18, 0.88
+COLLAR_OVERLAP = 5
+FRONT_CUT = ((0, 135), (144, 135), (157, 149), (173, 155), (189, 166),
+             (206, 161), (231, 164), (247, 150), (384, 150))
+BACK_CUT = ((0, 161), (156, 161), (169, 153), (187, 154), (198, 144),
+            (217, 142), (233, 150), (384, 150))
+STANDING_CUT = ((0, 123), (139, 123), (157, 139), (173, 148), (189, 158),
+                (211, 156), (230, 159), (246, 151), (256, 142), (384, 142))
+DOWNED_CUT = ((0, 221), (208, 221), (232, 226), (254, 231),
+              (276, 235), (294, 245), (384, 245))
 
 
 def ingest_walk(path):
@@ -88,13 +98,65 @@ def place(image, factor=1.0, *, center=False):
         size = (round(image.width * factor), round(image.height * factor))
         art = binary(art.resize(size, Image.Resampling.LANCZOS))
     # Register by the hood so moving legs cannot pull the torso sideways.
-    head = image.crop((0, 0, image.width, round(image.height * 0.36))).getbbox()
-    anchor = image.width / 2 if center else (head[0] + head[2]) / 2
+    anchor = image.width / 2 if center else hood_center(image)
     offset = (FOOT[0] - round(anchor * factor), FOOT[1] - art.height)
     if not (0 <= offset[0] and offset[0] + art.width <= CELL and 0 <= offset[1] and FOOT[1] <= CELL):
         raise ValueError("Skullshatterer pose exceeds its atlas cell")
     tile.paste(art, offset)
     return tile
+
+
+def hood_center(image):
+    hood = image.crop((0, 0, image.width, round(image.height * 0.36))).getbbox()
+    return (hood[0] + hood[2]) / 2
+
+
+def scale_layer(layer, source_anchor, target_anchor, scale):
+    """Apply the same inverse scale on both axes, with nearest-neighbor sampling."""
+    x = source_anchor[0] - target_anchor[0] / scale
+    y = source_anchor[1] - target_anchor[1] / scale
+    return layer.transform(layer.size, Image.Transform.AFFINE, (1 / scale, 0, x, 0, 1 / scale, y),
+                           Image.Resampling.NEAREST)
+
+
+def proportion_pose(art, cut, neck, *, resolution=1.0, lying=False):
+    """Split at the collar, transform the two layers, and overlap them at the seam."""
+    pixels = np.asarray(art)
+    y, x = np.ogrid[:art.height, :art.width]
+    along, across = (y, x) if lying else (x, y)
+    knots, positions = np.asarray(cut).T * resolution
+    edge = np.interp(along + 0.5, knots, positions)
+    overlap = COLLAR_OVERLAP * resolution
+    if lying:
+        head_mask = across + 0.5 >= edge
+        body_mask = across + 0.5 < edge + overlap
+    else:
+        head_mask = across + 0.5 <= edge
+        body_mask = across + 0.5 > edge - overlap
+    foot = np.asarray(FOOT) * resolution
+    pivot = np.asarray(neck) * resolution
+    head_origin = foot + (pivot - foot) * BODY_SCALE
+    if lying:
+        # Settle the enlarged mask against the ground without shifting the boots.
+        head_origin[1] -= 10 * resolution
+    body = scale_layer(Image.fromarray(np.where(body_mask[..., None], pixels, 0)), foot, foot, BODY_SCALE)
+    head = scale_layer(Image.fromarray(np.where(head_mask[..., None], pixels, 0)), pivot, head_origin, HEAD_SCALE)
+    body.alpha_composite(head)
+    bounds = body.getbbox()
+    if not bounds or bounds[0] <= 0 or bounds[1] <= 0 or bounds[2] >= art.width or bounds[3] >= art.height:
+        raise ValueError("Proportioned Skullshatterer pose reached the atlas edge")
+    return body
+
+
+def proportion_standing(standing):
+    """Use the same collar contour for the high-resolution title and portrait source."""
+    resolution = standing.height / BODY
+    dimension = round(CELL * resolution)
+    canvas = Image.new("RGBA", (dimension, dimension))
+    canvas.paste(clean_matte(standing),
+                 (round(FOOT[0] * resolution - hood_center(standing)), round(FOOT[1] * resolution) - standing.height))
+    result = proportion_pose(canvas, STANDING_CUT, (192, 154), resolution=resolution)
+    return result.crop(result.getbbox())
 
 
 def write_frames(animations):
@@ -142,23 +204,25 @@ def pack():
     sheet = load_art(WALK)
     together = load_art(GEN / "skullshatterer_walk_together.png")
     together = together.crop(together.getbbox())
-    # Keep every selected source pixel. The connecting pose matches the front row's native height.
+    # Keep the native atlas resolution and registered feet through the proportion changes.
     front_height = max(walk_cell(sheet, 0, n).height for n in FRONT_ORDER if n != "together")
     front = [place(together, front_height / together.height) if n == "together"
              else place(walk_cell(sheet, 0, n)) for n in FRONT_ORDER]
     back = [place(walk_cell(sheet, 1, n)) for n in BACK_ORDER]
+    front = [proportion_pose(tile, FRONT_CUT, (192, 159)) for tile in front]
+    back = [proportion_pose(tile, BACK_CUT, (192, 159)) for tile in back]
 
     standing = load_art(REFERENCES / "skullshatterer_front.png")
     standing = standing.crop(standing.getbbox())
-    clean_matte(standing).save(TEXTURES / "skull_standing.png", optimize=True)
-    standing_tile = place(standing, BODY / standing.height)
+    proportion_standing(standing).save(TEXTURES / "skull_standing.png", optimize=True)
     downed = load_art(GEN / "skullshatterer_downed.png")
     downed = downed.crop(downed.getbbox())
-    downed_tile = place(downed, (70 / 64 * BODY) / downed.width, center=True)
+    downed_tile = proportion_pose(place(downed, (70 / 64 * BODY) / downed.width, center=True),
+                                  DOWNED_CUT, (232, 252), lying=True)
 
     cells = dict(enumerate(front))
     cells.update(enumerate(back, 8))
-    cells.update({16: standing_tile, 17: downed_tile})
+    cells[17] = downed_tile
     atlas = Image.new("RGBA", (COLUMNS * CELL, (max(cells) // COLUMNS + 1) * CELL))
     for i, frame in cells.items():
         atlas.paste(frame, (i % COLUMNS * CELL, i // COLUMNS * CELL))
@@ -172,8 +236,8 @@ def pack():
         "move_right": (front_ids, FPS, True),
         "move_left": (front_ids, FPS, True),
         "move_up": (back_ids, FPS, True),
-        "idle_down": ((16,), 4, False),
-        "idle_up": ((8,), 4, False),
+        "idle_down": ((front_ids[0],), 4, False),
+        "idle_up": ((back_ids[0],), 4, False),
         "death": ((17,), 4, False),
         "down": ((17,), 4, False),
         "downed": ((17,), 4, False),
@@ -181,10 +245,11 @@ def pack():
     write_frames(animations)
     launcher = load_art(REFERENCES / "skullshatterer_launcher.png")
     clean_matte(launcher.crop(launcher.getbbox())).save(TEXTURES / "skull_launcher.png", optimize=True)
-    write_preview(front, back, standing_tile, downed_tile)
+    write_preview(front, back, front[0], downed_tile)
     return {
         "body_height_px": BODY, "cell_px": CELL, "columns": COLUMNS, "foot_anchor_px": list(FOOT),
         "matte_edge_px": MATTE_EDGE,
+        "proportions": {"head_scale": HEAD_SCALE, "body_scale": BODY_SCALE},
         "texture_sha256": hashlib.sha256(ATLAS.read_bytes()).hexdigest(),
         "bounds": [tile.getbbox() for tile in cells.values()],
         "actions": {name: {"frames": len(ids), "speed_fps": fps, "loop": loop}

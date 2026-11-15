@@ -14,12 +14,12 @@ func configure(sprite: AnimatedSprite2D) -> void:
 	weapon_scale_factor = 0.85
 	_update_pose()
 
-## 待机呼吸沿用弑君者的一秒周期和伸缩幅度。
+## 待机呼吸每秒一次，纵向幅度为百分之一点五。
 func _process(delta: float) -> void:
 	super._process(delta)
 	var idle: bool = not locomotion_moving and action_name == "idle" and not melee_active
 	_idle_motion_clock = fmod(_idle_motion_clock + delta, 1.0) if idle else 0.0
-	breath_scale = 1.0 + sin(_idle_motion_clock * TAU) * 0.035 if idle else 1.0
+	breath_scale = 1.0 + sin(_idle_motion_clock * TAU) * 0.015 if idle else 1.0
 	_update_pose()
 	queue_redraw()
 

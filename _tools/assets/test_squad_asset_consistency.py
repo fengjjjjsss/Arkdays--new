@@ -1,4 +1,4 @@
-"""Validate directional head continuity, moving legs and preserved Skullshatterer pixels.
+"""Validate directional head continuity, moving legs and the Skullshatterer atlas.
 
 Optional --baseline points to an external before-image directory. --output stores
 comparison images, playback GIFs and metrics outside the repository.
@@ -8,7 +8,10 @@ import argparse
 import json
 import numpy as np
 from PIL import Image, ImageDraw
-from pack_skull_walk import ATLAS, BACK_ORDER, CELL as SKULL_CELL, COLUMNS, FRONT_ORDER, WALK, clean_matte, walk_cell
+from pack_skull_walk import (
+    ATLAS, BACK_CUT, BACK_ORDER, CELL as SKULL_CELL, COLUMNS, FOOT,
+    FRONT_CUT, FRONT_ORDER, WALK, place, proportion_pose, walk_cell,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 CELL = 128
@@ -84,17 +87,17 @@ def main():
     with Image.open(ATLAS) as skull, Image.open(WALK) as source:
         assert set(np.unique(np.asarray(skull)[:, :, 3])) == {0, 255}, 'skull alpha'
         native_frames = 0
-        for row, order in enumerate((FRONT_ORDER, BACK_ORDER)):
+        for row, (order, cut) in enumerate(((FRONT_ORDER, FRONT_CUT), (BACK_ORDER, BACK_CUT))):
             for col, original in enumerate(order):
                 if original == 'together':
                     continue
                 index = 8 * row + col
                 x, y = index % COLUMNS * SKULL_CELL, index // COLUMNS * SKULL_CELL
                 tile_image = skull.crop((x, y, x + SKULL_CELL, y + SKULL_CELL))
-                packed = tile_image.crop(tile_image.getbbox())
-                reference = clean_matte(walk_cell(source, row, original))
-                assert np.array_equal(np.asarray(packed), np.asarray(reference)), (
-                    f'skull frame {row + 1}:{original} changed during packing')
+                reference = proportion_pose(place(walk_cell(source, row, original)), cut, (192, 159))
+                assert tile_image.getbbox()[3] == FOOT[1], 'skull feet shifted during proportion changes'
+                assert np.array_equal(np.asarray(tile_image), np.asarray(reference)), (
+                    f'skull frame {row + 1}:{original} differs from the registered head and body layers')
                 native_frames += 1
         report['skull_native_frames'] = native_frames
     (args.output/'metrics.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

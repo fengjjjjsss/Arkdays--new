@@ -29,10 +29,12 @@ const BODY_HEIGHT_TEXELS: float = 288.0
 const BODY_SCALE: float = 26.0 / BODY_HEIGHT_TEXELS
 const BODY_FEET: Vector2 = Vector2(0.0, 12.0)
 const ATLAS_FEET: Vector2 = Vector2(192.0, 320.0)
+const TORSO_SCALE: float = 0.88 ## 图集各姿势在打包时以脚底为锚等比缩小身体。
 const LAUNCHER: Texture2D = preload("res://resources/texture/squad/skull_launcher.png")
 const LAUNCHER_LAYOUT_SIZE: Vector2 = Vector2(92.0, 29.0)
 const LAUNCHER_SCALE: float = 0.216 ## 缩小炮身，完整贴图与握点、炮口共用此倍率。
 const LAUNCHER_GRIP: Vector2 = Vector2(52.0, 23.0)
+const FRONT_STOCK_OFFSET: Vector2 = Vector2(-0.55, -0.35) ## 正面炮托轻移到手套左上。
 const LAUNCHER_STOCK: Vector2 = Vector2(2.3, 18.0) ## 正面平持时，披肩下的后手托住炮托。
 const LAUNCHER_MUZZLE: Vector2 = Vector2(75.0, 13.0)
 const LAUNCHER_TIP: Vector2 = Vector2(91.0, 20.0)
@@ -189,7 +191,7 @@ func _draw_body() -> void:
 func _draw_stock_hand() -> void:
 	var frame: AtlasTexture = _body_frame()
 	var pixel_size: float = body_sprite.scale.x
-	var hand_size: Vector2 = Vector2(1.9, 2.2)
+	var hand_size: Vector2 = Vector2(1.9, 2.2) * TORSO_SCALE
 	var hand_rect: Rect2 = Rect2(_launcher_hand() - hand_size * 0.5, hand_size)
 	var body_pixel_size: Vector2 = _body_transform_scale() * pixel_size
 	var source_origin: Vector2 = ATLAS_FEET + (hand_rect.position - _body_origin()) / body_pixel_size
@@ -210,13 +212,13 @@ func _launcher_hand() -> Vector2:
 	var hand: Vector2 = Vector2(3.2, -7.2)
 	if _holds_stock():
 		# 正面用披肩下、位于画面左侧的后手托炮。
-		hand = Vector2(-3.0, -8.2) if locomotion_moving else Vector2(-4.5, -7.5)
+		hand = Vector2(-3.0, -8.2)
 	elif locomotion_facing == &"up":
 		hand = Vector2(-5.4, -8.7)
 	elif locomotion_moving:
 		hand = Vector2(4.3, -9.1)
 	var body_ratio: float = body_sprite.scale.x / BODY_SCALE if is_instance_valid(body_sprite) else 1.0
-	var offset: Vector2 = (hand * _body_transform_scale() * body_ratio).rotated(body_lean)
+	var offset: Vector2 = (hand * TORSO_SCALE * _body_transform_scale() * body_ratio).rotated(body_lean)
 	return _body_origin() + offset + Vector2(0.0, weapon_lift)
 
 ## 枪口朝左时沿武器的局部纵轴翻转，枪托与刺刀保持正确上下关系。
@@ -247,6 +249,8 @@ func _carry_sway() -> Vector2:
 ## 后坐、步相和炮口使用同一个位置。
 func _launcher_origin() -> Vector2:
 	var hand: Vector2 = _launcher_hand()
+	if _holds_stock():
+		hand += FRONT_STOCK_OFFSET
 	if action_name == "idle":
 		return hand + _carry_sway()
 	var recoil: float = -1.5 * sin(action_progress * PI) if action_name in ["shoot", "grenade_fire"] else 0.0

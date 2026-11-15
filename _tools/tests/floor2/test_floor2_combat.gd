@@ -104,7 +104,7 @@ func _test_native_sprite_frames(enemy_name: String, frames: SpriteFrames) -> voi
 	var gutters_ok: bool = true
 	var height_ok: bool = true
 	var frame_size: int = 384 if enemy_name == "skullshatterer" else 32
-	var max_height: int = 14 if enemy_name == "hound" else (288 if enemy_name == "skullshatterer" else 22)
+	var max_height: int = 14 if enemy_name == "hound" else (296 if enemy_name == "skullshatterer" else 22)
 	for animation: StringName in [&"move", &"death"]:
 		for index: int in range(frames.get_frame_count(animation)):
 			var texture: Texture2D = frames.get_frame_texture(animation, index)

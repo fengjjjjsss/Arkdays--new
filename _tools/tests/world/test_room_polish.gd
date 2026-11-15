@@ -42,7 +42,7 @@ func _run() -> void:
 		if child.get_script() != null and str(child.get_script().resource_path).ends_with("title_skull_visual.gd"):
 			visual = child
 	check(visual != null and str(visual.get("locomotion_facing")) == "down", "title Skull faces front")
-	check(visual != null and not bool(visual.get("weapon_visible")), "title Skull draws no weapon")
+	check(visual != null and bool(visual.get("weapon_visible")), "title Skull carries the gameplay launcher")
 	## 出击/通关与永久解锁按存档记录，显示在各槽位行里（test_save_system 覆盖），标题不再有全局记录行。
 	check(current_scene.find_child("RunRecord", true, false) == null, "title has no global run record line")
 

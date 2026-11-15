@@ -56,13 +56,22 @@ func _test_visual() -> void:
 	_skull.set("_gun_pose_left", 0.0)
 	_skull.call("_update_skull_pose")
 	visual.set("_idle_motion_clock", 0.0)
+	var sprite: AnimatedSprite2D = visual.get("body_sprite") as AnimatedSprite2D
+	var frames: SpriteFrames = sprite.sprite_frames
+	for direction: String in ["down", "up"]:
+		_check(frames.get_frame_texture(StringName("idle_" + direction), 0) == frames.get_frame_texture(StringName("move_" + direction), 0), "正背面待机复用对应行走第一帧")
+	visual.call("set_locomotion", &"down", false)
+	visual.call("set_action", "idle", 0.0, Vector2.DOWN)
+	var front_hand: Vector2 = visual.call("_launcher_hand")
+	var front_cannon: Vector2 = visual.call("_launcher_origin")
+	_check(front_cannon.x < front_hand.x and front_cannon.y < front_hand.y, "正面榴弹炮位于握点左上")
 	var feet: Vector2 = visual.call("_body_origin")
 	visual.call("_process", 0.25)
 	var inhale: Vector2 = visual.call("_body_transform_scale")
 	var raised_hand: Vector2 = visual.call("_launcher_hand")
 	visual.call("_process", 0.5)
 	var exhale: Vector2 = visual.call("_body_transform_scale")
-	_check(inhale.is_equal_approx(Vector2(1.0, 1.035)) and exhale.is_equal_approx(Vector2(1.0, 0.965)), "碎骨沿用弑君者呼吸的周期和缩放")
+	_check(inhale.is_equal_approx(Vector2(1.0, 1.015)) and exhale.is_equal_approx(Vector2(1.0, 0.985)), "碎骨呼吸锁脚、每秒一次且幅度为百分之一点五")
 	var lowered_hand: Vector2 = visual.call("_launcher_hand")
 	_check(raised_hand.y < lowered_hand.y and (visual.call("_body_origin") as Vector2).is_equal_approx(feet), "握点随呼吸移动且脚底固定")
 	visual.call("set_locomotion", &"right", true)

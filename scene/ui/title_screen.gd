@@ -325,7 +325,7 @@ func _sprite_actor(frames: SpriteFrames, animation: StringName, height: float, p
 	return holder
 
 
-## 碎骨：参考图的正面站姿，空手与队友并排。
+## 碎骨：用游戏内正面待机与榴弹炮，和队友脚底对齐。
 func _skull_actor(height: float) -> Node2D:
 	var holder: Node2D = Node2D.new()
 	holder.name = "Actor_skull"
@@ -339,8 +339,6 @@ func _skull_actor(height: float) -> Node2D:
 	visual.position = Vector2(0.0, -12.0)
 	holder.add_child(visual)
 	visual.call("configure", sprite)
-	visual.z_index = 0 ## 战斗中的 z=1 会盖住开始界面的面板，这里归零。
-	visual.set("weapon_visible", false)
 	visual.call("set_locomotion", &"down", false)
 	visual.call("set_action", "idle", 0.0, Vector2.DOWN)
 	var factor: float = height / float(visual.call("body_world_height"))
