@@ -86,8 +86,8 @@ func _test_catalog() -> void:
 		_check(not load("res://resources/config/chapter4_unit_catalog.gd").call("template",id).is_empty(), name + " resolves through shared template lookup")
 	var chen: Resource = load(EnemyPaths.config_path("enemy_chen")) as Resource
 	var hoshi: Resource = load(EnemyPaths.config_path("enemy_hoshiguma")) as Resource
-	_check(chen.max_hp == 260 and is_equal_approx(chen.defense,1.5), "chapter4 Chen unchanged")
-	_check(hoshi.max_hp == 380 and is_equal_approx(hoshi.defense,3.5), "chapter4 Hoshiguma unchanged")
+	_check(chen.max_hp == 250 and is_equal_approx(chen.defense,2.0), "chapter4 Chen base stats")
+	_check(hoshi.max_hp == 380 and is_equal_approx(hoshi.defense,2.5), "chapter4 Hoshiguma base stats")
 
 ## 六组均真实实例化；杀Boss不误清护卫，全部死亡才结束编队。
 func _test_groups() -> void:
@@ -103,8 +103,8 @@ func _test_groups() -> void:
 		if name in ["chen", "hoshiguma"]:
 			boss.call("finish_arrival")
 			_check(int(boss.get("phase")) == 2 and not bool(boss.get("shared_pool")), name + " phase2 independent hp")
-			_check(is_equal_approx(boss.current_hp,260.0 if name == "chen" else 350.0), name + " hp")
-			_check(is_equal_approx(boss.get_defense(),1.5 if name == "chen" else 3.0), name + " defense")
+			_check(is_equal_approx(boss.current_hp,250.0 if name == "chen" else 350.0), name + " hp")
+			_check(is_equal_approx(boss.get_defense(),2.0 if name == "chen" else 2.5), name + " defense")
 			_test_damage(unit,boss,name)
 		else:
 			_check(boss.get_script() == load("res://resources/enemies/common/operator_boss.gd"), name + " retains OperatorBoss attack module")
@@ -122,7 +122,7 @@ func _test_groups() -> void:
 		unit.call("_physics_process",0.01)
 		_check(bool(unit.get("_defeated")), name + " complete formation death is counted")
 
-## 普攻、召唤伤害、荆棘均执行-0.5；不是只降低显示或单一挥砍。
+## 实际挥砍、剑气、旋盾与荆棘分别核对各自基础伤害。
 func _test_damage(unit: Variant, boss: Variant, name: String) -> void:
 	var probe: HitProbe = HitProbe.new()
 	room.add_child(probe)
@@ -131,13 +131,11 @@ func _test_damage(unit: Variant, boss: Variant, name: String) -> void:
 	boss.set("facing",Vector2.RIGHT)
 	boss.call("_resolve_swing")
 	_check(not probe.received.is_empty() and is_equal_approx(probe.received.back(),2.5 if name == "chen" else 1.5), name + " melee reduced by 0.5")
-	var effect: Node2D = load("res://scene/chapter4/chapter4_boss_effect.gd").new() as Node2D
-	effect.set("controller_ref",weakref(unit))
-	effect.set("source_ref",weakref(boss))
-	effect.set("kind","dragon" if name == "chen" else "shield")
+	var effect: Node2D = unit.boss_spawn_effect(boss, "dragon" if name == "chen" else "shield") as Node2D
+	_check(effect != null and float(effect.get("lifetime")) == (10.0 if name == "chen" else 8.0), name + " real skill lifetime")
 	effect.call("_damage_target",probe)
-	_check(is_equal_approx(probe.received.back(),2.5), name + " dragon/shield reduced by 0.5")
-	effect.free()
+	_check(is_equal_approx(probe.received.back(), 2.5 if name == "chen" else 2.0), name + " real skill hit damage")
+	unit.boss_cancel_skills(boss)
 	if name == "hoshiguma":
 		boss.set("thorns_left",3.0)
 		boss.call("receive_boss_damage",1.0,probe,&"spell",true)

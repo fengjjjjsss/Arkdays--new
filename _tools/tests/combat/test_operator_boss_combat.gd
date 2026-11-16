@@ -153,8 +153,8 @@ func _run() -> void:
 ## 用户确认的生命/防御/法抗与技能时间表。
 func _test_configs() -> void:
 	var expected: Dictionary = {
-		"enemy_exusiai": [250, 0.5, 0.0, 10.0, 25.0], "enemy_texas": [300, 1.5, 0.5, 10.0, 15.0],
-		"enemy_eyjafjalla": [250, 0.0, 2.5, 5.0, 30.0], "enemy_angelina": [250, 0.5, 2.5, 15.0, 25.0],
+		"enemy_exusiai": [250, 1.5, 0.0, 10.0, 25.0], "enemy_texas": [300, 2.0, 0.5, 10.0, 15.0],
+		"enemy_eyjafjalla": [250, 1.5, 2.5, 6.0, 30.0], "enemy_angelina": [250, 1.5, 2.0, 15.0, 25.0],
 	}
 	for key: String in expected:
 		var data: Variant = load(EnemyPaths.config_path(key))
@@ -228,7 +228,7 @@ func _test_exusiai() -> void:
 	_check(boss.field == null, "exusiai has no field")
 	target.queue_free()
 
-## 艾雅法拉：普通双火球/1秒（全法伤）；技能5向/0.2秒共25轮125枚，72°等分并整体旋转。
+## 艾雅法拉：普通双火球/1秒（全法伤）；技能5向/0.2秒共30轮150枚，72°等分并整体旋转。
 func _test_eyjafjalla() -> void:
 	_member(Vector2(120, 0))
 	var boss: Variant = _boss("enemy_eyjafjalla")
@@ -247,7 +247,7 @@ func _test_eyjafjalla() -> void:
 		return
 	var t0: float = float(starts[0]["t"])
 	var t1: float = float(ends[0]["t"])
-	_check(_near(t1 - t0, 5.0, DT + 0.001), "eyja skill 5s")
+	_check(_near(t1 - t0, 6.0, DT + 0.001), "eyja skill 6s")
 	_check(_near(float(starts[1]["t"]) - t1, 30.5, DT * 3.0 + 0.001), "eyja 30s CD after end (+0.5 windup)")
 	var windmill: Array[Dictionary] = []
 	var all_spell: bool = true
@@ -256,7 +256,7 @@ func _test_eyjafjalla() -> void:
 		if float(event["t"]) >= t0 - 0.001 and float(event["t"]) < t1 - 0.001:
 			windmill.append(event)
 	_check(all_spell, "eyja every fireball is spell")
-	_check(windmill.size() == 125, "eyja 125 windmill shots (got %d)" % windmill.size())
+	_check(windmill.size() == 150, "eyja 150 windmill shots (got %d)" % windmill.size())
 	if windmill.size() >= 10:
 		for way: int in range(1, 5):
 			var gap: float = rad_to_deg(wrapf((windmill[way]["dir"] as Vector2).angle() - (windmill[0]["dir"] as Vector2).angle(), 0.0, TAU))

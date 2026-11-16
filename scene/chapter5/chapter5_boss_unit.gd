@@ -130,7 +130,7 @@ func _orbiting_hound(actor: Node) -> bool:
 
 ## 剑气与旋盾保留第五层减半点，再实时读取同房陈光环。
 func boss_damage_bonus(source: Node) -> float:
-	return -0.5 + preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(source if is_instance_valid(source) else boss, &"direct")
+	return preload("res://scene/chapter5/chapter5_boss_auras.gd").damage_bonus(source if is_instance_valid(source) else boss, &"direct")
 
 ## 禁止旋盾重复或与荆棘重叠。
 func boss_effect_active(source: Node, kind: String) -> bool:
@@ -144,15 +144,19 @@ func boss_effect_active(source: Node, kind: String) -> bool:
 	return false
 
 ## 只生成既有剑气/旋盾实体；放在房间以保持世界坐标和地图边界正确。
-func boss_spawn_effect(source: Node, kind: String) -> void:
+func boss_spawn_effect(source: Node, kind: String) -> Node2D:
 	if not is_instance_valid(source) or source.get("is_dead") == true or kind not in ["dragon", "shield"] or boss_effect_active(source, kind):
-		return
+		return null
 	if kind == "shield" and float(source.get("thorns_left")) > 0.0:
-		return
+		return null
 	var effect: Node2D = preload("res://scene/chapter4/chapter4_boss_effect.gd").new()
+	if kind == "shield":
+		effect.set("lifetime", Chapter4BossRules.SHIELD_SECONDS)
+	effect.set("hit_damage", Chapter4BossRules.SHIELD_DAMAGE if kind == "shield" else 2.5)
 	get_parent().add_child(effect)
 	_owned_effects.append(effect)
 	effect.call("setup", self, source, kind)
+	return effect
 
 ## 转阶段、死亡与编队释放取消来源技能，不触发任何门或额外护卫。
 func boss_cancel_skills(source: Node) -> void:

@@ -185,6 +185,7 @@ func _combat_case() -> void:
 	_begin()
 	var room: Node = await _enter("res://scene/battle/layer3/layer3_boss_penguin.tscn")
 	var battle: Node = room.get_node("WaveSpawner")
+	check(room.get_node_or_null("OperatorBossHUD") == null, "Boss HUD is absent before landing")
 	Engine.time_scale = 4.0
 	var deadline: int = Time.get_ticks_msec() + 6000
 	while Time.get_ticks_msec() < deadline and int(battle.get("_current_wave_index")) < 0:
@@ -226,6 +227,34 @@ func _combat_case() -> void:
 	check(boss != null, "the real operator actor is available for the death check")
 	if boss == null:
 		return
+	var boss_hud: CanvasLayer = room.get_node_or_null("OperatorBossHUD") as CanvasLayer
+	check(boss_hud != null and boss_hud.visible, "the landed Boss shows the shared HUD")
+	if boss_hud != null:
+		var bar: ProgressBar = boss_hud.get_node("Panel/Bar") as ProgressBar
+		var title: Label = boss_hud.get_node("Panel/Title") as Label
+		var maximum: float = float(boss.get("max_hp"))
+		check(is_equal_approx(bar.max_value, maximum) and title.text.begins_with(str(expected[0]) + " "), "Boss HUD reads the landed operator name and max HP")
+		boss.set("current_hp", maximum * 0.25)
+		await process_frame
+		await process_frame
+		check(is_equal_approx(bar.value, maximum * 0.25) and boss_hud.get("_low_hp_tween") != null, "Boss HUD updates current HP and flashes at low HP")
+		var meter: ProgressBar = (boss_hud.get("_ultimate_bars") as Array)[0] as ProgressBar
+		var data: Resource = boss.get("data") as Resource
+		boss.set("skill_phase", &"wait")
+		boss.set("skill_left", float(data.get("first_skill_delay")) * 0.5)
+		boss_hud.call("refresh")
+		check(is_equal_approx(meter.value, 0.5), "Boss HUD fills from the first skill timer")
+		boss.set("skill_phase", &"windup")
+		boss_hud.call("refresh")
+		check(is_equal_approx(meter.value, 1.0), "Boss ultimate is full during windup")
+		boss.set("skill_phase", &"active")
+		boss.set("skill_elapsed", float(data.get("skill_duration")) * 0.5)
+		boss_hud.call("refresh")
+		check(is_equal_approx(meter.value, 0.25), "Boss ultimate meter retracts quickly after casting")
+		boss.set("skill_phase", &"cooldown")
+		boss.set("skill_left", float(data.get("skill_cooldown")))
+		boss_hud.call("refresh")
+		check(is_zero_approx(meter.value), "Boss ultimate meter reaches zero at skill end")
 	var state: Node = root.get_node("GameState")
 	var boss_drops: Script = load("res://scene/items/collectible_boss_drops.gd")
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -240,6 +269,7 @@ func _combat_case() -> void:
 	boss.set("current_hp", 0.0)
 	var drop: Dictionary = boss_drops.call("settle", boss, operator, rng)
 	boss.call("_die")
+	check(boss_hud != null and not boss_hud.visible, "Boss HUD hides immediately on defeat")
 	var id: String = str(drop.get("collectible_id", ""))
 	var owned: Dictionary = state.get("collectibles") as Dictionary
 	check(not id.is_empty() and bool(drop.get("pending_loot", false)) and not owned.has(id), "the operator's exclusive drop waits for loot")

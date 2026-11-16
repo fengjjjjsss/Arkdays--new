@@ -35,6 +35,11 @@ var _title: Label = null
 var _bar: ProgressBar = null
 var _enemy: Enemy = null
 var _low_hp_tween: Tween = null
+var _ultimate_panel: VBoxContainer = null ## 只在接入技能时钟的战斗中显示。
+var _ultimate_bars: Array[ProgressBar] = []
+var _ultimate_labels: Array[Label] = []
+var _ultimate_charge_style: StyleBoxFlat = null
+var _ultimate_active_style: StyleBoxFlat = null
 
 
 ## 建立 HUD 并绑定到一个敌人。标题只显示 Boss 名字（不显示阶段名）。
@@ -88,6 +93,61 @@ func refresh() -> void:
 	_title.text = "%s   %d / %d" % [_enemy.config.display_name, shown, maximum]
 	if float(_enemy.current_hp) / float(maximum) <= LOW_HP_RATIO:
 		_start_low_hp_tween()
+	if _enemy.has_method("ultimate_meter"):
+		set_ultimate_meter(0, _enemy.call("ultimate_meter") as Vector2)
+
+
+## 大招条以真实剩余时间为基准，释放后先快后慢回缩，结束时归零。
+func set_ultimate_meter(index: int, meter: Vector2, caption: String = "") -> void:
+	if meter.x < 0.0 and index >= _ultimate_bars.size():
+		return
+	while index >= _ultimate_bars.size():
+		_add_ultimate_row()
+	var bar: ProgressBar = _ultimate_bars[index]
+	(bar.get_parent() as HBoxContainer).visible = meter.x >= 0.0
+	_ultimate_labels[index].text = caption
+	_ultimate_labels[index].visible = not caption.is_empty()
+	var ratio: float = clampf(meter.x, 0.0, 1.0)
+	var running: bool = meter.y > 0.0
+	bar.value = ratio * ratio if running else ratio
+	var fill: StyleBoxFlat = _ultimate_active_style if running else _ultimate_charge_style
+	if bar.get_theme_stylebox("fill") != fill:
+		bar.add_theme_stylebox_override("fill", fill)
+
+
+## 在共用血条下按需建立紧凑细条，双Boss共血时可各自标明来源。
+func _add_ultimate_row() -> void:
+	if _ultimate_panel == null:
+		_ultimate_panel = VBoxContainer.new()
+		_ultimate_panel.name = "UltimateMeters"
+		_ultimate_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ultimate_panel.add_theme_constant_override("separation", 2)
+		_bar.get_parent().add_child(_ultimate_panel)
+		_ultimate_charge_style = StyleBoxFlat.new()
+		_ultimate_charge_style.bg_color = Color("#e6be60")
+		_ultimate_active_style = StyleBoxFlat.new()
+		_ultimate_active_style.bg_color = Color("#7fd0e3")
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ultimate_panel.add_child(row)
+	var label: Label = Label.new()
+	label.custom_minimum_size.x = 28.0
+	label.add_theme_font_override("font", PIXEL_FONT)
+	label.add_theme_font_size_override("font_size", 12)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(label)
+	_ultimate_labels.append(label)
+	var bar: ProgressBar = ProgressBar.new()
+	bar.custom_minimum_size.y = 5.0
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.max_value = 1.0
+	bar.step = 0.0
+	bar.add_theme_stylebox_override("background", _bar.get_theme_stylebox("background"))
+	row.add_child(bar)
+	_ultimate_bars.append(bar)
 
 
 func _start_low_hp_tween() -> void:

@@ -74,10 +74,7 @@ static func boss_config(id: String) -> EnemyConfig:
 	if id.is_empty():
 		return null
 	var data: EnemyConfig = (load(EnemyPaths.config_path(id)) as EnemyConfig).duplicate() as EnemyConfig
-	if id == "enemy_chen":
-		data.max_hp = 260
-	elif id == "enemy_hoshiguma":
+	if id == "enemy_hoshiguma":
 		data.max_hp = 350
-		data.defense = 3.0
 		data.move_speed = 40.0
 	return data

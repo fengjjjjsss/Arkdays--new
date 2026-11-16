@@ -38,7 +38,7 @@ func _tick_skills(delta: float) -> void:
 	if phase != 2:
 		return
 	if boss_role == "hoshiguma" and float(_skill_left.get("secondary", 1.0)) <= 0.0 and not _effect_active("shield"):
-		thorns_left = 6.0
+		thorns_left = Chapter4BossRules.THORNS_SECONDS
 		_skill_left["secondary"] = 16.0
 		queue_redraw()
 	if float(_skill_left.get("effect", 1.0)) > 0.0:
@@ -52,5 +52,5 @@ func _tick_skills(delta: float) -> void:
 			_begin_swing()
 			_skill_left["effect"] = 24.0
 	elif thorns_left <= 0.0 and not _effect_active("shield"):
-		_effect("shield")
 		_skill_left["effect"] = 20.0
+		_effect("shield")

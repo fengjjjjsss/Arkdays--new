@@ -74,20 +74,20 @@ func _run() -> void:
 	room.add_child(hoshi)
 	chen.set_physics_process(false)
 	hoshi.set_physics_process(false)
-	check(chen.current_hp == 260.0 and hoshi.current_hp == 380.0, "fixed HP")
-	check(chen.get_defense() == 1.5 and hoshi.get_defense() == 3.5, "self stats before aura")
+	check(chen.current_hp == 250.0 and hoshi.current_hp == 380.0, "fixed HP")
+	check(chen.get_defense() == 2.0 and hoshi.get_defense() == 2.5, "self stats before aura")
 	check(chen.get_magic_resistance() == 1.0 and hoshi.get_magic_resistance() == 1.5, "MR")
 	check(chen.animated_sprite.scale.is_equal_approx(Vector2.ONE * 23.4 * 1.25 / 117.0) and chen.animated_sprite.offset == Vector2(0, -58) and chen.animated_sprite.position == Vector2.ZERO, "body117 world foot anchor")
 	var foot_world: Vector2 = (Vector2(234, 292) - Vector2(234, 234) + chen.animated_sprite.offset) * chen.animated_sprite.scale + chen.animated_sprite.position
 	check(foot_world.is_equal_approx(Vector2.ZERO), "actual468 frame foot anchor coincides with collision body")
 	check(not chen.touch_damage_area.monitoring and not hoshi.touch_damage_area.monitoring, "no contact damage")
 	chen._take_damage(50.0, null, &"spell", true)
-	check(chen.current_hp == 260.0, "inactive immune")
+	check(chen.current_hp == 250.0, "inactive immune")
 	chen.configure_boss(room, 1)
 	chen.finish_arrival()
 	hoshi.configure_boss(room, 1)
 	hoshi.finish_arrival()
-	check(chen.get_defense() == 2.5 and hoshi.get_defense() == 3.5, "aura other only")
+	check(chen.get_defense() == 3.0 and hoshi.get_defense() == 2.5, "aura other only")
 	check(chen._wait_left == 3.0 and hoshi._wait_left == 0.0, "Chen apron wait")
 	check(chen.get_node_or_null("BossHUD") == null and hoshi.get_node_or_null("BossHUD") == null, "controller owns only HUD")
 	var front: Target = Target.new()
@@ -120,22 +120,22 @@ func _run() -> void:
 			check(sprite.sprite_frames.has_animation(sprite.animation) and sprite.sprite_frames.get_frame_count(sprite.animation) == 8, "native cardinal attack8")
 	chen.current_hp = 100.0
 	chen.receive_boss_damage(20.0, front, &"direct")
-	check(chen.current_hp == 82.5 and chen.phase == 2 and chen.transition_left == 2.0, "50percent transitions no heal")
+	check(chen.current_hp == 83.0 and chen.phase == 2 and chen.transition_left == 2.0, "50percent transitions no heal")
 	check(chen._swing_left == 0.0 and room.cancelled >= 1, "transition cancels queued swing/source")
 	chen._take_damage(100.0, null, &"spell", true)
 	chen.receive_boss_damage(100.0, front, &"direct", true)
-	check(chen.current_hp == 82.5, "transition normal and bypass damage blocked")
+	check(chen.current_hp == 83.0, "transition normal and bypass damage blocked")
 	chen.transition_left = 0.0
 	chen.shared_pool = true
 	chen.current_hp = 320.0
 	chen.receive_boss_damage(5.0, front)
-	check(room.pool == 317.5 and chen.current_hp == 320.0, "shared pool correctly reduced once no own HP decrement")
+	check(room.pool == 318.0 and chen.current_hp == 320.0, "shared pool correctly reduced once no own HP decrement")
 	chen._die()
 	check(not chen.is_dead, "shared cannot independently die")
 	hoshi.force_phase_two()
 	hoshi.transition_left = 0.0
 	hoshi.thorns_left = 6.0
-	check(hoshi.get_defense() == 4.5, "thorns defense plus one")
+	check(hoshi.get_defense() == 3.5, "thorns defense plus one")
 	var before: float = front.current_hp
 	front.resistance = 0.5
 	hoshi.receive_boss_damage(4.0, front)
@@ -175,7 +175,7 @@ func _run() -> void:
 	hoshi._skill_left = {"restore":0.0,"secondary":0.0,"effect":0.0}
 	room.calls.clear()
 	hoshi._tick_skills(0.1)
-	check(room.calls[0][4] == 8.0 and hoshi.thorns_left == 6.0 and room.calls.size() == 2, "Hoshi thorns suppress simultaneous shield")
+	check(room.calls[0][4] == 8.0 and hoshi.thorns_left == 5.0 and room.calls.size() == 2, "Hoshi thorns suppress simultaneous shield")
 	hoshi.thorns_left = 0.0
 	hoshi._skill_left["secondary"] = 16.0
 	hoshi._tick_skills(0.1)

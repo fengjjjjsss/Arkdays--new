@@ -9,7 +9,7 @@ var transition_left: float = 0.0 ## 转阶段两秒无敌。
 var facing: Vector2 = Vector2.DOWN ## 命中半圆锁定真实朝向。
 var active: bool = false ## 配置前不行动、不受伤。
 var action: StringName = &"idle" ## 攻击期间不移动。
-var thorns_left: float = 0.0 ## 六秒加防与逐击反伤。
+var thorns_left: float = 0.0 ## 荆棘剩余加防与逐击反伤时间。
 var _attack_left: float = 1.0 ## 有限普通攻击冷却。
 var _swing_left: float = 0.0 ## 只有一个尚未结算的挥砍。
 var _wait_left: float = 3.0 ## 陈出生整备时间。
@@ -18,6 +18,8 @@ var _patrol_finished: bool = false ## 回到中央后只在中央开阔区低速
 var _center_bounds: Rect2 = Rect2() ## 从实际场景战术区域读取，避免追出巷区。
 var _patrol: PackedVector2Array = PackedVector2Array()
 var _skill_left: Dictionary = {} ## 每类一个有限冷却槽。
+var _ultimate_effect: WeakRef = null ## 直接读取剑气或旋盾实体的生命期。
+var _ultimate_charge_seconds: float = 0.0 ## 首次等待或当前轮的回充区间。
 var _swing_visual_emitted: bool = false ## 每次攻击仅在实挥帧发出一次刀光。
 var _swing_fx: Node2D = null ## 本次实挥刀光在中断时同步移除。
 var _dragon_pending: bool = false ## 剑气由出刀帧发出，取消攻击时同步取消。
@@ -158,10 +160,12 @@ func force_phase_two() -> void:
 ## 二阶段冷却从转换开始重置；无无限协程或独立计时器。
 func _reset_skill_slots() -> void:
 	_dash_cooldown = 2.0
+	_ultimate_effect = null
 	_skill_left = {"restore": 16.0 if phase == 2 and boss_role == "chen" else 18.0, "secondary": 12.0 if phase == 2 and boss_role == "chen" else 16.0 if phase == 2 else 20.0, "effect": 24.0 if boss_role == "chen" else 20.0}
 	if phase == 2:
 		## 二阶段首轮尽早展示独立技能，后续仍使用原长CD。
-		_skill_left["effect"] = 2.0 if boss_role == "chen" else 2.5
+		_ultimate_charge_seconds = 2.0 if boss_role == "chen" else 2.5
+		_skill_left["effect"] = _ultimate_charge_seconds
 		_skill_left["secondary"] = 6.0 if boss_role == "chen" else 8.0
 		_skill_left["restore"] = 5.0
 
@@ -563,7 +567,7 @@ func _tick_skills(delta: float) -> void:
 		if boss_role == "chen":
 			success = _call_bool("boss_execute_support", [self, 160.0]) if phase == 2 else _call_bool("boss_reinforce_gate", [self])
 		elif phase == 2 and not _effect_active("shield"):
-			thorns_left = _rule_duration(&"thorns_seconds", 6.0)
+			thorns_left = _rule_duration(&"thorns_seconds", Chapter4BossRules.THORNS_SECONDS)
 			queue_redraw()
 			success = true
 			_effect("thorns")
@@ -580,8 +584,8 @@ func _tick_skills(delta: float) -> void:
 				_begin_swing()
 				_skill_left["effect"] = 24.0
 		elif thorns_left <= 0.0 and not _effect_active("shield"):
-			_effect("shield")
 			_skill_left["effect"] = 20.0
+			_effect("shield")
 
 ## 来源旋盾存活时不允许荆棘；缺失房间接口保留测试替身兼容。
 func _effect_active(kind: String) -> bool:
@@ -609,7 +613,21 @@ func _call_bool(method: String, arguments: Array) -> bool:
 ## 技能特效和伤害生命周期属于房间，离场统一取消。
 func _effect(kind: String) -> void:
 	if is_instance_valid(controller) and controller.has_method("boss_spawn_effect"):
-		controller.call("boss_spawn_effect", self, kind)
+		var effect: Variant = controller.call("boss_spawn_effect", self, kind)
+		if effect is Node2D:
+			_ultimate_effect = weakref(effect)
+			_ultimate_charge_seconds = maxf(0.001, float(_skill_left["effect"]) - float(effect.get("lifetime")))
+
+## 二阶段大招从技能槽充能，出刀前保持满格；启动后跟随技能实体显示剩余时间。
+func ultimate_meter() -> Vector2:
+	if phase != 2 or is_dead or arrival_active:
+		return Vector2(-1.0, 0.0)
+	var effect: Node = _ultimate_effect.get_ref() as Node if _ultimate_effect != null else null
+	if is_instance_valid(effect) and bool(effect.get("active")):
+		return Vector2(1.0 - float(effect.get("age")) / maxf(float(effect.get("lifetime")), 0.001), 1.0)
+	if _dragon_pending:
+		return Vector2(1.0, 0.0)
+	return Vector2(1.0 - float(_skill_left.get("effect", 0.0)) / maxf(_ultimate_charge_seconds, 0.001), 0.0)
 
 ## 无敌状态也供现有队员AI过滤。
 func is_centurion_invulnerable() -> bool:

@@ -25,6 +25,8 @@ const BOSS_OUTRO: String = "battle_layer3_outro" ## Boss房清场后、搜刮前
 
 var _boss_operator: String = "" ## 本局Boss房抽到的干员；非Boss房为空。
 var _boss_line_played: bool = false ## 本房出场台词只播一次。
+var _boss: OperatorBoss = null ## 已正式落地、由顶部血条追踪的干员。
+var _boss_hud: BossHud = null ## 复用其他Boss房的顶部血条。
 
 ## 先按父类恢复路线与描述，再给Boss房换标题、挂单人Boss空降。
 func _enter_tree() -> void:
@@ -57,10 +59,12 @@ func _inject_boss(template_id: String) -> void:
 	encounter = copy
 
 ## 第三层白名单插曲：普通／难／高难门战图开战前冻结（30%、每房至多一次），候选按规则层3登记、回报按第三层；
-## Boss、事件伏击与事件挑战照第四层口径排除；Boss房在这里挂上干员落地的出场台词。
+## Boss、事件伏击与事件挑战照第四层口径排除；Boss房从落地事件接入血条与台词。
 func _install_interlude(battle: Chapter4Battle, tier: String) -> void:
-	if not _boss_operator.is_empty() and battle.has_signal(&"hostile_event"):
-		battle.connect(&"hostile_event", _on_hostile_event)
+	set_process(false)
+	if not _boss_operator.is_empty() and battle is Chapter5Battle:
+		var boss_battle: Chapter5Battle = battle as Chapter5Battle
+		boss_battle.hostile_event.connect(_on_hostile_event.bind(boss_battle))
 	if boss_encounter or bool(get_meta(&"event_ambush_battle", false)) or _is_event_challenge():
 		return
 	if not BattleInterlude.eligible_tier(tier) or BattleInterlude.candidates_for(RULE_FLOOR, room_id, tier).is_empty():
@@ -70,12 +74,44 @@ func _install_interlude(battle: Chapter4Battle, tier: String) -> void:
 	add_child(task)
 	task.attach_battle(battle)
 
-## 本局干员空降落地时播一句出场台词（延到帧末，不在战场处理中途冻结房间）。
-func _on_hostile_event(key: String, action: String) -> void:
-	if _boss_line_played or action != "dispatched" or key != "boss_drop:" + str(BOSS_TEMPLATES[_boss_operator]):
+## 只认已完成落点校验的本局干员，落地后建立血条，台词延到帧末。
+func _on_hostile_event(key: String, action: String, battle: Chapter5Battle) -> void:
+	var template: String = str(BOSS_TEMPLATES[_boss_operator])
+	if room_cleared or _boss_line_played or action != "dispatched" or key != "boss_drop:" + template:
 		return
+	for unit: Chapter4Unit in battle.units:
+		if not is_instance_valid(unit) or unit.template_id != template or not unit.has_meta(&"chapter5_boss_drop"):
+			continue
+		var group: Chapter5BossUnit = unit as Chapter5BossUnit
+		if group == null or not is_instance_valid(group.boss):
+			continue
+		_boss = group.boss as OperatorBoss
+		if _boss == null or _boss.is_dead:
+			continue
+		_boss_hud = BossHud.new()
+		add_child(_boss_hud)
+		_boss_hud.setup(_boss, "OperatorBossHUD")
+		_boss.defeated.connect(_clear_boss_hud, CONNECT_ONE_SHOT)
+		set_process(true)
+		break
 	_boss_line_played = true
 	_play_boss_line.call_deferred()
+
+## 只在有场上Boss时刷新血量；开发指令直接移除Boss也会收起血条。
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_boss) or _boss.is_queued_for_deletion():
+		_clear_boss_hud()
+		return
+	_boss_hud.refresh()
+
+## 死亡或清场时立即隐藏，由共用血条负责释放低血闪烁。
+func _clear_boss_hud(_defeated: Node = null) -> void:
+	set_process(false)
+	_boss = null
+	if _boss_hud != null:
+		_boss_hud.hide()
+		_boss_hud.queue_free()
+		_boss_hud = null
 
 ## 出场台词：同房正在播放的剧情结束后再播。
 func _play_boss_line() -> void:
@@ -137,6 +173,7 @@ func _on_room_completed(reason: String) -> void:
 	var first: bool = not room_cleared
 	super._on_room_completed(reason)
 	if first and str(descriptor.get("tier", "")) == "boss":
+		_clear_boss_hud()
 		loot_ui.presentation_busy = true
 		_boss_outro_then_loot.call_deferred()
 

@@ -1,7 +1,8 @@
 ## ===== Source-owned chapter-four dragon and spinning shield =====
 extends Node2D
 
-@export var lifetime: float = 10.0 ## Both summons expire after ten seconds.
+@export var lifetime: float = 10.0 ## 技能效果存在时间。
+@export var hit_damage: float = 3.0 ## 每次接触的基础伤害。
 @export var hit_radius: float = 16.0 ## Actual circular footprint, not the whole central field.
 @export var hit_cooldown: float = 0.8 ## Each target has an independent contact interval.
 @export var dragon_speed: float = 100.0 ## Cardinal head speed; the body follows its actual trail.
@@ -287,7 +288,7 @@ func _wall_blocks(target: Node2D) -> bool:
 func _damage_target(target: Node) -> void:
 	var controller: Node = controller_ref.get_ref() as Node if controller_ref != null else null
 	var source: Node = source_ref.get_ref() as Node
-	var amount: float = 3.0
+	var amount: float = hit_damage
 	if is_instance_valid(controller) and controller.has_method("boss_damage_bonus"):
 		amount += float(controller.call("boss_damage_bonus", source))
 	var damage_kind: StringName = &"direct"

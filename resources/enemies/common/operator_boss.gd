@@ -164,6 +164,20 @@ func _physics_process(delta: float) -> void:
 # 技能时钟
 # ---------------------------------------------------------------------------
 
+## 回传现行充能比例与施放状态，施放时比例代表技能剩余时间。
+func ultimate_meter() -> Vector2:
+	if is_dead or data == null:
+		return Vector2(-1.0, 0.0)
+	var charge: float = 1.0
+	match skill_phase:
+		&"wait":
+			charge = 1.0 - skill_left / maxf(data.first_skill_delay, 0.001)
+		&"cooldown":
+			charge = 1.0 - skill_left / maxf(data.skill_cooldown, 0.001)
+		&"active":
+			return Vector2(1.0 - skill_elapsed / maxf(data.skill_duration, 0.001), 1.0)
+	return Vector2(charge, 0.0)
+
 ## 推进技能状态；CD 从持续结束时开始，结束边界与CD开始在同一帧切换。
 func _tick_skill_clock(delta: float) -> void:
 	match skill_phase:

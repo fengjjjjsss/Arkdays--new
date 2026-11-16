@@ -451,16 +451,19 @@ func boss_effect_active(source: Node, kind: String) -> bool:
 	return false
 
 ## 特效与来源绑定，由特效自身进行碰撞、弱点和伤害节流。
-func boss_spawn_effect(source: Node, kind: String) -> void:
+func boss_spawn_effect(source: Node, kind: String) -> Node2D:
 	if not _boss_alive(source) or kind not in ["dragon", "shield"] or boss_effect_active(source, kind):
-		return
+		return null
 	if kind == "shield" and float(source.get("thorns_left")) > 0.0:
-		return
+		return null
 	var effect: Node2D = preload("res://scene/chapter4/chapter4_boss_effect.gd").new()
 	_room.add_child(effect)
-	effect.set("lifetime", boss_rules.effect_seconds)
+	effect.set("lifetime", boss_rules.shield_seconds if kind == "shield" else boss_rules.effect_seconds)
+	if kind == "shield":
+		effect.set("hit_damage", boss_rules.shield_damage)
 	effect.set("hit_cooldown", boss_rules.hit_repeat_seconds)
 	effect.call("setup", self, source, kind)
+	return effect
 
 ## 死亡/阶段转换取消来源技能、门锁和未发援军，不影响其他来源。
 func boss_cancel_skills(source: Node) -> void:
@@ -570,11 +573,25 @@ func _update_boss_hud() -> void:
 	_boss_bar.value = shared_hp if shared_active else float(live_boss.get("current_hp"))
 	var title: String = "陈 & 星熊" if shared_active else "陈" if live_boss.get("boss_role") == "chen" else "星熊"
 	_boss_label.text = "%s   %d / %d" % [title, ceili(_boss_bar.value), ceili(_boss_bar.max_value)]
+	_update_ultimate_meters()
 	if _boss_bar.value / maxf(_boss_bar.max_value, 1.0) <= BossHud.LOW_HP_RATIO:
 		_boss_hud.call("_start_low_hp_tween")
 	else:
 		_boss_hud.stop_low_hp_tween()
 		_boss_bar.modulate = Color.WHITE
+
+## 共血阶段分别显示陈与星熊的主技能时钟，第一阶段没有这两个技能。
+func _update_ultimate_meters() -> void:
+	var index: int = 0
+	for boss: Node in bosses:
+		if not _boss_alive(boss):
+			continue
+		var meter: Vector2 = boss.call("ultimate_meter") as Vector2
+		var caption: String = "陈" if boss.get("boss_role") == "chen" else "星熊"
+		_boss_hud.set_ultimate_meter(index, meter, caption)
+		index += 1
+	for hidden_index: int in range(index, 2):
+		_boss_hud.set_ultimate_meter(hidden_index, Vector2(-1.0, 0.0))
 
 ## Skip one wave while retaining its resident Boss until the authored phase boundary.
 func force_complete_current_wave() -> void:

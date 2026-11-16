@@ -5,8 +5,8 @@
 script = ExtResource("1")
 enemy_type = 4
 display_name = "陈"
-max_hp = 260
-defense = 1.5
+max_hp = 250
+defense = 2.0
 magic_resistance = 1
 move_speed = 40.0
 collision_radius = 6.0

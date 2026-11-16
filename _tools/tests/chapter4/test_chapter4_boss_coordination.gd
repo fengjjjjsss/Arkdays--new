@@ -25,7 +25,7 @@ func _run() -> void:
 	battle._planned.clear()
 	var chen: Node2D = battle.bosses[0] as Node2D
 	var hoshi: Node2D = battle.bosses[1] as Node2D
-	check(battle.boss_rules.chen_hp == 260.0 and battle.boss_rules.hoshi_hp == 380.0 and battle.shared_hp == 320.0, "canonical individual and shared HP")
+	check(battle.boss_rules.chen_hp == 250.0 and battle.boss_rules.hoshi_hp == 380.0 and battle.shared_hp == 320.0, "canonical individual and shared HP")
 	for boss: Node2D in [chen, hoshi]:
 		boss.call("finish_arrival")
 		boss.set_physics_process(false)
@@ -67,8 +67,9 @@ func _run() -> void:
 	var fallback: Node = chen.call("_pick_boss_target") as Node
 	check(fallback == null or (is_instance_valid(fallback) and fallback.get_instance_id() != freed_id), "freed target weak reservation excluded")
 	hoshi.set("thorns_left",0.0)
-	battle.boss_spawn_effect(hoshi,"shield")
+	var shield: Node2D = battle.boss_spawn_effect(hoshi,"shield") as Node2D
 	check(battle.boss_effect_active(hoshi,"shield"), "actual orbit shield active")
+	check(shield != null and float(shield.get("lifetime")) == 8.0 and float(shield.get("hit_damage")) == 2.0, "real fourth-floor shield uses eight seconds and two base damage")
 	hoshi.set("_skill_left", {"restore":10000.0,"secondary":0.0,"effect":0.0})
 	hoshi.call("_tick_skills",0.01)
 	check(hoshi.get("thorns_left") == 0.0, "active shield prevents thorns")
@@ -76,13 +77,21 @@ func _run() -> void:
 	await process_frame
 	hoshi.set("_skill_left", {"restore":10000.0,"secondary":0.0,"effect":0.0})
 	hoshi.call("_tick_skills",0.01)
-	check(hoshi.get("thorns_left") == 6.0 and not battle.boss_effect_active(hoshi,"shield"), "simultaneous ready slots choose thorns only")
+	check(hoshi.get("thorns_left") == 5.0 and not battle.boss_effect_active(hoshi,"shield"), "simultaneous ready slots choose thorns only")
 	battle.boss_spawn_effect(hoshi,"shield")
 	check(not battle.boss_effect_active(hoshi,"shield"), "room also guards external shield activation")
 	hoshi.set("thorns_left",0.0)
 	hoshi.set("_skill_left", {"restore":10000.0,"secondary":16.0,"effect":0.0})
 	hoshi.call("_tick_skills",0.01)
 	check(battle.boss_effect_active(hoshi,"shield"), "waiting shield starts when thorns expire")
+	battle.call("_update_boss_hud")
+	var hud: CanvasLayer = battle.get("_boss_hud") as CanvasLayer
+	var meters: Array = hud.get("_ultimate_bars") as Array
+	check(meters.size() == 2 and is_equal_approx((meters[1] as ProgressBar).value, 1.0), "shared health has a separate full shield meter on cast")
+	var live_shield: Node2D = (hoshi.get("_ultimate_effect") as WeakRef).get_ref() as Node2D
+	live_shield.set("age", 4.0)
+	battle.call("_update_boss_hud")
+	check(is_equal_approx((meters[1] as ProgressBar).value, 0.25), "shield meter retracts according to active lifetime")
 	var black: Node = (load("res://resources/enemies/common/enemy_heisuo.tscn") as PackedScene).instantiate()
 	room.add_child(black)
 	check(is_equal_approx(float(black.get("slash_radius")),76.8), "Heisuo slash radius reduced twenty percent")
