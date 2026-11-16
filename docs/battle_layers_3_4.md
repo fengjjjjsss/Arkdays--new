@@ -4,7 +4,7 @@
 
 ## 第三层
 
-第二层Boss之后进入第三层初始房，第三层Boss房出口进入第四层。共8房：初始房→普通首战→4个混合节点（普通、难、商店、奖励、事件）→高难→Boss，每个出口2—3个候选，至少经过1间商店与1间事件房，规则表在 `resources/config/battle_layer3_rooms.json` 的 `route_rules`，路线沿用第五层的选路与快照重放（`scene/battle/layer3/layer3_route.gd`）。
+第二层Boss之后进入第三层初始房，第三层Boss房出口进入第四层。共8房：初始房→普通首战→4个混合节点（普通、难、商店、奖励、事件）→高难→Boss，每个出口2—3个候选，至少经过1间商店与1间事件房，规则表在 `resources/config/battle_layer3_rooms.json` 的 `route_rules`，路线沿用第五层的选路与快照重放（`scene/battle/layer3/layer3_route.gd`）。新开路线的普通／难图基础类型权重由30降为15，已生成的旧路线继续用原权重。
 
 | 类型 | 地图 |
 |---|---|

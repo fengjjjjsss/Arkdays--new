@@ -170,6 +170,13 @@
       "shop": 10,
       "reward": 10
     },
+    "weights_v4": {
+      "normal": 15,
+      "hard": 15,
+      "event": 16,
+      "shop": 10,
+      "reward": 10
+    },
     "min_depth": {
       "hard": 2,
       "event": 2,

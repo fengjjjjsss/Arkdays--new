@@ -193,7 +193,7 @@ func missing_after(tier: String, counts: Dictionary) -> int:
 
 ## 按权重抽类型；尚缺保底的类型随剩余房数减少而加权，最后几房自然收束到保底。
 func _weighted_tier(allowed: Array[String], counts: Dictionary, remaining: int, rng: RandomNumberGenerator) -> String:
-	var weights: Dictionary = rules.get("weights", {}) as Dictionary
+	var weights: Dictionary = rules.get("weights_v%d" % rules_version, rules.get("weights", {})) as Dictionary
 	var required: Dictionary = rules.get("required", {}) as Dictionary
 	var missing: int = missing_after("", counts)
 	var total: float = 0.0

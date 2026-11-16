@@ -5,7 +5,9 @@ extends RefCounted
 const REGISTRY: String = "res://resources/config/early_floor_rooms.json"
 var chapter: int = 2 ## 第二层六房、第三层八房，含安全房与Boss。
 var _events_enabled: bool = true ## v1旧快照保持原候选顺序。
-const ROUTE_VERSION: int = 7 ## 新路线的版本。
+const ROUTE_VERSION: int = 7 ## 剧情路线的当前版本。
+const BATTLE_LAYER2_VERSION: int = 8 ## 战斗模式第二层降低混合节点战斗房权重。
+const BATTLE_LAYER2_COMBAT_WEIGHT: float = 0.5 ## 普通、难图相对非战斗候选的单图权重。
 var _route_version: int = ROUTE_VERSION ## v1/v2原路线，v3随机图，v4增加安全与跨层商店保底，v5商店可重复且更常出现，v6加入饮料机与先行一步，v7风蚀峡谷升为难图。
 const SHOP_CHANCE: float = 0.4 ## v5：混合节点按种子以此概率把商店排进两个出口之一。
 var prior_floor_shop: bool = false ## 第三层携带第二层实际走过的商店记录。
@@ -104,7 +106,7 @@ func choices() -> Array[Dictionary]:
 			fixed = (required in ["hard", "extreme"] and reserved and tier == required) or (required == "boss" and tier == required)
 		if mixed or fixed:
 			pool.append(row.duplicate(true))
-	_order_pool(pool, next)
+	_order_pool(pool, next, _route_version == BATTLE_LAYER2_VERSION and required == "mixed")
 	if _route_version >= 5 and required == "mixed":
 		_promote_shop(pool, next)
 	var limit: int = 1 if _route_version >= 3 and required in ["extreme", "normal"] else 2
@@ -115,10 +117,22 @@ func choices() -> Array[Dictionary]:
 	return result
 
 ## 首房与每个节点使用同一稳定排序及独立随机源，重试不重新抽图。
-func _order_pool(pool: Array[Dictionary], depth: int) -> void:
+func _order_pool(pool: Array[Dictionary], depth: int, weighted: bool = false) -> void:
 	pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value + depth * 104729
+	if weighted:
+		var weights: PackedFloat32Array = PackedFloat32Array()
+		for row: Dictionary in pool:
+			weights.append(BATTLE_LAYER2_COMBAT_WEIGHT if str(row["tier"]) in ["normal", "hard"] else 1.0)
+		var ordered: Array[Dictionary] = []
+		while not pool.is_empty():
+			var index: int = rng.rand_weighted(weights)
+			ordered.append(pool[index])
+			pool.remove_at(index)
+			weights.remove_at(index)
+		pool.assign(ordered)
+		return
 	for index: int in range(pool.size() - 1, 0, -1):
 		var other: int = rng.randi_range(0, index)
 		var item: Dictionary = pool[index]
@@ -172,7 +186,9 @@ func capture() -> Dictionary:
 
 ## 校验后原子恢复，非法快照不破坏当前路线。
 func restore(data: Dictionary) -> bool:
-	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4, 5, 6, 7] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
+	if not _is_integer(data.get("version")) or int(data["version"]) not in [1, 2, 3, 4, 5, 6, 7, BATTLE_LAYER2_VERSION] or not _is_integer(data.get("chapter")) or int(data["chapter"]) not in [2, 3] or not _is_integer(data.get("seed_value")) or not data.get("visited") is Array:
+		return false
+	if int(data["version"]) == BATTLE_LAYER2_VERSION and int(data["chapter"]) != 3:
 		return false
 	var ids: Array = data["visited"]
 	var candidate: EarlyFloorRoute = EarlyFloorRoute.new()

@@ -7,6 +7,7 @@ extends Chapter5Route
 
 const LAYER3_REGISTRY: String = "res://resources/config/battle_layer3_rooms.json" ## 第三层房间与路线规则。
 const LAYER3_START_ID: String = "l3_start" ## 第三层初始房。
+const LAYER3_ROUTE_VERSION: int = 4 ## v4降低混合节点战斗房权重，旧路线照原权重重放。
 const LAYER3_LEVEL_BASE: int = 24 ## 全局房间序号：接在第3章（第二层）之后。
 ## 本局Boss候选（干员ID -> Boss房ID）。
 const BOSS_ROOMS: Dictionary = {"exusiai": "l3_boss_penguin", "texas": "l3_boss_penguin", "eyjafjalla": "l3_boss_volcano", "angelina": "l3_boss_volcano"}
@@ -27,6 +28,10 @@ func boss_id() -> String:
 ## 快照层号。
 func floor_number() -> int:
 	return 3
+
+## 新建第三层路线所用的规则版本。
+func route_version() -> int:
+	return LAYER3_ROUTE_VERSION
 
 ## 本局第三层Boss（干员ID），只由路线种子决定。
 func boss_operator() -> String:
