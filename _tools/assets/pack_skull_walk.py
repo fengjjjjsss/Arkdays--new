@@ -26,6 +26,11 @@ FRONT_ORDER = (1, 2, "together", 4, 5, 6, 7)
 BACK_ORDER = (1, 2, 3, 4, 5, 6, 7)
 HEAD_SCALE, BODY_SCALE = 1.18, 0.88
 COLLAR_OVERLAP = 5
+FINAL_HEAD_SCALE = (1.12, 1.03)
+FINAL_BODY_SCALE = (1.08, 1.0)
+PIXEL_STEP = 3
+HOOD_EDGE_DEPTH = 4
+LAUNCHER_SIZE = (80, 25)
 FRONT_CUT = ((0, 135), (144, 135), (157, 149), (173, 155), (189, 166),
              (206, 161), (231, 164), (247, 150), (384, 150))
 BACK_CUT = ((0, 161), (156, 161), (169, 153), (187, 154), (198, 144),
@@ -34,6 +39,15 @@ STANDING_CUT = ((0, 123), (139, 123), (157, 139), (173, 148), (189, 158),
                 (211, 156), (230, 159), (246, 151), (256, 142), (384, 142))
 DOWNED_CUT = ((0, 221), (208, 221), (232, 226), (254, 231),
               (276, 235), (294, 245), (384, 245))
+FRONT_FINISH_CUT = ((0, 169), (149, 169), (163, 174), (184, 186),
+                    (207, 185), (222, 181), (244, 185), (384, 185))
+BACK_FINISH_CUT = ((0, 174), (153, 178), (168, 179), (187, 174),
+                   (203, 165), (221, 163), (239, 162), (384, 164))
+STANDING_FINISH_CUT = ((0, 137), (129, 137), (151, 156), (170, 167),
+                       (188, 179), (214, 177), (237, 180), (256, 170),
+                       (268, 160), (384, 160))
+DOWNED_FINISH_CUT = ((0, 218), (225, 218), (242, 222), (260, 228),
+                     (278, 231), (291, 235), (310, 248), (384, 248))
 
 
 def ingest_walk(path):
@@ -149,14 +163,86 @@ def proportion_pose(art, cut, neck, *, resolution=1.0, lying=False):
 
 
 def proportion_standing(standing):
-    """Use the same collar contour for the high-resolution title and portrait source."""
+    """Use the standing collar contour for the portrait source."""
     resolution = standing.height / BODY
     dimension = round(CELL * resolution)
     canvas = Image.new("RGBA", (dimension, dimension))
     canvas.paste(clean_matte(standing),
                  (round(FOOT[0] * resolution - hood_center(standing)), round(FOOT[1] * resolution) - standing.height))
     result = proportion_pose(canvas, STANDING_CUT, (192, 154), resolution=resolution)
+    result = finish_pose(result, STANDING_FINISH_CUT, (191, 174), resolution=resolution)
     return result.crop(result.getbbox())
+
+
+def sample_layer(pixels, x, y):
+    """Sample texture coordinates on the registered frame, with transparency outside."""
+    width, height = pixels.shape[1], pixels.shape[0]
+    x = np.floor(x + 0.5).astype(int)
+    y = np.floor(y + 0.5).astype(int)
+    valid = (x >= 0) & (x < width) & (y >= 0) & (y < height)
+    return np.where(valid[..., None], pixels[y.clip(0, height - 1), x.clip(0, width - 1)], 0)
+
+
+def finish_pose(art, cut, neck, *, resolution=1.0, lying=False):
+    """Apply the approved proportions and pixel grid, keeping the top hood contour."""
+    pixels = np.asarray(art)
+    y, x = np.ogrid[:art.height, :art.width]
+    foot = np.asarray(FOOT) * resolution
+    neck = np.asarray(neck) * resolution
+    knots, edge_positions = np.asarray(cut).T * resolution
+    # The downed pose lies on its side, so width runs across the sprite vertically.
+    body_scale = FINAL_BODY_SCALE[::-1] if lying else FINAL_BODY_SCALE
+    head_scale = FINAL_HEAD_SCALE[::-1] if lying else FINAL_HEAD_SCALE
+    head_origin = foot + (neck - foot) * body_scale if lying else neck
+
+    body_x = foot[0] + (x - foot[0]) / body_scale[0]
+    body_y = foot[1] + (y - foot[1]) / body_scale[1]
+    head_x = neck[0] + (x - head_origin[0]) / head_scale[0]
+    head_y = neck[1] + (y - head_origin[1]) / head_scale[1]
+    if lying:
+        body_mask = body_x <= np.interp(body_y, knots, edge_positions) + resolution
+        head_mask = head_x >= np.interp(head_y, knots, edge_positions)
+    else:
+        body_mask = body_y >= np.interp(body_x, knots, edge_positions) - resolution
+        head_mask = head_y < np.interp(head_x, knots, edge_positions)
+    body = sample_layer(pixels, body_x, body_y)
+    head = sample_layer(pixels, head_x, head_y)
+    smooth = np.where((head_mask & (head[..., 3] != 0))[..., None],
+                      head, np.where(body_mask[..., None], body, 0))
+    step = round(PIXEL_STEP * resolution)
+    grain = smooth[(y // step * step + step // 2).clip(0, art.height - 1),
+                   (x // step * step + step // 2).clip(0, art.width - 1)]
+    keep_hood_edge(grain, smooth, resolution, lying)
+
+    # Replicating the last pixel block can leave a stray row below the foot line.
+    ground = round(foot[1])
+    grain[ground:] = 0
+    if lying or art.getbbox()[3] == ground:
+        grain[ground - 1] = np.where((grain[ground - 1, :, 3] != 0)[:, None],
+                                     grain[ground - 1], smooth[ground - 1])
+    return Image.fromarray(grain)
+
+
+def keep_hood_edge(grain, smooth, resolution, lying):
+    """Replace just a thin strip at the top silhouette, up to the hood trim."""
+    start = round(218 * resolution) if lying else 0
+    stop_y = round((237 if lying else 110) * resolution)
+    depth = round(HOOD_EDGE_DEPTH * resolution)
+    for x in range(start, smooth.shape[1]):
+        smooth_rows = np.flatnonzero(smooth[:stop_y, x, 3])
+        grain_rows = np.flatnonzero(grain[:stop_y, x, 3])
+        smooth_top = smooth_rows[0] if len(smooth_rows) else stop_y
+        grain_top = grain_rows[0] if len(grain_rows) else stop_y
+        first = min(smooth_top, grain_top)
+        end = min(stop_y, max(smooth_top, grain_top) + depth)
+        grain[first:end, x] = smooth[first:end, x]
+
+
+def walk_pose(tile, *, back):
+    """Finish a registered front or back walk frame, including the shared idle poses."""
+    cut = BACK_CUT if back else FRONT_CUT
+    finish_cut, neck = (BACK_FINISH_CUT, (191, 169)) if back else (FRONT_FINISH_CUT, (191, 181))
+    return finish_pose(proportion_pose(tile, cut, (192, 159)), finish_cut, neck)
 
 
 def write_frames(animations):
@@ -209,8 +295,8 @@ def pack():
     front = [place(together, front_height / together.height) if n == "together"
              else place(walk_cell(sheet, 0, n)) for n in FRONT_ORDER]
     back = [place(walk_cell(sheet, 1, n)) for n in BACK_ORDER]
-    front = [proportion_pose(tile, FRONT_CUT, (192, 159)) for tile in front]
-    back = [proportion_pose(tile, BACK_CUT, (192, 159)) for tile in back]
+    front = [walk_pose(tile, back=False) for tile in front]
+    back = [walk_pose(tile, back=True) for tile in back]
 
     standing = load_art(REFERENCES / "skullshatterer_front.png")
     standing = standing.crop(standing.getbbox())
@@ -219,6 +305,7 @@ def pack():
     downed = downed.crop(downed.getbbox())
     downed_tile = proportion_pose(place(downed, (70 / 64 * BODY) / downed.width, center=True),
                                   DOWNED_CUT, (232, 252), lying=True)
+    downed_tile = finish_pose(downed_tile, DOWNED_FINISH_CUT, (227, 250), lying=True)
 
     cells = dict(enumerate(front))
     cells.update(enumerate(back, 8))
@@ -244,12 +331,18 @@ def pack():
     }
     write_frames(animations)
     launcher = load_art(REFERENCES / "skullshatterer_launcher.png")
-    clean_matte(launcher.crop(launcher.getbbox())).save(TEXTURES / "skull_launcher.png", optimize=True)
+    launcher = clean_matte(launcher.crop(launcher.getbbox()))
+    launcher.resize(LAUNCHER_SIZE, Image.Resampling.NEAREST).save(TEXTURES / "skull_launcher.png", optimize=True)
     write_preview(front, back, front[0], downed_tile)
     return {
         "body_height_px": BODY, "cell_px": CELL, "columns": COLUMNS, "foot_anchor_px": list(FOOT),
         "matte_edge_px": MATTE_EDGE,
-        "proportions": {"head_scale": HEAD_SCALE, "body_scale": BODY_SCALE},
+        "proportions": {
+            "head_scale": HEAD_SCALE, "body_scale": BODY_SCALE,
+            "final_head_scale": FINAL_HEAD_SCALE, "final_body_scale": FINAL_BODY_SCALE,
+        },
+        "body_pixel_step": PIXEL_STEP,
+        "launcher_size_px": LAUNCHER_SIZE,
         "texture_sha256": hashlib.sha256(ATLAS.read_bytes()).hexdigest(),
         "bounds": [tile.getbbox() for tile in cells.values()],
         "actions": {name: {"frames": len(ids), "speed_fps": fps, "loop": loop}

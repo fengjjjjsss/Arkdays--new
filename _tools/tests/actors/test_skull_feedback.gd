@@ -65,6 +65,7 @@ func _test_visual() -> void:
 	var front_hand: Vector2 = visual.call("_launcher_hand")
 	var front_cannon: Vector2 = visual.call("_launcher_origin")
 	_check(front_cannon.x < front_hand.x and front_cannon.y < front_hand.y, "正面榴弹炮位于握点左上")
+	_test_stock_pose(visual, front_cannon)
 	var feet: Vector2 = visual.call("_body_origin")
 	visual.call("_process", 0.25)
 	var inhale: Vector2 = visual.call("_body_transform_scale")
@@ -100,6 +101,29 @@ func _test_visual() -> void:
 	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
 	visual.call("set_locomotion", &"right", false)
 	visual.set_process(true)
+
+## 正面、右向保持同一托炮姿态，左向镜像，走动与射击也沿用炮托转轴。
+func _test_stock_pose(visual: Node2D, front_cannon: Vector2) -> void:
+	var front_frame: Texture2D = visual.call("_body_frame") as Texture2D
+	var stock: Vector2 = visual.call("_launcher_pivot")
+	var front_muzzle: Vector2 = visual.get("weapon_muzzle_point")
+	visual.call("set_locomotion", &"right", false)
+	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
+	_check(visual.call("_body_frame") == front_frame and (visual.call("_launcher_origin") as Vector2).is_equal_approx(front_cannon), "右向待机复用正面身体帧和托炮位置")
+	visual.call("set_locomotion", &"right", true)
+	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
+	_check((visual.call("_launcher_pivot") as Vector2).is_equal_approx(stock), "右向行走的炮尾仍由后手托住")
+	visual.call("set_action", "shoot", 0.5, Vector2.RIGHT)
+	_check((visual.call("_launcher_pivot") as Vector2).is_equal_approx(stock), "普攻后坐与移动共用炮尾转轴")
+	visual.call("set_locomotion", &"left", false)
+	visual.call("set_action", "idle", 0.0, Vector2.LEFT)
+	_check((visual.call("_launcher_origin") as Vector2).is_equal_approx(Vector2(-front_cannon.x, front_cannon.y)), "左向托炮位置水平镜像")
+	_check((visual.get("weapon_muzzle_point") as Vector2).is_equal_approx(Vector2(-front_muzzle.x, front_muzzle.y)), "左向炮口随身体水平镜像")
+	visual.call("set_locomotion", &"up", false)
+	visual.call("set_action", "idle", 0.0, Vector2.UP)
+	_check(visual.call("_body_frame") != front_frame and not bool(visual.call("_holds_stock")), "朝上用背面帧并把炮放在披风后方")
+	visual.call("set_locomotion", &"down", false)
+	visual.call("set_action", "idle", 0.0, Vector2.DOWN)
 
 ## 训练和正式管理器在切任意主控时都给两个队友不同中近距离槽位。
 func _test_slots() -> void:

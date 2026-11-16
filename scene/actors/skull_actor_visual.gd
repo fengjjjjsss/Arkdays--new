@@ -23,6 +23,10 @@ func _process(delta: float) -> void:
 	_update_pose()
 	queue_redraw()
 
+## 正面和侧向使用同一套身体帧，平持、射击与抬炮都沿用同一个托炮点。
+func _holds_stock() -> bool:
+	return locomotion_facing != &"up" and (action_name in ["idle", "shoot"] or _uses_grenade_stock())
+
 ## 围绕脚底伸缩，炮的握点跟随身体变换。
 func _body_transform_scale() -> Vector2:
 	return super._body_transform_scale() * Vector2(1.0, breath_scale)

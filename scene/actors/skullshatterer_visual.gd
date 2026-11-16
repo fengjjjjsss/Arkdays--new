@@ -192,11 +192,17 @@ func _draw_stock_hand() -> void:
 	var frame: AtlasTexture = _body_frame()
 	var pixel_size: float = body_sprite.scale.x
 	var hand_size: Vector2 = Vector2(1.9, 2.2) * TORSO_SCALE
-	var hand_rect: Rect2 = Rect2(_launcher_hand() - hand_size * 0.5, hand_size)
-	var body_pixel_size: Vector2 = _body_transform_scale() * pixel_size
-	var source_origin: Vector2 = ATLAS_FEET + (hand_rect.position - _body_origin()) / body_pixel_size
+	var body_scale: Vector2 = _body_transform_scale()
+	var mirror: Vector2 = Vector2(signf(body_scale.x), 1.0)
+	var origin: Vector2 = _body_origin() + Vector2(0.0, weapon_lift)
+	var hand: Vector2 = (_launcher_hand() - origin).rotated(-body_lean) * mirror
+	var hand_rect: Rect2 = Rect2(hand - hand_size * 0.5, hand_size)
+	var body_pixel_size: Vector2 = body_scale.abs() * pixel_size
+	var source_origin: Vector2 = ATLAS_FEET + hand_rect.position / body_pixel_size
 	var source: Rect2 = Rect2(frame.region.position + source_origin, hand_rect.size / body_pixel_size)
+	draw_set_transform(origin, body_lean, mirror)
 	draw_texture_rect_region(frame.atlas, hand_rect, source)
+	draw_set_transform(Vector2.ZERO)
 
 ## 身体、握点和黑焰共用脚锚。
 func _body_origin() -> Vector2:
@@ -250,7 +256,8 @@ func _carry_sway() -> Vector2:
 func _launcher_origin() -> Vector2:
 	var hand: Vector2 = _launcher_hand()
 	if _holds_stock():
-		hand += FRONT_STOCK_OFFSET
+		var mirror: float = -1.0 if locomotion_facing == &"left" else 1.0
+		hand += FRONT_STOCK_OFFSET * Vector2(mirror, 1.0)
 	if action_name == "idle":
 		return hand + _carry_sway()
 	var recoil: float = -1.5 * sin(action_progress * PI) if action_name in ["shoot", "grenade_fire"] else 0.0

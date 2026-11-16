@@ -9,8 +9,9 @@ import json
 import numpy as np
 from PIL import Image, ImageDraw
 from pack_skull_walk import (
-    ATLAS, BACK_CUT, BACK_ORDER, CELL as SKULL_CELL, COLUMNS, FOOT,
-    FRONT_CUT, FRONT_ORDER, WALK, place, proportion_pose, walk_cell,
+    ATLAS, BACK_ORDER, CELL as SKULL_CELL, COLUMNS, FOOT,
+    FRONT_ORDER, GEN, LAUNCHER_SIZE, TEXTURES, WALK, load_art, place,
+    walk_cell, walk_pose,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,19 +88,28 @@ def main():
     with Image.open(ATLAS) as skull, Image.open(WALK) as source:
         assert set(np.unique(np.asarray(skull)[:, :, 3])) == {0, 255}, 'skull alpha'
         native_frames = 0
-        for row, (order, cut) in enumerate(((FRONT_ORDER, FRONT_CUT), (BACK_ORDER, BACK_CUT))):
+        front_height = max(walk_cell(source, 0, n).height for n in FRONT_ORDER if n != 'together')
+        for row, order in enumerate((FRONT_ORDER, BACK_ORDER)):
             for col, original in enumerate(order):
                 if original == 'together':
-                    continue
+                    together = load_art(GEN / 'skullshatterer_walk_together.png')
+                    together = together.crop(together.getbbox())
+                    base = place(together, front_height / together.height)
+                else:
+                    base = place(walk_cell(source, row, original))
+                    native_frames += 1
                 index = 8 * row + col
                 x, y = index % COLUMNS * SKULL_CELL, index // COLUMNS * SKULL_CELL
                 tile_image = skull.crop((x, y, x + SKULL_CELL, y + SKULL_CELL))
-                reference = proportion_pose(place(walk_cell(source, row, original)), cut, (192, 159))
+                reference = walk_pose(base, back=row == 1)
                 assert tile_image.getbbox()[3] == FOOT[1], 'skull feet shifted during proportion changes'
                 assert np.array_equal(np.asarray(tile_image), np.asarray(reference)), (
                     f'skull frame {row + 1}:{original} differs from the registered head and body layers')
-                native_frames += 1
+        downed = skull.crop((5 * SKULL_CELL, 2 * SKULL_CELL, 6 * SKULL_CELL, 3 * SKULL_CELL))
+        assert downed.getbbox()[3] == FOOT[1], 'skull downed pose shifted off the ground'
         report['skull_native_frames'] = native_frames
+    with Image.open(TEXTURES / 'skull_launcher.png') as launcher:
+        assert launcher.size == LAUNCHER_SIZE and launcher.getbbox(), 'skull launcher packing'
     (args.output/'metrics.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
     print('SQUAD_ASSET_CONSISTENCY_PASS')
