@@ -28,10 +28,11 @@ var _boss_line_played: bool = false ## 本房出场台词只播一次。
 var _boss: OperatorBoss = null ## 已正式落地、由顶部血条追踪的干员。
 var _boss_hud: BossHud = null ## 复用其他Boss房的顶部血条。
 
-## 先按父类恢复路线与描述，再给Boss房换标题、挂单人Boss空降。
+## 先按父类恢复路线与描述，再给Boss房启用同房光环、换标题并挂单人Boss空降。
 func _enter_tree() -> void:
 	super._enter_tree()
 	if room_id.begins_with("l3_boss_") and route is Layer3Route:
+		set_meta(&"chapter5_boss_aura_room", true)
 		var operator: String = (route as Layer3Route).boss_operator()
 		_boss_operator = operator
 		room_title = str(BOSS_TITLES[operator])

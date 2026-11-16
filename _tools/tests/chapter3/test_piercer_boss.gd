@@ -335,7 +335,12 @@ func _crash_case() -> void:
 	piercer.set("level", 2)
 	piercer.call("crash_wall")
 	check(int(piercer.get("level")) == 0 and is_equal_approx(float(piercer.get("stun_left")), 3.0), "wall crash at two levels stuns the piercer for 3 seconds")
+	var visuals: Node2D = piercer.get_node("ActorStatusVisuals") as Node2D
+	visuals.call("_process", 1.0 / 60.0)
+	check(visuals.visible and bool(visuals.get("_stunned")), "wall crash displays the stun stars")
 	piercer.set("stun_left", 0.0)
+	visuals.call("_process", 1.0 / 60.0)
+	check(not visuals.visible, "the stars disappear after crash stun")
 	var target: Node2D = _member(0)
 	target.set("dev_invincible", false)
 	target.set("invincible_time_left", 0.0)

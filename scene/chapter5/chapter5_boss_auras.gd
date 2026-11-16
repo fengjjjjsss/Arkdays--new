@@ -1,4 +1,4 @@
-## ===== 第五层同房Boss光环：实时查询，不改资源、不把加值写回演员 =====
+## ===== 第三层Boss房与第五层的同房Boss光环：实时查询，不改资源、不把加值写回演员 =====
 extends RefCounted
 
 const SOURCE_GROUP: StringName = &"chapter5_aura_source"
@@ -19,7 +19,7 @@ static var _cache_count: int = -1 ## 分组时来源组人数。
 static var _cache_by_id: Dictionary = {} ## boss_id -> 来源数组。
 const NO_SOURCES: Array = [] ## 本身份没有来源（只读）。
 
-## 最近带标记的第五层房间；测试场使用相同标记，旧层默认没有光环。
+## 最近带光环标记的房间；测试场使用相同标记。
 static func room_for(subject: Node) -> Node:
 	var cursor: Node = subject
 	while is_instance_valid(cursor):
@@ -96,9 +96,9 @@ static func _sources_with(tree: SceneTree, id: String) -> Array:
 		_cache_by_id = by_id
 	return _cache_by_id.get(id, NO_SOURCES) as Array
 
-## 艾雅法拉只加法术伤害；荆棘反伤调用独立入口，不经过此函数。
+## 艾雅法拉的光环只加其他敌人的法术伤害；荆棘反伤走独立入口。
 static func spell_bonus(subject: Node) -> float:
-	return EYJAFJALLA_SPELL if active(subject, "enemy_eyjafjalla") else 0.0
+	return EYJAFJALLA_SPELL if active(subject, "enemy_eyjafjalla", true) else 0.0
 
 ## 陈排除本人，法术可再叠艾雅法拉；物理弹、炮与近战不吃法伤加值。
 static func damage_bonus(subject: Node, kind: StringName = &"direct") -> float:
@@ -108,9 +108,9 @@ static func damage_bonus(subject: Node, kind: StringName = &"direct") -> float:
 static func defense_bonus(subject: Node) -> float:
 	return HOSHIGUMA_DEFENSE if active(subject, "enemy_hoshiguma", true) else 0.0
 
-## 艾雅法拉强化包括本人的全房敌方法抗。
+## 艾雅法拉只强化其他敌人的法抗，本人沿用资源数值。
 static func resistance_bonus(subject: Node) -> float:
-	return EYJAFJALLA_RESISTANCE if active(subject, "enemy_eyjafjalla") else 0.0
+	return EYJAFJALLA_RESISTANCE if active(subject, "enemy_eyjafjalla", true) else 0.0
 
 ## 能天使强化包括本人的敌方攻击频率，不改技能总时长与寿命。
 static func attack_rate_scale(subject: Node) -> float:

@@ -11,15 +11,11 @@ const SELF_PATH: String = "res://scene/chapter5/operator_afflictions.gd"
 const NODE_NAME: String = "OperatorAfflictions"
 const EPSILON: float = 0.0001 ## 计时边界容差，吸收逐帧浮点误差。
 const RESIST_MARK: Color = Color(0.72, 0.5, 1.0) ## 法抗降低提示（紫色下指箭头）。
-const WIND_CORE: Color = Color(0.92, 1.0, 0.96)
-const WIND_MID: Color = Color(0.62, 0.95, 0.84)
-const SHADOW: Color = Color(0.0, 0.0, 0.0, 0.35)
 
 var resist_left: float = 0.0 ## 法抗降低剩余秒数。
 var resist_amount: float = 0.0 ## 法抗降低值。
 var airborne_left: float = 0.0 ## 浮空剩余秒数。
 var _room_ref: WeakRef = null ## 施加时所在房间；房间离场即清除。
-var _elapsed: float = 0.0 ## 提示动画相位。
 
 ## 取得（必要时创建）单位身上的状态节点；无效、倒地或已死亡的单位返回 null。
 static func of(unit: Node, room: Node = null) -> Node2D:
@@ -84,7 +80,6 @@ func _physics_process(delta: float) -> void:
 	if not _alive(unit) or (_room_ref != null and (room == null or not room.is_inside_tree())):
 		_finish()
 		return
-	_elapsed += delta
 	if resist_left > 0.0:
 		resist_left -= delta
 		if resist_left <= EPSILON:
@@ -131,18 +126,10 @@ func _exit_tree() -> void:
 func _px(point: Vector2, color: Color) -> void:
 	draw_rect(Rect2(point.floor(), Vector2.ONE), color)
 
-## 状态提示：脚下浮空风环与阴影、头顶紫色下指箭头。
+## 法抗降低保留紫色箭头，浮空由共用角色特效绘制。
 func _draw() -> void:
-	if airborne_left > 0.0:
-		for step: int in range(12):
-			var angle: float = float(step) * TAU / 12.0
-			_px(Vector2(cos(angle) * 5.0, sin(angle) * 1.5 + 1.0), SHADOW)
-		for step: int in range(10):
-			var angle: float = float(step) * TAU / 10.0 + _elapsed * 7.0
-			if step % 3 != 2:
-				_px(Vector2(cos(angle) * 7.0, sin(angle) * 2.5 - 2.0), WIND_CORE if step % 2 == 0 else WIND_MID)
 	if resist_left > 0.0:
-		var head: Vector2 = Vector2(6.0, -27.0)
+		var head: Vector2 = Vector2(8.0, -27.0 if airborne_left <= 0.0 else -37.0)
 		_px(head, RESIST_MARK)
 		_px(head + Vector2(0, 1), RESIST_MARK)
 		_px(head + Vector2(0, 2), RESIST_MARK)

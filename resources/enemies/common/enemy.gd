@@ -142,6 +142,8 @@ func _ready() -> void:
 	touch_damage_area.area_entered.connect(_on_touch_area_entered)
 	touch_damage_area.body_entered.connect(_on_touch_body_entered)
 	animated_sprite.animation_finished.connect(_on_animation_finished)
+	var visuals: Node2D = preload("res://scene/effects/actor_status_visuals.gd").new() as Node2D
+	visuals.setup(self, animated_sprite, status, _has_visual_stun, _has_visual_slow, _elite_outline)
 
 
 func _physics_process(delta: float) -> void:
@@ -465,6 +467,21 @@ func collectible_move_slow_multiplier() -> float:
 	if faction != null and str(faction) != "enemy":
 		return 1.0
 	return CollectibleCatalog.enemy_move_slow_multiplier(is_elite)
+
+
+## 状态电弧只提示当前的移动减益，常驻配置与藏品修正仍属于基础表现。
+func _has_visual_slow() -> bool:
+	if config == null or config.move_speed <= 0.0:
+		return false
+	if external_slow_multiplier < 1.0 or OPERATOR_FIELDS.slow_multiplier(self) < 1.0:
+		return true
+	var weaken: float = status.weaken_chase_multiplier() if nav_mode == NavMode.CHASE_PLAYER else status.weaken_move_multiplier()
+	if weaken < 1.0:
+		return true
+	for key: StringName in _effect_speeds:
+		if float(_effect_speeds[key]["move"]) < 1.0:
+			return true
+	return false
 
 
 ## 名义速度（不含外部减速、藏品减速与虚弱）：只受 Boss 阶段与百夫长鼓舞影响。
@@ -1316,22 +1333,11 @@ func apply_knockback(direction: Vector2, distance: float) -> void:
 ## 破防：等级 x → 防御 -x，持续 3x 秒；再次施加刷新，提高等级也刷新；无等级上限。
 func apply_defense_break(level: int) -> void:
 	status.apply_break(level)
-	_ensure_break_mark()
 
 
 ## 已经破防时再叠一层（狼牙II / 骨斩III 的"破防等级 +1"）。
 func add_defense_break(amount: int = 1) -> void:
 	status.add_break_level(amount)
-	_ensure_break_mark()
-
-
-## 首次破防时挂一枚头顶半透明的护甲碎裂记号，之后由记号按破防状态自行显隐。
-func _ensure_break_mark() -> void:
-	if not status.has_break() or has_node(^"BreakMark"):
-		return
-	var mark: Node2D = (load("res://scene/effects/break_mark.gd") as Script).new() as Node2D
-	mark.name = "BreakMark"
-	add_child(mark)
 
 
 ## 当前破防等级（0 = 未破防）。
@@ -1350,6 +1356,11 @@ func apply_stun(seconds: float) -> void:
 
 
 func is_stunned() -> bool:
+	return status.is_stunned()
+
+
+## 状态星圈允许特殊敌人补充独立的晕眩计时。
+func _has_visual_stun() -> bool:
 	return status.is_stunned()
 
 

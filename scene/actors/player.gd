@@ -267,8 +267,25 @@ func _ready() -> void:
 	shooting_timer.wait_time = _get_effective_fire_interval()
 	_update_animation()
 	_update_armed_effect()
+	_install_status_visuals()
 	# 出生防墙：延迟两帧检查当前位置是否与墙重叠，若重叠则偏移找安全点
 	_ensure_safe_spawn()
+
+
+## 单人和小队共用状态显示，浮游炮跟随身体升降。
+func _install_status_visuals() -> void:
+	var visuals: Node2D = preload("res://scene/effects/actor_status_visuals.gd").new() as Node2D
+	visuals.setup(self, body_sprite, status, _has_visual_stun, _has_visual_slow, armed_effected_sprite)
+
+
+## 百夫长冲击波的独立晕眩与通用晕眩共用星圈。
+func _has_visual_stun() -> bool:
+	return centurion_stun_left > 0.0 or status.is_stunned()
+
+
+## 区分移动减益与单纯浮空锁定，避免浮空同时显示电流。
+func _has_visual_slow() -> bool:
+	return air_current_multiplier < 1.0 or currrunt_move_speed_multiplier < base_move_speed_multiplier or OPERATOR_FIELDS.slow_multiplier(self) < 1.0
 
 
 ## 出生防墙：出生点若嵌在墙里（地图重设计后位置可能落墙），四周偏移到安全地板

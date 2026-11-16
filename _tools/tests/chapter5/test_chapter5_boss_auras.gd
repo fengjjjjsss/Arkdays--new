@@ -102,9 +102,14 @@ func _test_sources() -> void:
 	_equal(float(auras.call("damage_bonus", bosses["chen"], &"spell")), 0.5, "Chen still receives Eyja spell aura")
 	_equal(float(auras.call("defense_bonus", bosses["hoshiguma"])), 0.0, "Hoshiguma excludes own defense aura")
 	_equal(float(auras.call("attack_rate_scale", bosses["exusiai"])), 1.2, "Exusiai includes self")
-	_equal(float(auras.call("resistance_bonus", bosses["eyjafjalla"])), 0.5, "Eyja includes self")
+	var eyja: Node = bosses["eyjafjalla"] as Node
+	var eyja_config: Resource = eyja.get("config") as Resource
+	_equal(float(auras.call("resistance_bonus", eyja)), 0.0, "Eyja excludes own resistance aura")
+	_equal(float(eyja.call("get_magic_resistance")), float(eyja_config.get("magic_resistance")) + 0.5, "Eyja receives only floor resistance bonus")
+	_equal(float(eyja.call("boss_aura_damage", 2.5, &"spell")), 3.0, "Eyja spell damage receives Chen aura only")
+	_equal(float(auras.call("attack_rate_scale", eyja)), 1.2, "Eyja still receives Exusiai aura")
 	_equal(float(auras.call("move_speed_scale", bosses["angelina"])), 1.2, "Angelina includes self")
-	for name: String in ["exusiai", "texas", "eyjafjalla", "angelina"]:
+	for name: String in ["exusiai", "texas", "angelina"]:
 		_all(bosses[name], name + " receives different source buffs")
 	var duplicate: Node2D = _spawn("chen", room)
 	_equal(float(auras.call("damage_bonus", _guard(), &"direct")), 0.5, "same-type Chen does not stack")

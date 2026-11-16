@@ -205,6 +205,9 @@ func _combat_case() -> void:
 					baoling = true
 		await process_frame
 	check(baoling, "Baoling drones join the layer 3 gate war")
+	var auras: Script = load("res://scene/chapter5/chapter5_boss_auras.gd")
+	var aura_id: String = "enemy_" + str(room.get("_boss_operator"))
+	check(not bool(auras.call("active", battle, aura_id)), "the room aura is inactive before the operator lands")
 	for step: int in range(2):
 		battle.call("force_complete_current_wave")
 		await process_frame
@@ -224,6 +227,7 @@ func _combat_case() -> void:
 	for actor: Node in get_nodes_in_group(&"chapter5_aura_source"):
 		if str(actor.get_meta(&"chapter5_boss_id", "")) == "enemy_" + operator:
 			boss = actor
+	check(bool(auras.call("active", battle, aura_id)), "the landed operator activates the room aura")
 	check(boss != null, "the real operator actor is available for the death check")
 	if boss == null:
 		return
@@ -269,6 +273,7 @@ func _combat_case() -> void:
 	boss.set("current_hp", 0.0)
 	var drop: Dictionary = boss_drops.call("settle", boss, operator, rng)
 	boss.call("_die")
+	check(not bool(auras.call("active", battle, aura_id)), "the room aura ends immediately on operator defeat")
 	check(boss_hud != null and not boss_hud.visible, "Boss HUD hides immediately on defeat")
 	var id: String = str(drop.get("collectible_id", ""))
 	var owned: Dictionary = state.get("collectibles") as Dictionary

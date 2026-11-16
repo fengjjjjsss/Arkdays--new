@@ -406,6 +406,11 @@ func _set_level(value: int) -> void:
 	_orbit_left = 0.0
 	level_changed.emit(level)
 
+## 撞击自晕有独立计时，星圈直接跟随有效状态。
+func _has_visual_stun() -> bool:
+	return stun_left > 0.0
+
+
 ## 把本帧挂上的我方控制全部撤掉；有任何一项就折算成一次减速。
 func _absorb_controls() -> void:
 	var controlled: bool = false

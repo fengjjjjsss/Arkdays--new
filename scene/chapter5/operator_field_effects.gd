@@ -33,6 +33,10 @@ static func clear(unit: Node, source_id: int) -> void:
 static func move_multiplier(unit: Node) -> float:
 	if unit.has_meta(AIRBORNE_KEY):
 		return 0.0
+	return slow_multiplier(unit)
+
+## 只读取当前领域的减速，浮空锁定由 move_multiplier 处理。
+static func slow_multiplier(unit: Node) -> float:
 	if not unit.has_meta(META_KEY):
 		return 1.0
 	var result: float = 1.0

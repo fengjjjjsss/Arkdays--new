@@ -604,6 +604,13 @@ func _test_angelina_dive() -> void:
 	_check(boss.get("_dive_phase") == &"dash", "still diving across the squad")
 	_check(probe.hits.size() == 1 and is_equal_approx(float(probe.hits[0]["damage"]), 1.5) and probe.hits[0]["kind"] == &"direct", "dive deals 1.5 physical")
 	_check(FIELDS.airborne(victim) and FIELDS.airborne(side) and FIELDS.airborne(probe) and not FIELDS.airborne(outside), "hit units become airborne, 60px off the line does not")
+	var visuals: Node2D = victim.get_node("ActorStatusVisuals") as Node2D
+	var sprite: AnimatedSprite2D = victim.get_node("BodySprite") as AnimatedSprite2D
+	var ground_position: Vector2 = victim.global_position
+	var sprite_base: Vector2 = sprite.position
+	visuals.call("_process", 0.2)
+	_check(visuals.visible and bool(visuals.get("_airborne")) and sprite.position.y < sprite_base.y, "airborne lifts the sprite and shows wind")
+	_check(victim.global_position == ground_position and not bool(visuals.get("_slowed")), "airborne keeps the ground position and does not show slow arcs")
 	_check(float(victim.call("_get_effective_move_spped")) == 0.0, "airborne cannot move")
 	_check(int(victim.get("dodge_charges")) > 0 and not victim.request_dodge(Vector2.RIGHT), "airborne cannot roll")
 	_check(victim.centurion_stun_left <= 0.0 and not victim.status.is_stunned(), "airborne can still attack (not stunned)")
@@ -619,6 +626,16 @@ func _test_angelina_dive() -> void:
 	_check(_events(boss, "round").size() == rounds_before, "no normal attacks during the dive")
 	_check(_events(boss, "dive_hit").size() == 3, "victim, side member and support in the 64px band are hit (got %d)" % _events(boss, "dive_hit").size())
 	_check(not FIELDS.airborne(victim) and _near(float(victim.call("_get_effective_move_spped")), base_speed, 0.01), "airborne ends after 2s and movement returns")
+	visuals.call("_process", 0.2)
+	_check(sprite.position == sprite_base and not visuals.visible, "landing restores the sprite and clears the wind")
+	victim.status.apply_stun(0.5)
+	FIELDS.apply(victim, 1, 0.8, 0.0)
+	visuals.call("_process", DT)
+	_check(visuals.visible and bool(visuals.get("_stunned")) and bool(visuals.get("_slowed")), "direct stun and domain slow show both effects")
+	FIELDS.clear(victim, 1)
+	victim.status.update(0.5)
+	visuals.call("_process", DT)
+	_check(not visuals.visible, "stun expiry and domain exit clear both effects")
 	_check(victim.request_dodge(Vector2.RIGHT), "rolling allowed again after landing")
 	boss.set("_dive_left", 0.0)
 	boss.set("_attack_left", 0.0)

@@ -108,6 +108,7 @@ func _ready() -> void:
 		body_sprite.material = body_sprite.material.duplicate()
 	armed_effected_sprite.hide()
 	configure_role(role_id)
+	_install_status_visuals()
 
 ## 安装64px动作资源，浮游炮继续独立绘制。
 func configure_role(role: String) -> void:
