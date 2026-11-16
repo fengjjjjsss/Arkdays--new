@@ -372,8 +372,8 @@ func _prune_units() -> void:
 		if not is_instance_valid(unit):
 			units.remove_at(index)
 		elif unit.alive_members().is_empty():
-			unit.queue_free()
 			units.remove_at(index)
+			unit.release_after_deaths()
 
 ## Complete after hostile clearance; debug skip alone can remove living formations.
 func finish(reason: String) -> void:

@@ -124,9 +124,13 @@ func _configure_exits() -> void:
 		return
 	gate.set("option_id", EXIT_TO_LAYER4)
 	gate.set("next_level_path", CHAPTER4_ENTRY)
-	gate.call("set_option_title", "第四层")
+	gate.call("set_option_title", "安全的角落")
 	if not room_cleared:
 		gate.call("deactivate")
+
+## 专属藏品随本层Boss房清场搜刮领取。
+func has_boss_drop_loot() -> bool:
+	return str(descriptor.get("tier", "")) == "boss"
 
 ## Boss房清场后同普通门战一样列出搜刮。
 func _on_room_completed(reason: String) -> void:

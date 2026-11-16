@@ -132,6 +132,7 @@ func _room_case() -> void:
 	room = await _enter(HEART) as Node2D
 	spawner = room.get_node("WaveSpawner")
 	check(room.scene_file_path == SENTINEL_ROOM, "drawn sentinel loads 不灭旗帜")
+	check(int(spawner.get("_max_living")) == 7 and is_equal_approx(float(spawner.get("_spawn_gap")), 1.0), "the real scene configures its escort pacing before the delayed first wave")
 	check(str(room.get("room_title")) == "2-8 不灭旗帜", "room title is 不灭旗帜")
 	check(room.get_node_or_null("SentinelBanner") != null, "the banner stands in the middle of the map")
 	check(room.get_node_or_null("TacticalPlatform6") != null and room.get_node_or_null("SpawnPoint4") != null, "same map as 2-8 (platforms and doors)")
@@ -146,6 +147,9 @@ func _room_case() -> void:
 	for group: Resource in final_groups:
 		doors.append(str(group.get("spawn_point_name")))
 	check(doors == ["SpawnPoint1", "SpawnPoint4", "SpawnPoint2", "SpawnPoint3"], "both original waves keep their four spawn groups")
+	var late_groups: Array = original_waves[5].get("spawn_groups") as Array
+	for index: int in range(late_groups.size()):
+		check(is_equal_approx(float(final_groups[index + 2].get("start_delay")), float(late_groups[index].get("start_delay")) + 6.0), "late groups start six seconds after their original offsets")
 	var allowed: Array[String] = ["blade", "archer", "caster", "greatsword", "blade_elite", "archer_elite", "caster_elite", "greatsword_elite"]
 	var only_allowed: bool = true
 	var elites: int = 0
@@ -269,7 +273,8 @@ func _rotation_case() -> void:
 		return
 	names.append(last.config.display_name)
 	check(names == ["萨卡兹哨兵", "萨卡兹哨兵", "萨卡兹哨兵", "最后的哨兵"], "three sentinels then the last sentinel: " + str(names))
-	check(await _wait_until(func() -> bool: return int(spawner.get("_wave_spawned")) >= 2 and int(spawner.get("_state")) == 2, 3.0), "both lead groups spawn while the last sentinel is alive")
+	check(await _wait_until(func() -> bool: return int(spawner.get("_wave_spawned")) >= 1 and int(spawner.get("_state")) == 2, 3.0), "the first escort spawns while the last sentinel is alive")
+	check(int(spawner.get("_wave_spawned")) == 1, "the first escort is not part of a simultaneous spawn burst")
 	check(int(spawner.call("get_current_wave_index")) == 4 and int(last.current_hp) > 0, "the last sentinel fights alongside the merged wave")
 	spawner.call("force_complete_current_wave")
 	check(bool(spawner.get("deferred_final_clear")) and not bool(room.get("_finished")), "ordinary clear waits for the last sentinel")

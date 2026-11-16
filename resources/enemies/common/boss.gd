@@ -93,14 +93,6 @@ var _phase_flame: Node2D = null
 ## 全阶段温和暖色呼吸，保留甲壳与熔岩纹路的明暗层次。
 const GLOW_COLOR_RED: Color = Color(1.0, 0.82, 0.75, 1.0)
 const GLOW_COLOR_YELLOW: Color = Color(1.0, 0.97, 0.85, 1.0)
-## 四种全道具（死亡必掉）
-const ALL_PICKUPS: Array[String] = [
-	"res://resources/pickups/pickup_shield.tres",
-	"res://resources/pickups/pickup_spiral.tres",
-	"res://resources/pickups/pickup_speed.tres",
-	"res://resources/pickups/pickup_rapid.tres",
-]
-
 # ---------- Boss HUD（与碎骨共用 scene/ui/boss_hud.gd，保证两章 UI 完全一致）----------
 const BOSS_HUD_SCRIPT: Script = preload("res://scene/ui/boss_hud.gd")
 
@@ -266,7 +258,7 @@ func _die() -> void:
 		_phase_flame.queue_free()
 		_phase_flame = null
 	_boss_death_explosion()
-	_drop_all_pickups()
+	_spawn_boss_pickups.call_deferred(global_position)
 	super._die()
 
 
@@ -297,34 +289,6 @@ func _spawn_death_flash(flash_position: Vector2) -> void:
 	spr.global_position = flash_position
 	spr.play(&"explode")
 	spr.animation_finished.connect(spr.queue_free)
-
-
-## 死亡必掉全道具（4 种各一）
-## 【必须延迟生成】Boss 常常是在子弹/触碰的信号回调里被打死的，那一刻物理服务器正在
-## flushing queries；此时往场景里加带 Area2D 的节点会报
-## 「Can't change this state while flushing queries」并中断，道具就没了。
-## 先把坐标存下来，等本帧物理回调结束后再生成。
-func _drop_all_pickups() -> void:
-	_spawn_all_pickups.call_deferred(global_position)
-
-
-func _spawn_all_pickups(drop_position: Vector2) -> void:
-	var tree: SceneTree = get_tree()
-	var parent: Node = tree.current_scene if tree != null else null
-	if parent == null:
-		return
-	var pickup_scene: PackedScene = preload("res://scene/pickup.tscn")
-	for cfg_path in ALL_PICKUPS:
-		var cfg: PickupConfig = load(cfg_path) as PickupConfig
-		if cfg == null:
-			continue
-		var pickup: Pickup = pickup_scene.instantiate() as Pickup
-		if pickup == null:
-			continue
-		pickup.config = cfg
-		parent.add_child(pickup)
-		# 精确落在 Boss 位置：滑行方向将精确朝向玩家（去掉随机偏移避免滑行偏 ±30°）
-		pickup.global_position = drop_position
 
 
 ## 卡死检测：位置基本不变超过 STUCK_THRESHOLD 秒 → 瞬移或换目标

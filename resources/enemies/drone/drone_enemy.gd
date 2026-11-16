@@ -19,12 +19,15 @@ func _ready() -> void:
 	is_air = true
 	set_meta(&"is_air", true)
 	super._ready()
+	if role == Role.YAOGUAI:
+		_enable_bright_hit()
 	collision_mask = 0
 	set_meta(&"chapter3_unit", true)
 	animated_sprite.z_index = 4
 
 ## Direct free flight, visible bobbing and locked attack windups.
 func _physics_process(delta: float) -> void:
+	_update_hit_blink(delta)
 	if is_dead:
 		return
 	_advance_effect_status(delta)
@@ -35,7 +38,6 @@ func _physics_process(delta: float) -> void:
 	var attack_delta: float = delta * get_centurion_attack_multiplier() * get_attack_rate_scale()
 	_update_targeting(delta)
 	_update_external_slow(delta)
-	_update_hit_blink(delta)
 	_clock += delta
 	animated_sprite.position.y = -7.0 + sin(_clock * 3.5) * 1.5
 	_cooldown = maxf(0.0, _cooldown - attack_delta)
@@ -126,6 +128,12 @@ func _release_attack() -> void:
 			get_parent().add_child(bullet)
 			bullet.global_position = global_position
 		_bomb_next = role == Role.WEILONG
+
+## 妖怪被击落时与门战编队使用同一坠毁表现。
+func _play_death_animation() -> void:
+	super._play_death_animation()
+	if role == Role.YAOGUAI and not is_queued_for_deletion():
+		_animate_drone_crash()
 
 ## Air bodies never cause invisible contact damage.
 func _on_touch_body_entered(_body: Node2D) -> void:

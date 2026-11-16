@@ -174,9 +174,9 @@ func _battle_chapter3_case() -> void:
 	var swapped: PackedScene = quarry.get_node("WaveSpawner").call("_substituted", baoling) as PackedScene
 	check(swapped != null and swapped.resource_path.get_file() == "enemy_sarkaz_archer.tscn", "battle layer 2 replaces Baoling drones")
 	check(str(root.get_node("SaveManager").call("floor_label", quarry.scene_file_path)) == "第二层", "battle chapter 3 is labelled layer 2")
-	var canyon_level: Resource = load("res://resources/config/chapter3_level_3.tres") as Resource
+	var canyon_level: Resource = load("res://resources/config/battle_chapter3_level_3.tres") as Resource
 	var canyon_scene: String = FileAccess.get_file_as_string("res://scene/battle/layer2/layer2_canyon.tscn")
-	check(canyon_level != null and (canyon_level.get("waves") as Array).size() == 5 and canyon_scene.contains("/chapter3_level_3.tres"), "the canyon fields five waves")
+	check(canyon_level != null and (canyon_level.get("waves") as Array).size() == 5 and canyon_scene.contains("/battle_chapter3_level_3.tres"), "the canyon fields five waves")
 	check(EarlyFloorRoute.tier_for_path("res://scene/chapter3/chapter3_canyon.tscn") == "hard", "battle canyon is a hard room")
 	var openers: Dictionary = {}
 	for seed_number: int in range(200):

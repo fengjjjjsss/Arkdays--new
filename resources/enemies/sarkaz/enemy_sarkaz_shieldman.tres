@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "大盾哥"
-max_hp = 26
+max_hp = 22
 move_speed = 22.0
 collision_radius = 7.0
 defense = 2

@@ -164,6 +164,14 @@ func _actual_damage() -> void:
 		var result: Dictionary = state.collectible_boss_claims[identities[index]]
 		_check(is_equal_approx(float(result["seconds"]), 75.0), "real death uses elapsed time")
 		_check(is_equal_approx(float(result["chance"]), DROPS.chance(identities[index], 75.0)), "real death uses configured time curve")
+		if index in [0, 3]:
+			await process_frame
+			var actual: Array[String] = []
+			for child: Node in room.get_children():
+				if child.is_in_group(&"pickup"):
+					actual.append(str(child.get("config").resource_path.get_file().get_basename()))
+			actual.sort()
+			_check(actual == ["pickup_rapid", "pickup_shield", "pickup_speed", "pickup_spiral"], identities[index] + " drops all four supplies")
 		room.queue_free()
 		await process_frame
 

@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3]
+
+[ext_resource type="Script" uid="uid://bvbjju7ywlf1x" path="res://resources/config/wave_config.gd" id="1_wave"]
+[ext_resource type="Script" uid="uid://derqcxb8162q8" path="res://resources/config/spawn_group.gd" id="2_group"]
+[ext_resource type="Script" uid="uid://cg57ujay74dic" path="res://resources/config/spawn_entry.gd" id="3_entry"]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_caster_elite.tscn" id="s0"]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_blade.tscn" id="s1"]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_greatsword.tscn" id="s2"]
+[ext_resource type="PackedScene" path="res://resources/enemies/sarkaz/enemy_sarkaz_archer.tscn" id="s3"]
+[ext_resource type="PackedScene" path="res://resources/enemies/drone/enemy_drone_weilong.tscn" id="s4"]
+[ext_resource type="PackedScene" path="res://resources/enemies/drone/enemy_drone_baoling.tscn" id="s5"]
+[ext_resource type="PackedScene" path="res://resources/enemies/reunion/enemy_reunion_hound.tscn" id="s6"]
+
+[sub_resource type="Resource" id="E0_0"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s0")
+
+[sub_resource type="Resource" id="E0_1"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s1")
+count = 4
+
+[sub_resource type="Resource" id="G0"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint1"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("E0_0"), SubResource("E0_1")])
+patrol_points = Array[String](["W1", "W5"])
+
+[sub_resource type="Resource" id="E1_0"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s2")
+count = 5
+
+[sub_resource type="Resource" id="E1_1"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s3")
+count = 3
+
+[sub_resource type="Resource" id="G1"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint2"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("E1_0"), SubResource("E1_1")])
+start_delay = 6
+patrol_points = Array[String](["W7", "W2", "W5"])
+
+[sub_resource type="Resource" id="E2_0"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s4")
+count = 2
+
+[sub_resource type="Resource" id="E2_1"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s5")
+count = 5
+
+[sub_resource type="Resource" id="G2"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint3"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("E2_0"), SubResource("E2_1")])
+start_delay = 12
+patrol_points = Array[String](["W3", "W8"])
+
+[sub_resource type="Resource" id="E3_0"]
+script = ExtResource("3_entry")
+enemy_scene = ExtResource("s6")
+count = 6
+
+[sub_resource type="Resource" id="G3"]
+script = ExtResource("2_group")
+spawn_point_name = "SpawnPoint4"
+spawn_entries = Array[ExtResource("3_entry")]([SubResource("E3_0")])
+start_delay = 18
+patrol_points = Array[String](["N2", "W8"])
+
+[resource]
+script = ExtResource("1_wave")
+wave_name = "岩隘交火·决断"
+delay_before_start = 3.0
+spawn_groups = Array[ExtResource("2_group")]([SubResource("G0"), SubResource("G1"), SubResource("G2"), SubResource("G3")])

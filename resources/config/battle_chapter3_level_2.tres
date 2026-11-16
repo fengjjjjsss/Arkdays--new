@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://resources/config/level_config.gd" id="level"]
+[ext_resource type="Resource" path="res://resources/config/chapter3_wave_2_1.tres" id="W1"]
+[ext_resource type="Resource" path="res://resources/config/chapter3_wave_2_5.tres" id="W5"]
+[ext_resource type="Resource" path="res://resources/config/chapter3_wave_2_7.tres" id="W7"]
+[ext_resource type="Resource" path="res://resources/config/battle_chapter3_wave_2_8.tres" id="W8"]
+[ext_resource type="Script" path="res://resources/config/wave_config.gd" id="wave"]
+
+[resource]
+script = ExtResource("level")
+level_name = "2-2 碎石矿场"
+waves = Array[ExtResource("wave")]([ExtResource("W1"), ExtResource("W5"), ExtResource("W7"), ExtResource("W8")])

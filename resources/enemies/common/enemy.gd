@@ -911,6 +911,21 @@ func _notify_kill_listeners() -> void:
 		if node.has_method(&"on_enemy_killed"):
 			node.call(&"on_enemy_killed", self, killer)
 
+## 小型机械受击时使用亮色闪烁材质，保留精英与既有受击参数。
+func _enable_bright_hit() -> void:
+	var material: ShaderMaterial = animated_sprite.material as ShaderMaterial
+	if material != null:
+		material.shader = preload("res://resources/enemies/common/chapter4_actor.gdshader")
+		material.set_shader_parameter(&"bright_hit", true)
+
+## 妖怪的受损姿势在释放前下坠并淡出；供场景无人机与门战编队共用。
+func _animate_drone_crash() -> void:
+	var tip: float = -0.24 if animated_sprite.flip_h else 0.24
+	var motion: Tween = create_tween().set_parallel()
+	motion.tween_property(animated_sprite, "rotation", tip, 0.22)
+	motion.tween_property(animated_sprite, "position:y", 3.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	motion.tween_property(animated_sprite, "modulate:a", 0.0, 0.10).set_delay(0.15)
+
 ## 实际死亡入口立即结算精英藏品奖励，先于动画、击杀监听及释放。
 func _die() -> void:
 	CollectibleCombat.on_enemy_death(self)
@@ -1106,6 +1121,26 @@ func _on_animation_finished() -> void:
 # =============================================================================
 # 道具掉落
 # =============================================================================
+
+## 四种全道具（死亡必掉）
+const BOSS_PICKUPS: Array[String] = [
+	"res://resources/pickups/pickup_shield.tres",
+	"res://resources/pickups/pickup_spiral.tres",
+	"res://resources/pickups/pickup_speed.tres",
+	"res://resources/pickups/pickup_rapid.tres",
+]
+
+## 在物理回调结束后，于Boss死亡位置放出四种保底道具。
+func _spawn_boss_pickups(drop_position: Vector2) -> void:
+	var tree: SceneTree = get_tree()
+	var room: Node = tree.current_scene if tree != null else null
+	if room == null:
+		return
+	for path: String in BOSS_PICKUPS:
+		var pickup_config: PickupConfig = load(path) as PickupConfig
+		if pickup_config != null:
+			_spawn_drop(pickup_config, room, drop_position)
+
 
 ## 掉落按 drop_weight 加权随机；position 由死亡回调在释放前捕获（默认取当前位置）。
 ## 赏金（碎骨）在这里加概率，III 级再掷一次"双份"。

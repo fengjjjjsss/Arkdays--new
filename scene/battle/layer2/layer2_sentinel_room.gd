@@ -131,13 +131,16 @@ func _update_living_pulse(delta: float) -> void:
 
 ## ===== 波次门槛 =====
 
-## 保留两波原始编队和组内延迟，给当前房间合并为一个并行调度的终局。
+## 保留两波原始编队，把后一批的两个门安排在终局开战至少6秒后。
 func _merge_final_waves(spawner: WaveSpawner) -> void:
 	var level: LevelConfig = spawner.level_config.duplicate() as LevelConfig
 	level.waves = level.waves.duplicate()
 	var final_wave: WaveConfig = level.waves[FINAL_WAVE].duplicate() as WaveConfig
 	final_wave.spawn_groups = final_wave.spawn_groups.duplicate()
-	final_wave.spawn_groups.append_array(level.waves[FINAL_WAVE + 1].spawn_groups)
+	for group: SpawnGroup in level.waves[FINAL_WAVE + 1].spawn_groups:
+		var delayed: SpawnGroup = group.duplicate() as SpawnGroup
+		delayed.start_delay += 6.0
+		final_wave.spawn_groups.append(delayed)
 	final_wave.wave_name = level.waves[FINAL_WAVE + 1].wave_name
 	level.waves[FINAL_WAVE] = final_wave
 	level.waves.remove_at(FINAL_WAVE + 1)

@@ -177,6 +177,7 @@ func _rooms_case() -> void:
 			room.call("_configure_exits")
 			var gate: Node = room.get_node("LevelGate")
 			check(str(gate.get("option_id")) == str(_room_constant("EXIT_TO_LAYER4")) and str(gate.get("next_level_path")) == CHAPTER4_ENTRY, "Boss room exit leads to layer 4")
+			check(str(gate.get("_option_title")) == "安全的角落", "the fourth-layer gate shows the safe room category")
 	state.set("battle_layer3_route_state", {})
 
 ## Boss房真实开战：敌人从蓝门出兵，第3波开始时干员单人空降落地。
@@ -218,13 +219,45 @@ func _combat_case() -> void:
 	check(bool(room.get("_boss_line_played")) and line_host != null and expected.size() == 2, "the landing operator speaks one line: " + operator)
 	if line_host != null:
 		line_host.call("_on_dialogue_finished")
-	room.set("transition_started", true)
-	room.call("_boss_outro_then_loot")
+	var boss: Node = null
+	for actor: Node in get_nodes_in_group(&"chapter5_aura_source"):
+		if str(actor.get_meta(&"chapter5_boss_id", "")) == "enemy_" + operator:
+			boss = actor
+	check(boss != null, "the real operator actor is available for the death check")
+	if boss == null:
+		return
+	var state: Node = root.get_node("GameState")
+	var boss_drops: Script = load("res://scene/items/collectible_boss_drops.gd")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 0
+	while true:
+		var seed_value: int = int(rng.seed)
+		if rng.randf() < 0.20:
+			rng.seed = seed_value
+			break
+		rng.seed = seed_value + 1
+	boss_drops.call("begin", boss)
+	boss.set("current_hp", 0.0)
+	var drop: Dictionary = boss_drops.call("settle", boss, operator, rng)
+	boss.call("_die")
+	var id: String = str(drop.get("collectible_id", ""))
+	var owned: Dictionary = state.get("collectibles") as Dictionary
+	check(not id.is_empty() and bool(drop.get("pending_loot", false)) and not owned.has(id), "the operator's exclusive drop waits for loot")
+	room.call("_on_room_completed", "waves")
 	var outro: Node = await _dialogue_host(room, "battle_layer3_outro")
 	check(outro != null, "the layer 3 Boss room plays its outro before the loot")
 	if outro != null:
 		outro.call("_on_dialogue_finished")
-	check(bool((root.get_node("GameState").get("campaign_dialogue_seen") as Dictionary).get("battle_layer3_outro", false)), "the layer 3 outro completes")
+	check(bool((state.get("campaign_dialogue_seen") as Dictionary).get("battle_layer3_outro", false)), "the layer 3 outro completes")
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
+	var key: String = str(room.get("loot_key"))
+	var pending: Array[Dictionary] = []
+	for item: Dictionary in rewards.call("items", key):
+		if bool(item.get("boss_drop", false)):
+			pending.append(item)
+	check(pending.size() == 1 and str(pending[0]["collectible_id"]) == id and not owned.has(id), "clear lists the operator drop exactly once before claiming")
+	if not pending.is_empty():
+		check(bool(rewards.call("claim_item", key, str(pending[0]["id"]))) and int(owned.get(id, 0)) == 1, "claiming the loot grants the operator collectible")
 
 ## 校验小车各波的门、槽位、名册和总人数，并通过门战编队的成员创建入口生成。
 func _cart_case() -> void:
@@ -280,6 +313,7 @@ func _cart_case() -> void:
 		check(actual == slot[5], "cart roster instantiates: " + template)
 		unit.free()
 	await _cart_combat(room)
+	await _machine_deaths(room, unit_script)
 
 
 ## 真实物理帧验证碰撞、治疗弹被拦截以及引信未走完时被击杀。
@@ -327,10 +361,41 @@ func _cart_combat(room: Node2D) -> void:
 	check(not is_instance_valid(bomb) and float(player.get("current_hp")) == 3.0, "destroying an armed cart cancels its blast")
 	bomb = _spawn_cart_actor(room, "l3_bomb_cart", Vector2(182, 100))
 	for frame: int in range(155):
+		if not is_instance_valid(bomb) or bool(bomb.get("is_dead")):
+			break
 		await physics_frame
-	check(not is_instance_valid(bomb) and float(player.get("current_hp")) == 1.0, "the full fuse detonates for two damage")
+	check(float(player.get("current_hp")) == 1.0, "the full fuse detonates for two damage, remaining HP: %s" % player.get("current_hp"))
+	await create_timer(1.0).timeout
+	check(not is_instance_valid(bomb), "the detonated cart releases after its death animation")
 	check(is_equal_approx(float(patient.get("current_hp")), injured), "the cart blast leaves nearby enemy HP intact")
 
+
+## 每个机械敌人单独成队，核对最后一名演员仍会播放死亡表现。
+func _machine_deaths(room: Node2D, unit_script: Script) -> void:
+	var battle: Node = (load("res://scene/chapter4/chapter4_battle.gd") as Script).new()
+	battle.set("enabled", false)
+	room.add_child(battle)
+	for id: String in ["l3_guard_cart", "l3_medic_cart", "l3_bomb_cart", "yaoguai"]:
+		var unit: Node2D = unit_script.new() as Node2D
+		unit.call("setup", "l3_squad_guard_cart3", "enemy", 9)
+		unit.call("set_authored_roster", [id])
+		unit.position = Vector2(500, 300)
+		room.add_child(unit)
+		var units: Array = battle.get("units") as Array
+		units.append(unit)
+		var actor: Node = (unit.get("members") as Array)[0]
+		var sprite: AnimatedSprite2D = actor.get_node("AnimatedSprite2D") as AnimatedSprite2D
+		if id != "yaoguai":
+			check(sprite.sprite_frames.get_frame_texture(&"move", 0).get_size() == Vector2(96, 96) and sprite.sprite_frames.get_frame_count(&"death") == 3, id + " loads the 96px atlas and death frames")
+		actor.call("_take_damage", 100.0, null, &"direct", true)
+		battle.call("_prune_units")
+		check(units.is_empty() and not unit.is_queued_for_deletion() and sprite.animation == &"death", id + " leaves live counts but keeps the death pose")
+		var material: ShaderMaterial = sprite.material as ShaderMaterial
+		check(bool(material.get_shader_parameter(&"bright_hit")) and bool(material.get_shader_parameter(&"blink_enabled")), id + " shows a bright hit flash")
+		await create_timer(0.19).timeout
+		check(is_instance_valid(actor) and not bool(material.get_shader_parameter(&"blink_enabled")), id + " clears the hit flash during its death sequence")
+		await create_timer(0.35).timeout
+		check(not is_instance_valid(actor) and not is_instance_valid(unit), id + " actor and formation release after death")
 
 ## 隔离动作测试复用门战演员与名册配置。
 func _spawn_cart_actor(room: Node2D, id: String, point: Vector2) -> Node2D:

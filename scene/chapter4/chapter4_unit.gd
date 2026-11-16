@@ -215,6 +215,20 @@ func _finish() -> void:
 		_defeated = true
 		unit_defeated.emit(self)
 
+## 全灭立即退出战场人数，演员仍在原编队内播完死亡动画和结算掉落。
+func release_after_deaths() -> void:
+	for member: Enemy in members:
+		if is_instance_valid(member) and member.is_inside_tree():
+			member.tree_exited.connect(_release_if_empty, CONNECT_ONE_SHOT)
+	_release_if_empty()
+
+## 最后一名演员释放后移除空编队，换房时仍随房间正常清理。
+func _release_if_empty() -> void:
+	for member: Enemy in members:
+		if is_instance_valid(member) and member.is_inside_tree():
+			return
+	queue_free()
+
 ## Stable grid and ring slots; four Weilong occupy center with twelve Yaoguai around them.
 func formation_offsets() -> Array[Vector2]:
 	var offsets: Array[Vector2] = []

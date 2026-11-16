@@ -19,6 +19,7 @@ const AIR_FACING_HOLD: float = 0.3 ## 飞行单位转身后保持朝向的秒数
 var _air_facing_left: float = 0.0 ## 飞行单位转身保持的剩余时间。
 var _trace_left: float = 0.0 ## Visible shot feedback duration.
 var _trace_end: Vector2 = Vector2.ZERO ## Local trace destination.
+var _small_machine: bool = false ## 妖怪和第三层小车启用高亮反馈。
 var _blasted: bool = false ## 第五层自爆虫：主动自爆与死亡爆炸只结算一次。
 var _clear_check_left: float = 0.0 ## 清障判断节流（秒）。
 var _cached_blocker: Node2D = null ## 上次判定的堵路残骸。
@@ -122,6 +123,9 @@ func _ready() -> void:
 		var stealth_seconds: float = ReinforcementCatalog.entry_stealth_seconds(_unit_template())
 		if stealth_seconds > 0.0:
 			apply_stealth(stealth_seconds) ## 奇兵：从实际入场开始计时，排队不消耗
+	_small_machine = actor_data.actor_id == "yaoguai" or actor_data.actor_id.begins_with("l3_") and actor_data.actor_id.ends_with("_cart")
+	if _small_machine:
+		_enable_bright_hit()
 	animated_sprite.offset = actor_data.visual_offset
 	if is_air:
 		animated_sprite.position.y = -7.0
@@ -198,6 +202,7 @@ func _get_speed() -> float:
 ## Keep formation and march goals active between combat bursts; never teleport around obstacles.
 func _physics_process(delta: float) -> void:
 	if is_dead:
+		_update_hit_blink(delta)
 		return
 	var layer: int = 4 | (0 if is_air or on_platform else 256 if team == "enemy" else 128)
 	if collision_layer != layer:
@@ -654,6 +659,16 @@ func _die() -> void:
 		touch_damage_area.set_deferred("monitoring", false)
 		_play_death_animation()
 		get_tree().create_timer(DEATH_RELEASE_FALLBACK).timeout.connect(queue_free)
+
+## 小车逐帧倒塌后淡出，妖怪用现有受损姿势下坠。
+func _play_death_animation() -> void:
+	super._play_death_animation()
+	if not _small_machine or is_queued_for_deletion():
+		return
+	if is_air:
+		_animate_drone_crash()
+	else:
+		create_tween().tween_property(animated_sprite, "modulate:a", 0.0, 0.10).set_delay(0.275)
 
 ## Support never drops pickups, even on death animation callbacks.
 ## 敌军委托父类统一概率：原掉落与W赏金之后只施加一次藏品加成，保留大奖特例。

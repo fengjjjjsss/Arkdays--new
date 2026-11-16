@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "术士"
-max_hp = 13
+max_hp = 11
 move_speed = 28.0
 collision_radius = 5.0
 defense = 1

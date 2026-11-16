@@ -75,7 +75,7 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 	claims[boss_id] = result
 	return result
 
-## 早层房间由EarlyFloorFlow安装共用搜刮页；第四层Boss房自带搜刮页，清场后统一发放。
+## 识别早层共用搜刮页、第三层Boss搜刮与第四层终局搜刮。
 static func _has_loot_page(boss: Node) -> bool:
 	var room: Node = _room(boss)
 	if room == null:
@@ -83,7 +83,9 @@ static func _has_loot_page(boss: Node) -> bool:
 	var flow: Node = room.get_node_or_null("EarlyFloorFlow")
 	if flow != null and flow.get("loot_ui") != null:
 		return true
-	return room.get_node_or_null("Chapter4LootUI") != null and room.get_node_or_null("Chapter4Finale") != null
+	if room.get_node_or_null("Chapter4LootUI") == null:
+		return false
+	return room.get_node_or_null("Chapter4Finale") != null or (room.has_method("has_boss_drop_loot") and bool(room.call("has_boss_drop_loot")))
 
 ## 兼容敌人位于编队子节点中，定位房间。
 static func _room(boss: Node) -> Node:

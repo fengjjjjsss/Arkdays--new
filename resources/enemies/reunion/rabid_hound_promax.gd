@@ -169,7 +169,10 @@ func _apply_resolved_damage(amount: float, source: Player = null, kind: StringNa
 
 ## 只在致死时结算专属掉落，播放倒地动画并由基类释放波次占位。
 func _die() -> void:
+	if is_dead:
+		return
 	BOSS_DROPS.settle(self, BOSS_ID)
+	_spawn_boss_pickups.call_deferred(global_position)
 	_hud.stop_low_hp_tween()
 	_hud.hide()
 	super._die()

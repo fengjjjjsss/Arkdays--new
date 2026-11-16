@@ -36,7 +36,7 @@ enemy_scene = ExtResource("s3")
 [sub_resource type="Resource" id="E1_2"]
 script = ExtResource("3_entry")
 enemy_scene = ExtResource("s4")
-count = 2
+count = 1
 
 [sub_resource type="Resource" id="G1"]
 script = ExtResource("2_group")

@@ -3,15 +3,49 @@
 [ext_resource type="Script" path="res://resources/config/chapter4_actor_config.gd" id="1"]
 [ext_resource type="Texture2D" path="res://resources/texture/floor3/l3_bomb_cart.png" id="2"]
 
+[sub_resource type="AtlasTexture" id="Frame_0"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame_1"]
+atlas = ExtResource("2")
+region = Rect2(96, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame_2"]
+atlas = ExtResource("2")
+region = Rect2(192, 0, 96, 96)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame_3"]
+atlas = ExtResource("2")
+region = Rect2(288, 0, 96, 96)
+filter_clip = true
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_cart"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("2")
+"texture": SubResource("Frame_0")
 }],
 "loop": true,
 "name": &"move",
 "speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Frame_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame_3")
+}],
+"loop": false,
+"name": &"death",
+"speed": 8.0
 }]
 
 [resource]
@@ -25,8 +59,8 @@ scales_with_room_multiplier = false
 enemy_frames = SubResource("SpriteFrames_cart")
 attacks_enabled = false
 attack_damage = 0.0
-visual_scale = 1.0
-visual_offset = Vector2(0, -9)
+visual_scale = 0.3333333333
+visual_offset = Vector2(0, -27)
 touch_damage = 0.0
 attack_range = 22.0
 weapon_mode = "proximity_blast"

@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://t1lh7lwx73al" path="res://scene/player.tscn" id="5"]
 [ext_resource type="Script" uid="uid://c3g7odkkc2vry" path="res://scene/floor2/floor2_room.gd" id="6"]
 [ext_resource type="PackedScene" path="res://scene/tactical_platform.tscn" id="7"]
-[ext_resource type="Resource" path="res://resources/config/chapter3_level_4.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/config/battle_chapter3_level_4.tres" id="8"]
 
 [sub_resource type="TileSetAtlasSource" id="RedGate"]
 texture = ExtResource("3")

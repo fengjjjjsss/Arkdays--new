@@ -11,7 +11,7 @@
 script = ExtResource("1")
 enemy_type = 5
 display_name = "炮手"
-max_hp = 13
+max_hp = 11
 move_speed = 26.0
 collision_radius = 6.0
 defense = 1

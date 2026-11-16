@@ -1,3 +1,4 @@
+## ===== 波次调度与同场敌人登记 =====
 extends Node
 class_name WaveSpawner
 
@@ -23,11 +24,17 @@ signal scheduled_waves_cleared() ## Ordinary schedule finished; resident bosses 
 ## Key mechanics:
 ##   - Multi-spawn-point parallel: each SpawnGroup has independent timer
 ##   - Patrol system: SpawnGroup can specify checkpoint list + loop count
-##   - Global spawn interval: SPAWN_INTERVAL controls all enemy spawn timing
+##   - 战斗模式第二层另外限制场上人数，并错开不同出生点。
 ## =============================================================================
 
 # ---------- Constants ----------
 const SPAWN_INTERVAL: float = 1.0
+const LAYER2_MAX_LIVING: int = 12
+const LAYER2_GROUP_INTERVAL: float = 1.5
+const LAYER2_SPAWN_GAP: float = 0.65
+const SENTINEL_MAX_ESCORTS: int = 7
+const SENTINEL_GROUP_INTERVAL: float = 2.0
+const SENTINEL_SPAWN_GAP: float = 1.0
 const INTER_WAVE_SECONDS: float = 1.0 ## 大波次之间统一等待1秒；首波保留配置开场等待。
 
 # ---------- Exports ----------
@@ -61,6 +68,10 @@ class GroupState:
 	var done: bool = false
 
 var _group_states: Array[GroupState] = []
+var _max_living: int = 0 ## 0 保留各出生点并行出怪。
+var _group_interval: float = SPAWN_INTERVAL
+var _spawn_gap: float = 0.0 ## 同一房内不同出生点之间的最短间隔。
+var _spawn_gap_left: float = 0.0
 var _wave_spawned: int = 0 ## 本波已实际出生的敌人数；危机减员不省略每波首只。
 var _crisis_owed: float = 0.0 ## 危机等级累计应减的普通敌人数，满1省略一个出生槽。
 
@@ -69,7 +80,19 @@ var _crisis_owed: float = 0.0 ## 危机等级累计应减的普通敌人数，�
 # Lifecycle
 # =============================================================================
 
+## 在首波启动前按实际地图启用第二层出怪节奏，含无存档直达。
 func _ready() -> void:
+	var room_path: String = get_parent().scene_file_path
+	if room_path.begins_with(RunMode.BATTLE_ROOT + "layer2/"):
+		_max_living = LAYER2_MAX_LIVING
+		_group_interval = LAYER2_GROUP_INTERVAL
+		_spawn_gap = LAYER2_SPAWN_GAP
+	if RunMode.content_scene(room_path) == RunMode.LAYER2_BOSS_ROOM and _max_living > 0:
+		_max_living -= 1 ## 第一阶段驻场的百夫长独占一个位置。
+	if room_path == RunMode.LAYER2_SENTINEL_ROOM:
+		_max_living = SENTINEL_MAX_ESCORTS
+		_group_interval = SENTINEL_GROUP_INTERVAL
+		_spawn_gap = SENTINEL_SPAWN_GAP
 	if not enabled:
 		return
 	if level_config == null or level_config.waves.is_empty():
@@ -160,7 +183,11 @@ func _begin_spawning() -> void:
 	_state = State.SPAWNING
 
 
+## 并行调度保留既有节奏；第二层为所有门共用一个出生间隔。
 func _process_spawning(delta: float) -> void:
+	if _max_living > 0:
+		_process_paced_spawning(delta)
+		return
 	var all_done: bool = true
 	for gs in _group_states:
 		if gs.done or gs.group == null:
@@ -173,6 +200,32 @@ func _process_spawning(delta: float) -> void:
 
 	if all_done:
 		_on_wave_spawning_done()
+
+
+## 优先发放等待最久的出生组，满员时只等待，腾位后也按间隔逐个出场。
+func _process_paced_spawning(delta: float) -> void:
+	var next: GroupState = null
+	_spawn_gap_left -= delta
+	for gs: GroupState in _group_states:
+		if gs.done or gs.group == null or gs.entry_index >= gs.group.spawn_entries.size():
+			continue
+		gs.timer -= delta
+		if next == null or gs.timer < next.timer:
+			next = gs
+	if next == null:
+		_on_wave_spawning_done()
+		return
+	if next.timer > 0.0 or _spawn_gap_left > 0.0:
+		return
+	var living: int = 0
+	for enemy: Enemy in _alive_enemies:
+		if not enemy.is_dead and not enemy.is_queued_for_deletion():
+			living += 1
+	if living >= _max_living:
+		return
+	_spawn_one(next)
+	next.timer = _group_interval
+	_spawn_gap_left = _spawn_gap
 
 
 ## 房间根节点 metadata/enemy_substitutions 把某种敌人（场景文件名）换成另一种（EnemyPaths id）；
