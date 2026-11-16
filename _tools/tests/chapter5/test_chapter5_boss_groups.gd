@@ -277,6 +277,50 @@ func _dropped_units(battle: Variant) -> Array:
 			result.append(unit)
 	return result
 
+## 按已落地的Boss查询房间真正绑定的血条。
+func _hud_for(boss: Node) -> CanvasLayer:
+	return (room.get("_airdrop_boss_huds") as Dictionary).get(boss.get_instance_id()) as CanvasLayer
+
+
+## 固定随机源保证掷中，再走真实Boss死亡和房间清场信号。
+func _kill_with_drop(boss: Node, identity: String) -> String:
+	var drops: Script = load("res://scene/items/collectible_boss_drops.gd") as Script
+	var state: Node = root.get_node("GameState")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	for seed_value: int in range(100):
+		rng.seed = seed_value
+		if rng.randf() < 0.20:
+			rng.seed = seed_value
+			break
+	drops.call("begin", boss)
+	boss.set("current_hp", 0.0)
+	var claim: Dictionary = drops.call("settle", boss, identity, rng)
+	var id: String = str(claim.get("collectible_id", ""))
+	_check(not id.is_empty() and bool(claim.get("pending_loot", false)) and claim.get("loot_key") == room.get("loot_key"), identity + " roll is pending for the current room")
+	_check(not (state.get("collectibles") as Dictionary).has(id), identity + " drop is not granted on death")
+	boss.call("_die")
+	return id
+
+
+## 逐件核对实际奖励清单，并从普通藏品领取接口验证到账。
+func _claim_boss_loot(battle: Node, expected: Array[String]) -> void:
+	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd") as Script
+	var room_key: String = str(room.get("loot_key"))
+	battle.emit_signal("room_completed", "waves")
+	var state: Node = root.get_node("GameState")
+	var owned: Dictionary = state.get("collectibles") as Dictionary
+	var listed: Array[String] = []
+	for entry: Dictionary in rewards.call("items", room_key):
+		if not bool(entry.get("boss_drop", false)):
+			continue
+		var id: String = str(entry.get("collectible_id", ""))
+		listed.append(id)
+		_check(not owned.has(id) and bool(rewards.call("claim_item", room_key, str(entry["id"]))) and int(owned.get(id, 0)) == 1, id + " is granted by claiming the loot entry")
+	listed.sort()
+	expected.sort()
+	_check(listed == expected, "each rolled Boss collectible appears exactly once in the room loot")
+
+
 ## 难图／高难：Boss集团登记为空降、出波跳过；门失守与波次触发、落点不在红门保护区。
 func _test_drops() -> void:
 	var expected: Dictionary = {"hard_1": 1, "hard_2": 1, "hard_3": 1, "hard_4": 1, "extreme_1": 2, "extreme_2": 2, "extreme_3": 2}
@@ -298,6 +342,8 @@ func _test_drops() -> void:
 			hard_drops.call("note_gate_lost", str(door.get("gate_id")))
 			lost.append(str(door.get("gate_id")))
 	_check(str(hard_drops.call("trigger_reason", 0)) == "gate", "hard: second lost blue gate triggers the airdrop")
+	hard_drops.call("step", 0.1)
+	_check((room.get("_airdrop_boss_huds") as Dictionary).is_empty(), "descent ghost does not create a health bar")
 	_check(await _drive_drops(hard, 4.0), "hard: boss group lands after the sky descent")
 	var landed: Array = _dropped_units(hard)
 	_check(landed.size() == 1 and str(landed[0].get("template_id")) == "c5_boss_eyjafjalla_group", "hard: exactly the planned boss group landed")
@@ -316,6 +362,30 @@ func _test_drops() -> void:
 		if is_instance_valid(unit) and str(unit.get_meta(&"chapter5_source", "")) == "wave" and str(unit.get("template_id")).begins_with("c5_boss_"):
 			wave_bosses += 1
 	_check(wave_bosses == 0, "hard: wave 5 no longer sends the boss group through a blue gate")
+	if landed.size() == 1:
+		var boss: Node = landed[0].get("boss") as Node
+		var hud: CanvasLayer = _hud_for(boss)
+		_check(hud != null and hud.visible and (hud.get("_ultimate_bars") as Array).size() == 1, "hard: landing shows health and ultimate charge")
+		if hud != null:
+			boss.set("current_hp", 12.0)
+			room.call("_process", 0.0)
+			var hp: ProgressBar = hud.get_node("Panel/Bar") as ProgressBar
+			_check(is_equal_approx(hp.value, 12.0), "hard: health bar reflects live Boss HP")
+			var doctor: Node = hard.call("attach_doctor", "takeover", 90.0) as Node
+			doctor.call("begin", 90.0)
+			room.call("_process", 0.0)
+			var panel: Control = hud.get_node("Panel") as Control
+			_check(panel.offset_top >= 150.0, "hard: boss bar sits below the takeover HUD")
+			doctor.call("stop", "ended")
+		var id: String = _kill_with_drop(boss, "eyjafjalla")
+		_check(hud != null and not hud.visible, "hard: Boss defeat immediately hides its bar")
+		var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd") as Script
+		var other_key: String = "0:c5_boss_drop_other_test"
+		rewards.call("ensure_loot", other_key, "normal", 0, 4, 0, 5)
+		rewards.call("append_boss_drops", other_key)
+		for entry: Dictionary in rewards.call("items", other_key):
+			_check(not bool(entry.get("boss_drop", false)), "another room cannot consume the pending Boss drop")
+		_claim_boss_loot(hard, [id])
 	## 高难：第3波开始降第一个，第5波开始才降第二个。
 	var extreme: Variant = await _open_map("extreme_1")
 	var extreme_drops: Variant = extreme.get("boss_drops")
@@ -331,6 +401,23 @@ func _test_drops() -> void:
 	_check(await _drive_drops(extreme, 4.0), "extreme: wave 5 triggers the second airdrop")
 	var pair: Array = _dropped_units(extreme)
 	_check(pair.size() == 2 and str(pair[0].get("template_id")) == "c5_boss_chen_group" and str(pair[1].get("template_id")) == "c5_boss_hoshiguma_group", "extreme: two airdrops follow the original wave order")
+	if pair.size() == 2:
+		var first: Node = pair[0].get("boss") as Node
+		var second: Node = pair[1].get("boss") as Node
+		var first_hud: CanvasLayer = _hud_for(first)
+		var second_hud: CanvasLayer = _hud_for(second)
+		_check(first_hud != null and second_hud != null and first_hud.visible and second_hud.visible, "extreme: both living bosses have independent bars")
+		if first_hud != null and second_hud != null:
+			var first_panel: Control = first_hud.get_node("Panel") as Control
+			var second_panel: Control = second_hud.get_node("Panel") as Control
+			var initial_top: float = first_panel.offset_top
+			_check(second_panel.offset_top > first_panel.offset_bottom, "extreme: bars do not overlap")
+			first.set("current_hp", 0.0)
+			first.call("_die")
+			room.call("_process", 0.0)
+			_check(not first_hud.visible and second_hud.visible and is_equal_approx(second_panel.offset_top, initial_top), "extreme: second Boss remains visible and fills the first slot")
+			extreme.emit_signal("room_completed", "occupation")
+			_check(not second_hud.visible, "occupation victory hides the remaining Boss bar")
 	## 高难：第4扇蓝门失守同样可提前触发第二次。
 	var early: Variant = await _open_map("extreme_2")
 	var early_drops: Variant = early.get("boss_drops")
@@ -342,6 +429,18 @@ func _test_drops() -> void:
 			early_drops.call("note_gate_lost", str(door.get("gate_id")))
 			gates += 1
 	_check(str(early_drops.call("trigger_reason", 1)) == "gate", "extreme: fourth lost blue gate triggers the second airdrop")
+	early.set("_current_wave_index", 4)
+	_check(await _drive_drops(early, 4.0), "extreme: second collectible Boss lands")
+	var loot_pair: Array = _dropped_units(early)
+	if loot_pair.size() == 2:
+		var ids: Array[String] = []
+		for unit: Variant in loot_pair:
+			var boss: Node = unit.get("boss") as Node
+			var identity: String = str(boss.get_meta(&"chapter5_boss_id")).trim_prefix("enemy_")
+			ids.append(_kill_with_drop(boss, identity))
+		_claim_boss_loot(early, ids)
+	else:
+		_check(false, "extreme: both collectible Bosses were available")
 	## 全占门暂停：在途虚影撤回，不落地。
 	var hold: Variant = await _open_map("hard_2")
 	hold.set("_current_wave_index", 2)

@@ -20,6 +20,7 @@ class_name BossHud
 
 ## HUD 层号：UI 的 HUD 是 1，关卡名白字是 100
 const HUD_LAYER: int = 8
+const DEFAULT_TOP: float = 12.0 ## 独立血条的默认上边距。
 ## 血条尺寸（px）
 const BAR_SIZE: Vector2 = Vector2(320.0, 8.0)
 ## 与第一/二层一致的像素字体与共享主题
@@ -53,7 +54,7 @@ func setup(enemy: Enemy, hud_name: String) -> void:
 	panel.anchor_right = 0.5
 	panel.offset_left = -160.0
 	panel.offset_right = 160.0
-	panel.offset_top = 12.0
+	panel.offset_top = DEFAULT_TOP
 	panel.offset_bottom = 46.0
 	panel.theme = SHARED_THEME
 	panel.add_theme_constant_override("separation", 4)
@@ -77,6 +78,14 @@ func setup(enemy: Enemy, hud_name: String) -> void:
 	panel.add_child(_bar)
 
 	refresh()
+
+
+## 将整组控件上下平移，用于多条独立Boss血条和接管共存。
+func set_top_offset(top: float) -> void:
+	var panel: VBoxContainer = _bar.get_parent() as VBoxContainer
+	var shift: float = top - panel.offset_top
+	if not is_zero_approx(shift):
+		panel.position.y += shift
 
 
 ## 按当前血量刷新名字与血条（只在初始化与受击时调用，别放 _physics_process）

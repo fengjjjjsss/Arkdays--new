@@ -8,6 +8,8 @@ extends Chapter4Room
 class_name Chapter5Room
 
 const REGISTRY: String = "res://resources/config/chapter5_rooms.json"
+const BOSS_HUD_ROW_HEIGHT: float = 52.0 ## 名字、血量与充能条组成一行。
+const TAKEOVER_BOSS_HUD_TOP: float = 156.0 ## 有接管时为名册和指令气泡留出顶部空间。
 const ENDING_DELAY: float = 2.5 ## 博士败退后到战后剧情的停顿（战斗时钟，暂停时不走）。
 ## 路线深度门槛 -> 主线剧情，按顺序取第一段未看过的。
 const DEPTH_STORIES: Array[Array] = [[3, "chapter5_misha_doubt"], [5, "chapter5_doctor_shadow"], [7, "chapter5_misha_choice"], [9, "chapter5_bomb"]]
@@ -18,6 +20,8 @@ const DEPTH_STORIES: Array[Array] = [[3, "chapter5_misha_doubt"], [5, "chapter5_
 
 var ground_blend_cells: int = 0 ## 本房实际铺下的材质过渡格数。
 var wall_edge_count: int = 0 ## 本房墙体外露描边条数（轮廓层）。
+
+var _airdrop_boss_huds: Dictionary[int, BossHud] = {} ## 已验证落地、仍在场的首领，按落地顺序排列。
 
 ## 子节点入树前登记环境加值，覆盖驻军、后续波次、精英、Boss与堡垒。
 ## 房间根与道具层开启 Y 排序：晶簇/残骸道具与角色、敌人按脚底高低前后遮挡，站在道具前方时不再被盖住头。
@@ -98,6 +102,9 @@ func reward_chapter() -> int:
 func _on_room_completed(reason: String) -> void:
 	var first: bool = not room_cleared
 	super._on_room_completed(reason)
+	if first and room_cleared:
+		for id: int in _airdrop_boss_huds.keys():
+			_remove_airdrop_boss_hud(id)
 	MishaSeize.append_loot(loot_key)
 	if first and room_id == "c5_boss" and reason in ["doctor", "debug"] and not has_node("Chapter4Finale"):
 		var ending: Node = (load("res://scene/chapter4/chapter4_finale.gd") as Script).new() as Node
@@ -126,11 +133,78 @@ const FLOOR_INDEX: int = 5 ## 插曲白名单与回报按第五层独立章节�
 ## 图内有占位指挥官K不算Boss房；Boss、事件伏击与事件挑战照第四层口径排除。
 ## 其后判米莎夺取（MishaSeize），再判博士接管插曲（DoctorTakeover）：三者互斥，一房只占一个插曲名额。
 func _install_interlude(battle: Chapter4Battle, tier: String) -> void:
+	set_process(false)
+	if has_boss_drop_loot() and battle is Chapter5Battle:
+		var gate_battle: Chapter5Battle = battle as Chapter5Battle
+		gate_battle.hostile_event.connect(_on_airdrop_event.bind(gate_battle))
 	if boss_encounter or bool(get_meta(&"event_ambush_battle", false)) or _is_event_challenge():
 		return
 	_install_battle_interlude(battle, tier)
 	MishaSeize.install(self, battle, tier, loot_key, not standalone_preview)
 	DoctorTakeover.install(self, battle, tier, loot_key, route.depth if route != null and not standalone_preview else 0, not standalone_preview)
+
+## 难图与高难共用清场搜刮页，空降干员的专属藏品在清场时加入该页。
+func has_boss_drop_loot() -> bool:
+	return str(descriptor.get("tier", "")) in ["hard", "extreme"]
+
+
+## 只给通过真实落点校验的敌方干员建血条，高难可同时追踪两个独立目标。
+func _on_airdrop_event(key: String, action: String, battle: Chapter5Battle) -> void:
+	if room_cleared or action != "dispatched" or not key.begins_with("boss_drop:"):
+		return
+	var template: String = key.trim_prefix("boss_drop:")
+	for unit: Chapter4Unit in battle.units:
+		if not is_instance_valid(unit) or unit.template_id != template or not unit.has_meta(&"chapter5_boss_drop"):
+			continue
+		var group: Chapter5BossUnit = unit as Chapter5BossUnit
+		if group == null or not is_instance_valid(group.boss) or group.boss.is_dead:
+			continue
+		var id: int = group.boss.get_instance_id()
+		if _airdrop_boss_huds.has(id):
+			continue
+		var hud: BossHud = BossHud.new()
+		_airdrop_boss_huds[id] = hud
+		add_child(hud)
+		hud.setup(group.boss, "AirdropBossHUD_%d" % id)
+		group.boss.defeated.connect(_on_airdrop_boss_defeated.bind(id), CONNECT_ONE_SHOT)
+		set_process(true)
+		_process(0.0)
+		return
+
+
+## 逐帧读取独立血量与充能，现存血条自动补位；调试移除的Boss也会被清理。
+func _process(_delta: float) -> void:
+	var battle: Chapter5Battle = get_node("WaveSpawner") as Chapter5Battle
+	var doctor_hud: CanvasLayer = battle.doctor.hud if is_instance_valid(battle.doctor) else null
+	var top: float = TAKEOVER_BOSS_HUD_TOP if is_instance_valid(doctor_hud) and doctor_hud.visible else BossHud.DEFAULT_TOP
+	for id: int in _airdrop_boss_huds.keys():
+		var boss: Enemy = instance_from_id(id) as Enemy if is_instance_id_valid(id) else null
+		if boss == null or boss.is_dead or boss.is_queued_for_deletion():
+			_remove_airdrop_boss_hud(id)
+			continue
+		var hud: BossHud = _airdrop_boss_huds[id]
+		hud.set_top_offset(top)
+		hud.refresh()
+		top += BOSS_HUD_ROW_HEIGHT
+
+
+## 首领阵亡时只收起它的血条。
+func _on_airdrop_boss_defeated(_boss: Node, id: int) -> void:
+	_remove_airdrop_boss_hud(id)
+
+
+## 清除血条及其低血动画；场上无首领时不再逐帧刷新。
+func _remove_airdrop_boss_hud(id: int) -> void:
+	var hud: BossHud = _airdrop_boss_huds.get(id) as BossHud
+	if hud == null:
+		return
+	_airdrop_boss_huds.erase(id)
+	hud.hide()
+	hud.stop_low_hp_tween()
+	hud.queue_free()
+	if _airdrop_boss_huds.is_empty():
+		set_process(false)
+
 
 ## 第五层白名单战斗插曲（编队替换类）。
 func _install_battle_interlude(battle: Chapter4Battle, tier: String) -> void:

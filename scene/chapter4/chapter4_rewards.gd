@@ -216,6 +216,9 @@ static func append_boss_drops(room_key: String) -> void:
 		var claim: Dictionary = GameState.collectible_boss_claims[boss_id]
 		if not bool(claim.get("pending_loot", false)) or str(claim.get("collectible_id", "")).is_empty():
 			continue
+		## 老档的待领取记录可能没有房间键，按原逻辑在本次搜刮补齐。
+		if str(claim.get("loot_key", room_key)) != room_key:
+			continue
 		claim["pending_loot"] = false
 		claim["loot_key"] = room_key
 		var entry: Dictionary = _add(loot, "collectible", true)

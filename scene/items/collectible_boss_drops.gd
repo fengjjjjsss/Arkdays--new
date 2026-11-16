@@ -69,13 +69,17 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 		## 有清场搜刮页的房间先挂起，由搜刮页列出后玩家领取；没有搜刮页时保持直接入手。
 		if _has_loot_page(boss):
 			result["pending_loot"] = true
+			var room: Node = _room(boss)
+			var room_key: Variant = room.get("loot_key")
+			if room_key is String and not (room_key as String).is_empty():
+				result["loot_key"] = room_key
 		else:
 			CollectibleCatalog.grant(id)
 			_notice(boss, id)
 	claims[boss_id] = result
 	return result
 
-## 识别早层共用搜刮页、第三层Boss搜刮与第四层终局搜刮。
+## 识别早层共用搜刮页，以及后续房间声明的Boss掉落搜刮页。
 static func _has_loot_page(boss: Node) -> bool:
 	var room: Node = _room(boss)
 	if room == null:
