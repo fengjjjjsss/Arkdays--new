@@ -288,7 +288,7 @@ func _physics_process(delta: float) -> void:
 					direct_approach = _ground_segment_clear(global_position, firing_point)
 		elif not strict_formation:
 			destination = combat_target.global_position
-	if combat and team == "enemy" and actor_data.can_mount and not on_platform and not network_steer:
+	if combat and team == "enemy" and actor_data.can_mount and not on_platform and not network_steer and not OPERATOR_FIELDS.airborne(self):
 		if _platform_seek_left <= 0.0:
 			_platform_destination = _platform_approach()
 			_platform_seek_left = 0.2
@@ -303,7 +303,7 @@ func _physics_process(delta: float) -> void:
 		destination = _combat_spacing_goal(destination, combat_target)
 	if is_air:
 		destination = _flight.movement_goal(self, destination)
-	if on_platform or (weapon != null and weapon.kind in ["mortar", "fuse"]):
+	if OPERATOR_FIELDS.airborne(self) or on_platform or (weapon != null and weapon.kind in ["mortar", "fuse"]):
 		velocity = Vector2.ZERO ## 迫击炮架炮与自爆引信期间原地预警。
 	else:
 		var direction: Vector2 = Vector2.ZERO

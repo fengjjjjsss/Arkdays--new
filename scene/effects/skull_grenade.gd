@@ -1,6 +1,9 @@
 ## ===== 友方碎骨榴弹：飞行或天降、一次爆炸、无友伤；防御按 defense_scale 结算 =====
 extends Node2D
+
 class_name SkullGrenade
+
+const W_BOX_EFFECTS: Script = preload("res://scene/combat/w_box_effects.gd")
 
 var source: Player = null ## 实际发射者，用于击杀和输出归因。
 var damage: float = 3.0 ## 基础值由碎骨按 (7 + 加成) × 倍率 写入，不再自带倍率假设。
@@ -112,6 +115,8 @@ func _bounce_enabled() -> bool:
 ## 只遍历敌人，墙体不阻止爆炸范围内的伤害。
 func _apply_explosion() -> void:
 	var accepted: bool = false
+	var kills: int = 0
+	var owner: Player = source if is_instance_valid(source) else null
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
 		if enemy == null or enemy.is_dead or enemy.global_position.distance_to(global_position) > blast_radius:
@@ -119,13 +124,20 @@ func _apply_explosion() -> void:
 		var was_broken: bool = enemy.has_method("has_defense_break") and bool(enemy.call("has_defense_break"))
 		var receipt: int = enemy.damage_receipt_serial
 		CollectibleCombat.on_grenade_hit(enemy, source, was_broken)
-		if damage_kind == &"spell":
+		if has_meta(&"w_basic_projectile"):
+			W_BOX_EFFECTS.hit_basic(self, enemy, owner, damage, damage_kind, W_BOX_EFFECTS.blast_defense_scale(owner, enemy, defense_scale))
+		elif damage_kind == &"spell":
 			enemy.take_spell_damage(damage, source if is_instance_valid(source) else null, magic_ignore)
 		else:
 			enemy._take_damage(damage, source if is_instance_valid(source) else null, damage_kind, false, defense_scale)
 		accepted = accepted or enemy.damage_receipt_serial != receipt
+		if enemy.is_dead and owner != null and enemy.kill_credit() == owner:
+			kills += 1
+			if owner.has_method("record_field_repair_kill"):
+				owner.call("record_field_repair_kill")
 		if not enemy.is_dead:
 			_apply_bone_slash_break(enemy, was_broken)
+	W_BOX_EFFECTS.reward_explosion(owner, kills)
 	## 转进III：命中多人也只返1格；空炸/全部被无敌拒绝不返；发射者已释放则不补发。
 	if refund_on_hit and accepted:
 		refund_on_hit = false

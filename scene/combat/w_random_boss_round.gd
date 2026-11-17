@@ -40,5 +40,5 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	_has_hit = true
 	var shooter: Player = w_source.get_ref() as Player if w_source != null else null
-	enemy._take_damage(damage, shooter, &"projectile")
+	preload("res://scene/combat/w_box_effects.gd").hit_basic(self, enemy, shooter, damage, &"projectile")
 	queue_free()

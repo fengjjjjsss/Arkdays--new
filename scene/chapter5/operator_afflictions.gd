@@ -14,6 +14,8 @@ const RESIST_MARK: Color = Color(0.72, 0.5, 1.0) ## 法抗降低提示（紫色�
 
 var resist_left: float = 0.0 ## 法抗降低剩余秒数。
 var resist_amount: float = 0.0 ## 法抗降低值。
+var _landing_source: WeakRef = null ## 温压落地伤害归属。
+var _landing_damage: float = 0.0 ## 同一段浮空只结算一次落地。
 var airborne_left: float = 0.0 ## 浮空剩余秒数。
 var _room_ref: WeakRef = null ## 施加时所在房间；房间离场即清除。
 
@@ -44,13 +46,16 @@ static func apply_resist_down(unit: Node, seconds: float, amount: float, room: N
 	unit.set_meta(FIELDS.RESIST_KEY, float(node.get("resist_amount")))
 
 ## 浮空：时长取较长者；立即打断进行中的翻滚，速度归零。
-static func apply_airborne(unit: Node, seconds: float, room: Node = null) -> void:
+static func apply_airborne(unit: Node, seconds: float, room: Node = null, landing_source: Node = null, landing_damage: float = 0.0) -> void:
 	if seconds <= 0.0:
 		return
 	var node: Node2D = of(unit, room)
 	if node == null:
 		return
 	node.set("airborne_left", maxf(float(node.get("airborne_left")), seconds))
+	if landing_damage > 0.0 and is_instance_valid(landing_source):
+		node.set("_landing_source", weakref(landing_source))
+		node.set("_landing_damage", landing_damage)
 	unit.set_meta(FIELDS.AIRBORNE_KEY, true)
 	if unit.get("dodge_time_left") != null:
 		unit.set("dodge_time_left", 0.0)
@@ -91,10 +96,20 @@ func _physics_process(delta: float) -> void:
 		if airborne_left <= EPSILON:
 			airborne_left = 0.0
 			unit.remove_meta(FIELDS.AIRBORNE_KEY)
+			_apply_landing_damage(unit)
 	if resist_left <= 0.0 and airborne_left <= 0.0:
 		_finish()
 		return
 	queue_redraw()
+
+## 浮空自然结束才结算落地伤害；死亡与清房不触发。
+func _apply_landing_damage(unit: Node) -> void:
+	var source: Node = _landing_source.get_ref() as Node if _landing_source != null else null
+	var damage: float = _landing_damage
+	_landing_source = null
+	_landing_damage = 0.0
+	if unit.is_in_group(&"enemy") and is_instance_valid(source) and damage > 0.0:
+		unit.call("_take_damage", damage, source)
 
 ## 撤去全部状态与元数据后释放本节点。
 func _finish() -> void:

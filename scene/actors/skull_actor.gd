@@ -1139,12 +1139,33 @@ func _leave_platform() -> void:
 	collision_mask |= 16
 	_sync_grenade_mode()
 
+## 经验修补的未兑换击杀随角色存档，使用布置房间检查点时的进度重试。
+var _field_repair_kills: int = 0
+
+## 只由刺刀与榴弹的实际击杀入口登记。
+func record_field_repair_kill() -> void:
+	var threshold: int = int(_ks_stat("field_repair", "repair_kills"))
+	if threshold <= 0:
+		return
+	_field_repair_kills += 1
+	var rewards: int = floori(float(_field_repair_kills) / float(threshold))
+	if rewards <= 0:
+		return
+	_field_repair_kills %= threshold
+	if current_hp > 0.0 and not is_downed:
+		var maximum: float = float(GameState.get_max_shield_cells(effect_role()))
+		var before: float = shield_cells
+		shield_cells = minf(maximum, shield_cells + float(rewards) * _ks_stat("field_repair", "repair_shield"))
+		if shield_cells > before:
+			shield_changed.emit(shield_cells)
+
 ## 跨房只保留储能/进度/CD（含撤收内部触发CD的剩余战斗秒数）；新房必须重新选择地图高台，撤收II短机会不跨房。
 func capture_role_state() -> Dictionary:
-	return {"grenade_charges": GameState.get_skill_capacity(effect_role()) if _infinite_grenades else grenade_charges, "grenade_recharge": 0.0 if _infinite_grenades else grenade_recharge, "mount_cooldown": mount_cooldown, "withdrawal_cooldown": withdrawal_cooldown_left, "withdrawal_cooldown_total": _withdrawal_cooldown_total}
+	return {"field_repair_kills": _field_repair_kills, "grenade_charges": GameState.get_skill_capacity(effect_role()) if _infinite_grenades else grenade_charges, "grenade_recharge": 0.0 if _infinite_grenades else grenade_recharge, "mount_cooldown": mount_cooldown, "withdrawal_cooldown": withdrawal_cooldown_left, "withdrawal_cooldown_total": _withdrawal_cooldown_total}
 
 ## 重试恢复真实入场储能，不借重新实例化刷满榴弹或撤收CD。
 func restore_role_state(state: Dictionary) -> void:
+	_field_repair_kills = maxi(0, int(state.get("field_repair_kills", 0)))
 	grenade_charges = clampi(int(state.get("grenade_charges", GameState.get_skill_capacity(effect_role()))), 0, GameState.get_skill_capacity(effect_role()))
 	grenade_recharge = maxf(0.0, float(state.get("grenade_recharge", 0.0)))
 	mount_cooldown = maxf(0.0, float(state.get("mount_cooldown", 0.0)))
@@ -1229,6 +1250,8 @@ func _attack_enemy(enemy: Enemy) -> void:
 	if bool(crit["is_crit"]) and enemy.damage_receipt_serial != receipt:
 		_apply_heavy_blade(enemy)
 	if enemy.is_dead:
+		if enemy.kill_credit() == self:
+			record_field_repair_kill()
 		if _ks_stat("bayonet", "stab_kill_charge") > 0.0 and _stab_charge_left <= 0.0:
 			grenade_charges = mini(GameState.get_skill_capacity(effect_role()), maxi(0, grenade_charges) + int(_ks_stat("bayonet", "stab_kill_charge")))
 			_stab_charge_left = _ks_stat("bayonet", "stab_kill_cd")

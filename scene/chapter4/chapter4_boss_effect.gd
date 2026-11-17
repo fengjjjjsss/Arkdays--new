@@ -25,6 +25,8 @@ var controller_ref: WeakRef = null ## Damage bonuses are queried at each actual 
 var kind: String = "dragon" ## User-authored blue sword energy or dark triangular shield.
 var age: float = 0.0 ## Simulation time also drives deterministic cooldowns.
 var active: bool = false ## Death cancellation is immediate, before any query.
+var _friendly: bool = false ## 妙妙枪版本只命中敌人。
+var _launch_direction: Vector2 = Vector2.ZERO ## 妙妙枪由实际开火方向启动。
 var _orbit_angle: float = 0.0 ## Initial throw direction is away from the room center.
 var _heading: Vector2 = Vector2.DOWN ## 四向蛇头朝向。
 var _trail: Array[Vector2] = [] ## 从头至尾的真实世界轨迹，转角不瞬移。
@@ -34,21 +36,37 @@ var _turn_side: float = 1.0 ## 无目标时交替选择左右支路。
 var _dragon_mesh: Node2D = null ## 单独绘制到合成组，避免过弯网格重复叠加透明度。
 var _hit_times: Dictionary = {} ## Target instance ID to earliest next hit time.
 
+## 妙妙枪保留剑气游走和盾牌环绕，沿开火方向初始化。
+func configure_friendly(source: Node, effect_kind: String, direction: Vector2, damage_bonus: float) -> void:
+	_friendly = true
+	_launch_direction = direction
+	source_ref = weakref(source) if is_instance_valid(source) else null
+	kind = effect_kind
+	if kind == "shield":
+		hit_damage = Chapter4BossRules.SHIELD_DAMAGE
+	hit_damage += damage_bonus
+
+## 妙妙枪的弹体在进入地图后才能查询墙面和路径。
+func _ready() -> void:
+	if _friendly and _source_alive():
+		setup(null, source_ref.get_ref(), kind)
+
 ## Register only after attaching to the room; configure both visuals and trajectory.
 func setup(controller: Node, source: Node, effect_kind: String) -> void:
-	controller_ref = weakref(controller)
+	controller_ref = weakref(controller) if is_instance_valid(controller) else null
 	source_ref = weakref(source)
 	kind = effect_kind
 	age = 0.0
 	_hit_times.clear()
 	active = kind in ["dragon", "shield"] and _source_alive()
-	add_to_group("chapter4_boss_effect")
+	if not _friendly:
+		add_to_group("chapter4_boss_effect")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	z_index = 6
 	var caster: Node2D = source as Node2D
 	if caster != null:
 		global_position = caster.global_position
-		_orbit_angle = (caster.global_position - OPEN_FIELD.get_center()).angle()
+		_orbit_angle = _launch_direction.angle() if _friendly else (caster.global_position - OPEN_FIELD.get_center()).angle()
 	if kind == "dragon":
 		_setup_dragon(caster)
 		_create_dragon_composite()
@@ -102,9 +120,9 @@ func _stop() -> void:
 
 ## 从陈身前斩出；剑尾位于本体前缘，剑尖按墙体距离缩短初始长度。
 func _setup_dragon(caster: Node2D) -> void:
-	var facing_value: Variant = caster.get("facing") if caster != null else null
+	var facing_value: Variant = caster.get("facing") if caster != null and not _friendly else null
 	var facing: Vector2 = facing_value if facing_value is Vector2 else Vector2.DOWN
-	_heading = _cardinal(facing)
+	_heading = _cardinal(_launch_direction if _friendly else facing)
 	var room: Node = get_parent()
 	var size_value: Variant = room.get("map_size") if room != null else null
 	if size_value is Vector2i or size_value is Vector2:
@@ -181,7 +199,7 @@ func _choose_heading(clearance: float) -> void:
 	var side: Vector2 = _heading.orthogonal() * _turn_side
 	var nearest: Node2D = null
 	var nearest_distance: float = INF
-	for group: String in ["player", "chapter4_support"]:
+	for group: String in (["enemy"] if _friendly else ["player", "chapter4_support"]):
 		for candidate: Node in get_tree().get_nodes_in_group(group):
 			if not candidate is Node2D or not _eligible(candidate):
 				continue
@@ -269,6 +287,8 @@ func _hit_targets() -> void:
 func _eligible(target: Node) -> bool:
 	if not is_instance_valid(target) or target.is_queued_for_deletion():
 		return false
+	if _friendly:
+		return target.is_in_group(&"enemy") and target.get("is_dead") != true
 	if target.is_in_group("enemy") and not target.is_in_group("chapter4_support"):
 		return false
 	if not target.is_in_group("player") and not target.is_in_group("chapter4_support"):
@@ -298,7 +318,9 @@ func _damage_target(target: Node) -> void:
 		if CombatRules.damage_after_magic_resistance(amount + preload("res://scene/chapter5/chapter5_boss_auras.gd").spell_bonus(source), resistance) > CombatRules.damage_after_defense(amount, defense):
 			damage_kind = &"spell"
 			amount += preload("res://scene/chapter5/chapter5_boss_auras.gd").spell_bonus(source)
-	if target.has_method("take_unit_damage"):
+	if _friendly:
+		(load("res://scene/combat/w_box_effects.gd") as Script).hit_basic(self, target, source, amount, damage_kind)
+	elif target.has_method("take_unit_damage"):
 		target.call("take_unit_damage", amount, damage_kind, "enemy")
 	elif target.has_method("take_damage"):
 		target.call("receive_attack", amount, damage_kind, source) if target.has_method("receive_attack") else target.call("take_damage", amount, damage_kind)

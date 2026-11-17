@@ -9,6 +9,7 @@
 extends Node2D
 class_name SneakBlast
 
+const W_BOX_EFFECTS: Script = preload("res://scene/combat/w_box_effects.gd")
 const BURST_SCRIPT: Script = preload("res://scene/effects/w_box_burst_fx.gd")
 
 var source: Player = null ## 伤害归因（仍是 W）
@@ -31,16 +32,20 @@ func _apply() -> void:
 	if _applied:
 		return
 	_applied = true
+	var kills: int = 0
+	var owner: Player = source if is_instance_valid(source) else null
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
 		if enemy == null or enemy.is_dead:
 			continue
 		if global_position.distance_to(enemy.global_position) > radius:
 			continue
-		enemy._take_damage(damage, source if is_instance_valid(source) else null, &"explosion")
+		enemy._take_damage(damage, owner, &"explosion", false, W_BOX_EFFECTS.blast_defense_scale(owner, enemy))
 		## 赏金（W）：爆炸击杀留痕（奇袭小爆炸也是 W 的爆炸）
-		if enemy.is_dead:
+		if enemy.is_dead and enemy.kill_credit() == owner:
+			kills += 1
 			enemy.set_meta(&"kill_by_explosion", true)
+	W_BOX_EFFECTS.reward_explosion(owner, kills)
 	var burst: Node2D = BURST_SCRIPT.new() as Node2D
 	burst.set("radius", radius)
 	get_parent().add_child(burst)

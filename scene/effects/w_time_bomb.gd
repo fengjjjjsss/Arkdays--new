@@ -1,6 +1,9 @@
 ## ===== W clown box: stationary fuse, enemy-only white shockwave =====
 extends Node2D
 
+const BOX_EFFECTS: Script = preload("res://scene/combat/w_box_effects.gd")
+const AFFLICTIONS: Script = preload("res://scene/chapter5/operator_afflictions.gd")
+
 const BOX_TEXTURE_PATH: String = "res://resources/texture/floor3/w_bomb.png"
 const BURST_SCRIPT: Script = preload("res://scene/effects/w_box_burst_fx.gd")
 var shrapnel_count: int = 0 ## 破片部署快照，8或16发环射。
@@ -14,6 +17,10 @@ var stun_seconds: float = 0.0 ## 震荡：爆炸使敌人晕眩（Boss 由 Actor
 var slow_seconds: float = 0.0 ## 余波：爆炸后留下减速力场
 var slow_multiplier: float = 0.6 ## 余波的减速倍率
 var decoy_radius: float = 0.0 ## 诱饵：吸引敌人的半径（0 = 没有该效果）
+var decoy_limit: int = 0 ## 诱饵同时吸引的上限。
+var decoy_hp_bonus: float = 0.0 ## 诱饵II额外生命。
+var magnetic: bool = false ## 主动放置时可吸附。
+var _attachment: WeakRef = null ## 磁吸宿主与盒子独立释放。
 var decoy_seconds: float = 0.0 ## 诱饵：每次刷新给敌人的吸引时长
 var decoy_hit_interval: float = 0.75 ## 诱饵：盒子全局受击保护间隔（I 0.75 / II 0.375 秒，越短越容易被拆）
 var fuse_hits_required: int = 0 ## 引信：部署时快照的提前引爆所需命中数（I 5 / II 2；0 = 没有引信，子弹不计数）
@@ -39,7 +46,7 @@ func _ready() -> void:
 	add_to_group(&"w_time_bomb")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if is_instance_valid(source):
-		current_hp = source.current_hp
+		current_hp = source.current_hp + decoy_hp_bonus
 		shield_cells = source.shield_cells
 		defense = source.get_defense()
 		magic_resistance = source.get_magic_resistance()
@@ -53,10 +60,49 @@ func _ready() -> void:
 			else:
 				_box.vframes = 4
 			add_child(_box)
+	if magnetic:
+		_attach_nearest_enemy()
 	_update_box_frame()
+
+## 选择离放置点最近的存活敌人。
+func _attach_nearest_enemy() -> void:
+	var nearest: Enemy = null
+	var distance: float = INF
+	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy: Enemy = node as Enemy
+		if enemy == null or enemy.is_dead or enemy.is_queued_for_deletion():
+			continue
+		var gap: float = global_position.distance_squared_to(enemy.global_position)
+		if gap < distance:
+			distance = gap
+			nearest = enemy
+	if nearest != null:
+		_attachment = weakref(nearest)
+		global_position = nearest.global_position
+
+## 返回存活宿主；已死亡的宿主连同盒子一起失效。
+func attached_enemy() -> Enemy:
+	var enemy: Enemy = _attachment.get_ref() as Enemy if _attachment != null else null
+	if is_instance_valid(enemy) and not enemy.is_dead and not enemy.is_queued_for_deletion():
+		return enemy
+	return null
+
+## 在所有引爆入口同步宿主，防止宿主同帧死亡时仍触发爆炸。
+func _sync_attachment() -> bool:
+	if _attachment == null:
+		return true
+	var enemy: Enemy = attached_enemy()
+	if enemy == null:
+		if _claim_finish():
+			queue_free()
+		return false
+	global_position = enemy.global_position
+	return true
 
 ## Keep the last open-box frame visible until the independent smoke disperses.
 func _physics_process(delta: float) -> void:
+	if not _finished and not _sync_attachment():
+		return
 	_decoy_hit_left = maxf(0.0, _decoy_hit_left - delta)
 	fuse -= delta
 	if fuse <= 0.0 and not _exploded and _claim_finish():
@@ -71,26 +117,49 @@ func _physics_process(delta: float) -> void:
 
 ## 诱饵：还没炸的盒子持续吸引附近敌人走向自己（敌人侧只是"移动目标"被改写）。
 func _update_decoy() -> void:
-	if _exploded or decoy_radius <= 0.0 or decoy_seconds <= 0.0:
+	if _finished or decoy_radius <= 0.0 or decoy_seconds <= 0.0 or decoy_limit <= 0:
 		return
+	var slots: int = decoy_limit
+	var candidates: Array[Enemy] = []
+	var host: Enemy = attached_enemy()
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
-		if enemy == null or enemy.is_dead:
+		if enemy == null or enemy == host or enemy.is_dead or enemy.is_queued_for_deletion():
 			continue
-		if global_position.distance_to(enemy.global_position) > decoy_radius:
-			continue
-		if enemy.global_position.distance_to(global_position) <= 18.0:
-			take_damage(enemy.resolve_outgoing_damage(enemy.config.touch_damage * enemy.damage_multiplier), &"melee")
-			if is_queued_for_deletion():
-				return
-		if enemy.has_method("apply_lure"):
-			enemy.call("apply_lure", self, decoy_seconds)
+		var in_range: bool = global_position.distance_squared_to(enemy.global_position) <= decoy_radius * decoy_radius
+		if enemy._lure_target == self and enemy._lure_active():
+			if not in_range or slots <= 0:
+				enemy.clear_lure(self)
+			else:
+				slots -= 1
+				_refresh_lure(enemy)
+		elif in_range and not enemy._lure_active():
+			candidates.append(enemy)
+		if _finished:
+			return
+	if slots <= 0 or candidates.is_empty():
+		return
+	candidates.sort_custom(_lure_nearer)
+	for index: int in range(mini(slots, candidates.size())):
+		_refresh_lure(candidates[index])
+		if _finished:
+			return
+
+## 空闲诱饵名额优先分给近处的敌人。
+func _lure_nearer(a: Enemy, b: Enemy) -> bool:
+	return global_position.distance_squared_to(a.global_position) < global_position.distance_squared_to(b.global_position)
+
+## 只有实际受诱的敌人可贴近拆盒。
+func _refresh_lure(enemy: Enemy) -> void:
+	enemy.apply_lure(self, decoy_seconds)
+	if enemy.config != null and global_position.distance_squared_to(enemy.global_position) <= 18.0 * 18.0:
+		take_damage(enemy.resolve_outgoing_damage(enemy.config.touch_damage * enemy.damage_multiplier), &"melee")
 
 
 ## 引信的实际引爆入口：走一次原爆炸流程（已终结过则返回 false，不重复结算）。
 ## 子弹不直接调它，而是走 receive_fuse_hit() 累计命中，到阈值才由盒子自己调用。
 func detonate_by_fuse() -> bool:
-	if _exploded or not _claim_finish():
+	if _exploded or _finished or not _sync_attachment() or not _claim_finish():
 		return false
 	_exploded = true
 	fuse = minf(fuse, 0.0)
@@ -99,7 +168,7 @@ func detonate_by_fuse() -> bool:
 
 ## 接力：队友定向近战点爆走同一终结门与原爆炸流程（伤害仍归W）；不计引信命中数，已终结返回 false。
 func detonate_by_relay() -> bool:
-	if _exploded or not _claim_finish():
+	if _exploded or _finished or not _sync_attachment() or not _claim_finish():
 		return false
 	_exploded = true
 	fuse = minf(fuse, 0.0)
@@ -145,9 +214,30 @@ func _update_box_frame() -> void:
 ## Defense, attacker attribution and platform-safe knockback stay in the ordinary enemy API.
 func _detonate() -> void:
 	var hit_count: int = 0
+	var kills: int = 0
+	var targets: Array[Enemy] = []
+	var owner: Player = source if is_instance_valid(source) else null
+	var attached: Enemy = attached_enemy()
+	var lift: float = GameState.get_role_series_stat("w", "thermobaric", "lift_seconds") if owner != null else 0.0
+	var landing_damage: float = 0.0
+	if lift > 0.0:
+		var scale: float = GameState.get_role_series_stat("w", "thermobaric", "landing_attack_scale")
+		landing_damage = (1.0 + owner.get_base_effect_attack_bonus() + float(owner.temp_damage_bonus)) * scale
+	var focus: Enemy = owner.w_fixation_target() if owner != null and GameState.get_role_series_stat("w", "fixation", "fixation_transfer") > 0.0 else null
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
 		if enemy == null or enemy.is_dead or global_position.distance_to(enemy.global_position) > radius:
+			continue
+		targets.append(enemy)
+	var kind: StringName = &"spell" if arts_level > 0 else &"explosion"
+	var moved_damage: float = 0.0
+	if focus != null and targets.has(focus):
+		for enemy: Enemy in targets:
+			if enemy != focus:
+				var scale: float = BOX_EFFECTS.blast_defense_scale(owner, enemy)
+				moved_damage += enemy.resolve_received_damage(_damage_for(enemy, attached), kind, false, scale)
+	for enemy: Enemy in targets:
+		if enemy.is_dead:
 			continue
 		hit_count += 1
 		# 惊喜IV：连续 N 段伤害；中途死亡就停止结算剩余段数
@@ -155,9 +245,25 @@ func _detonate() -> void:
 		for hit_index: int in range(land_hits):
 			if enemy.is_dead:
 				break
-			enemy._take_damage(damage, source if is_instance_valid(source) else null, &"spell" if arts_level > 0 else &"explosion")
+			if moved_damage > 0.0 and enemy != focus:
+				break
+			var scale: float = BOX_EFFECTS.blast_defense_scale(owner, enemy)
+			var amount: float = _damage_for(enemy, attached)
+			if enemy == focus and moved_damage > 0.0:
+				## 转移值已扣除原目标的防御，标记目标只为自己的一份伤害结算防御。
+				var own_damage: float = enemy.resolve_received_damage(amount, kind, false, scale)
+				amount = own_damage + moved_damage
+				if kind == &"spell":
+					enemy.take_spell_damage(amount, owner, enemy.get_magic_resistance())
+				else:
+					enemy._take_damage(amount, owner, kind, true)
+			else:
+				enemy._take_damage(amount, owner, kind, false, scale)
+		if lift > 0.0 and not enemy.is_dead:
+			AFFLICTIONS.apply_airborne(enemy, lift, get_tree().current_scene, owner, landing_damage)
 		## 赏金（W）：爆炸击杀留痕——掉落概率加成只认"W 炸死的"
-		if enemy.is_dead:
+		if enemy.is_dead and enemy.kill_credit() == owner:
+			kills += 1
 			enemy.set_meta(&"kill_by_explosion", true)
 		# 惊喜III：爆炸施加破防；已经破防的敌人破防等级 +1
 		if break_levels > 0 and not enemy.is_dead and enemy.has_method("apply_defense_break"):
@@ -176,6 +282,11 @@ func _detonate() -> void:
 			enemy.call("apply_knockback", direction if direction != Vector2.ZERO else Vector2.RIGHT, 40.0)
 		if center_stealth and not enemy.is_dead and global_position.distance_to(enemy.global_position) <= radius * 0.3:
 			enemy.apply_stealth(2.0)
+	if lift > 0.0:
+		_lift_nearby_allies(lift)
+	BOX_EFFECTS.reward_explosion(owner, kills)
+	if is_instance_valid(owner):
+		owner.spawn_nested_boxes.call_deferred(global_position)
 	_spawn_shrapnel.call_deferred()
 	# 余波：爆炸结束后留下短暂冲击区域（半径沿用爆炸半径）
 	if slow_seconds > 0.0:
@@ -193,6 +304,21 @@ func _detonate() -> void:
 	burst.set("radius", radius)
 	get_parent().add_child(burst)
 	burst.global_position = global_position
+
+## 磁吸只提高宿主承受的直接爆炸伤害。
+func _damage_for(enemy: Enemy, attached: Enemy) -> float:
+	if enemy == attached:
+		return damage * GameState.get_role_series_stat("w", "magnetic_bomb", "attached_damage_scale")
+	return damage
+
+## 爆炸内圈的队员和友军支援只浮空，落地伤害只对敌人生效。
+func _lift_nearby_allies(seconds: float) -> void:
+	var room: Node = get_tree().current_scene
+	for group: StringName in [&"player", &"chapter4_support"]:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			var ally: Node2D = node as Node2D
+			if ally != null and ally.global_position.distance_to(global_position) <= radius * 0.3:
+				AFFLICTIONS.apply_airborne(ally, seconds, room)
 
 ## 物理查询结束后生成破片，避免回调中添加Area2D。
 func _spawn_shrapnel() -> void:

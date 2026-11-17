@@ -1,21 +1,31 @@
 ## ===== 妙妙枪：每次独立等概率抽取现有弹体，友方归因和碰撞统一安全配置 =====
 extends RefCounted
 
-const KINDS: Array[String] = ["bullet", "ranged", "reunion_spell", "sarkaz_arrow", "sarkaz_spell", "skull_round", "drone_round", "weilong_round", "boss_round", "grenade", "spell_grenade", "sky_grenade", "mortar", "drone_bomb", "vehicle_shell", "crossbow", "sniper", "car_bullet", "originium_spell", "c4_weilong", "operator_sniper", "fireball", "windball", "spell_windball"]
+const KINDS: Array[String] = ["bullet", "ranged", "reunion_spell", "sarkaz_arrow", "sarkaz_spell", "skull_round", "drone_round", "weilong_round", "boss_round", "grenade", "spell_grenade", "sky_grenade", "mortar", "drone_bomb", "vehicle_shell", "crossbow", "sniper", "car_bullet", "originium_spell", "c4_weilong", "operator_sniper", "fireball", "windball", "spell_windball", "dragon", "shield"]
+
+## 基础值取投射物原型；出手方的成长与临时攻击力在构造时统一相加。
+const BASE_DAMAGE: Dictionary = {
+	"bullet": 1.0, "ranged": 0.5, "reunion_spell": 0.5, "sarkaz_arrow": 1.0,
+	"sarkaz_spell": 1.0, "skull_round": 1.0, "drone_round": 1.0, "weilong_round": 1.0,
+	"boss_round": 0.5, "grenade": 4.0, "spell_grenade": 4.0, "sky_grenade": 4.0,
+	"mortar": 2.0, "drone_bomb": 2.0, "vehicle_shell": 2.5, "crossbow": 1.5,
+	"sniper": 1.5, "car_bullet": 1.0, "originium_spell": 1.5, "c4_weilong": 1.0,
+	"operator_sniper": 1.5, "fireball": 1.5, "windball": 1.0, "spell_windball": 1.5,
+}
 
 ## 返回独立副本，避免外部修改正式抽样池。
 static func kinds() -> Array[String]:
 	return KINDS.duplicate()
 
 ## 每次独立掷骰，允许连续抽到同一种；不以轮转或有限洗牌伪装随机。
-static func fire(source: Player, direction: Vector2, damage: float, muzzle_distance: float = 10.0) -> Node2D:
+static func fire(source: Player, direction: Vector2, damage_bonus: float, muzzle_distance: float = 10.0) -> Node2D:
 	if not is_instance_valid(source) or not source.is_inside_tree() or direction.is_zero_approx():
 		return null
 	var parent: Node = source.get_tree().current_scene
 	if parent == null:
 		return null
 	var kind: String = KINDS[randi_range(0, KINDS.size() - 1)]
-	var projectile: Node2D = create(kind, source, direction, damage)
+	var projectile: Node2D = create(kind, source, direction, damage_bonus)
 	if projectile == null:
 		return null
 	var muzzle: Vector2 = source.global_position + direction.normalized() * muzzle_distance
@@ -25,6 +35,8 @@ static func fire(source: Player, direction: Vector2, damage: float, muzzle_dista
 	parent.add_child(projectile)
 	if projectile is Bullet:
 		(projectile as Bullet).launch_from(source.global_position, muzzle)
+	elif kind in ["dragon", "shield"]:
+		pass ## 入树时由弹体初始化自己的方向和轨迹。
 	elif projectile.has_meta(&"w_arc"):
 		projectile.global_position = projectile.get("landing")
 	elif kind == "sky_grenade":
@@ -37,11 +49,16 @@ static func fire(source: Player, direction: Vector2, damage: float, muzzle_dista
 	return projectile
 
 ## 构造真实弹体；仅原版敌方专属的红弹和曲射炮使用继承适配，保留原画面及飞行行为。
-static func create(kind: String, source: Player, direction: Vector2, damage: float) -> Node2D:
+static func create(kind: String, source: Player, direction: Vector2, damage_bonus: float) -> Node2D:
 	if not KINDS.has(kind) or direction.is_zero_approx():
 		return null
 	var projectile: Node2D = null
 	var aim: Vector2 = direction.normalized()
+	if kind in ["dragon", "shield"]:
+		projectile = (load("res://scene/chapter4/chapter4_boss_effect.gd") as Script).new() as Node2D
+		projectile.call("configure_friendly", source, kind, aim, damage_bonus)
+		return _tag(projectile, kind)
+	var damage: float = float(BASE_DAMAGE[kind]) + damage_bonus
 	if kind == "bullet":
 		var bullet: Bullet = (load("res://scene/bullet.tscn") as PackedScene).instantiate() as Bullet
 		bullet.damage = damage
@@ -107,4 +124,5 @@ static func create(kind: String, source: Player, direction: Vector2, damage: flo
 ## 每发记录实际类型，供回归、清场与调试读取，不改变掉落或角色效果。
 static func _tag(projectile: Node2D, kind: String) -> Node2D:
 	projectile.set_meta(&"w_random_kind", kind)
+	projectile.set_meta(&"w_basic_projectile", true)
 	return projectile

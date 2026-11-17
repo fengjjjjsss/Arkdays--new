@@ -195,12 +195,12 @@ func _test_decoy() -> void:
 	var near2: Node = _dummy(box.global_position + Vector2(100.0, 0.0))
 	var far2: Node = _dummy(box.global_position + Vector2(220.0, 0.0))
 	box.call("_physics_process", 0.016)
-	_check(near2.get("_lure_target") == box, "诱饵：160px 内的敌人被盒子吸引")
+	_check(near2.get("_lure_target") == box, "诱饵：112px 内的敌人被盒子吸引")
 	_check(bool(near2.call("_lure_active")), "诱饵：吸引状态生效")
 	near2.call("set_chase_player")
 	var lured: Vector2 = near2.call("_get_nav_target_position")
 	_check(lured.distance_to(box.global_position) < 1.0, "诱饵：敌人的移动目标变成盒子位置")
-	_check(far2.get("_lure_target") == null, "诱饵：160px 外的敌人不受影响")
+	_check(far2.get("_lure_target") == null, "诱饵：112px 外的敌人不受影响")
 	## 盒子消失后吸引自动失效
 	box.queue_free()
 	await process_frame
@@ -436,7 +436,7 @@ func _data() -> void:
 	_check(int(EffectCatalog.rarity("w_decoy", 1)) == 2 and int(EffectCatalog.rarity("w_decoy", 2)) == 3, "诱饵I 稀有度2、II 稀有度3")
 	_check(is_equal_approx(EffectCatalog.stat("w_fuse", 1, "fuse_hits_required"), 5.0) and is_equal_approx(EffectCatalog.stat("w_fuse", 2, "fuse_hits_required"), 2.0), "引信阈值 5 / 2")
 	_check(is_equal_approx(EffectCatalog.stat("w_fuse", 1, "fuse_bullet_radius"), EffectCatalog.stat("w_fuse", 2, "fuse_bullet_radius")), "引信II 命中半径同I")
-	_check(is_equal_approx(EffectCatalog.stat("w_decoy", 1, "decoy_radius"), 160.0) and is_equal_approx(EffectCatalog.stat("w_decoy", 2, "decoy_radius"), 240.0), "诱饵半径 160 / 240（II 不叠加成 400）")
+	_check(is_equal_approx(EffectCatalog.stat("w_decoy", 1, "decoy_radius"), 112.0) and is_equal_approx(EffectCatalog.stat("w_decoy", 2, "decoy_radius"), 240.0), "诱饵半径 112 / 240（II 独立覆盖I）")
 	_check(is_equal_approx(EffectCatalog.stat("w_decoy", 1, "decoy_hit_interval"), 0.75) and is_equal_approx(EffectCatalog.stat("w_decoy", 2, "decoy_hit_interval"), 0.375), "诱饵拆除间隔 0.75 / 0.375")
 	_check(is_equal_approx(EffectCatalog.stat("w_decoy", 2, "decoy_seconds"), EffectCatalog.stat("w_decoy", 1, "decoy_seconds")), "诱饵II 未列明参数保持原值")
 	_check(str(EffectCatalog.level_row("w_fuse", 1).get("display", "")) == "引信I" and str(EffectCatalog.level_row("w_decoy", 2).get("display", "")) == "诱饵II", "正式名称带等级")
@@ -624,11 +624,22 @@ func _decoy() -> void:
 	_check(bool(gs.call("grant_effect", "w_decoy_1")), "授予诱饵I")
 	var center: Vector2 = w.global_position + Vector2(0, 48)
 	var box: Node2D = _deploy(center)
-	_check(is_equal_approx(float(box.get("decoy_radius")), 160.0) and is_equal_approx(float(box.get("decoy_hit_interval")), 0.75), "诱饵I：160px / 0.75 秒")
-	var inside: Node2D = _dummy(center + Vector2(150, 0))
+	_check(is_equal_approx(float(box.get("decoy_radius")), 112.0) and is_equal_approx(float(box.get("decoy_hit_interval")), 0.75), "诱饵I：112px / 0.75 秒")
+	var inside: Node2D = _dummy(center + Vector2(110, 0))
 	var outside: Node2D = _dummy(center + Vector2(170, 0))
 	box.call("_update_decoy")
-	_check(inside.get("_lure_target") == box and outside.get("_lure_target") == null, "诱饵I：150px 吸引、170px 不吸引")
+	_check(inside.get("_lure_target") == box and outside.get("_lure_target") == null, "诱饵I：110px 吸引、170px 不吸引")
+	var extras: Array[Node2D] = []
+	for index: int in range(15):
+		extras.append(_dummy(center + Vector2(30 + index * 4, 0)))
+	box.call("_update_decoy")
+	var lured: int = 0
+	for enemy: Node2D in extras:
+		if enemy.get("_lure_target") == box:
+			lured += 1
+	_check(lured == 4, "诱饵I共占用5个名额，已受诱的敌人继续保留名额")
+	for enemy: Node2D in extras:
+		enemy.queue_free()
 	var hits_one: int = _count_hits(box)
 	await _clear_boxes()
 	inside.queue_free()
@@ -643,6 +654,17 @@ func _decoy() -> void:
 	outside = _dummy(center + Vector2(250, 0))
 	box.call("_update_decoy")
 	_check(inside.get("_lure_target") == box and outside.get("_lure_target") == null, "诱饵II：230px 吸引、250px 不吸引")
+	_check(is_equal_approx(float(box.get("current_hp")), float(w.get("current_hp")) + 0.5), "诱饵II盒子生命+0.5")
+	extras.clear()
+	for index: int in range(15):
+		extras.append(_dummy(center + Vector2(30 + index * 4, 0)))
+	box.call("_update_decoy")
+	lured = 0
+	for enemy: Node2D in extras:
+		if enemy.get("_lure_target") == box:
+			lured += 1
+		enemy.queue_free()
+	_check(lured == 11, "诱饵II共占用12个名额")
 	var hits_two: int = _count_hits(box)
 	_check(hits_one == 2 and hits_two == 4, "同样 1.5 秒连续攻击：I 被打 %d 次、II 被打 %d 次（II 更易拆）" % [hits_one, hits_two])
 	## 半心伤害与法抗：0.5 物理伤害扣 0.5；法伤被抗到0不扣
@@ -791,7 +813,7 @@ func _effects_case() -> void:
 	_check(bool(gs.call("grant_effect", "w_surprise_3")), "授予惊喜III")
 	box = await _place_box()
 	if box != null:
-		_check(is_equal_approx(float(box.get("radius")), BOX_RADIUS * 1.3), "惊喜III 半径 130%%")
+		_check(is_equal_approx(float(box.get("radius")), BOX_RADIUS * 1.17), "惊喜III 半径 117%%")
 		_check(int(box.get("break_levels")) == 1, "惊喜III 爆炸施加 1 级破防")
 
 	# 5. 惊喜IV：伤害再 +1、连续 3 段

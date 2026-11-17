@@ -181,7 +181,10 @@ func _on_body_entered(body: Node2D) -> void:
 		if enemy == null or enemy.is_dead:
 			return
 		_has_hit = true
-		enemy._take_damage(reflect_damage, reflect_source, damage_kind)
+		if has_meta(&"w_basic_projectile") and is_instance_valid(reflect_source):
+			reflect_source.apply_w_basic_hit(self, enemy, reflect_damage, damage_kind)
+		else:
+			enemy._take_damage(reflect_damage, reflect_source, damage_kind)
 		if chain_reflect and is_instance_valid(reflect_source) and reflect_source.has_method("on_reflected_bullet_hit"):
 			reflect_source.call("on_reflected_bullet_hit", global_position, enemy, damage_kind)
 		queue_free()

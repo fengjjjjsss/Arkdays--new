@@ -235,6 +235,132 @@ func _sprint() -> void:
 			var expected: float = [0.05,0.1,0.2][level-1]
 			_check(is_equal_approx(gs.get_speed_bonus(role),expected), "三角色疾走移速按最高级覆盖")
 
+## 造不会自行行动的真实敌人，保留命中、死亡和击杀事件。
+func _target(point: Vector2, hp: float, defense: float = 0.0) -> Variant:
+	var enemy: Variant = (load(EnemyPaths.scene_path("enemy_basic")) as PackedScene).instantiate()
+	enemy.config = enemy.config.duplicate()
+	enemy.config.defense = defense
+	enemy.position = point
+	room.add_child(enemy)
+	enemy.current_hp = hp
+	enemy.set_physics_process(false)
+	return enemy
+
+## 同一炸弹验证磁吸跟随、宿主倍率与死亡竞争，温压通过真实状态到期结算。
+func _magnetic_and_thermobaric() -> void:
+	gs.reset_run()
+	for id: String in ["w_surprise_1", "w_magnetic_bomb_1", "w_thermobaric_1", "w_thermobaric_2", "w_minds_eye_1", "w_minds_eye_2"]:
+		_check(gs.grant_effect(id), "授予 " + id)
+	w.current_hp = 2.0
+	ks.global_position = Vector2(30, 0)
+	w.global_position = Vector2.ZERO
+	var host: Variant = _target(Vector2(10.0, 0.0), 20.0, 1.0)
+	var other: Variant = _target(Vector2(60.0, 0.0), 20.0, 1.0)
+	var box: Variant = _box()
+	_check(box.attached_enemy() == host, "磁吸选择最近敌人")
+	host.global_position = Vector2(22.0, 0.0)
+	box._physics_process(0.01)
+	_check(box.global_position == host.global_position, "盒子持续跟随宿主")
+	_check(box.detonate_by_fuse(), "磁吸盒可提前引爆")
+	_check(is_equal_approx(host.current_hp, 20.0 - 3.0 * 1.35), "宿主承受1.35倍伤害，心眼II穿透1点防御")
+	_check(is_equal_approx(other.current_hp, 17.0), "其他目标受到正常伤害并吃到心眼")
+	_check(other.has_meta(&"operator_airborne") and ks.has_meta(&"operator_airborne"), "温压将敌人与爆心队友浮空")
+	var affliction: Node = other.get_node("OperatorAfflictions")
+	affliction.call("_physics_process", 1.90)
+	_check(is_equal_approx(other.current_hp, 17.0), "浮空期间没有落地伤害")
+	affliction.call("_physics_process", 0.11)
+	_check(is_equal_approx(other.current_hp, 16.5) and not other.has_meta(&"operator_airborne"), "温压II落地时结算一次W攻击力伤害")
+	box = _box()
+	host._take_damage(99.0, w)
+	_check(not box.detonate_by_fuse() and box.is_queued_for_deletion(), "宿主先死，同帧引信不能引爆")
+	host.queue_free()
+	other.queue_free()
+	await process_frame
+
+## 偏执通过真实射击命中累积，套娃概率用固定随机入口，魔族技艺只统计当次爆炸。
+func _fixation_and_nested() -> void:
+	gs.reset_run()
+	for id: String in ["w_surprise_1", "w_fixation_1", "w_fixation_2", "w_fixation_3", "w_demon_arts_1", "w_nested_box_1", "w_nested_box_2", "w_nested_box_3"]:
+		_check(gs.grant_effect(id), "授予 " + id)
+	w.current_hp = 2.0
+	w.global_position = Vector2.ZERO
+	var focus: Variant = _target(Vector2(22, 0), 100.0)
+	var neighbor: Variant = _target(Vector2(38, 0), 100.0)
+	var base_interval: float = w._get_effective_fire_interval()
+	for index: int in range(6):
+		_check(w._spawn_bullet(Vector2.LEFT), "发射偏执测试弹")
+		var bullet: Variant = room.get_child(-1)
+		bullet.hit_enemy(focus if index < 5 else neighbor)
+	_check(w.w_fixation_target() == focus and is_equal_approx(w._get_effective_fire_interval(), base_interval / 1.3), "连续五次命中锁定并提高攻速")
+	_check(is_equal_approx(neighbor.current_hp, 99.5), "未标记目标的普攻伤害减半，剩余生命%.2f" % neighbor.current_hp)
+	var box: Variant = _box()
+	_check(box.detonate_by_fuse(), "偏执III的盒子引爆")
+	_check(is_equal_approx(focus.current_hp, 89.0) and is_equal_approx(neighbor.current_hp, 99.5), "爆炸伤害转移，标记与邻近目标剩余生命%.2f / %.2f" % [focus.current_hp, neighbor.current_hp])
+	focus._take_damage(200.0, w)
+	_check(w.w_fixation_target() == null, "标记目标死亡立即解除锁定")
+	focus.queue_free()
+	neighbor.queue_free()
+	await process_frame
+	for index: int in range(5):
+		_target(Vector2(33.0, index * 4.0), 1.0)
+	box = _box()
+	var rules: Script = load("res://scene/combat/combat_rules.gd")
+	var seed_value: int = 0
+	while true:
+		rules.set_seed(seed_value)
+		if rules.rng().randf() < 0.12 and rules.rng().randf() < 0.25:
+			break
+		seed_value += 1
+	box.detonate_by_fuse()
+	_check(is_equal_approx(w.current_hp, 2.5), "单次爆炸正好五杀才回复0.5点")
+	rules.set_seed(seed_value)
+	await process_frame
+	var count: int = 0
+	for child: Node in get_nodes_in_group(&"w_time_bomb"):
+		if child.get("source") == w and not child.get("_finished"):
+			count += 1
+			_check(child.global_position == box.global_position, "套娃盒生成于原地")
+			child.queue_free()
+	_check(count == 2, "套娃III命中双盒分支")
+	await process_frame
+
+## 弑君者的真实击杀总线与碎骨的真实斩击、榴弹共享各自角色累计。
+func _kill_rewards_and_roll() -> void:
+	gs.reset_run()
+	for id: String in ["ks_bloodthirst_1", "ks_bloodthirst_2", "ks_quickstep_1", "ks_quickstep_2", "sk_field_repair_1", "sk_field_repair_2"]:
+		_check(gs.grant_effect(id), "授予 " + id)
+	ks.current_hp = 2.0
+	var airborne: Node = ks.get_node_or_null("OperatorAfflictions")
+	if airborne != null:
+		airborne.call("_physics_process", 2.1)
+	ks.dodge_charges = 1
+	_check(ks.request_dodge(Vector2.RIGHT) and is_equal_approx(ks._dodge_duration, 0.32) and is_equal_approx(ks._quickstep_distance_scale, 1.25), "闪身II提速且增加位移")
+	for index: int in range(5):
+		var target: Variant = _target(Vector2(400, index * 10), 1.0)
+		target._take_damage(5.0, ks)
+		ks._mark_crit_kill(target)
+	await process_frame
+	_check(is_equal_approx(ks.current_hp, 3.0), "噬血II经击杀事件累计五次暴击击杀")
+	var body: Node = (load("res://scene/player.tscn") as PackedScene).instantiate()
+	body.set_script(load("res://scene/actors/skull_actor.gd"))
+	var skull: Variant = body
+	room.add_child(skull)
+	skull.set_physics_process(false)
+	skull.shield_cells = 0.0
+	for index: int in range(2):
+		skull.call("_attack_enemy", _target(Vector2(800, index * 10), 0.5))
+	var progress: Dictionary = skull.capture_role_state()
+	skull.restore_role_state(progress)
+	_check(int(progress.get("field_repair_kills", 0)) == 2, "经验修补保留跨房余数")
+	_target(Vector2(990, 0), 0.5)
+	_target(Vector2(1010, 0), 0.5)
+	var grenade: Node2D = load("res://scene/effects/skull_grenade.gd").new()
+	grenade.set("source", skull)
+	grenade.position = Vector2(1000, 0)
+	room.add_child(grenade)
+	grenade.call("_detonate")
+	_check(is_equal_approx(skull.shield_cells, 1.0), "经验修补的两次斩击与两次榴弹击杀合计回复1护盾")
+
 ## 汇总并清理真实音频与角色资源，失败不伪装完成。
 func _run() -> void:
 	gs = root.get_node("GameState")
@@ -250,6 +376,9 @@ func _run() -> void:
 	_thorns()
 	_shelter()
 	_sprint()
+	await _magnetic_and_thermobaric()
+	await _fixation_and_nested()
+	await _kill_rewards_and_roll()
 	room.queue_free()
 	await process_frame
 	gs.reset_run()

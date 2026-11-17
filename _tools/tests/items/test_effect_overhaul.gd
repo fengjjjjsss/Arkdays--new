@@ -116,12 +116,17 @@ func _run() -> void:
 		for enemy: Node in get_nodes_in_group(&"enemy"):
 			if enemy.has_meta(&"jackpot_elite"):
 				saw_elite = true
-				_check(bool(enemy.get("is_elite")) and int(enemy.get("max_hp")) == 6, "jackpot initializes a real elite with doubled health")
+				_check(bool(enemy.get("is_elite")) and str(enemy.scene_file_path) == EnemyPaths.scene_path("enemy_bomber_elite"), "jackpot initializes the opening floor’s explosive elite")
 				var drops_before: int = get_nodes_in_group(&"pickup").size()
 				enemy.call("_try_drop_pickup")
 				_check(get_nodes_in_group(&"pickup").size() == drops_before + 2, "jackpot elite guaranteed two drops")
 				enemy.free()
 	_check(saw_elite and saw_drop, "jackpot exercises both outcomes")
+	var boxes: Script = load("res://scene/combat/w_box_effects.gd")
+	for entry: Array in [[2, 3], [3, 2], [4, 4], [5, 5]]:
+		var elite: Variant = boxes.jackpot_enemy(entry[0], entry[1])
+		_check(elite.config.is_elite and (elite.has_meta(&"chapter4_actor") if int(entry[0]) >= 3 else elite.scene_file_path.contains("/sarkaz/")), "jackpot picks the active floor’s elites")
+		elite.free()
 	gs.call("grant_effect", "w_attack_3")
 	var panel: Node = root.get_node("CharacterPanel")
 	panel.call("_refresh")

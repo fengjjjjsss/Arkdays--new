@@ -42,6 +42,8 @@ var dodge_time_left: float = 0.0 ## 位移剩余时间。
 var dodge_protection_left: float = 0.0 ## 位移后余雾保护。
 var _dodge_dir: Vector2 = Vector2.ZERO
 var _dodge_duration: float = 0.4
+var _quickstep_distance_scale: float = 1.0 ## 本次翻滚位移倍率。
+var _bloodthirst_kills: int = 0 ## 尚未触发回复的暴击击杀数。
 var _attack_elapsed: float = -1.0
 var _attack_cooldown: float = 0.0
 var _attack_dir: Vector2 = Vector2.RIGHT
@@ -174,7 +176,7 @@ func _physics_process(delta: float) -> void:
 	if dodging:
 		var travel_delta: float = minf(delta, dodge_time_left)
 		## 只叠加实际移动输入；静止保持48px翻滚，余势/孤注只放大翻滚位移。
-		velocity = move_input * move_speed + _dodge_dir * (48.0 / _dodge_duration) * next_dodge_scale * (travel_delta / delta)
+		velocity = move_input * move_speed + _dodge_dir * (48.0 / _dodge_duration) * next_dodge_scale * _quickstep_distance_scale * (travel_delta / delta)
 		dodge_time_left = maxf(dodge_time_left - delta, 0.0)
 		_check_roll_through()
 		if dodge_time_left <= 0.0:
@@ -250,6 +252,8 @@ func request_dodge(dir: Vector2) -> bool:
 	dodge_charges -= 1
 	_dodge_dir = dir.normalized()
 	_dodge_duration = 0.25 if sprint_time_left > 0.0 else 0.4
+	_dodge_duration /= maxf(1.0, _ks_stat("quickstep", "roll_speed_scale"))
+	_quickstep_distance_scale = maxf(1.0, _ks_stat("quickstep", "roll_distance_scale"))
 	dodge_time_left = _dodge_duration
 	dodge_protection_left = 0.8 if sprint_time_left > 0.0 else 0.4
 	_roll_through_ids.clear()
@@ -368,6 +372,7 @@ func capture_role_state() -> Dictionary:
 	if role_id == "w":
 		return super.capture_role_state()
 	return {"dodge_charges": dodge_charges, "recharge_elapsed": recharge_elapsed,
+		"bloodthirst_kills": _bloodthirst_kills,
 		"temporary_blood_shield": minf(temporary_blood_shield, shield_cells),
 		"temporary_blood_shield_left": temporary_blood_shield_left,
 		"last_stand_left": last_stand_left, "last_stand_used": last_stand_used,
@@ -380,6 +385,7 @@ func restore_role_state(state: Dictionary) -> void:
 	else:
 		dodge_charges = clampi(int(state.get("dodge_charges", GameState.get_skill_capacity(effect_role()))), 0, GameState.get_skill_capacity(effect_role()))
 		recharge_elapsed = maxf(0.0, float(state.get("recharge_elapsed", 0.0)))
+		_bloodthirst_kills = maxi(0, int(state.get("bloodthirst_kills", 0)))
 		temporary_blood_shield = clampf(float(state.get("temporary_blood_shield", 0.0)), 0.0, shield_cells)
 		temporary_blood_shield_left = maxf(0.0, float(state.get("temporary_blood_shield_left", 0.0)))
 		if temporary_blood_shield_left <= 0.0:
@@ -1591,6 +1597,12 @@ func on_enemy_killed(enemy: Node, killer: Node) -> void:
 		_on_prey_killed(enemy)
 	if not bool(enemy.get_meta(&"killed_by_crit", false)):
 		return
+	var threshold: int = int(_ks_stat("bloodthirst", "crit_kills"))
+	if threshold > 0:
+		_bloodthirst_kills += 1
+		if _bloodthirst_kills >= threshold:
+			_bloodthirst_kills -= threshold
+			receive_healing(_ks_stat("bloodthirst", "crit_kill_heal"))
 	## 乘危阿尔法：暴击击杀"正处于晕眩"的敌人 → 刷新附近其他晕眩敌人的晕眩时间
 	var refresh_radius: float = _ks_stat("exploit_alpha", "stun_refresh_radius")
 	var victim_stunned: bool = enemy.has_method("is_stunned") and bool(enemy.call("is_stunned"))

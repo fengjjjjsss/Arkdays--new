@@ -449,6 +449,8 @@ func _is_off_path() -> bool:
 
 
 func _get_speed() -> float:
+	if OPERATOR_FIELDS.airborne(self):
+		return 0.0
 	if config == null:
 		return 0.0
 	# 虚弱：追击时读追击档，巡逻/接近时读移动档（无虚弱时两者都是 1.0）
@@ -951,6 +953,11 @@ func _die() -> void:
 	_collectible_hits.clear()
 	_collectible_mark.clear()
 	is_dead = true
+	if has_meta(&"w_fixation_marker"):
+		var marker: Node = get_meta(&"w_fixation_marker") as Node
+		if is_instance_valid(marker):
+			marker.queue_free()
+		remove_meta(&"w_fixation_marker")
 	# 击杀事件总线（收刀/血盾/余势/追猎/赏金/骨斩IV 等效果共用）：延迟调用有两个原因——
 	# ①监听者可能加节点（掉落/减速区），而 _die() 常常在物理 flush 期间被调用；
 	# ②监听者的任何错误都不会中断 _die() 的关键路径（否则会留下"死了但不消失"的终态）。
@@ -1386,11 +1393,19 @@ func apply_lure(target: Node2D, seconds: float) -> void:
 	_lure_left = maxf(_lure_left, seconds)
 
 
+## 仅当前盒子可以释放其诱饵名额。
+func clear_lure(target: Node2D) -> void:
+	if _lure_target == target:
+		_lure_target = null
+		_lure_left = 0.0
+		nav_path = PackedVector2Array()
+		nav_repath_timer = 0.0
+
 ## 当前吸引是否生效（盒子被释放或时间到即失效）。
 func _lure_active() -> bool:
 	if _lure_left <= 0.0:
 		return false
-	if not is_instance_valid(_lure_target):
+	if not is_instance_valid(_lure_target) or _lure_target.is_queued_for_deletion() or _lure_target.get("_finished") == true:
 		_lure_target = null
 		_lure_left = 0.0
 		return false

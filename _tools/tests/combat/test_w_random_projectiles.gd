@@ -27,7 +27,7 @@ func _run() -> void:
 	enemy.config.defense = 0.0
 	var hp: float = source.current_hp
 	var kinds: Array[String] = factory.call("kinds")
-	_check(kinds.size() == 24, "全部24种现有弹体/变体入池")
+	_check(kinds.size() == 26, "全部26种现有弹体/变体入池")
 	for kind: String in kinds:
 		var shot: Node2D = factory.call("create", kind, source, Vector2.RIGHT, 1.0) as Node2D
 		_check(shot != null and str(shot.get_meta(&"w_random_kind")) == kind, "构造真实弹体 " + kind)
@@ -41,16 +41,39 @@ func _run() -> void:
 		enemy.current_hp = 100.0
 		if kind == "bullet":
 			shot.call("hit_enemy", enemy)
+		elif kind in ["dragon", "shield"]:
+			_check(not shot.call("_eligible", source), kind + "忽略我方")
+			_check(shot.call("_eligible", enemy), kind + "索敌")
+			shot.call("_damage_target", enemy)
 		elif kind in ["grenade", "spell_grenade", "sky_grenade"] or shot.has_meta(&"w_arc"):
 			shot.call("_detonate")
 		else:
 			shot.call("_on_body_entered", source)
 			_check(not shot.is_queued_for_deletion(), kind + "忽略我方")
 			shot.call("_on_body_entered", enemy)
+		var expected: float = 1.5 if kind in ["ranged", "reunion_spell", "boss_round"] else 5.0 if kind in ["grenade", "spell_grenade", "sky_grenade"] else 4.0 if kind == "dragon" else 3.0 if kind == "shield" else 0.0
+		if expected > 0.0:
+			_check(is_equal_approx(100.0 - enemy.current_hp, expected), kind + "原基础伤害叠加W的攻击加成")
 		_check(enemy.current_hp < 100.0, kind + "实际伤敌")
 		_check(enemy.last_damage_source != null and enemy.last_damage_source.get_ref() == source, kind + "归因W")
 		_check(is_equal_approx(source.current_hp, hp), kind + "无友伤")
 		shot.free()
+	gs.call("grant_effect", "w_attack_1")
+	gs.call("grant_effect", "w_wacky_gun_1")
+	var attack_bonus: float = float(gs.call("get_damage_bonus", "w"))
+	gs.get("collectibles")["C009"] = 1
+	_check(is_equal_approx(float(gs.call("get_damage_bonus", "w")), attack_bonus + 0.5), "妙妙枪发射者的攻击叠加佣兵磨刀石")
+	seed(34)
+	var roll: Node2D = factory.call("fire", source, Vector2.UP, 0.0)
+	var roll_kind: String = str(roll.get_meta(&"w_random_kind"))
+	var damage_property: String = "hit_damage" if roll_kind in ["dragon", "shield"] else "damage"
+	var raw_damage: float = float(roll.get(damage_property))
+	roll.free()
+	seed(34)
+	_check(source._spawn_bullet(Vector2.UP), "W通过自己的射击入口发射妙妙枪")
+	var boosted: Node2D = room.get_child(-1) as Node2D
+	_check(boosted.get_meta(&"w_random_kind") == roll_kind and is_equal_approx(float(boosted.get(damage_property)), raw_damage + attack_bonus + 0.5), "正式妙妙枪弹体同时叠加W的攻击效果和藏品")
+	boosted.free()
 	var seen: Dictionary = {}
 	var repeats: bool = false
 	var previous: String = ""

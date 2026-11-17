@@ -358,6 +358,9 @@ func _physics_process(delta: float) -> void:
 		move_input = Vector2.ZERO
 		shoot_input = Vector2.ZERO
 
+	if preload("res://scene/chapter5/operator_field_effects.gd").airborne(self):
+		move_input = Vector2.ZERO
+
 	# === 第三步：移动 ===
 	velocity = move_input * _get_effective_move_spped()
 	move_and_slide()
@@ -544,12 +547,14 @@ func _spawn_bullet(shoot_direction: Vector2) -> bool:
 	if shoot_direction == Vector2.ZERO:
 		return false
 	if effect_role() == "w" and GameState.get_effect_level("w", "w_wacky_gun") > 0:
-		return preload("res://scene/combat/w_random_projectiles.gd").fire(self, shoot_direction, 1.0 + GameState.get_damage_bonus("w") + float(temp_damage_bonus), bullet_spawn_distance) != null
+		return preload("res://scene/combat/w_random_projectiles.gd").fire(self, shoot_direction, GameState.get_damage_bonus("w") + float(temp_damage_bonus), bullet_spawn_distance) != null
 	var bullet: Bullet = BULLET_SECNE.instantiate() as Bullet
 	if bullet == null:
 		return false
 	bullet.top_level = true  # 脱离父节点变换，在世界坐标中独立飞行
 	bullet.set_damage_source(self)
+	if effect_role() == "w":
+		bullet.set_meta(&"w_basic_projectile", true)
 	bullet.damage = 1.0 + GameState.get_damage_bonus("w") + float(temp_damage_bonus)
 	bullet.pierce_remaining = bullet_pierce
 	bullet.setup(shoot_direction)
@@ -1063,7 +1068,8 @@ func light_foot_multiplier() -> float:
 
 ## 有效射击间隔 = 基础间隔 ÷ 射速倍率（最小 0.01 防止除零）
 func _get_effective_fire_interval() -> float:
-	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * (1.0 + GameState.get_fire_bonus(effect_role())), 0.01)
+	var fixation: float = GameState.get_role_series_stat("w", "fixation", "fixation_fire_bonus") if effect_role() == "w" and w_fixation_target() != null else 0.0
+	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * (1.0 + GameState.get_fire_bonus(effect_role()) + fixation), 0.01)
 
 
 ## 获取当前有效射速倍率（优先级：形态覆盖 > 速射 Buff）
@@ -1421,6 +1427,42 @@ func jackpot_pool_size() -> int:
 		return 0
 	return _jackpot_drop_paths().size()
 
+## 偏执：候选与标记只引用本房敌人，不进入角色存档。
+var _w_fixation_target: WeakRef = null
+var _w_fixation_hits: int = 0
+var _w_fixation_mark: WeakRef = null
+
+## 只返回仍存活的标记目标。
+func w_fixation_target() -> Enemy:
+	var target: Enemy = _w_fixation_mark.get_ref() as Enemy if _w_fixation_mark != null else null
+	if is_instance_valid(target) and not target.is_dead and not target.is_queued_for_deletion():
+		return target
+	return null
+
+## 友方普通投射物从角色处进入W的普通命中结算。
+func apply_w_basic_hit(projectile: Node, enemy: Enemy, damage: float, kind: StringName, defense_scale: float = 1.0) -> void:
+	preload("res://scene/combat/w_box_effects.gd").hit_basic(projectile, enemy, self, damage, kind, defense_scale)
+
+## 同一颗投射物只贡献一次进度；击杀目标的命中可以结束上一条连击。
+func record_w_fixation_hit(enemy: Enemy) -> void:
+	var required: int = int(GameState.get_role_series_stat("w", "fixation", "fixation_hits"))
+	if required <= 0 or w_fixation_target() != null:
+		return
+	if _w_fixation_target == null or _w_fixation_target.get_ref() != enemy:
+		_w_fixation_target = weakref(enemy)
+		_w_fixation_hits = 0
+	_w_fixation_hits += 1
+	if enemy.is_dead or _w_fixation_hits < required:
+		return
+	_w_fixation_mark = weakref(enemy)
+	_w_fixation_hits = 0
+	_w_fixation_target = null
+	var marker: Node2D = preload("res://scene/effects/prey_mark.gd").new()
+	marker.modulate = Color(0.5, 1.0, 0.6)
+	marker.position = Vector2(0.0, -16.0)
+	enemy.add_child.call_deferred(marker)
+	enemy.set_meta(&"w_fixation_marker", marker)
+
 ## Place one bomb without friendly fire; the caller and scene own equipment lifetime.
 func try_place_time_bomb() -> bool:
 	if centurion_stun_left > 0.0 or status.is_stunned():
@@ -1445,6 +1487,16 @@ func try_place_time_bomb() -> bool:
 		return false
 	if GameState.get_effect_level("w", "w_wacky_gun") > 0 and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
 		return false
+	_spawn_clown_box(scene, drop_point, true)
+	bomb_cells -= 1
+	if bomb_recharge_left <= 0.0:
+		bomb_recharge_left = _bomb_recharge_duration()
+	GameState.w_equipment_state = capture_role_state()
+	return true
+
+
+## 实体创建供主动放置和套娃共用，部署时快照当前盒子参数。
+func _spawn_clown_box(scene: Node, drop_point: Vector2, allow_attachment: bool) -> void:
 	var bomb: Node2D = load("res://scene/effects/w_time_bomb.gd").new() as Node2D
 	bomb.set("source", self)
 	bomb.set("shrapnel_count", int(GameState.get_role_series_stat("w", "shrapnel", "shrapnel_count")))
@@ -1455,7 +1507,7 @@ func try_place_time_bomb() -> bool:
 	bomb.set("center_stealth", GameState.get_effect_level("w", "w_surprise") >= 3)
 	bomb.set("afterwave_attack_scale", 0.75 if GameState.get_effect_level("w", "w_aftermath") >= 2 else 1.0)
 	## 惊喜系列参数：I 才有盒子（半径 60%）、II 半径回满并 +1 伤害、
-	## III 再扩 30% 且爆炸施加破防、IV 再 +1 且连续 3 段伤害。
+	## III 半径升到基础值的117% 且爆炸施加破防、IV 再 +1 且连续 3 段伤害。
 	var surprise_level: int = GameState.get_effect_level("w", "w_surprise")
 	var radius_scale: float = GameState.get_effect_stat("w", "blast_radius_scale")
 	bomb.set("radius", W_BOMB_BASE_RADIUS * (radius_scale if radius_scale > 0.0 else 1.0))
@@ -1476,13 +1528,25 @@ func try_place_time_bomb() -> bool:
 	bomb.set("fuse_hits_required", int(round(GameState.get_role_series_stat("w", "fuse", "fuse_hits_required"))))
 	var fuse_radius: float = GameState.get_role_series_stat("w", "fuse", "fuse_bullet_radius")
 	bomb.set("fuse_hit_radius", fuse_radius if fuse_radius > 0.0 else 10.0)
-	bomb.position = drop_point
+	bomb.set("decoy_limit", int(GameState.get_role_series_stat("w", "decoy", "decoy_limit")))
+	bomb.set("decoy_hp_bonus", GameState.get_role_series_stat("w", "decoy", "decoy_hp_bonus"))
+	bomb.set("magnetic", allow_attachment and GameState.get_effect_level("w", "w_magnetic_bomb") > 0)
+	bomb.position = scene.to_local(drop_point) if scene is Node2D else drop_point
 	scene.add_child(bomb)
-	bomb_cells -= 1
-	if bomb_recharge_left <= 0.0:
-		bomb_recharge_left = _bomb_recharge_duration()
-	GameState.w_equipment_state = capture_role_state()
-	return true
+
+## 套娃在原地生成新盒子，保留妙妙枪的单盒限制。
+func spawn_nested_boxes(point: Vector2) -> void:
+	var odds: float = GameState.get_role_series_stat("w", "nested_box", "nested_chance")
+	if odds <= 0.0 or CombatRules.rng().randf() >= odds:
+		return
+	var scene: Node = get_tree().current_scene
+	if scene == null:
+		return
+	var count: int = 2 if CombatRules.rng().randf() < GameState.get_role_series_stat("w", "nested_box", "nested_double_chance") else 1
+	for index: int in range(count):
+		if GameState.get_effect_level("w", "w_wacky_gun") > 0 and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
+			break
+		_spawn_clown_box(scene, point, false)
 
 
 ## 小丑盒子投放点：默认脚下；SquadActor 在揭瓦台上改为准心，返回非有限值表示本次不能投放。
@@ -1540,7 +1604,7 @@ func _spawn_jackpot(point: Vector2) -> void:
 	var scene: Node = get_tree().current_scene
 	if scene == null:
 		return
-	if CombatRules.rng().randf() < 0.5:
+	if CombatRules.rng().randf() >= GameState.get_role_series_stat("w", "jackpot", "jackpot_elite_chance"):
 		var bonus: PickupConfig = _roll_jackpot_config()
 		if bonus == null:
 			return
@@ -1549,17 +1613,13 @@ func _spawn_jackpot(point: Vector2) -> void:
 		scene.add_child(pickup)
 		pickup.global_position = point
 	else:
-		var enemy: Enemy = (load(EnemyPaths.scene_path("enemy_basic")) as PackedScene).instantiate() as Enemy
-		if enemy == null:
-			return
-		enemy.config = enemy.config.duplicate() as EnemyConfig
-		enemy.config.is_elite = true
-		enemy.config.elite_damage_multiplier = 2.0
+		var enemy: Enemy = preload("res://scene/combat/w_box_effects.gd").jackpot_enemy(CollectibleCatalog.current_chapter(), CollectibleCatalog.content_chapter())
 		enemy.nav_mode = Enemy.NavMode.CHASE_PLAYER
 		enemy.set_meta(&"jackpot_elite", true)
 		enemy.set_meta(&"jackpot_drop_pool", _jackpot_drop_paths())
+		enemy.position = scene.to_local(point + Vector2(20.0, 0.0)) if scene is Node2D else point + Vector2(20.0, 0.0)
 		scene.add_child(enemy)
-		enemy.global_position = point + Vector2(20.0, 0.0)
+
 
 ## Equipment carry is distinct from temporary pickup buffs.
 func capture_role_state() -> Dictionary:

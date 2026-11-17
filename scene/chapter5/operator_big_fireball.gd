@@ -88,6 +88,7 @@ func explode() -> void:
 	var source: Node = source_ref.get_ref() as Node if source_ref != null else null
 	var room: Node = room_ref.get_ref() as Node if room_ref != null else null
 	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	var kills: int = 0
 	for node: Node in _targets():
 		var point: Vector2 = (node as Node2D).global_position
 		if point.distance_to(global_position) > blast_radius:
@@ -98,6 +99,8 @@ func explode() -> void:
 		var shielded: bool = AFFLICTIONS.shielded(node)
 		if target_team == &"enemy":
 			strike_enemy(node, damage, source)
+			if node.get("is_dead") == true and node.has_method("kill_credit") and node.call("kill_credit") == source:
+				kills += 1
 		elif is_instance_valid(source) and source.has_method("_hit_unit") and source.get("is_dead") != true:
 			source.call("_hit_unit", node, damage, damage_kind)
 		elif node.has_method("take_unit_damage"):
@@ -107,6 +110,8 @@ func explode() -> void:
 		if shielded:
 			continue
 		AFFLICTIONS.apply_resist_down(node, resist_seconds, resist_amount, room)
+	if kills > 0 and is_instance_valid(source):
+		(load("res://scene/combat/w_box_effects.gd") as Script).reward_explosion(source, kills)
 	_leave_burn_field()
 	_play_blast()
 	queue_free()

@@ -2,12 +2,14 @@
 extends RefCounted
 
 ## 只返回该W仍未终结的最近盒子，不借用其他来源的装备。
-static func nearest_box(actor: Player) -> Node2D:
+static func nearest_box(actor: Player, allow_attached: bool = true) -> Node2D:
 	var nearest: Node2D = null
 	var best: float = INF
 	for node: Node in actor.get_tree().get_nodes_in_group(&"w_time_bomb"):
 		var box: Node2D = node as Node2D
 		if box == null or box.is_queued_for_deletion() or box.get("source") != actor or box.get("_finished") == true or box.get("_exploded") == true:
+			continue
+		if not allow_attached and box.call("attached_enemy") != null:
 			continue
 		var gap: float = actor.global_position.distance_squared_to(box.global_position)
 		if gap < best:
@@ -45,7 +47,7 @@ static func swap(actor: Player) -> bool:
 	var squad: Node = scene.get_node_or_null("MainlineSquad") if scene != null else null
 	if squad != null and squad.get("cinematic") == true:
 		return false
-	var box: Node2D = nearest_box(actor)
+	var box: Node2D = nearest_box(actor, false)
 	if box == null:
 		return false
 	var destination: Vector2 = box.global_position
@@ -112,3 +114,63 @@ static func shrapnel(box: Node2D) -> void:
 		bullet.setup(direction)
 		box.get_parent().add_child(bullet)
 		bullet.launch_from(box.global_position, box.global_position + direction * 8.0)
+
+
+## 同层精英沿用既有场景与兵种配置；战斗模式第三层使用混编罗德岛。
+static func jackpot_enemy(floor_index: int, content_chapter: int) -> Enemy:
+	var keys: Array[String] = ["enemy_bomber_elite"]
+	if content_chapter == 3:
+		keys = ["enemy_sarkaz_archer_elite", "enemy_sarkaz_blade_elite", "enemy_sarkaz_caster_elite", "enemy_sarkaz_greatsword_elite"]
+	elif content_chapter == 2 and floor_index == 2:
+		keys = ["enemy_bomber_elite", "enemy_reunion_rioter_elite", "enemy_reunion_caster_elite"]
+	elif floor_index >= 3:
+		var data: Chapter4ActorConfig = null
+		if floor_index == 5:
+			var ids: Array[String] = ["c5_rhodes_defender_elite", "c5_shelled_elite", "c5_hound_elite", "c5_armored_car_elite"]
+			data = Chapter5UnitCatalog.actor_config(ids[CombatRules.rng().randi_range(0, ids.size() - 1)])
+		else:
+			data = Chapter4UnitCatalog.actor_config("rhodes_elite")
+		var actor: Chapter4Actor = Chapter4Actor.new()
+		actor.configure(data, "enemy", null, Vector2.ZERO)
+		return actor
+	var key: String = keys[CombatRules.rng().randi_range(0, keys.size() - 1)]
+	return (load(EnemyPaths.scene_path(key)) as PackedScene).instantiate() as Enemy
+
+## 心眼扣除实际防御点数，保留敌人的普通伤害入口和伤害下限。
+static func blast_defense_scale(source: Player, enemy: Enemy, base_scale: float = 1.0) -> float:
+	if not is_instance_valid(source) or source.effect_role() != "w":
+		return base_scale
+	var ignore: float = GameState.get_role_series_stat("w", "minds_eye", "blast_defense_ignore")
+	var defense: float = enemy.get_defense()
+	return maxf(0.0, base_scale - ignore / defense) if defense > 0.0 else base_scale
+
+## 一次爆炸达标只回复一次；后续环境伤害不计入同一批击杀。
+static func reward_explosion(source: Player, kills: int) -> void:
+	if not is_instance_valid(source) or source.effect_role() != "w":
+		return
+	var threshold: int = int(GameState.get_role_series_stat("w", "demon_arts", "explosion_kills"))
+	if threshold > 0 and kills >= threshold:
+		source.receive_healing(GameState.get_role_series_stat("w", "demon_arts", "explosion_heal"))
+
+## 普通攻击和妙妙枪共用偏执与藏品命中；一发弹体至多新增一次连击。
+static func hit_basic(projectile: Node, enemy: Enemy, source: Player, damage: float, kind: StringName, defense_scale: float = 1.0) -> void:
+	var w_basic: bool = is_instance_valid(source) and projectile.has_meta(&"w_basic_projectile")
+	var receipt: int = enemy.damage_receipt_serial
+	var target: Enemy = source.w_fixation_target() if w_basic else null
+	var previous_attack: int = CollectibleCombat.begin_basic_attack(source)
+	if target != null and target != enemy and damage > 0.0:
+		## 按正常受伤结果减半，避免0.5的保底伤害抵消偏执代价。
+		var scale: float = GameState.get_role_series_stat("w", "fixation", "fixation_other_damage_scale")
+		var reduced: float = enemy.resolve_received_damage(damage, kind, false, defense_scale) * scale
+		if kind == &"spell":
+			enemy.take_spell_damage(reduced, source, enemy.get_magic_resistance())
+		else:
+			enemy._take_damage(reduced, source, kind, true)
+	else:
+		enemy._take_damage(damage, source, kind, false, defense_scale)
+	CollectibleCombat.end_basic_attack(previous_attack)
+	if w_basic and enemy.damage_receipt_serial != receipt and not projectile.has_meta(&"w_fixation_counted"):
+		projectile.set_meta(&"w_fixation_counted", true)
+		source.record_w_fixation_hit(enemy)
+		if projectile.has_meta(&"w_random_kind") and not projectile is Bullet:
+			source.on_bullet_hit_enemy(enemy, enemy.global_position)

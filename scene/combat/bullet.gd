@@ -210,9 +210,12 @@ func hit_enemy(enemy: Enemy) -> bool:
 	if _has_hit or enemy == null or enemy.is_dead or _pierced_enemies.has(enemy):
 		return false
 	var source: Player = _damage_source.get_ref() as Player if _damage_source != null else null
-	var previous_attack: int = CollectibleCombat.begin_basic_attack(source)
-	enemy._take_damage(damage, source, &"direct", false, defense_scale)
-	CollectibleCombat.end_basic_attack(previous_attack)
+	if has_meta(&"w_basic_projectile") and is_instance_valid(source):
+		source.apply_w_basic_hit(self, enemy, damage, &"direct", defense_scale)
+	else:
+		var previous_attack: int = CollectibleCombat.begin_basic_attack(source)
+		enemy._take_damage(damage, source, &"direct", false, defense_scale)
+		CollectibleCombat.end_basic_attack(previous_attack)
 	## 奇袭（W）：隐匿状态下命中敌人时按概率产生一次小爆炸，由射手决定
 	if is_instance_valid(source) and source.has_method("on_bullet_hit_enemy"):
 		source.call("on_bullet_hit_enemy", enemy, enemy.global_position)
