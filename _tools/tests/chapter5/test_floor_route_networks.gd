@@ -22,6 +22,11 @@ const HIDDEN: String = "res://scene/chapter4/chapter4_hidden.tscn" ## 黑蓑房�
 const ROUTE_NETWORK: String = "res://scene/world/route_network.gd" ## 路线网络导航脚本。
 const CONVOY: String = "strong_group_supply_convoy" ## 双装甲车加八警员：车身最大、成员最多，最容易卡路。
 const SUPPORT: String = "support_placeholder" ## 我方援军小队。
+const LAYER3_ENTRANCES: Dictionary = {
+	"layer3_normal_3": "Blue2",
+	"layer3_extreme_2": "Blue4",
+	"layer3_boss_penguin": "Blue2",
+} ## 回归：门前走廊曾在进门判定区外结束。
 const MARCH_FRAMES: int = 6000 ## 单次行军物理帧上限（4 倍时间流速）。
 const ARRIVE: float = 40.0 ## 编队中心离终点不超过此距离视为抵达。
 const GATHER: float = 160.0 ## 抵达后成员离终点不超过此距离视为未掉队。
@@ -158,6 +163,31 @@ func _march(unit: Node, goal: Vector2) -> Dictionary:
 		unit.process_mode = Node.PROCESS_MODE_DISABLED
 	return {"arrived": arrived, "frames": frames, "escapes": escapes, "stragglers": stragglers, "queries": int(router.get("grid_queries")) - before}
 
+## 用正常夺门目标和进门碰撞判定，验证默认援军能从门前接入据点。
+func _check_blue_entrance(room: Node2D, room_name: String, gate_name: String) -> void:
+	var battle: Node = room.get_node("WaveSpawner")
+	var door: Node2D = room.get_node(gate_name) as Node2D
+	var squad: Node = battle.call("_spawn_unit", SUPPORT, "support", _spawn_point(door), "", "", [], 4211) as Node
+	squad.process_mode = Node.PROCESS_MODE_ALWAYS
+	var total: int = (squad.call("alive_members") as Array).size()
+	var required: int = int(door.get("capture_required"))
+	door.set("capture_required", total + 1)
+	for frame: int in range(600):
+		if not is_instance_valid(squad) or float(door.get("support_progress")) >= float(total):
+			break
+		squad.set("goal_position", battle.call("_route_goal", squad))
+		battle.call("_process_contacts", 1.0 / 60.0)
+		await physics_frame
+	check(total > 0 and is_equal_approx(float(door.get("support_progress")), float(total)),
+		"%s %s admits every reinforcement and counts its entrance" % [room_name, gate_name])
+	door.set("support_progress", 0.0)
+	door.set("capture_required", required)
+	if is_instance_valid(squad):
+		(battle.get("units") as Array).erase(squad)
+		squad.queue_free()
+	await physics_frame
+
+
 ## 双装甲车队从离红门最远的蓝门开往红门，援军小队从红门开往离它最远的蓝门。
 func _marches(room: Node2D, name: String) -> void:
 	var battle: Node = room.get_node("WaveSpawner")
@@ -202,6 +232,8 @@ func _run() -> void:
 		var name: String = path.get_file().get_basename()
 		var room: Node2D = await _enter(path)
 		_static(room, name)
+		if LAYER3_ENTRANCES.has(name):
+			await _check_blue_entrance(room, name, str(LAYER3_ENTRANCES[name]))
 		await _marches(room, name)
 		await _release(room)
 	if only.is_empty():
