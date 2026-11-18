@@ -646,7 +646,7 @@ func receive_boss_damage(amount: float, source: Node = null, kind: StringName = 
 	if is_dead or is_centurion_invulnerable() or amount <= 0.0:
 		return
 	var reflect: bool = boss_role == "hoshiguma" and thorns_left > 0.0 and _target_alive(source)
-	var reduced: float = resolve_received_damage(amount, kind, ignore_defense, defense_scale)
+	var reduced: float = resolve_received_damage(amount, kind, ignore_defense, defense_scale, source)
 	if reduced > 0.0:
 		if shared_pool:
 			if is_instance_valid(controller) and controller.has_method("damage_shared_pool"):

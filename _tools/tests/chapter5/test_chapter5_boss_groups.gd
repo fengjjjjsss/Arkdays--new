@@ -416,6 +416,12 @@ func _test_drops() -> void:
 			first.call("_die")
 			room.call("_process", 0.0)
 			_check(not first_hud.visible and second_hud.visible and is_equal_approx(second_panel.offset_top, initial_top), "extreme: second Boss remains visible and fills the first slot")
+			var state: Node = root.get_node("GameState")
+			_check(not (state.get("collectible_boss_claims") as Dictionary).has("hoshiguma"), "Hoshiguma is still alive; no drop roll yet")
+			second.set("current_hp", 0.0)
+			second.call("_die")
+			_check((state.get("collectible_boss_claims") as Dictionary).has("hoshiguma"), "actual Hoshiguma airdrop defeat freezes a drop roll")
+			_check(not (state.get("collectibles") as Dictionary).has("C073"), "airdrop death does not directly grant Hannya Horn")
 			extreme.emit_signal("room_completed", "occupation")
 			_check(not second_hud.visible, "occupation victory hides the remaining Boss bar")
 	## 高难：第4扇蓝门失守同样可提前触发第二次。

@@ -534,6 +534,10 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	if status.break_stealth() and _role_stat("ambush", "ambush_negate_damage") > 0.0:
 		## 抵消 = 护盾与生命都不掉，也不进无敌帧（否则会白送一段无敌）
 		return
+	amount = CollectibleCombat.reduce_first_blast(self, amount, damage_kind)
+	if amount <= 0.0:
+		_start_invincibility()
+		return
 	# 护盾是伤害池：1 格吸收 1 点（防御已先结算）；溢出部分才进生命值
 	var had_shield: bool = shield_cells > 0.0
 	## C059 免死需要还原受击前的护盾与血盾。
@@ -543,14 +547,12 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	var broke_shield: bool = had_shield and shield_cells <= 0.0
 	if overflow <= 0.0 or (had_shield and has_guardian()):
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
-		CollectibleCombat.on_party_damaged(self)
 		_start_invincibility()
 		return
 	if overflow >= current_hp and _guard_lethal_hit(shield_before, blood_shield_before):
 		return
 	current_hp = maxf(0.0, current_hp - overflow)
 	PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, overflow, current_hp > 0.0)
-	CollectibleCombat.on_party_damaged(self)
 	hp_changed.emit(current_hp)
 	if current_hp <= 0:
 		if not _begin_last_stand():
@@ -751,7 +753,7 @@ func get_attack_radius() -> float:
 func get_attack_interval() -> float:
 	var base: float = melee_interval / 1.35 if attack_override == AttackOverride.SPIN else melee_interval
 	if role_id == "kingslayer":
-		return base / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()) - _ks_stat("long_blade", "blade_attack_penalty"))
+		return base / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()) + CollectibleCombat.full_shield_attack_speed(self) - _ks_stat("long_blade", "blade_attack_penalty"))
 	return base
 
 ## 当前每次近战伤害，突刺期间额外+1，供结算与AI共用。

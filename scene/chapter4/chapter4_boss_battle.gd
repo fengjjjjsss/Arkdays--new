@@ -372,13 +372,15 @@ func damage_shared_pool(amount: float, _source: Node) -> void:
 				boss.call("die_from_shared_pool")
 	_update_boss_hud()
 
-## 共享池归零、两人倒下前，以整场用时结算一次陈／星熊专属藏品掉落。
+## 共享池归零、两人倒下前，以整场用时分别判定两件专属藏品。
 func _settle_boss_drop() -> void:
 	for boss: Node in bosses:
 		if is_instance_valid(boss) and bool(boss.get("shared_pool")) and boss.get("is_dead") != true:
 			boss.set_meta(BOSS_DROPS.STARTED, true)
 			boss.set_meta(BOSS_DROPS.ELAPSED, fight_seconds)
 			BOSS_DROPS.settle(boss, "chen_hoshiguma")
+			if BOSS_DROPS.has_loot_page(boss):
+				BOSS_DROPS.settle(boss, "hoshiguma", null, "chen_hoshiguma")
 			return
 
 ## 优先选被占领门，延迟施法保留可见倒计时并可随来源死亡取消。

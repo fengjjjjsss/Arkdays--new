@@ -19,6 +19,7 @@
     {"id": "C072", "type": "collectible", "target": "C072", "category": "Boss进度", "title": "狂犬疫苗", "condition": "首次击败卡普阿", "stat": "boss_rabid_hound_promax", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C071", "type": "collectible", "target": "C071", "category": "Boss进度", "title": "前进号", "condition": "首次击败“冠军”穿刺手", "stat": "boss_sarkaz_piercer", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C066", "type": "collectible", "target": "C066", "category": "Boss进度", "title": "赤霄·鞘", "condition": "首次击败陈与星熊", "stat": "boss_chen_hoshiguma", "goal": 1, "scope": "event", "check": "immediate"},
+    {"id": "C073", "type": "collectible", "target": "C073", "category": "Boss进度", "title": "般若之角", "condition": "首次击败星熊", "stat": "boss_hoshiguma", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C067", "type": "collectible", "target": "C067", "category": "Boss进度", "title": "快速扩容弹夹", "condition": "首次击败能天使", "stat": "boss_exusiai", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C068", "type": "collectible", "target": "C068", "category": "Boss进度", "title": "先锋光剑", "condition": "首次击败德克萨斯", "stat": "boss_texas", "goal": 1, "scope": "event", "check": "immediate"},
     {"id": "C069", "type": "collectible", "target": "C069", "category": "Boss进度", "title": "火山灰", "condition": "首次击败艾雅法拉", "stat": "boss_eyjafjalla", "goal": 1, "scope": "event", "check": "immediate"},

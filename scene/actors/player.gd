@@ -622,24 +622,25 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 		return
 	# 隐匿在受伤瞬间解除；伏击III 的"抵消这次伤害"读取返回值（P3 接入）
 	status.break_stealth()
+	amount = CollectibleCombat.reduce_first_blast(self, amount, damage_kind)
+	if amount <= 0.0:
+		_start_invincibility()
+		return
 	# 护盾是伤害池：1 格吸收 1 点（防御已先结算）；溢出部分才进生命值
 	var had_shield: bool = shield_cells > 0.0
 	var overflow: float = _absorb_damage_with_shields(amount)
 	var broke_shield: bool = had_shield and shield_cells <= 0.0
 	if overflow <= 0.0:
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
-		CollectibleCombat.on_party_damaged(self)
 		_start_invincibility()
 		return
 	# C005：这一次伤害击破护盾时免疫溢出（护盾本来为 0 则不生效）
 	if had_shield and has_guardian():
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
-		CollectibleCombat.on_party_damaged(self)
 		_start_invincibility()
 		return
 	current_hp = maxf(current_hp - overflow, 0.0)
 	PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, overflow, current_hp > 0.0)
-	CollectibleCombat.on_party_damaged(self)
 	hp_changed.emit(current_hp)
 	if current_hp <= 0:
 		player_died.emit()
@@ -792,8 +793,8 @@ func apply_pickup(config: PickupConfig) -> bool:
 	# --- 效果1：移速 Buff ---
 	if not is_equal_approx(config.move_speed_multiplier, 1.0):
 		currrunt_move_speed_multiplier = base_move_speed_multiplier * maxf(config.move_speed_multiplier, 0.01)
-		speed_buff_time_left = buff_duration
-		effects.append("移速×%.1f（%.1f秒）" % [currrunt_move_speed_multiplier / base_move_speed_multiplier, buff_duration])
+		speed_buff_time_left = buff_duration * (CollectibleCatalog.party_slow_duration_scale() if config.move_speed_multiplier < 1.0 else 1.0)
+		effects.append("移速×%.1f（%.1f秒）" % [currrunt_move_speed_multiplier / base_move_speed_multiplier, speed_buff_time_left])
 		applied = true
 
 	# --- 效果2：射速 Buff（不与形态覆盖同时生效）---
@@ -987,6 +988,7 @@ func _get_ground_layer() -> TileMapLayer:
 ##   rapid — 射速到期 → 恢复 DEFAULT_FIRE_RATE_MULTIPULIER
 ##   form  — 形态到期 → 恢复 NORMAL + NORMAL，停止螺旋弹幕
 func _update_pickup_effects(delta: float) -> void:
+	_collect_extended_pickups()
 	# --- 移速 Buff ---
 	if speed_buff_time_left > 0.0:
 		speed_buff_time_left = maxf(speed_buff_time_left - delta, 0.0)
@@ -1069,7 +1071,7 @@ func light_foot_multiplier() -> float:
 ## 有效射击间隔 = 基础间隔 ÷ 射速倍率（最小 0.01 防止除零）
 func _get_effective_fire_interval() -> float:
 	var fixation: float = GameState.get_role_series_stat("w", "fixation", "fixation_fire_bonus") if effect_role() == "w" and w_fixation_target() != null else 0.0
-	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * (1.0 + GameState.get_fire_bonus(effect_role()) + fixation), 0.01)
+	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * (1.0 + GameState.get_fire_bonus(effect_role()) + fixation + CollectibleCombat.full_shield_attack_speed(self)), 0.01)
 
 
 ## 获取当前有效射速倍率（优先级：形态覆盖 > 速射 Buff）
@@ -1138,6 +1140,26 @@ func estimate_threat_damage(target: Vector2, window: float) -> float:
 func get_defense() -> float:
 	return GameState.get_defense_bonus(effect_role()) - GameState.collectible_defense_penalty(effect_role())
 
+
+## 开口帆布包扩大主控的有效拾取边缘，实际领取仍走接触优先与去重。
+func _collect_extended_pickups() -> void:
+	var scale_bonus: float = pickup_reach_scale()
+	if scale_bonus <= 1.0 or current_hp <= 0.0 or get("is_downed") == true:
+		return
+	var shape_node: CollisionShape2D = $CollisionShape2D
+	var body_shape: CircleShape2D = shape_node.shape as CircleShape2D
+	if body_shape == null or shape_node.disabled:
+		return
+	var body_radius: float = body_shape.radius * absf(shape_node.global_scale.x)
+	for node: Node in get_tree().get_nodes_in_group(&"pickup"):
+		if node.has_method("try_collect_extended"):
+			node.call("try_collect_extended", self, shape_node.global_position, body_radius, scale_bonus)
+
+## 载具、高台或效果扩大的独立拾取入口可共用主控倍率。
+func pickup_reach_scale() -> float:
+	if not CollectibleCatalog.has_owned("C077") or not CollectibleCombat.is_controlled_member(self):
+		return 1.0
+	return 1.0 + CollectibleCatalog.owned_parameter("C077", "pickup_reach_bonus")
 
 ## 护盾上限因藏品降低时把当前护盾截到新上限；不补满、不改生命。
 func clamp_shield_to_capacity() -> void:
@@ -1644,7 +1666,7 @@ func receive_centurion_wave(origin: Vector2, push_distance: float = WAVE_PUSH_DI
 		direction = Vector2.DOWN
 	if can_push:
 		# 不再瞬移：只记下位移量，由 _update_centurion_control 逐帧推走（丝滑位移且仍走碰撞）。
-		_begin_displacement(direction * minf(maxf(push_distance, 0.0), WAVE_PUSH_DISTANCE), WAVE_PUSH_DURATION)
+		_begin_displacement(direction * minf(maxf(push_distance, 0.0), WAVE_PUSH_DISTANCE) * CollectibleCatalog.party_knockback_scale(), WAVE_PUSH_DURATION)
 	if _centurion_wave_window <= 0.0:
 		_centurion_wave_hits = 0
 	_centurion_wave_window = 4.0
@@ -1660,10 +1682,10 @@ func receive_centurion_wave(origin: Vector2, push_distance: float = WAVE_PUSH_DI
 			set("dodge_time_left", 0.0)
 
 ## 特种敌人命中后使用既有逐帧位移，推拉过程中暂停主动移速和翻滚位移。
-func receive_forced_displacement(offset: Vector2, duration: float) -> void:
+func receive_forced_displacement(offset: Vector2, duration: float, knockback: bool = true) -> void:
 	if current_hp <= 0.0 or get("is_downed") == true or offset.is_zero_approx():
 		return
-	_begin_displacement(offset, duration)
+	_begin_displacement(offset * (CollectibleCatalog.party_knockback_scale() if knockback else 1.0), duration)
 	_forced_movement = true
 	if self is SquadActor:
 		(self as SquadActor).dodge_time_left = 0.0

@@ -742,6 +742,7 @@ func _make_field(field_kind: StringName) -> Node:
 	node.name = "Field_%s" % String(field_kind)
 	node.set("kind", field_kind)
 	node.set("radius", data.field_radius)
+	node.set("duration", data.skill_duration)
 	node.set("sword_rate", data.sword_rate)
 	node.set("warning", data.sword_warning)
 	node.set("fall", data.sword_fall)

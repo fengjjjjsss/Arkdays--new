@@ -946,6 +946,7 @@ func _update_rescue(delta: float) -> void:
 			state["progress"] = minf(rescue_duration, float(state["progress"]) + delta * (MishaActor.RESCUE_RATE if misha_helping else 1.0))
 			if float(state["progress"]) >= rescue_duration:
 				member.call("revive", CollectibleCatalog.rescue_revive_health())
+				CollectibleCombat.on_manual_rescue(helper as Player)
 				_rescue_states.erase(key)
 				continue
 		else:

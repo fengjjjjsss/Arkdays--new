@@ -61,6 +61,13 @@
         "fast_seconds": 150.0,
         "slow_seconds": 420.0
       },
+      "hoshiguma": {
+        "collectible_ids": [
+          "C073"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
+      },
       "exusiai": {
         "collectible_ids": [
           "C067"
@@ -1108,13 +1115,10 @@
       "collectible_id": "C066",
       "display_name": "赤霄·鞘",
       "rarity": "特殊",
-      "description": "队员受到伤害后，其下一次攻击附带拔刀斩：对周围敌人造成2.5点物理伤害并使其破防。每名队员冷却6秒。",
-      "effect_type": "sheath_counter",
+      "description": "全队攻击力+0.5。主控角色对敌人造成弱点伤害，取物理与法术两种结算中伤害较高的一种。",
+      "effect_type": "weakpoint_damage",
       "effect_parameters": {
-        "damage": 2.5,
-        "radius": 72.0,
-        "cooldown": 6.0,
-        "window_seconds": 4.0
+        "attack_bonus": 0.5
       },
       "enabled": true,
       "acquisition_pool": "boss",
@@ -1234,6 +1238,135 @@
       "unique": true,
       "phase": 4,
       "boss_id": "rabid_hound_promax"
+    },
+    {
+      "collectible_id": "C073",
+      "display_name": "般若之角",
+      "rarity": "特殊",
+      "description": "全队防御力+1。伤害低于主控角色防御力的敌方子弹命中主控时，有50%概率免伤并反弹。",
+      "effect_type": "hannya_reflection",
+      "effect_parameters": {
+        "defense_bonus": 1.0,
+        "reflection_chance": 0.5
+      },
+      "enabled": true,
+      "acquisition_pool": "boss",
+      "icon_path": "res://resources/texture/collectibles/c073.tres",
+      "unique": true,
+      "phase": 4,
+      "boss_id": "hoshiguma"
+    },
+    {
+      "collectible_id": "C074",
+      "display_name": "擦净的护目镜",
+      "rarity": "普通",
+      "description": "全队受到的减速效果持续时间缩短25%。",
+      "effect_type": "slow_duration",
+      "effect_parameters": {
+        "slow_duration_reduction": 0.25
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c074.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C075",
+      "display_name": "缓冲鞋垫",
+      "rarity": "普通",
+      "description": "全队被敌人击退的距离缩短25%。",
+      "effect_type": "knockback_resistance",
+      "effect_parameters": {
+        "knockback_distance_reduction": 0.25
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c075.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C076",
+      "display_name": "防爆衬片",
+      "rarity": "普通",
+      "description": "每场战斗中，主控首次受到爆炸伤害时，伤害降低0.5。",
+      "effect_type": "first_blast_guard",
+      "effect_parameters": {
+        "first_blast_reduction": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c076.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C077",
+      "display_name": "开口帆布包",
+      "rarity": "普通",
+      "description": "主控拾取即时道具的范围扩大25%。",
+      "effect_type": "pickup_reach",
+      "effect_parameters": {
+        "pickup_reach_bonus": 0.25
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c077.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C078",
+      "display_name": "轮值袖章",
+      "rarity": "普通",
+      "description": "主控护盾全满且有至少1点护盾时，攻击速度提高10%。",
+      "effect_type": "full_shield_attack_rate",
+      "effect_parameters": {
+        "full_shield_attack_speed": 0.1
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c078.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C079",
+      "display_name": "急救训练证",
+      "rarity": "普通",
+      "description": "每场战斗第一次手动救起队友时，施救者恢复0.5护盾。",
+      "effect_type": "first_manual_rescue",
+      "effect_parameters": {
+        "rescue_shield": 0.5
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c079.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C080",
+      "display_name": "空白收据",
+      "rarity": "普通",
+      "description": "离开一家从未消费过的商店时，获得3源石锭。每家商店限一次。",
+      "effect_type": "shop_exit_income",
+      "effect_parameters": {
+        "shop_exit_ingots": 3
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c080.tres",
+      "unique": true,
+      "phase": 4
+    },
+    {
+      "collectible_id": "C081",
+      "display_name": "折角战报",
+      "rarity": "普通",
+      "description": "清空战斗房间时，若本场没有队员倒地，额外获得2源石锭。",
+      "effect_type": "clean_clear_income",
+      "effect_parameters": {
+        "clean_clear_ingots": 2
+      },
+      "enabled": true,
+      "icon_path": "res://resources/texture/collectibles/c081.tres",
+      "unique": true,
+      "phase": 4
     },
     {
       "collectible_id": "hot_water_kettle",

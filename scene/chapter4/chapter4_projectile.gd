@@ -236,6 +236,12 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.has_meta(&"damage_volume_center") and is_inf(float(body.call("damage_segment_fraction", global_position, global_position, hit_radius * size_multiplier + 0.0001))):
 		return ## Reflected body signals must not turn the navigation feet into a second hurtbox.
 	damage = _enemy_damage_at_hit()
+	if body is Player:
+		## 共享弹体只判定一次般若之角；反弹成功时不播放受击特效。
+		super._on_body_entered(body)
+		if not reflected:
+			_show_impact(global_position)
+		return
 	_show_impact(global_position)
 	if reflected:
 		super._on_body_entered(body)
@@ -247,8 +253,6 @@ func _on_body_entered(body: Node2D) -> void:
 		_has_hit = true
 		body.take_unit_damage(damage, damage_kind, attacker_team)
 		queue_free()
-	elif body is Player:
-		super._on_body_entered(body)
 	elif body is Enemy:
 		_has_hit = true
 		body._take_damage(damage, null, damage_kind)

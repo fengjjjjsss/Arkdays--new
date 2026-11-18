@@ -321,6 +321,8 @@ func _transition(destination: String, previous: Dictionary) -> void:
 		shop_ui.close_shop()
 	var error: Error = preload("res://scene/world/room_transition.gd").go(destination)
 	if error == OK:
+		if shop_ui != null:
+			Chapter4Shop.award_empty_receipt(loot_key)
 		Chapter4Rewards.abandon(loot_key)
 	else:
 		GameState.early_floor_route_state = previous

@@ -204,6 +204,21 @@ func _on_body_entered(body: Node2D) -> void:
 			_set_blink_enabled(true)
 
 
+## 帆布包只扩大正常接触距离，额外触及的道具沿墙线验证后再领取。
+func try_collect_extended(collector: Player, center: Vector2, body_radius: float, multiplier: float) -> void:
+	if _pickup_claimed or is_queued_for_deletion() or config == null:
+		return
+	var shape: CollisionShape2D = $CollisionShape2D
+	var circle: CircleShape2D = shape.shape as CircleShape2D
+	if circle == null:
+		return
+	var reach: float = (body_radius + circle.radius * absf(shape.global_scale.x)) * multiplier
+	if center.distance_squared_to(shape.global_position) > reach * reach:
+		return
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(center, shape.global_position, 1)
+	if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+		try_collect_remote(collector)
+
 ## 远程吸取先结算真实接触者；新掉落的碰撞信号可能尚未刷新，不能只读重叠缓存。
 func try_collect_remote(collector: Player) -> bool:
 	if _pickup_claimed or is_queued_for_deletion() or config == null or collector == null:

@@ -1,4 +1,4 @@
-## ===== 危机等级：倍率取整、减员、搜刮加成、第四层Boss搜刮、解锁存档与C066 =====
+## ===== 危机等级：倍率取整、减员、搜刮加成、第四层Boss搜刮、解锁存档与C066/C073 =====
 ## 运行: godot --headless --path . --script res://_tools/tests/systems/test_crisis_levels.gd
 ##
 ## 纯配置与奖励账本先测；存档只写独立测试目录；C066、敌方生命与受伤用真实第三章三人房。
@@ -320,6 +320,14 @@ func _profile_case() -> void:
 	_check(int(saves.call("crisis_unlocked")) == 1 and int(_gs.get("crisis_unlocked_this_run")) == -1, "低于已解锁等级通关不再解锁")
 	unlocks.call("_unlock_next_crisis", 1, _gs)
 	_check(int(saves.call("crisis_unlocked")) == 2 and int(_gs.get("crisis_unlocked_this_run")) == 2, "以最高级通关解锁下一级并通知结算")
+	_gs.set("run_timer_active", true)
+	var permanent: Script = load("res://scene/systems/permanent_unlocks.gd") as Script
+	_check(not bool(permanent.call("collectible_available", "C073")), "首胜前般若之角仍锁定")
+	var fresh: Array = permanent.call("on_boss_defeated", "hoshiguma")
+	_check(fresh.has("C073") and bool(permanent.call("collectible_available", "C073")), "首次击败星熊永久解锁般若之角")
+	_check((permanent.call("on_boss_defeated", "hoshiguma") as Array).is_empty(), "重复击败不重复解锁")
+	_check(not (_gs.get("collectibles") as Dictionary).has("C073"), "永久解锁不直接发放藏品")
+	_gs.set("run_timer_active", false)
 	profile["crisis_unlocked"] = 5
 	unlocks.call("_unlock_next_crisis", 5, _gs)
 	_check(int(saves.call("crisis_unlocked")) == 5, "5级封顶")
@@ -339,7 +347,7 @@ func _profile_case() -> void:
 	_gs.call("reset_run")
 	_check(int(_gs.get("crisis_level")) == 2, "新局重置为默认2级")
 
-## 真实房：敌方生命、敌方攻击与C066。
+## 真实房：敌方生命、敌方攻击与两件Boss藏品。
 func _room_case() -> void:
 	var enemy_scene: PackedScene = load(EnemyPaths.scene_path("enemy_basic")) as PackedScene
 	_level(2)
@@ -365,67 +373,218 @@ func _room_case() -> void:
 		_check(is_equal_approx(10.0 - float(w.get("current_hp")), expected), "%d级真实受击扣血%.1f" % [level, expected])
 	w.set("current_hp", float(w.call("get_max_health")))
 	_level(2)
-	var combat: Script = load("res://scene/items/collectible_combat.gd") as Script
-	_gs.set("collectibles", {"C066": 1})
-	combat.call("reset_transient")
-	var near: Node2D = enemy_scene.instantiate() as Node2D
-	_room.add_child(near)
-	near.set_physics_process(false)
-	near.global_position = w.global_position + Vector2(40, 0)
-	near.set("max_hp", 999)
-	near.set("current_hp", 999.0)
-	var far: Node2D = enemy_scene.instantiate() as Node2D
-	_room.add_child(far)
-	far.set_physics_process(false)
-	far.global_position = w.global_position + Vector2(260, 0)
-	far.set("max_hp", 999)
-	far.set("current_hp", 999.0)
-	var previous: int = int(combat.call("begin_basic_attack", w))
-	near.call("_take_damage", 1.0, w, &"direct", false)
-	combat.call("end_basic_attack", previous)
-	var after_plain: float = float(near.get("current_hp"))
-	var plain_delta: float = 999.0 - after_plain
-	_check(plain_delta <= 1.0, "未受击时普攻不拔刀")
-	w.set("is_invincible", false)
-	w.set("invincible_time_left", 0.0)
-	w.set("shield_cells", 1.0)
-	w.call("receive_attack", 1.0, &"melee", near)
-	previous = int(combat.call("begin_basic_attack", w))
-	near.call("_take_damage", 1.0, w, &"direct", false)
-	combat.call("end_basic_attack", previous)
-	var after_slash: float = float(near.get("current_hp"))
-	_check(after_plain - after_slash - plain_delta >= 1.5, "受击后下一次普攻拔刀斩（%.1f）" % (after_plain - after_slash))
-	_check(bool(near.call("has_defense_break")), "拔刀斩使原本未破防的敌人破防")
-	_check(is_equal_approx(float(far.get("current_hp")), 999.0), "范围外敌人不受影响")
-	w.set("is_invincible", false)
-	w.set("invincible_time_left", 0.0)
-	w.set("shield_cells", 1.0)
-	w.call("receive_attack", 1.0, &"melee", near)
-	previous = int(combat.call("begin_basic_attack", w))
-	var before_cooldown: float = float(near.get("current_hp"))
-	near.call("_take_damage", 1.0, w, &"direct", false)
-	combat.call("end_basic_attack", previous)
-	var cooldown_delta: float = before_cooldown - float(near.get("current_hp"))
-	_check(cooldown_delta < plain_delta + 1.5, "6秒冷却内不再拔刀")
-	combat.call("advance_party", 6.0)
-	w.set("is_invincible", false)
-	w.set("invincible_time_left", 0.0)
-	w.set("shield_cells", 1.0)
-	w.call("receive_attack", 1.0, &"melee", near)
-	previous = int(combat.call("begin_basic_attack", w))
-	var before_ready: float = float(near.get("current_hp"))
-	near.call("_take_damage", 1.0, w, &"direct", false)
-	combat.call("end_basic_attack", previous)
-	_check(before_ready - float(near.get("current_hp")) - cooldown_delta >= 1.5, "冷却结束后再次受击可拔刀")
+	_gs.set("collectibles", {"C066": 1, "C073": 1})
+	var enemy: Node2D = enemy_scene.instantiate() as Node2D
+	_room.add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.global_position = w.global_position + Vector2(96, 0)
+	enemy.set("current_hp", 99.0)
+	var config: Resource = (enemy.get("config") as Resource).duplicate() as Resource
+	enemy.set("config", config)
+	config.set("defense", 3.0)
+	config.set("magic_resistance", 1.0)
+	_gs.set("squad_controlled_role", "w")
+	var king: Node2D = _members[1] as Node2D
+	for role: String in ["w", "kingslayer", "skull"]:
+		_check(is_equal_approx(float(_gs.call("collectible_stat", "attack_bonus", role)), 0.5), role + " 获得赤霄攻击力")
+		_check(is_equal_approx(float(_gs.call("collectible_stat", "defense_bonus", role)), 1.0), role + " 获得般若之角防御")
+	enemy.call("_take_damage", 4.0, w, &"explosion")
+	_check(is_equal_approx(float(enemy.get("current_hp")), 96.0) and enemy.get("last_damage_kind") == &"explosion", "主控爆炸走低法抗并保留爆炸归因")
+	enemy.call("_take_damage", 4.0, king, &"direct")
+	_check(is_equal_approx(float(enemy.get("current_hp")), 95.0), "未主控队员照常扣防")
+	config.set("defense", 1.0)
+	config.set("magic_resistance", 3.0)
+	_gs.set("squad_controlled_role", "kingslayer")
+	enemy.call("_take_damage", 4.0, king, &"spell")
+	_check(is_equal_approx(float(enemy.get("current_hp")), 92.0), "切人后主控法术走较低的物防")
+	enemy.call("_take_damage", 4.0, w, &"spell")
+	_check(is_equal_approx(float(enemy.get("current_hp")), 91.0), "原主控切走后照常扣法抗")
+	_gs.set("squad_controlled_role", "w")
+	await _hannya_projectiles(king, enemy_scene)
 	_gs.set("collectibles", {})
-	near.queue_free()
-	far.queue_free()
-	var row: Dictionary = CollectibleCatalog.row("C066")
-	_check(bool(row.get("enabled", false)) and str(row.get("boss_id", "")) == "chen_hoshiguma" and ResourceLoader.exists(str(row.get("icon_path", ""))), "C066 启用、Boss身份与图标")
-	var general: bool = false
+	enemy.queue_free()
+	for id: String in ["C066", "C073"]:
+		var row: Dictionary = CollectibleCatalog.row(id)
+		_check(bool(row.get("enabled", false)) and ResourceLoader.exists(str(row.get("icon_path", ""))), id + " 启用并有图标")
+		var general: bool = false
+		for entry: Dictionary in CollectibleCatalog.reward_rows():
+			general = general or str(entry.get("collectible_id", "")) == id
+		_check(not general, id + " 不进通用池")
+
+## 用真实物理重叠验证反弹会换向、切换到敌方碰撞层，命中敌人且不扣主控血盾。
+func _hannya_projectiles(ally: Node2D, enemy_scene: PackedScene) -> void:
+	var arena: Node2D = Node2D.new()
+	root.add_child(arena)
+	arena.position = Vector2(4000, 4000)
+	var player: Node2D = (load("res://scene/player.tscn") as PackedScene).instantiate() as Node2D
+	arena.add_child(player)
+	player.set_physics_process(false)
+	player.set("current_hp", 10.0)
+	player.set("shield_cells", 1.0)
+	var threshold: float = float(player.call("get_defense"))
+	_check(threshold >= 1.0, "反弹阈值包含般若之角防御")
+	var enemy: Node2D = enemy_scene.instantiate() as Node2D
+	arena.add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.position = Vector2(48, 0)
+	enemy.set("current_hp", 99.0)
+	await create_timer(0.05).timeout
+	var player_shape: Node2D = player.get_node("CollisionShape2D") as Node2D
+	var bullets: Array[String] = [
+		"res://scene/ranged_bullet.tscn",
+		"res://scene/boss_bullet.tscn",
+		"res://scene/chapter4/chapter4_projectile.gd",
+		"res://scene/chapter5/rhodes_specialist_projectile.gd",
+	]
+	var parameters: Dictionary = CollectibleCatalog.row("C073").get("effect_parameters", {})
+	var chance: float = float(parameters.get("reflection_chance", 0.0))
+	_check(is_equal_approx(chance, 0.5), "般若之角反弹概率为50%")
+	## 用必然触发值验证四类弹体的碰撞链，再恢复正式概率验证掷骰结果。
+	parameters["reflection_chance"] = 1.0
+	for path: String in bullets:
+		var source: Resource = load(path)
+		var bullet: Node2D = (source as PackedScene).instantiate() as Node2D if source is PackedScene else (source as Script).new() as Node2D
+		bullet.call("setup", Vector2.LEFT, threshold - 0.25)
+		bullet.set("speed", 100.0)
+		bullet.position = player_shape.position + Vector2(22, 0)
+		var hp: float = float(enemy.get("current_hp"))
+		arena.add_child(bullet)
+		await create_timer(0.24).timeout
+		_check(is_instance_valid(bullet) and bullet.get("direction") == Vector2.RIGHT and int(bullet.get("collision_mask")) == 4, path + " 真实碰撞反弹")
+		_check(float(player.get("current_hp")) == 10.0 and float(player.get("shield_cells")) == 1.0, "反弹免受血盾损失")
+		await create_timer(0.5).timeout
+		_check(float(enemy.get("current_hp")) < hp and enemy.get("last_damage_source").get_ref() == player, "反弹弹体归主控并能命中敌人")
+		if is_instance_valid(bullet):
+			bullet.queue_free()
+
+	var combat: Script = load("res://scene/items/collectible_combat.gd") as Script
+	_check(not bool(combat.call("reflects_weak_bullet", player, threshold)), "伤害等于防御不反弹")
+	_check(not bool(combat.call("reflects_weak_bullet", ally, 0.5)), "非主控队员不反弹")
+	_level(5)
+	_check(not bool(combat.call("reflects_weak_bullet", player, threshold - 0.25)), "危机倍率在反弹阈值判定前应用")
+	_level(2)
+	parameters["reflection_chance"] = chance
+	var expected: int = 0
+	seed(1973)
+	for roll: int in range(64):
+		expected += int(randf() < 0.5)
+	var reflections: int = 0
+	seed(1973)
+	for roll: int in range(64):
+		reflections += int(combat.call("reflects_weak_bullet", player, threshold - 0.25))
+	_check(reflections == expected and reflections > 0 and reflections < 64, "符合条件的子弹按50%判定免伤与反弹")
+
+	var chapter_projectile: Script = load("res://scene/chapter4/chapter4_projectile.gd") as Script
+	var incoming: Node2D = chapter_projectile.new() as Node2D
+	incoming.call("setup", Vector2.LEFT, threshold - 0.25)
+	arena.add_child(incoming)
+	## 首次掷骰失败、第二次成功的种子，可发现第四层弹体误判两次。
+	var failed_seed: int = -1
+	for candidate: int in range(64):
+		seed(candidate)
+		if randf() >= 0.5 and randf() < 0.5:
+			failed_seed = candidate
+			break
+	_check(failed_seed >= 0, "找到首掷失败、次掷成功的回归种子")
+	seed(failed_seed)
+	incoming.call("_on_body_entered", player)
+	_check(incoming.is_queued_for_deletion() and not bool(incoming.get("reflected")) and float(player.get("shield_cells")) < 1.0, "单次判定失败后仍正常受击")
+	arena.queue_free()
+
+## 新普通藏品走实际角色、救援、拾取和清场入口。
+func _ordinary_collectibles(manager: Node) -> void:
+	var owned: Dictionary = {}
+	var pool: Array[String] = []
 	for entry: Dictionary in CollectibleCatalog.reward_rows():
-		general = general or str(entry.get("collectible_id", "")) == "C066"
-	_check(not general, "C066 不进通用池")
+		pool.append(str(entry.get("collectible_id", "")))
+	for number: int in range(74, 82):
+		var id: String = "C%03d" % number
+		var row: Dictionary = CollectibleCatalog.row(id)
+		var icon: Texture2D = load(str(row.get("icon_path"))) as Texture2D
+		_check(pool.has(id) and row.get("rarity") == "普通" and icon != null and icon.get_size() == Vector2(64, 64), id + " 普通池和64像素图标")
+		owned[id] = 1
+	_gs.set("collectibles", owned)
+	_gs.set("squad_controlled_role", "w")
+	_level(2)
+	var w: Node2D = _members[0] as Node2D
+	var king: Node2D = _members[1] as Node2D
+	var bone: Node2D = _members[2] as Node2D
+
+	var wind: Node = (load("res://scene/chapter5/operator_boss_field.gd") as Script).new() as Node
+	_room.add_child(wind)
+	wind.set("kind", &"wind_domain")
+	wind.set("duration", 4.0)
+	wind.set("move_multiplier", 0.5)
+	wind.set("damage_bonus", 0.5)
+	var allies: Array[Node2D] = [w]
+	var fields: Script = load("res://scene/chapter5/operator_field_effects.gd") as Script
+	wind.call("step", 0.0, w.global_position, allies)
+	_check(float(fields.call("slow_multiplier", w)) == 0.5, "仍受领域初段减速")
+	wind.call("step", 3.01, w.global_position, allies)
+	_check(float(fields.call("slow_multiplier", w)) == 1.0 and float(fields.call("damage_bonus", w)) == 0.5, "减速时间缩短四分之一且易伤仍在")
+	wind.call("end_field")
+	wind.queue_free()
+
+	w.call("receive_centurion_wave", w.global_position - Vector2.RIGHT * 30.0)
+	_check(is_equal_approx((w.get("_wave_push") as Vector2).length(), 6.0), "冲击波8像素击退缩短至6")
+	w.call("receive_forced_displacement", Vector2(80, 0), 0.26)
+	_check(is_equal_approx((w.get("_wave_push") as Vector2).length(), 60.0), "冲击炮击退缩短25%")
+	w.call("receive_forced_displacement", Vector2(80, 0), 0.36, false)
+	_check(is_equal_approx((w.get("_wave_push") as Vector2).length(), 80.0), "牵引保持原距离")
+	w.call("_clear_centurion_control")
+
+	w.set("is_invincible", false)
+	w.set("current_hp", 10.0)
+	w.set("shield_cells", 0.0)
+	w.call("take_damage", 0.5, &"explosion")
+	_check(float(w.get("current_hp")) == 10.0, "防爆衬片挡下本场首发半点伤害")
+	w.set("is_invincible", false)
+	w.call("take_damage", 0.5, &"explosion")
+	_check(float(w.get("current_hp")) == 9.5, "本场第二次爆炸正常扣血")
+
+	for member: Node in [w, king, bone]:
+		var role: String = str(_gs.call("role_of", member))
+		_gs.set("squad_controlled_role", role)
+		var interval_method: String = "get_attack_interval" if role == "kingslayer" else "_get_effective_fire_interval"
+		member.set("shield_cells", 0.0)
+		var interval: float = float(member.call(interval_method))
+		member.set("shield_cells", float(_gs.call("get_max_shield_cells", role)))
+		_check(is_equal_approx(float(member.call(interval_method)), interval / 1.1), role + " 满盾普攻间隔缩短")
+		_gs.set("squad_controlled_role", "w" if role != "w" else "skull")
+		_check(is_equal_approx(float(member.call(interval_method)), interval), role + " 切走后不再加攻速")
+	_gs.set("squad_controlled_role", "w")
+
+	var pickup: Node2D = (load("res://scene/pickup.tscn") as PackedScene).instantiate() as Node2D
+	var config: Resource = (load("res://resources/pickups/pickup_config.gd") as Script).new()
+	config.set("shield_cells", 1.0)
+	pickup.set("config", config)
+	_room.add_child(pickup)
+	w.global_position = Vector2(4050, 4000)
+	w.set("shield_cells", 0.0)
+	var body: Node2D = w.get_node("CollisionShape2D") as Node2D
+	pickup.global_position = body.global_position + Vector2(14, 0)
+	_check(float(king.call("pickup_reach_scale")) == 1.0, "帆布包不扩大非主控拾取")
+	w.call("_collect_extended_pickups")
+	_check(pickup.is_queued_for_deletion() and float(w.get("shield_cells")) == 1.0, "主控拾取物理接触范围之外的即时道具")
+	if not pickup.is_queued_for_deletion():
+		pickup.queue_free()
+
+	var rewards: Script = _rewards()
+	var clean: Dictionary = rewards.call("ensure_loot", "test:clean_report", "normal", 0, 0, 73)
+	_check(int(clean.get("clear_bonus_ingots")) == 2, "无人倒地奖励2源石锭")
+	w.set("is_controlled", true)
+	w.set("shield_cells", 0.0)
+	king.global_position = w.global_position + Vector2(10, 0)
+	bone.global_position = w.global_position + Vector2(100, 0)
+	king.call("force_down")
+	manager.call("_update_rescue", 10.0)
+	_check(not bool(king.get("is_downed")) and float(w.get("shield_cells")) == 0.5, "本场首次主控救援恢复0.5护盾")
+	king.call("force_down")
+	manager.call("_update_rescue", 10.0)
+	_check(not bool(king.get("is_downed")) and float(w.get("shield_cells")) == 0.5, "第二次手动救援不重复恢复")
+	var rescued: Dictionary = rewards.call("ensure_loot", "test:rescued_report", "normal", 0, 0, 73)
+	_check(int(rescued.get("clear_bonus_ingots")) == 0, "倒地后即便获救也无战报奖励")
+	_gs.set("collectibles", {})
 
 ## 主流程。
 func _run() -> void:
@@ -460,7 +619,8 @@ func _run() -> void:
 			member.set_physics_process(false)
 		for ai: Node in manager.get("_ais"):
 			ai.set_physics_process(false)
-		_room_case()
+		await _room_case()
+		_ordinary_collectibles(manager)
 	await _finish()
 
 ## 清理并退出。

@@ -17,6 +17,9 @@ var direction: Vector2 = Vector2.RIGHT
 ## 伤害值
 var hostile_source_ref: WeakRef = null ## 荆棘保留真实施害者。
 var damage: float = 1
+## 般若之角将此弹切到友方，反弹伤害归属当时的主控角色。
+var _reflected: bool = false
+var _reflect_source: WeakRef = null
 ## 剩余存活时间
 var _life: float = 0.0
 ## 是否已命中（防止重复触发）
@@ -42,6 +45,8 @@ func _draw() -> void:
 			var distance_squared: float = sample.length_squared()
 			if distance_squared <= hit_radius * hit_radius:
 				var color: Color = Color(1.0, 0.06, 0.04) if distance_squared > 9.0 else Color(1.0, 0.3, 0.06)
+				if _reflected:
+					color = Color(0.83, 0.64, 0.23) if distance_squared > 9.0 else Color(1.0, 0.94, 0.60)
 				draw_rect(Rect2(Vector2(x, y), Vector2.ONE), color)
 
 
@@ -75,13 +80,38 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+## 敌弹触发般若之角时转向并换阵营，避免同帧的旧碰撞再次命中玩家。
 func _on_body_entered(body: Node2D) -> void:
 	if _has_hit:
 		return
-	if body is Player:
+	if _reflected:
+		var enemy: Enemy = body as Enemy
+		if enemy == null or enemy.is_dead or not enemy.is_in_group(&"enemy"):
+			return
 		_has_hit = true
-		body.receive_attack(damage, &"projectile", hostile_source_ref.get_ref() as Node if hostile_source_ref != null else null)
+		enemy._take_damage(damage, _reflect_source.get_ref() as Player, &"projectile")
 		queue_free()
+	elif body is Player:
+		var player: Player = body as Player
+		if CollectibleCombat.reflects_weak_bullet(player, damage):
+			_reflect_from(player)
+			return
+		_has_hit = true
+		player.receive_attack(damage, &"projectile", hostile_source_ref.get_ref() as Node if hostile_source_ref != null else null)
+		queue_free()
+
+
+## 保留弹丸本身的原始伤害和寿命，恢复友方飞行速度。
+func _reflect_from(player: Player) -> void:
+	_ensure_flight_baseline()
+	_reflected = true
+	_reflect_source = weakref(player)
+	direction = -direction
+	speed = _base_speed
+	_life = max_lifetime
+	set_deferred("collision_mask", 4)
+	remove_from_group(&"boss_bullet")
+	queue_redraw()
 
 
 ## 初始化：方向 + 伤害

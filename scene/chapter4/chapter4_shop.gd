@@ -93,6 +93,31 @@ static func _controlled() -> Node:
 			return member
 	return null
 
+## 离店成功后结算空白收据；库存账本使奖励跨重试与存档只发一次。
+static func award_empty_receipt(room_key: String) -> int:
+	var amount: int = int(CollectibleCatalog.stat("shop_exit_ingots"))
+	var shop: Dictionary = state(room_key)
+	if amount <= 0 or shop.is_empty() or bool(shop.get("spent", false)) or bool(shop.get("empty_receipt_awarded", false)):
+		return 0
+	## 旧库存的已售记录也可识别已完成的购买。
+	for good: Dictionary in shop.get("goods", []):
+		if bool(good.get("sold", false)):
+			return 0
+	## 旧档刷新过的库存可能不再含已售商品，查回本店已记录的支出。
+	for line: String in GameState.ingot_ledger:
+		var fields: PackedStringArray = line.split("\t")
+		if fields.size() >= 5 and fields[4] == room_key and int(fields[2]) < 0 and fields[0] in ["商店购买", "商店效果", "商店移除效果", "商店刷新"]:
+			return 0
+	shop["empty_receipt_awarded"] = true
+	GameState.add_ingots(amount, "空白收据", "", room_key)
+	return amount
+
+## 只记录付费交易；存取款是资金转移，免费刷新仍保留离店资格。
+static func _record_spend(room_key: String, cost: int) -> void:
+	var shop: Dictionary = state(room_key)
+	if cost > 0 and not shop.is_empty():
+		shop["spent"] = true
+
 ## 即时购买心、盾或藏品；无空间或已持有唯一藏品不付款。
 static func buy(room_key: String, id: String) -> bool:
 	var good: Dictionary = _good(room_key, id)
@@ -129,6 +154,7 @@ static func buy(room_key: String, id: String) -> bool:
 	else:
 		return false
 	GameState.add_ingots(-cost, "商店购买", kind, room_key)
+	_record_spend(room_key, cost)
 	PermanentUnlocks.on_shop_spent(cost)
 	good["sold"] = true
 	return true
@@ -197,6 +223,7 @@ static func claim_effect(room_key: String, id: String, effect_id: String) -> boo
 		if not legal or not GameState.grant_effect(effect_id):
 			return false
 	GameState.add_ingots(-cost, "商店效果", effect_id, room_key)
+	_record_spend(room_key, cost)
 	PermanentUnlocks.on_shop_spent(cost)
 	good["sold"] = true
 	good["selected_effect"] = effect_id
@@ -207,7 +234,7 @@ static func wash_price() -> int:
 	return maxi(1, int(config().get("prices", {}).get("wash", 8)))
 
 ## 洗掉完整系列，同时删除检查点副本避免重试复活。
-static func wash_effect(role: String, series: String) -> bool:
+static func wash_effect(role: String, series: String, room_key: String = "") -> bool:
 	var normalized: String = GameState.normalize_role(role)
 	var levels: Dictionary = GameState.get_role_effects(normalized)
 	if not levels.has(series) or GameState.originium_ingots < wash_price():
@@ -217,7 +244,8 @@ static func wash_effect(role: String, series: String) -> bool:
 	var saved: Dictionary = GameState.room_checkpoint.get("role_effects", {})
 	if saved.has(normalized):
 		(saved[normalized] as Dictionary).erase(series)
-	GameState.add_ingots(-wash_price(), "商店移除效果", series)
+	GameState.add_ingots(-wash_price(), "商店移除效果", series, room_key)
+	_record_spend(room_key, wash_price())
 	PermanentUnlocks.on_shop_spent(wash_price())
 	GameState.apply_collectible_capacity()
 	return true
@@ -319,6 +347,7 @@ static func refresh(room_key: String) -> bool:
 		return false
 	GameState.add_ingots(-price, "商店刷新", "", room_key)
 	if price > 0:
+		_record_spend(room_key, price)
 		PermanentUnlocks.on_shop_spent(price)
 	shop["refresh_count"] = int(shop["refresh_count"]) + 1
 	_stock(shop)

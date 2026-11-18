@@ -56,7 +56,7 @@ func _curves_and_sources() -> void:
 		_check(is_equal_approx(DROPS.chance(id, 0.0), 0.95), id + " fastest limit")
 		_check(is_equal_approx(DROPS.chance(id, 9999.0), 0.20), id + " slowest limit")
 		for row: Dictionary in CollectibleCatalog.reward_rows():
-			_check(not str(row.get("collectible_id", "")) in ["C034", "C035", "C036", "C037", "C071", "C072"], "boss excluded from general")
+			_check(not str(row.get("collectible_id", "")) in ["C034", "C035", "C036", "C037", "C066", "C071", "C072", "C073"], "boss excluded from general")
 	_check(bool(CollectibleCatalog.row("C037").get("enabled", false)) and str(CollectibleCatalog.row("C037").get("boss_id", "")) == "sarkaz_sentinel", "broken flag is the sentinel's exclusive drop")
 	state.set("crisis_level", CrisisLevel.default_level())
 
@@ -178,19 +178,31 @@ func _actual_damage() -> void:
 ## 有搜刮页的房间：挂起的Boss掉落并入清场搜刮，只追加一次，经普通领取接口入手。
 func _loot_page_drop() -> void:
 	state.reset_run()
+	var room: Node2D = _room_fixture()
+	for name: String in ["Chapter4LootUI", "Chapter4Finale"]:
+		var marker: Node = Node.new()
+		marker.name = name
+		room.add_child(marker)
+	var boss: Node = _boss(room, "enemy_hoshiguma")
+	DROPS.begin(boss)
+	boss.set("current_hp", 0.0)
+	var claim: Dictionary = DROPS.settle(boss, "hoshiguma", _rng(true, 0.95), "chen_hoshiguma")
+	_check(bool(claim.get("pending_loot", false)) and str(claim.get("collectible_id")) == "C073", "Hoshiguma drops into the loot page after the shared fight")
 	var rewards: Script = load("res://scene/chapter4/chapter4_rewards.gd")
-	state.collectible_boss_claims["skullshatterer"] = {"seconds": 10.0, "chance": 0.9, "collectible_id": "C035", "granted": true, "pending_loot": true}
-	rewards.call("ensure_loot", "early:2:floor2_arena", "boss", 0, 0, 7, 2)
-	rewards.call("append_boss_drops", "early:2:floor2_arena")
-	rewards.call("append_boss_drops", "early:2:floor2_arena")
+	var room_key: String = "test:chapter4_boss"
+	rewards.call("ensure_loot", room_key, "boss", 0, 0, 7, 4)
+	rewards.call("append_boss_drops", room_key)
+	rewards.call("append_boss_drops", room_key)
 	var drops: Array[Dictionary] = []
-	for item: Dictionary in rewards.call("items", "early:2:floor2_arena"):
+	for item: Dictionary in rewards.call("items", room_key):
 		if bool(item.get("boss_drop", false)):
 			drops.append(item)
-	_check(drops.size() == 1 and str(drops[0]["collectible_id"]) == "C035", "pending boss drop joins loot page once")
-	_check(int(state.collectibles.get("C035", 0)) == 0, "boss drop waits for loot claim")
-	_check(bool(rewards.call("claim_item", "early:2:floor2_arena", str(drops[0]["id"]))) and int(state.collectibles.get("C035", 0)) == 1, "loot claim grants boss drop")
-	_check(not bool(state.collectible_boss_claims["skullshatterer"]["pending_loot"]), "claim record leaves pending state")
+	_check(drops.size() == 1 and str(drops[0]["collectible_id"]) == "C073", "pending boss drop joins loot page once")
+	_check(int(state.collectibles.get("C073", 0)) == 0, "boss drop waits for loot claim")
+	if not drops.is_empty():
+		_check(bool(rewards.call("claim_item", room_key, str(drops[0]["id"]))) and int(state.collectibles.get("C073", 0)) == 1, "loot claim grants boss drop")
+	_check(not bool(state.collectible_boss_claims["hoshiguma"]["pending_loot"]), "claim record leaves pending state")
+	room.queue_free()
 
 ## 完成专项并恢复空白局态，退出码代表断言结果。
 func _run() -> void:

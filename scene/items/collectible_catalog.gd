@@ -95,6 +95,14 @@ static func enhance_pickup(source: PickupConfig) -> PickupConfig:
 	result.set_meta(&"collectible_duration_scale", duration_scale)
 	return result
 
+## 负面状态持续时间只对实际队员缩短。
+static func party_slow_duration_scale() -> float:
+	return 1.0 - clampf(stat("slow_duration_reduction"), 0.0, 1.0)
+
+## 共用击退缩放，牵引等非击退位移由调用方保留。
+static func party_knockback_scale() -> float:
+	return 1.0 - clampf(stat("knockback_distance_reduction"), 0.0, 1.0)
+
 ## 当前主控角色（已归一）；没有 GameState 时为空。
 static func controlled_role() -> String:
 	var state: Node = _state()

@@ -27,6 +27,9 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## —— 减速易伤 ——
 var move_multiplier: float = 1.0
 var damage_bonus: float = 0.0
+var duration: float = 0.0
+var _domain_elapsed: float = 0.0
+var _slow_deadlines: Dictionary = {}
 var affected_units: Array[Node] = [] ## 当前在范围内的我方单位（显示提示用）。
 var _affected_ids: Dictionary = {} ## 实例ID → 弱引用，撤销时不保留裸引用。
 
@@ -35,7 +38,7 @@ func step(delta: float, center: Vector2, allies: Array[Node2D]) -> void:
 	if kind == &"sword_rain":
 		_step_swords(delta, center, allies)
 	elif kind == &"wind_domain":
-		_step_domain(center, allies)
+		_step_domain(delta, center, allies)
 
 ## 错峰持续落剑：生成→预警→下落→落地瞬间按真实落点结算一次。
 func _step_swords(delta: float, center: Vector2, allies: Array[Node2D]) -> void:
@@ -100,7 +103,9 @@ static func strike(unit: Node, amount: float, stun: float, attacker: Node) -> vo
 		unit.call("apply_stun", stun)
 
 ## 实时进出：范围内登记修正，离开立即撤销，没有离场残留。
-func _step_domain(center: Vector2, allies: Array[Node2D]) -> void:
+func _step_domain(delta: float, center: Vector2, allies: Array[Node2D]) -> void:
+	_domain_elapsed += delta
+	var slow_scale: float = CollectibleCatalog.party_slow_duration_scale()
 	var inside: Dictionary = {}
 	affected_units.clear()
 	for unit: Node2D in allies:
@@ -109,9 +114,16 @@ func _step_domain(center: Vector2, allies: Array[Node2D]) -> void:
 		var key: int = unit.get_instance_id()
 		inside[key] = weakref(unit)
 		affected_units.append(unit)
-		FIELDS.apply(unit, get_instance_id(), move_multiplier, damage_bonus)
+		var move_scale: float = move_multiplier
+		if slow_scale < 1.0 and duration > 0.0 and unit.is_in_group(&"player"):
+			if not _slow_deadlines.has(key):
+				_slow_deadlines[key] = _domain_elapsed + maxf(0.0, duration - _domain_elapsed) * slow_scale
+			if _domain_elapsed >= float(_slow_deadlines[key]):
+				move_scale = 1.0
+		FIELDS.apply(unit, get_instance_id(), move_scale, damage_bonus)
 	for key: Variant in _affected_ids.keys():
 		if not inside.has(key):
+			_slow_deadlines.erase(key)
 			FIELDS.clear((_affected_ids[key] as WeakRef).get_ref() as Node, get_instance_id())
 	_affected_ids = inside
 
@@ -120,6 +132,7 @@ func end_field() -> void:
 	for key: Variant in _affected_ids.keys():
 		FIELDS.clear((_affected_ids[key] as WeakRef).get_ref() as Node, get_instance_id())
 	_affected_ids.clear()
+	_slow_deadlines.clear()
 	affected_units.clear()
 	swords.clear()
 

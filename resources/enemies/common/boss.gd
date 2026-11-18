@@ -317,7 +317,7 @@ func _update_stuck_detection(delta: float) -> void:
 func _take_damage(amount: float, source: Player = null, damage_kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0) -> void:
 	if is_dead or amount <= 0:
 		return
-	var actual: float = resolve_received_damage(amount, damage_kind, ignore_defense, defense_scale)
+	var actual: float = resolve_received_damage(amount, damage_kind, ignore_defense, defense_scale, source)
 	if actual <= 0.0:
 		return
 	_dmg_window += minf(current_hp, actual)

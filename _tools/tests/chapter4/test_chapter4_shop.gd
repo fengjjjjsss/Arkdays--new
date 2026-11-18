@@ -166,6 +166,14 @@ func _run() -> void:
 	shop.ensure_shop("transactions_next", 766)
 	_check(shop.refresh_price("transactions_next") == 0, "each shop still gets one free refresh")
 	_check(shop.refresh("transactions_next") and shop.refresh_price("transactions_next") == 25, "paid refresh price carries across shops")
+	state_node.collectibles["C080"] = 1
+	var receipt_wallet: int = state_node.originium_ingots
+	_check(shop.award_empty_receipt("transactions") == 0, "buying and paid restocks disqualify the shop")
+	_check(shop.award_empty_receipt("transactions_next") == 3 and state_node.originium_ingots == receipt_wallet + 3, "free refresh keeps the empty receipt eligible")
+	state_node.capture_room_checkpoint(3.0, 0.0)
+	state_node.restore_room_checkpoint()
+	_check(shop.award_empty_receipt("transactions_next") == 0, "repeat exit after retry cannot duplicate the receipt")
+	state_node.collectibles.erase("C080")
 	state_node.originium_ingots = 1000
 	for id: String in ["C013", "C016", "C017"]:
 		catalog.row(id)["enabled"] = true

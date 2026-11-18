@@ -9,8 +9,6 @@ const HANDOFF_META: StringName = &"collectible_handoff_damage" ## C023 原主控
 static var _suppressed: int = 0 ## >0 时伤害不算队伍攻击事件（C024 追加伤害、敌方连锁爆炸）。
 static var _basic_source_id: int = 0 ## 正在结算普攻命中的角色实例；C023 令牌只被普攻消耗。
 static var _alarm_cooldown_left: float = 0.0 ## C064 全队共享冷却（队伍物理时间），换房清零。
-static var _sheath: Dictionary = {} ## C066 队员实例 id -> {"window": 剩余出鞘时限, "cooldown": 剩余冷却}；换房清零。
-const SHEATH_TINT: Color = Color(0.60, 0.86, 1.0, 0.90) ## C066 斩光沿用陈的蓝白刀光。
 const AFFLICTIONS_PATH: String = "res://scene/chapter5/operator_afflictions.gd" ## C070 浮空沿用干员Boss状态节点（运行时加载）。
 const FIREBALL_PATH: String = "res://scene/chapter5/operator_big_fireball.gd" ## C069 大火球沿用艾雅法拉大火球（运行时加载）。
 const STANDARD_PATH: String = "res://scene/items/collectible_standard.gd" ## C037 断旗战旗实体（运行时加载）。
@@ -54,13 +52,14 @@ static func reset_transient() -> void:
 	_suppressed = 0
 	_basic_source_id = 0
 	_alarm_cooldown_left = 0.0
-	_sheath.clear()
 	_volcano_count = 0
 	_forward.clear()
 
 ## 队员新倒地：C064 冷却结束时对场上所有存活敌人造成真实伤害（无视防御与法抗，不算队伍攻击）；
 ## 冷却全队共享，同帧多人倒地只触发一次。返回是否触发。
 static func on_party_downed(tree: SceneTree) -> bool:
+	if tree != null and is_instance_valid(tree.current_scene):
+		tree.current_scene.set_meta(&"collectible_party_downed", true)
 	if tree == null or _alarm_cooldown_left > 0.0 or not CollectibleCatalog.has_owned("C064"):
 		return false
 	_alarm_cooldown_left = float(CollectibleCatalog.parameter("C064", "downed_alarm_cooldown", 10.0))
@@ -72,51 +71,62 @@ static func on_party_downed(tree: SceneTree) -> bool:
 	end_suppressed()
 	return true
 
-## 队伍物理帧推进 C064 冷却与 C066 出鞘时限／冷却。
+## 队伍物理帧推进 C064 冷却和 C071 冲锋。
 static func advance_party(delta: float) -> void:
 	_alarm_cooldown_left = maxf(0.0, _alarm_cooldown_left - delta)
-	for key: Variant in _sheath.keys():
-		var entry: Dictionary = _sheath[key]
-		entry["window"] = maxf(0.0, float(entry.get("window", 0.0)) - delta)
-		entry["cooldown"] = maxf(0.0, float(entry.get("cooldown", 0.0)) - delta)
 	_advance_forward(delta)
 
-## C066：队员真实受击（生命或护盾减少）后，冷却结束时开启一次出鞘时限。
-static func on_party_damaged(actor: Node) -> void:
-	if not CollectibleCatalog.has_owned("C066") or party_role(actor).is_empty():
-		return
-	var entry: Dictionary = _sheath.get(actor.get_instance_id(), {})
-	if float(entry.get("cooldown", 0.0)) > 0.0:
-		return
-	entry["window"] = float(CollectibleCatalog.parameter("C066", "window_seconds", 4.0))
-	_sheath[actor.get_instance_id()] = entry
+## C066/C073 按结算时的主控归属判断，沿用切人后的藏品身份。
+static func is_controlled_member(actor: Object) -> bool:
+	var role: String = party_role(actor)
+	return not role.is_empty() and role == CollectibleCatalog.controlled_role()
 
-## C066：时限内的下一次普攻命中拔刀，以该队员为圆心斩击周围敌人并开始冷却；不算队伍攻击事件。
-static func _try_sheath_slash(target: Node2D, source: Object) -> void:
-	if source == null or not is_instance_valid(source) or not (source is Node2D) or source.get_instance_id() != _basic_source_id:
+## C073 只为伤害严格低于主控实时防御的敌弹掷一次概率。
+static func reflects_weak_bullet(actor: Player, amount: float) -> bool:
+	if not CollectibleCatalog.has_owned("C073") or actor.current_hp <= 0.0 or actor.get("is_downed") == true or not is_controlled_member(actor):
+		return false
+	if CrisisLevel.enemy_damage(amount) >= actor.get_defense():
+		return false
+	return randf() < float(CollectibleCatalog.parameter("C073", "reflection_chance"))
+
+## 折角战报在生成清场奖励时读取本场倒地记录；救起后仍保留。
+static func clean_clear_ingots(tree: SceneTree) -> int:
+	var room: Node = tree.current_scene if tree != null else null
+	if room == null or room.has_meta(&"collectible_party_downed"):
+		return 0
+	return int(CollectibleCatalog.stat("clean_clear_ingots"))
+
+## 防爆衬片由当前主控消耗，全队本房共享一次。
+static func reduce_first_blast(actor: Player, amount: float, kind: StringName) -> float:
+	if kind != &"explosion" or amount <= 0.0 or not CollectibleCatalog.has_owned("C076") or not is_controlled_member(actor):
+		return amount
+	var room: Node = actor.get_tree().current_scene if actor.is_inside_tree() else null
+	if room == null or room.has_meta(&"collectible_first_blast_used"):
+		return amount
+	room.set_meta(&"collectible_first_blast_used", true)
+	return maxf(0.0, amount - CollectibleCatalog.owned_parameter("C076", "first_blast_reduction"))
+
+## 普攻间隔实时读取护盾，临时血盾不计入普通护盾上限。
+static func full_shield_attack_speed(actor: Player) -> float:
+	if not CollectibleCatalog.has_owned("C078") or actor.shield_cells < 1.0 or not is_controlled_member(actor):
+		return 0.0
+	if actor.shield_cells < float(CollectibleCatalog._state().call("get_max_shield_cells", actor.effect_role())):
+		return 0.0
+	return CollectibleCatalog.owned_parameter("C078", "full_shield_attack_speed")
+
+## 手动救援完成时消耗本房次数，并按施救者实际护盾上限恢复。
+static func on_manual_rescue(helper: Player) -> void:
+	if not is_instance_valid(helper) or helper.get("is_controlled") != true or not CollectibleCatalog.has_owned("C079"):
 		return
-	var entry: Dictionary = _sheath.get(source.get_instance_id(), {})
-	if float(entry.get("window", 0.0)) <= 0.0 or float(entry.get("cooldown", 0.0)) > 0.0:
+	var room: Node = helper.get_tree().current_scene if helper.is_inside_tree() else null
+	if room == null or room.has_meta(&"collectible_manual_rescue_used"):
 		return
-	entry["window"] = 0.0
-	entry["cooldown"] = float(CollectibleCatalog.parameter("C066", "cooldown", 6.0))
-	var actor: Node2D = source as Node2D
-	var radius: float = float(CollectibleCatalog.parameter("C066", "radius", 72.0))
-	var damage: float = float(CollectibleCatalog.parameter("C066", "damage", 2.5))
-	var facing: Vector2 = actor.global_position.direction_to(target.global_position) if target != null and is_instance_valid(target) else Vector2.RIGHT
-	preload("res://scene/chapter4/chapter4_slash_fx.gd").spawn(actor, facing, radius, SHEATH_TINT)
-	begin_suppressed()
-	for node: Node in actor.get_tree().get_nodes_in_group(&"enemy"):
-		var enemy: Node2D = node as Node2D
-		if enemy == null or not is_instance_valid(enemy) or enemy.get("is_dead") == true or not enemy.has_method("_take_damage"):
-			continue
-		if enemy.global_position.distance_to(actor.global_position) > radius:
-			continue
-		var was_broken: bool = enemy.has_method("has_defense_break") and bool(enemy.call("has_defense_break"))
-		enemy.call("_take_damage", damage, actor, &"direct", false)
-		if not was_broken and is_instance_valid(enemy) and enemy.get("is_dead") != true and enemy.has_method("apply_defense_break"):
-			enemy.call("apply_defense_break", 1)
-	end_suppressed()
+	room.set_meta(&"collectible_manual_rescue_used", true)
+	var cap: float = float(CollectibleCatalog._state().call("get_max_shield_cells", helper.effect_role()))
+	var amount: float = CollectibleCatalog.owned_parameter("C079", "rescue_shield")
+	if helper.shield_cells < cap:
+		helper.shield_cells = minf(cap, helper.shield_cells + amount)
+		helper.shield_changed.emit(helper.shield_cells)
 
 ## 真实切换主控：C021 新主控技能冷却 -1 秒；C023 原主控获得一次普攻 +1 令牌（不叠加）；C071 新主控开始冲锋。
 static func on_control_switch(previous: Node, current: Node) -> void:
@@ -226,8 +236,6 @@ static func modify_hit(enemy: Object, reduced: float, source: Object, role: Stri
 static func after_hit(enemy: Object, source: Object) -> void:
 	_standard_after_hit(enemy, source)
 	_expansion_after_hit(enemy, source)
-	if CollectibleCatalog.has_owned("C066"):
-		_try_sheath_slash(enemy as Node2D, source)
 	_operator_after_hit(enemy, source)
 	if not CollectibleCatalog.has_owned("C024") or enemy.get("is_dead") == true:
 		return

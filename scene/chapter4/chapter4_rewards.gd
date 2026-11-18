@@ -89,7 +89,7 @@ static func ensure_loot(room_key: String, tier: String, captured: int, total: in
 	loot["clear_bonus_ingots"] = 0
 	if tier in ["normal", "hard", "extreme", "hidden", "boss"]:
 		loot["clear_heal"] = CollectibleCatalog.clear_heal(tier)
-		var bonus: int = int(CollectibleCatalog.stat("clear_ingots"))
+		var bonus: int = int(CollectibleCatalog.stat("clear_ingots")) + CollectibleCombat.clean_clear_ingots(GameState.get_tree())
 		if CollectibleCatalog.has_owned("C020") and rng.randf() < float(CollectibleCatalog.parameter("C020", "chance")):
 			bonus += int(CollectibleCatalog.parameter("C020", "ingots"))
 		loot["clear_bonus_ingots"] = bonus

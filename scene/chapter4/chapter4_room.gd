@@ -376,8 +376,10 @@ func take_exit(option_id: String, body: Node) -> bool:
 		_store_route_state({})
 		for gate: Node in exits:
 			gate.call("deactivate")
-		preload("res://scene/world/room_transition.gd").go(destination)
-		return true
+		var error: Error = preload("res://scene/world/room_transition.gd").go(destination)
+		if error == OK and shop_ui != null:
+			Chapter4Shop.award_empty_receipt(loot_key)
+		return error == OK
 	var old_state: Dictionary = route.capture()
 	if not route.choose(option_id):
 		return false
@@ -396,6 +398,8 @@ func take_exit(option_id: String, body: Node) -> bool:
 func _perform_transition(path: String, previous: Dictionary) -> void:
 	var error: Error = preload("res://scene/world/room_transition.gd").go(path)
 	if error == OK:
+		if shop_ui != null:
+			Chapter4Shop.award_empty_receipt(loot_key)
 		Chapter4Rewards.abandon(loot_key)
 	else:
 		route.restore(previous)

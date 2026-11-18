@@ -172,6 +172,19 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+## 般若之角将敌弹原路弹回，保持命中时的弹体伤害与伤害类型。
+func _try_hannya_reflection(body: Node2D, amount: float) -> bool:
+	var player: Player = body as Player
+	if player == null or not _is_hostile_flight() or not CollectibleCombat.reflects_weak_bullet(player, amount):
+		return false
+	reflect_back(player, amount, false)
+	## 弑君者防反有半点伤害下限，般若之角保留原值。
+	reflect_damage = amount
+	damage = amount
+	return true
+
+
+## 碰撞时先结算反弹，再由敌我各自的伤害入口完成命中。
 func _on_body_entered(body: Node2D) -> void:
 	if _has_hit:
 		return
@@ -190,6 +203,8 @@ func _on_body_entered(body: Node2D) -> void:
 		queue_free()
 		return
 	if body is Player:
+		if _try_hannya_reflection(body, damage):
+			return
 		_has_hit = true
 		var owner_ref: WeakRef = get("shooter_ref") as WeakRef if get("shooter_ref") != null else hostile_source_ref
 		body.receive_attack(damage, damage_kind, owner_ref.get_ref() as Node if owner_ref != null else null)

@@ -69,8 +69,10 @@ func _on_body_entered(body: Node2D) -> void:
 	if reflected:
 		super._on_body_entered(body)
 		return
-	_has_hit = true
 	var amount: float = _enemy_damage_at_hit()
+	if _try_hannya_reflection(body, amount):
+		return
+	_has_hit = true
 	var source: Node2D = _source()
 	var center: Vector2 = _body_point(body)
 	var victims: Array[Node2D] = _impact_targets(body, center)
@@ -163,7 +165,7 @@ func _displace(body: CharacterBody2D, source: Node2D) -> bool:
 	var remaining: float = maxf(0.0, offset.dot(travel))
 	var motion: Vector2 = offset if is_hook and remaining > 0.0 else travel * remaining
 	if body is Player:
-		(body as Player).receive_forced_displacement(motion, PULL_DURATION if is_hook else PUSH_DURATION)
+		(body as Player).receive_forced_displacement(motion, PULL_DURATION if is_hook else PUSH_DURATION, not is_hook)
 	elif body is Enemy:
 		(body as Enemy).apply_knockback(motion.normalized(), motion.length())
 	return true

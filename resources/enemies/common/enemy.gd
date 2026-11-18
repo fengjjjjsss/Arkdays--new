@@ -802,9 +802,13 @@ func get_magic_resistance() -> float:
 
 
 ## 统一计算受伤量：法术总是扣法抗，其余攻击沿用防御与半点保底。
-func resolve_received_damage(amount: float, damage_kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0) -> float:
+func resolve_received_damage(amount: float, damage_kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0, source: Object = null) -> float:
 	if amount <= 0.0:
 		return 0.0
+	## 赤霄·鞘选择有利的减伤结算，保留原伤害类型供击杀和效果归因。
+	if is_instance_valid(source) and CollectibleCatalog.has_owned("C066") and CollectibleCombat.is_controlled_member(source):
+		var physical: float = amount if ignore_defense else maxf(0.5, amount - get_defense() * defense_scale)
+		return maxf(physical, CombatRules.damage_after_magic_resistance(amount, get_magic_resistance()))
 	if damage_kind == &"spell":
 		return CombatRules.damage_after_magic_resistance(amount, get_magic_resistance())
 	return amount if ignore_defense else maxf(0.5, amount - get_defense() * defense_scale)
@@ -815,7 +819,7 @@ func resolve_received_damage(amount: float, damage_kind: StringName = &"direct",
 func _take_damage(amount: float, source: Player = null, damage_kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0) -> void:
 	if is_dead or amount <= 0:
 		return
-	var reduced: float = resolve_received_damage(amount, damage_kind, ignore_defense, defense_scale)
+	var reduced: float = resolve_received_damage(amount, damage_kind, ignore_defense, defense_scale, source)
 	_apply_resolved_damage(reduced, source, damage_kind)
 
 

@@ -864,7 +864,7 @@ func _get_effective_fire_interval() -> float:
 		base = 0.36 if is_elevated else GROUND_BUFF_INTERVAL
 	var rapid: float = rapid_fire_rate_multiplier / DEFAULT_FIRE_RATE_MULTIPULIER
 	var mount_bonus: float = _ks_stat("mount_gun", "elevated_fire_bonus") if is_elevated else 0.0
-	return base / maxf(rapid * (1.0 + GameState.get_fire_bonus(effect_role())) * (1.0 + mount_bonus) * (1.0 + _redeploy_fire_bonus()), 0.01)
+	return base / maxf(rapid * (1.0 + GameState.get_fire_bonus(effect_role()) + CollectibleCombat.full_shield_attack_speed(self)) * (1.0 + mount_bonus) * (1.0 + _redeploy_fire_bonus()), 0.01)
 
 ## 转进I：只强化地面普通枪弹（非形态强化的飞行榴弹、非高台），窗口期间射击间隔除以1.2。
 func _redeploy_fire_bonus() -> float:
@@ -946,7 +946,7 @@ func _update_skull_melee(delta: float) -> void:
 
 ## 台上扩大到96px拾取（广域/搜刮继续叠加），通过原领取锁避免抢拾重复结算。
 func _collect_elevated_pickups() -> void:
-	_collect_pickups_in_radius(global_position, ELEVATED_PICKUP_RADIUS + _pickup_reach_bonus())
+	_collect_pickups_in_radius(global_position, (ELEVATED_PICKUP_RADIUS + _pickup_reach_bonus()) * pickup_reach_scale())
 
 ## 广域 / 搜刮：扩大拾取范围（没有这两个系列时半径增量恒为 0，地面行为逐位不变）。
 func _update_wide_pickups(delta: float) -> void:
@@ -956,7 +956,7 @@ func _update_wide_pickups(delta: float) -> void:
 	var bonus: float = _pickup_reach_bonus()
 	if bonus <= 0.0:
 		return
-	_collect_pickups_in_radius(global_position, PICKUP_REACH + bonus)
+	_collect_pickups_in_radius(global_position, (PICKUP_REACH + bonus) * pickup_reach_scale())
 
 ## 当前额外拾取半径 = 广域（按等级）+ 搜刮（拾取后的一段时间内）。
 func _pickup_reach_bonus() -> float:

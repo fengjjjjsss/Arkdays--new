@@ -95,7 +95,7 @@ func begin_second_phase() -> void:
 func _take_damage(amount: float, source: Player = null, damage_kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0) -> void:
 	if is_centurion_invulnerable() or is_dead or amount <= 0.0:
 		return
-	var actual: float = resolve_received_damage(amount, damage_kind, ignore_defense, defense_scale)
+	var actual: float = resolve_received_damage(amount, damage_kind, ignore_defense, defense_scale, source)
 	if phase == 2 and current_hp - actual <= float(max_hp) * 0.35:
 		actual = maxf(0.0, current_hp - float(max_hp) * 0.35)
 		if actual > 0.0:

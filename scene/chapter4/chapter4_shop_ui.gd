@@ -295,7 +295,7 @@ func show_wash() -> void:
 
 ## 删除系列后刷新实际攻击计时器与跨房队伍状态。
 func _wash(role: String, series: String) -> void:
-	if _shop().wash_effect(role, series):
+	if _shop().wash_effect(role, series, room_key):
 		_sync_party()
 		show_wash()
 	else:

@@ -1,6 +1,6 @@
 # 藏品：唯一维护表
 
-本文是藏品名称、说明、数值、投放开关及目录字段的唯一维护源；[运行时 JSON](../resources/config/collectibles.json)由本表生成，不手改。正式目录 C001–C072；C019停用，C062设计阶段取消、编号空缺不复用，另有可重复的兜底热水壶。来源字段空缺表示沿用运行时默认通用来源，最低层空缺表示沿用运行时默认；空缺与显式值严格区分。
+本文是藏品名称、说明、数值、投放开关及目录字段的唯一维护源；[运行时 JSON](../resources/config/collectibles.json)由本表生成，不手改。正式目录 C001–C081；C019停用，C062设计阶段取消、编号空缺不复用，另有可重复的兜底热水壶。来源字段空缺表示沿用运行时默认通用来源，最低层空缺表示沿用运行时默认；空缺与显式值严格区分。
 
 修改下表后运行 `python _tools/data/build_collectibles_json.py`，检查一致性用 `python _tools/data/build_collectibles_json.py --check`（只读）。先检查 `git diff`，再按开发指南运行回归。参数和说明各自独立，修改数值时同步玩家说明。表格机器列使用合法 JSON；`—`仅表示“未设置来源/最低层字段”，其余字段须保留。JSON 内竖线写成 `\u007c`，名称/说明内不要直接写竖线或换行。其他字段列完整保存图标、唯一性、阶段、背景小字、危机门槛、Boss身份与兜底标记等；禁止在列间重复同一字段。
 
@@ -75,6 +75,13 @@
         ],
         "fast_seconds": 150.0,
         "slow_seconds": 420.0
+      },
+      "hoshiguma": {
+        "collectible_ids": [
+          "C073"
+        ],
+        "fast_seconds": 60.0,
+        "slow_seconds": 240.0
       },
       "exusiai": {
         "collectible_ids": [
@@ -178,13 +185,22 @@
 | C063 | 惩戒线圈 | 稀有 | 晕眩中的敌人每秒受到1点法术伤害。 | stun_shock | {"stun_shock_damage":1,"stun_shock_interval":1} | true | "general" | — | {"flavor_text":"等电流停下，再试着站起来。","icon_path":"res://resources/texture/collectibles/c063.tres","unique":true,"phase":7,"min_crisis":2} |
 | C064 | 同袍警报器 | 稀有 | 有队友倒地时，对场上所有敌人造成5点真实伤害；触发冷却10秒。 | downed_alarm | {"downed_alarm_damage":5,"downed_alarm_cooldown":10} | true | "general" | — | {"flavor_text":"不是撤退，是回头。","icon_path":"res://resources/texture/collectibles/c064.tres","unique":true,"phase":7} |
 | C065 | 复写纸 | 特殊 | 获得时，复制本局上一次获得的藏品。 | copy_previous | {} | true | "general" | — | {"flavor_text":"上一页留下的压痕，也能成为新的凭据。","icon_path":"res://resources/texture/collectibles/c065.tres","unique":true,"phase":7} |
-| C066 | 赤霄·鞘 | 特殊 | 队员受到伤害后，其下一次攻击附带拔刀斩：对周围敌人造成2.5点物理伤害并使其破防。每名队员冷却6秒。 | sheath_counter | {"damage":2.5,"radius":72.0,"cooldown":6.0,"window_seconds":4.0} | true | "boss" | — | {"flavor_text":"有人在前面挡着，剑才拔得出来。","icon_path":"res://resources/texture/collectibles/c066.tres","unique":true,"phase":4,"boss_id":"chen_hoshiguma"} |
+| C066 | 赤霄·鞘 | 特殊 | 全队攻击力+0.5。主控角色对敌人造成弱点伤害，取物理与法术两种结算中伤害较高的一种。 | weakpoint_damage | {"attack_bonus":0.5} | true | "boss" | — | {"flavor_text":"有人在前面挡着，剑才拔得出来。","icon_path":"res://resources/texture/collectibles/c066.tres","unique":true,"phase":4,"boss_id":"chen_hoshiguma"} |
 | C067 | 快速扩容弹夹 | 特殊 | 当前主控攻速+25%。 | controlled_attack_speed | {"attack_speed_bonus":0.25} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c067.png","unique":true,"phase":8,"boss_id":"exusiai"} |
 | C068 | 先锋光剑 | 特殊 | 当前主控攻击有15%概率附加1点法术伤害，并使敌人晕眩0.5秒。 | vanguard_blade | {"chance":0.15,"damage":1.0,"stun_seconds":0.5} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c068.png","unique":true,"phase":8,"boss_id":"texas"} |
 | C069 | 火山灰 | 特殊 | 主控每出手10次普攻，额外发射一枚大火球：爆炸造成2.5点法术伤害并使法抗-0.5，持续3秒，原地燃烧3秒。切换主控不清空计数。 | volcanic_fireball | {"every":10,"speed":80.0,"max_distance":200.0,"fuse_radius":12.0,"blast_radius":28.0,"damage":2.5,"burn_seconds":3.0,"burn_damage":0.5,"resist_amount":0.5,"resist_seconds":3.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c069.png","unique":true,"phase":8,"boss_id":"eyjafjalla"} |
 | C070 | 轻飘飘信封 | 特殊 | 当前主控攻击有15%概率使敌人浮空2.5秒：浮空期间不能移动，地面近战无法命中。 | airborne_letter | {"chance":0.15,"airborne_seconds":2.5} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c070.png","unique":true,"phase":8,"boss_id":"angelina"} |
 | C071 | 前进号 | 特殊 | 切换主控后，新主控的移速加成在5秒内逐渐升至25%并保持。达到满速后撞到敌人时，造成等同当前攻击力的伤害并结束加速。 | forward_charge | {"seconds":5.0,"move_bonus":0.25,"reach":10.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c071.png","unique":true,"phase":4,"boss_id":"sarkaz_piercer"} |
 | C072 | 狂犬疫苗 | 特殊 | 小队全员法抗+1。场上有存活的猎犬类敌人时，小队全员额外防御+1。 | hound_vaccine | {"magic_resistance_bonus":1.0,"hound_defense_bonus":1.0} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c072.png","unique":true,"phase":4,"boss_id":"rabid_hound_promax"} |
+| C073 | 般若之角 | 特殊 | 全队防御力+1。伤害低于主控角色防御力的敌方子弹命中主控时，有50%概率免伤并反弹。 | hannya_reflection | {"defense_bonus":1.0,"reflection_chance":0.5} | true | "boss" | — | {"icon_path":"res://resources/texture/collectibles/c073.tres","unique":true,"phase":4,"boss_id":"hoshiguma"} |
+| C074 | 擦净的护目镜 | 普通 | 全队受到的减速效果持续时间缩短25%。 | slow_duration | {"slow_duration_reduction":0.25} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c074.tres","unique":true,"phase":4} |
+| C075 | 缓冲鞋垫 | 普通 | 全队被敌人击退的距离缩短25%。 | knockback_resistance | {"knockback_distance_reduction":0.25} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c075.tres","unique":true,"phase":4} |
+| C076 | 防爆衬片 | 普通 | 每场战斗中，主控首次受到爆炸伤害时，伤害降低0.5。 | first_blast_guard | {"first_blast_reduction":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c076.tres","unique":true,"phase":4} |
+| C077 | 开口帆布包 | 普通 | 主控拾取即时道具的范围扩大25%。 | pickup_reach | {"pickup_reach_bonus":0.25} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c077.tres","unique":true,"phase":4} |
+| C078 | 轮值袖章 | 普通 | 主控护盾全满且有至少1点护盾时，攻击速度提高10%。 | full_shield_attack_rate | {"full_shield_attack_speed":0.1} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c078.tres","unique":true,"phase":4} |
+| C079 | 急救训练证 | 普通 | 每场战斗第一次手动救起队友时，施救者恢复0.5护盾。 | first_manual_rescue | {"rescue_shield":0.5} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c079.tres","unique":true,"phase":4} |
+| C080 | 空白收据 | 普通 | 离开一家从未消费过的商店时，获得3源石锭。每家商店限一次。 | shop_exit_income | {"shop_exit_ingots":3} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c080.tres","unique":true,"phase":4} |
+| C081 | 折角战报 | 普通 | 清空战斗房间时，若本场没有队员倒地，额外获得2源石锭。 | clean_clear_income | {"clean_clear_ingots":2} | true | — | — | {"icon_path":"res://resources/texture/collectibles/c081.tres","unique":true,"phase":4} |
 | hot_water_kettle | 热水壶 | 普通 | 暂无实际效果。 | placeholder | {} | true | — | — | {"icon_path":"res://resources/texture/rewards/hot_water_kettle.png","unique":false,"fallback_only":true,"phase":0} |
 <!-- /collectible-table -->
 
@@ -202,13 +218,17 @@
 - C058 在正式全员倒地结束本局之前结算：先处理本次倒地的 C064，再全队以1生命复起并获得3秒无敌，只复活本队成员，不补护盾与技能储能；已用次数记入运行账本，换房、重试与继续游戏不恢复。事件决斗不触发 C058/C059/C064。
 - C059 只保护当前主控，免疫整次致命伤害并还原受击前生命、护盾与血盾；按房间身份每份每房一次，队伍共享，切人与同房重进不刷新；先于孤注等角色保命判断，失败才倒地。C060 只作用于队友救援完成，1.5为起身基础生命，不吃治疗增益、不超上限，清场起身与 C058 仍为1血。
 - C061 只改上限，获得时站立队员当前生命直接+1（非治疗事件），倒地与零血行动者不变；护盾上限沿用既有下限1，超出截断。C063 按每名敌人实际晕眩时间每满1秒结算1点法术伤害，刚晕眩不立即结算，晕眩结束清空不足1秒的进度。C064 仅在新发生倒地的瞬间触发（含主控），冷却由全队共享、换房清零，同帧多人倒地只触发一次；伤害无视防御与法抗，不算队伍攻击事件。
-- C066 只认队员真实受击（生命或护盾实际减少）后4秒内的下一次普攻命中，以该队员为圆心斩击周围敌人；每名队员独立6秒冷却，不算队伍攻击事件，原本未破防的存活敌人施加一次破防；援军与友方支援不触发，复写纸复制不重复触发。第四层Boss以整场陈／星熊用时结算掉率，并在共享血池归零时判定。
+- C066 弱点伤害在命中时按当前主控归属判定，取物理减防与法术减抗后较高的伤害，保留攻击原本的归因。第四层Boss以整场陈／星熊用时结算掉率，并在共享血池归零时判定。
 - C037 是战斗模式第二层萨卡兹哨兵（不灭旗帜）的专属掉落：首次击败最后的哨兵永久解锁，掉率按第一名哨兵出现到最后的哨兵阵亡的整场用时计算。战旗只由队伍真实击杀留下（追加伤害、支援与战旗冲击本身的击杀不算），挂在房间内、换房清除；吸引冲击半径两倍内的敌方普通单位（Boss不受吸引）。只有当前主控的队伍攻击命中战旗半径内的敌人才触发冲击，立旗的那一击不算；冲击伤害归属攻击者但不算队伍攻击事件，多面旗各自冷却。
 - C071 是战斗模式第二层“冠军”穿刺手（马拉松大赛）的专属掉落：首次击败穿刺手永久解锁，掉率按穿刺手出场到阵亡的用时计算。每次真实切换主控（含主控倒地自动转交）让新主控开始冲锋，移速加成在5秒内从0线性升至25%并保持，再次切人时原主控的冲锋立即结束，三人轮切也只有一人加速。满速后迎面撞上地面敌人（移动中、朝向敌人，距离不超过敌人碰撞半径+10）时，按该队员当前普攻伤害造成一次物理伤害（计防御），迸出穿刺手的火星并结束冲锋；台上、浮空与飞行目标不算。撞击伤害归属该队员但不算队伍攻击事件；倒地、离场或换房即结束冲锋。
 - C067–C070 是第五层四名干员Boss的专属掉落：首次击败对应干员永久解锁，掉率按该干员自身激活后的用时计算（集团内每名干员各自结算），本局每名干员至多一次。C067 只加当前主控攻速，切人随身份转移。C068／C070 只认当前主控的队伍攻击事件，目标命中后仍存活才判定；C068 追加法伤不算队伍攻击，晕眩与 Boss 晕眩衰减沿用既有规则。C070 浮空沿用干员Boss浮空：不能移动，仍可攻击，弑君者近战、碎骨刺刀与支援近战打不到，强化突刺可命中；Boss 浮空时长按晕眩衰减比例缩短，换房清除。C069 计数当前主控每次普攻出手（射击一次、近战起手一刀均计1次，不论命中），切人保留、换房清零；大火球数值同艾雅法拉，只伤敌方，伤害与燃烧领域归属发射者但不算队伍攻击事件。
 - 背景小字由其他字段的 `flavor_text` 保存，当前不在任何界面显示。图标从 `icon_path` 引用，世界像素采样与现有 Atlas/独立图资源保持。
 
 - C072 是战斗模式第一层卡普阿（见利忘义）的专属掉落。首次击败解锁，按Boss出场至倒地的时长结算掉率。普通猎犬、精英猎犬与卡普阿均触发防御加成，多条猎犬同时在场时仍只按疫苗份数结算。
+- C073 首次击败星熊解锁。第四层在最终共享血池归零时按整场战斗用时独立判定，第五层星熊空降战按可交战时长判定。掉落随清场搜刮领取。每颗符合条件的子弹独立判定一次，触发时同时免伤与反弹。反弹以危机倍率与敌方伤害加成结算后、扣除防御或法抗前的伤害为准，子弹沿来路飞回并保留危机倍率前的弹体伤害。
+- C074 对持续领域按每名队员进入时的剩余时长缩短减速，易伤仍按领域原规则。C075 缩短冲击波与冲击炮的击退，牵引照常。
+- C076 在防御、闪避和免伤判定后、扣除血盾前减伤，每场战斗全队共用一次。C079 同样每场全队共用一次，仅主控亲手完成的救援计入。
+- C080 购买商品、洗效果和付费刷新均算消费，免费刷新与存钱罐存取不计。C081 记录整场倒地，救起后也不恢复奖励资格。
 
 运行时入口是 `scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd`，角色命中与切人由既有事件钩子接入。离线表测试：`python _tools/data/test_collectible_table.py`；数值一致不代表自然游玩平衡。功能回归见 `_tools/tests/items/test_collectibles.gd`、`test_collectible_links.gd`、`test_collectible_pools.gd`、`test_collectible_boss_drops.gd`、`test_p2_collectibles.gd`、`test_pickup_collectibles.gd`、`test_survival_collectibles.gd`、`test_operator_collectibles.gd`，统一验证流程见[开发指南](development_guide.md)。
 

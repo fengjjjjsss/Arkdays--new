@@ -1,6 +1,26 @@
 ## ===== 第五层陈/星熊独立适配：仅保留自身战斗技能 =====
 extends "res://resources/enemies/common/chapter4_boss_actor.gd"
 
+const BOSS_DROPS: Script = preload("res://scene/items/collectible_boss_drops.gd")
+
+## 星熊加入独立空降战后才开始计时，弃置与博士部署的编队不走空降搜刮。
+func _physics_process(delta: float) -> void:
+	if not has_meta(BOSS_DROPS.STARTED) and not is_centurion_invulnerable() and _is_hoshiguma_airdrop():
+		BOSS_DROPS.begin(self)
+	BOSS_DROPS.advance(self, delta)
+	super._physics_process(delta)
+
+## 先冻结掉落，再发出死亡事件，保证清场搜刮能读到结果。
+func _die() -> void:
+	if _is_hoshiguma_airdrop():
+		BOSS_DROPS.begin(self)
+		BOSS_DROPS.settle(self, "hoshiguma")
+	super._die()
+
+## 空降编队落地后由调度器标记，且只在提供Boss搜刮页的房间结算。
+func _is_hoshiguma_airdrop() -> bool:
+	return boss_role == "hoshiguma" and is_instance_valid(controller) and controller.has_meta(&"chapter5_boss_drop") and BOSS_DROPS.has_loot_page(self)
+
 ## 独立集团不参加第四层双Boss光环及协同距离约束。
 func _ready() -> void:
 	super._ready()

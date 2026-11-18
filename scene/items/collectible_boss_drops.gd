@@ -31,8 +31,8 @@ static func chance(boss_id: String, seconds: float) -> float:
 	return clampf(lerpf(high, low, clampf((seconds - fast) / (slow - fast), 0.0, 1.0)) + CrisisLevel.boss_drop_bonus(), 0.20, 0.95)
 
 ## 成功与失败立即冻结；普通queue_free和未致死的开发调用不结算。
-## 独立随机源不扰动其他奖励；测试可传确定性随机源。
-static func settle(boss: Node, boss_id: String, random_source: RandomNumberGenerator = null) -> Dictionary:
+## 独立随机源不扰动其他奖励；测试可传确定性随机源。双Boss战可指定共享计时曲线。
+static func settle(boss: Node, boss_id: String, random_source: RandomNumberGenerator = null, timing_boss_id: String = "") -> Dictionary:
 	var state: Node = CollectibleCatalog._state()
 	if state == null or bool(boss.get("is_dead")) or float(boss.get("current_hp")) > 0.0 or not boss.has_meta(STARTED):
 		return {}
@@ -56,7 +56,7 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 		if bool(row.get("enabled", false)) and str(row.get("acquisition_pool", "")) == "boss" and str(row.get("boss_id", "")) == boss_id and int(owned.get(id, 0)) == 0:
 			candidates.append(id)
 	var seconds: float = float(boss.get_meta(ELAPSED, 0.0))
-	var probability: float = chance(boss_id, seconds)
+	var probability: float = chance(boss_id if timing_boss_id.is_empty() else timing_boss_id, seconds)
 	var rng: RandomNumberGenerator = random_source
 	if rng == null:
 		rng = RandomNumberGenerator.new()
@@ -67,7 +67,7 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 		result["collectible_id"] = id
 		result["granted"] = true
 		## 有清场搜刮页的房间先挂起，由搜刮页列出后玩家领取；没有搜刮页时保持直接入手。
-		if _has_loot_page(boss):
+		if has_loot_page(boss):
 			result["pending_loot"] = true
 			var room: Node = _room(boss)
 			var room_key: Variant = room.get("loot_key")
@@ -80,7 +80,7 @@ static func settle(boss: Node, boss_id: String, random_source: RandomNumberGener
 	return result
 
 ## 识别早层共用搜刮页，以及后续房间声明的Boss掉落搜刮页。
-static func _has_loot_page(boss: Node) -> bool:
+static func has_loot_page(boss: Node) -> bool:
 	var room: Node = _room(boss)
 	if room == null:
 		return false
