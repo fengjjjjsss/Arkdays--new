@@ -35,7 +35,9 @@ const GROUND_BUFF_INTERVAL: float = 0.46 ## 地面强化每轮间隔；较0.40�
 var _grenade_cast_left: float = 0.0 ## 抬炮及开炮期间暂停普攻。
 var _grenade_cast_points: Array[Vector2] = [] ## 每轮起手时锁定落点。
 var _grenade_cast_damage: float = GRENADE_BASE_DAMAGE
-var _infinite_grenades: bool = false ## 高台强化期间储能无限，离开时恢复2枚。
+var _infinite_grenades: bool = false ## 高台强化期间储能无限，离开时恢复进入无限前的有限库存。
+var _finite_charges: int = -1 ## 进入无限态前快照的有限库存格数；-1 表示未保存（S8：强化期上下台不得刷满）。
+var _finite_recharge: float = 0.0 ## 进入无限态前那一格的充能进度（秒），退出时一并还原。
 var _auto_grenade_left: float = 0.0 ## 自动五榴弹每秒起手一轮。
 var scavenge_left: float = 0.0 ## 搜刮：拾取后额外拾取半径的剩余时间。
 var high_ground_left: float = 0.0 ## 制高I/II：在高台上已经停留的时间（离开归零）。
@@ -576,6 +578,8 @@ func _update_withdrawal_cooldown(delta: float) -> void:
 	withdrawal_cooldown_left = maxf(0.0, withdrawal_cooldown_left - delta)
 
 ## 撤收II：合法下台过渡完成时消费一次机会（满格也消费）；窗口内且有限库存缺格才补1格，沿用满格进度归零规则。
+## S8 修复后 _sync_grenade_mode 退出无限态会恢复进入前的有限库存，因此"强化期下台返还"第一次真正能生效
+## （修复前退出即补满，restore_one_skill_charge 在这里几乎恒为 false）。
 func _complete_withdrawal_dismount(had_window: bool, in_window: bool) -> void:
 	if not had_window:
 		return
@@ -655,14 +659,27 @@ func request_grenade() -> bool:
 	grenade_charges -= 1
 	return true
 
-## 无限只在高台强化有效；退出恢复两枚且不残留负数库存。
+## 无限只在高台强化有效：进入前快照有限库存，退出时恢复这一份库存（docs/gameplay.md「不能借切换刷满」）。
+## 同一次强化内 active == _infinite_grenades 直接返回，绝不会把 -1 当成快照存进来。
 func _sync_grenade_mode() -> void:
 	var active: bool = is_elevated and form_buff_time_left > 0.0 and not is_downed
 	if active == _infinite_grenades:
 		return
 	_infinite_grenades = active
-	grenade_charges = -1 if active else GameState.get_skill_capacity(effect_role())
-	grenade_recharge = 0.0
+	var capacity: int = GameState.get_skill_capacity(effect_role())
+	if active:
+		## 只在真正进入无限态这一刻快照一次：当场格数与当前格的充能进度。
+		if _finite_charges < 0:
+			_finite_charges = clampi(grenade_charges, 0, capacity)
+			_finite_recharge = grenade_recharge
+		grenade_charges = -1
+		grenade_recharge = 0.0
+	else:
+		## 退出：恢复进入无限前的有限库存；没有快照（-1）时按旧口径补满。
+		grenade_charges = clampi(_finite_charges, 0, capacity) if _finite_charges >= 0 else capacity
+		grenade_recharge = maxf(0.0, _finite_recharge) if _finite_charges >= 0 else 0.0
+		_finite_charges = -1
+		_finite_recharge = 0.0
 	_auto_grenade_left = 0.0
 
 ## 自动炮击无须输入；首轮立即起手，后续每秒锁定当前准心。
@@ -737,6 +754,36 @@ func _clamp_aim_to_map(point: Vector2) -> Vector2:
 ## 落点必须是地图内合法地面，准心红色表示当前不可投。
 func _valid_grenade_floor(point: Vector2) -> bool:
 	return _valid_drop_floor(point)
+
+## ===== 托管评估用只读探针：只回答问题，不改变任何行为 =====
+
+## 现在的普通枪是否真能出手（含制高II锁枪、抬炮后坐与上下台过渡锁）。
+func gun_output_ready() -> bool:
+	return not _gun_locked() and _grenade_cast_left <= 0.0 and _transition_left <= 0.0
+
+## 天降榴弹的实际爆炸半径：与 SkullGrenade 入树时的乘链同序，不含随机暴击。
+func grenade_blast_radius() -> float:
+	var radius: float = SkullGrenade.DEFAULT_BLAST_RADIUS
+	radius *= 1.0 - _ks_stat("molten_grenade", "grenade_radius_penalty")
+	radius *= CollectibleCatalog.explosion_radius_scale()
+	if redeploy_grenade_token:
+		radius *= maxf(1.0, _ks_stat("redeployment", "redeploy_grenade_radius_scale"))
+	return radius
+
+## 该点能否作为天降落点（与准心判定同一函数）。
+func can_drop_at(point: Vector2) -> bool:
+	return _valid_grenade_floor(point)
+
+## 高台强化期间的无限库存哨兵：AI 不再直接拿 grenade_charges 与 0 比较。
+func has_infinite_stock() -> bool:
+	return _infinite_grenades
+
+## 上该台是否构成"换台"（转进II收益）；托管选台权衡用，不改变收益逻辑本身。
+func redeploy_switch_value(target: Node) -> bool:
+	if target == null or _ks_stat("redeployment", "redeploy_grenade_radius_scale") <= 0.0:
+		return false
+	var previous: Object = _redeploy_left_platform.get_ref() if _redeploy_left_platform != null else null
+	return previous != null and previous != target
 
 ## 普通三散弹/五短点射；强化三榴弹/单榴弹，中心方向先吸附八向。
 func _fire_bullets(base_direction: Vector2) -> bool:
@@ -1095,6 +1142,8 @@ func reset_member() -> void:
 	shield_cells = 1.0
 	grenade_charges = GameState.get_skill_capacity(effect_role())
 	grenade_recharge = 0.0
+	_finite_charges = -1
+	_finite_recharge = 0.0
 	mount_cooldown = 0.0
 	_gamma_left = 0.0
 	_stab_charge_left = 0.0
@@ -1160,8 +1209,15 @@ func record_field_repair_kill() -> void:
 			shield_changed.emit(shield_cells)
 
 ## 跨房只保留储能/进度/CD（含撤收内部触发CD的剩余战斗秒数）；新房必须重新选择地图高台，撤收II短机会不跨房。
+## 无限态期间保存"进入无限前"的有限库存快照，退出无限后与还原值一致。
 func capture_role_state() -> Dictionary:
-	return {"field_repair_kills": _field_repair_kills, "grenade_charges": GameState.get_skill_capacity(effect_role()) if _infinite_grenades else grenade_charges, "grenade_recharge": 0.0 if _infinite_grenades else grenade_recharge, "mount_cooldown": mount_cooldown, "withdrawal_cooldown": withdrawal_cooldown_left, "withdrawal_cooldown_total": _withdrawal_cooldown_total}
+	var capacity: int = GameState.get_skill_capacity(effect_role())
+	var stock: int = grenade_charges
+	var recharge: float = grenade_recharge
+	if _infinite_grenades:
+		stock = clampi(_finite_charges, 0, capacity) if _finite_charges >= 0 else capacity
+		recharge = maxf(0.0, _finite_recharge) if _finite_charges >= 0 else 0.0
+	return {"field_repair_kills": _field_repair_kills, "grenade_charges": stock, "grenade_recharge": recharge, "mount_cooldown": mount_cooldown, "withdrawal_cooldown": withdrawal_cooldown_left, "withdrawal_cooldown_total": _withdrawal_cooldown_total, "finite_charges": _finite_charges, "finite_recharge": _finite_recharge}
 
 ## 重试恢复真实入场储能，不借重新实例化刷满榴弹或撤收CD。
 func restore_role_state(state: Dictionary) -> void:
@@ -1173,6 +1229,9 @@ func restore_role_state(state: Dictionary) -> void:
 	_withdrawal_cooldown_total = maxf(withdrawal_cooldown_left, float(state.get("withdrawal_cooldown_total", 0.0)))
 	withdrawal_window_left = 0.0
 	_dismount_in_transition = false
+	## 无限态的快照也要跟着存档链走：-1 表示没有保存过（跨房后不会凭空恢复满格）。
+	_finite_charges = clampi(int(state.get("finite_charges", -1)), -1, GameState.get_skill_capacity(effect_role()))
+	_finite_recharge = maxf(0.0, float(state.get("finite_recharge", 0.0)))
 
 ## 预测采用实际散射对线和倍率，避免Boss把碎骨当成W估算。
 func estimate_threat_damage(target: Vector2, window: float) -> float:
@@ -1300,8 +1359,13 @@ func _apply_heavy_blade(enemy: Enemy) -> void:
 	enemy.apply_stun(seconds)
 
 ## 普通斩击同步推动军需II未爆弹；命中仍采用原扇形。
+## 地面主动E已由 request_ground_slash 授权：这一刀到达这里就说明本就合法起手，
+## 命中结算不能因为托管近战标志（ai_allow_melee = "不许自动起手"）被整刀丢弃。
 func _resolve_slash() -> void:
+	var previous_allow_melee: bool = ai_allow_melee
+	ai_allow_melee = true
 	super._resolve_slash()
+	ai_allow_melee = previous_allow_melee
 	if _ks_stat("supply", "dud_bayonet_push") <= 0.0:
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"skull_dud"):

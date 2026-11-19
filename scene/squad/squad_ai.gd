@@ -96,8 +96,10 @@ func _physics_process(delta: float) -> void:
 		move = _support._safe_motion(move, speed, 0.42)
 		if risk > 0.8:
 			actor.is_rescuing = false
-	_update_rooftop(actor, branch, threat, delta)
-	if GameState.w_bomb_unlocked and _bomb_left <= 0.0 and _bomb_worth_placing(actor):
+	## 投盒收益每帧只算一次：驻台"能不能输出"的判断与放盒决策共用同一结果。
+	var bomb_ready: bool = GameState.w_bomb_unlocked and _bomb_worth_placing(actor)
+	_update_rooftop(actor, branch, threat, delta, bomb_ready)
+	if bomb_ready and _bomb_left <= 0.0:
 		if actor.try_place_time_bomb():
 			_bomb_left = BOMB_SPACING
 	_support.debug_branch = branch
@@ -111,13 +113,15 @@ func _physics_process(delta: float) -> void:
 
 ## 附近3名以上地面敌人才放盒；扩容/充能构筑也不在同一点连放（旧版每帧判定，4格会瞬间叠成一摞）。
 ## 惊喜IV：自己的盒子在场时枪被锁，场上已有一个就不再放，免得长时间无法开火。
+## 覆盖半径只读 Player.time_bomb_radius()（含惊喜与全局爆炸缩放），AI 里不再抄一份 85px。
 func _bomb_worth_placing(actor: SquadActor) -> bool:
 	var origin: Vector2 = actor.w_box_aim if actor.is_elevated else actor.global_position ## 揭瓦：台上按准心评估
+	var radius: float = actor.time_bomb_radius() ## 每帧只读一次，避免反复查 GameState/藏品表
 	var nearby: int = 0
 	for enemy: Enemy in _support._scan_enemies():
-		if origin.distance_to(enemy.global_position) <= 85.0 and not enemy.is_air and not enemy.reflects_attacks():
+		if origin.distance_to(enemy.global_position) <= radius and not enemy.is_air and not enemy.reflects_attacks():
 			nearby += 1
-	if nearby < (2 if actor.is_elevated else 3):
+	if nearby < _bomb_target_count(radius, actor.is_elevated):
 		return false
 	var gun_locks: bool = GameState.get_effect_level("w", "w_surprise") >= 4
 	for node: Node in get_tree().get_nodes_in_group(&"w_time_bomb"):
@@ -128,26 +132,50 @@ func _bomb_worth_placing(actor: SquadActor) -> bool:
 			return false
 	return true
 
+const BOMB_RADIUS_BASELINE: float = 57.6 ## 惊喜I 的实测生效半径（96×0.6），门槛归一化的基准线。
+## 投盒人数门槛按真实半径归一化：半径缩小时圈内敌人自然更少，门槛同步下调（台上2人/地面3人为基准）；
+## 半径不小于基准时保持原门槛，不给放大半径的构筑凭空加等待。
+func _bomb_target_count(radius: float, elevated: bool) -> int:
+	var base: int = 2 if elevated else 3
+	if radius <= 0.0 or radius >= BOMB_RADIUS_BASELINE:
+		return base
+	return clampi(int(ceil(float(base) * radius / BOMB_RADIUS_BASELINE)), 1, base)
+
 const BOMB_SPACING: float = 1.2 ## 两次放盒最短间隔（秒）。
-const ROOFTOP_IDLE_LEAVE: float = 3.0 ## 揭瓦：台上准心射程内持续无地面敌人这么久后下台。
+const ROOFTOP_IDLE_LEAVE: float = 3.0 ## 揭瓦：台上持续零输出这么久后下台重新对线（兜底）。
+const ROOFTOP_BLIND_LEAVE: float = 1.2 ## 揭瓦：准心有人但枪线与投盒都无效，超过这么久立刻下台（审计实测12.1秒零输出）。
+const ROOFTOP_REENTRY_CD: float = 4.0 ## 揭瓦：主动下台后这段时间内不再主动登台，避免"下台—上台—再下台"振荡。
 const ROOFTOP_ENGAGE_RANGE: float = 140.0 ## 揭瓦：威胁在此距离内才值得登台投盒。
-var _rooftop_idle: float = 0.0 ## 揭瓦：台上无目标累计秒数。
+var _rooftop_idle: float = 0.0 ## 揭瓦：台上零输出累计秒数。
+var _rooftop_blind: float = 0.0 ## 揭瓦：准心有人但既开不了枪也投不了盒的累计秒数。
+var _rooftop_reentry_cd: float = 0.0 ## 揭瓦：AI主动下台后禁止再次主动登台的剩余秒数。
 
 ## 揭瓦（AI W）：只走 W 的合法上下台入口，不伪造玩家输入，也不主动交接。
-## 地面：有威胁且身边就有空置高台时登台；台上：准心追最近地面敌人，救援/拾取或长时间无目标时下台。
-func _update_rooftop(actor: SquadActor, branch: String, threat: Enemy, delta: float) -> void:
+## 地面：有威胁、身边有空台且不在下台冷却里才登台；台上：准心追最近地面敌人，
+## 只有"真的能输出"（枪线成立或投盒值得）才算有效驻台，救援/拾取或长时间零输出时下台。
+func _update_rooftop(actor: SquadActor, branch: String, threat: Enemy, delta: float, bomb_ready: bool) -> void:
+	_rooftop_reentry_cd = maxf(0.0, _rooftop_reentry_cd - delta)
 	if not actor.can_mount_platform() or actor.mount_cooldown > 0.0 or actor._transition_left > 0.0:
 		if actor.is_elevated:
 			_aim_rooftop_box(actor)
 		return
 	if actor.is_elevated:
 		var target: Enemy = _aim_rooftop_box(actor)
-		_rooftop_idle = 0.0 if target != null else _rooftop_idle + delta
-		if branch.begins_with("rescue") or branch.begins_with("pickup") or _rooftop_idle >= ROOFTOP_IDLE_LEAVE:
+		## W01：准心有人不等于能输出——八向枪线打不到、又不值得投盒时按"白站"计时。
+		var engaged: bool = target != null and (_shot_lines_up(target) or bomb_ready)
+		_rooftop_idle = 0.0 if engaged else _rooftop_idle + delta
+		_rooftop_blind = _rooftop_blind + delta if target != null and not engaged else 0.0
+		if branch.begins_with("rescue") or branch.begins_with("pickup") or _rooftop_idle >= ROOFTOP_IDLE_LEAVE or _rooftop_blind >= ROOFTOP_BLIND_LEAVE:
 			if actor.request_w_platform_toggle():
 				_rooftop_idle = 0.0
+				_rooftop_blind = 0.0
+				_rooftop_reentry_cd = ROOFTOP_REENTRY_CD
 		return
 	_rooftop_idle = 0.0
+	_rooftop_blind = 0.0
+	## 刚下台的冷却期内不再主动登台：台上站位固定、无法靠普通移动重新对线，否则会反复上下。
+	if _rooftop_reentry_cd > 0.0:
+		return
 	if not branch.begins_with("threat") or threat == null or actor.global_position.distance_to(threat.global_position) > ROOFTOP_ENGAGE_RANGE:
 		return
 	var stand: TacticalPlatform = actor._nearest_free_platform()
@@ -171,18 +199,60 @@ func _aim_rooftop_box(actor: SquadActor) -> Enemy:
 const BOMB_STACK_RADIUS: float = 40.0 ## 自己的盒子在此半径内就不再叠放。
 var _bomb_left: float = 0.0 ## 距离下一次允许放盒的剩余秒数。
 
-## 八向实际射线必须覆盖敌人身体，不把任意角度瞄准当成能命中。
+## 八向实际射线必须覆盖敌人真实受击范围，且弹道第一个受击者就是它：与 Bullet 的扫掠同掩码预演。
 func _shot_lines_up(enemy: Enemy) -> bool:
-	var offset: Vector2 = enemy.global_position - _target.global_position
-	var direction: Vector2 = _target.snap_attack_direction(offset)
-	var tolerance: float = (enemy.config.collision_radius if enemy.config != null else 5.0) * 0.75
-	var endpoint: Vector2 = _target.global_position + direction * offset.dot(direction)
-	return absf(offset.cross(direction)) <= tolerance and _support._point_line_clear(_target.global_position, endpoint)
+	return _shot_path_hits_target(_target.global_position, enemy)
+
+## 从某点起手的弹道是否真的会命中这个敌人：几何容差过后还要过"首个受击者"预演。
+func _shot_path_hits_target(from: Vector2, enemy: Enemy) -> bool:
+	if enemy == null:
+		return false
+	var actor: SquadActor = _target as SquadActor
+	if actor == null:
+		return false
+	var offset: Vector2 = enemy.global_position - from
+	var direction: Vector2 = actor.snap_attack_direction(offset)
+	if direction == Vector2.ZERO:
+		return false
+	## W05：容差读真实受击半径（旧版只用 75% 身体半径，边缘命中被判成没射线）。
+	if absf(offset.cross(direction)) > _enemy_hit_radius(enemy):
+		return false
+	var endpoint: Vector2 = from + direction * offset.dot(direction)
+	return _first_shot_enemy(from, endpoint) == enemy
+
+## 敌人真实受击半径：优先读碰撞体圆形半径（含 global_scale），拿不到时退回配置半径。
+func _enemy_hit_radius(enemy: Enemy) -> float:
+	var actor: SquadActor = _target as SquadActor
+	if actor != null:
+		var real_radius: float = actor.get_thrust_target_radius(enemy)
+		if real_radius > 0.0:
+			return real_radius
+	return enemy.config.collision_radius if enemy.config != null else 5.0
+
+## 首个受击者预演：与真实弹体同一掩码（World | EnemyBody）打一条射线，返回最先命中的敌人。
+## 命中 World／残骸或什么都没打到时返回 null，调用方据此区分"打不到"与"前面站着别人"。
+func _first_shot_enemy(from: Vector2, to: Vector2) -> Enemy:
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from, to, 1 | 8)
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	var hit: Dictionary = _target.get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return null
+	var node: Node = hit.get("collider") as Node
+	while node != null and not (node is Enemy):
+		node = node.get_parent()
+	return node as Enemy
 
 ## 优先快速逼近、精英和远程敌人，射击必须拥有真实墙体射线。
+## W04：弹道第一个受击者是反伤敌人时只降权（不是排除），保证完全无解时仍会选走位目标而不是彻底停摆。
 func _best_tactical_enemy(partner: SquadActor, require_sight: bool) -> Enemy:
 	var best: Enemy = null
 	var best_score: float = INF
+	var reflectors_present: bool = false
+	for peer: Enemy in _support._scan_enemies():
+		if peer.reflects_attacks():
+			reflectors_present = true
+			break
 	for enemy: Enemy in _support._scan_enemies():
 		if enemy.reflects_attacks():
 			continue
@@ -200,15 +270,32 @@ func _best_tactical_enemy(partner: SquadActor, require_sight: bool) -> Enemy:
 			score *= 0.45
 		if enemy.config != null and enemy.config.explode_on_death and distance < enemy.config.explode_radius + 35.0:
 			score *= 0.65
+		## 有视野需求时上面已经被"首个受击者预演"挡掉了，这里只补走位选敌的那一档惩罚。
+		if not require_sight and reflectors_present and _reflector_blocks_shot(enemy):
+			score *= 1.6
 		if score < best_score:
 			best_score = score
 			best = enemy
 	return best
 
-## 威胁目标防抖：原目标仍存活时，新目标的评分须好 25% 以上才换，避免两名距离相近的敌人逐帧互换。
+## 打这个敌人的弹道第一个受击者是不是别人（反伤敌人）：只用于降权，不改"能不能开火"的判定。
+func _reflector_blocks_shot(enemy: Enemy) -> bool:
+	var offset: Vector2 = enemy.global_position - _target.global_position
+	var direction: Vector2 = _target.snap_attack_direction(offset)
+	if direction == Vector2.ZERO:
+		return false
+	var endpoint: Vector2 = _target.global_position + direction * offset.dot(direction)
+	var first: Enemy = _first_shot_enemy(_target.global_position, endpoint)
+	return first != null and first != enemy and first.reflects_attacks()
+
+## W03：锁定与公共候选保持同一存活、隐匿、无敌规则，旧目标失效后立即释放。
+func _combat_target_valid(enemy: Enemy) -> bool:
+	return is_instance_valid(enemy) and enemy.is_inside_tree() and not enemy.is_dead and not enemy.is_queued_for_deletion() and not enemy.is_stealthed() and not enemy.reflects_attacks() and not (enemy.has_method("is_centurion_invulnerable") and enemy.call("is_centurion_invulnerable"))
+
+## 威胁目标防抖：原目标仍可攻击时，新目标的评分须好 25% 以上才换，避免两名距离相近的敌人逐帧互换。
 func _sticky_threat(candidate: Enemy, partner: SquadActor) -> Enemy:
 	var previous: Enemy = _threat_previous
-	var valid: bool = is_instance_valid(previous) and not previous.is_dead and not previous.is_queued_for_deletion() and not previous.reflects_attacks()
+	var valid: bool = is_instance_valid(previous) and _combat_target_valid(previous)
 	if valid and candidate != null and candidate != previous:
 		if _support._enemy_priority(candidate, partner) > _support._enemy_priority(previous, partner) * 0.75:
 			candidate = previous
@@ -230,6 +317,8 @@ func reset_brain() -> void:
 	_escape_valid = false
 	_bomb_left = 0.0
 	_rooftop_idle = 0.0
+	_rooftop_blind = 0.0
+	_rooftop_reentry_cd = 0.0
 	cover_seek_count = 0
 	cover_reached_count = 0
 	cover_los_blocked_frames = 0
@@ -258,15 +347,37 @@ func _safe_finishing_shot(enemy: Enemy, partner: SquadActor) -> bool:
 		combined_damage += (partner.sprint_damage if partner.sprint_time_left > 0.0 else partner.melee_damage) + partner.temp_damage_bonus
 	if enemy.current_hp > combined_damage:
 		return true
-	var radius: float = enemy.config.explode_radius + 8.0
-	if actor.global_position.distance_to(enemy.global_position) <= radius and actor.dodge_protection_left < 0.12 and (not actor.is_invincible or actor.invincible_time_left < 0.12):
+	## W06：引爆误伤要看全队，不能只看 get_partner() 返回的那一个人（三人队会漏掉第三人）。
+	if _blast_endangers(enemy, partner):
 		return false
-	if partner != null and not partner.is_downed and partner.global_position.distance_to(enemy.global_position) <= radius and partner.dodge_protection_left < 0.12 and (not partner.is_invincible or partner.invincible_time_left < 0.12):
+	return true
+
+## 引爆前检查全队：任一存活成员站在真实爆炸圈内且没有翻滚余雾/无敌保护，就先别开枪。
+## 显式传入的 partner 一定参与判定（调用方已经知道它是谁），再叠上全队名单，避免名单拿不到时漏人。
+func _blast_endangers(enemy: Enemy, partner: SquadActor = null) -> bool:
+	var actor: SquadActor = _target as SquadActor
+	if _member_in_blast(actor, enemy) or _member_in_blast(partner, enemy):
+		return true
+	for member: SquadActor in _support.squad_members():
+		if _member_in_blast(member, enemy):
+			return true
+	return false
+
+## 单个成员是否真的会被这次爆炸伤到：圈内、没有翻滚保护、也没有无敌。
+func _member_in_blast(member: SquadActor, enemy: Enemy) -> bool:
+	if member == null or member.is_downed or enemy.config == null:
+		return false
+	var radius: float = enemy.config.explode_radius + 8.0
+	if member.global_position.distance_to(enemy.global_position) > radius:
+		return false
+	if member.dodge_protection_left >= 0.12:
+		return false
+	if member.is_invincible and member.invincible_time_left >= 0.12:
 		return false
 	return true
 ## 短时集中火力；目标死亡、失去视线或快速敌人迫近时立即重选。
 func _choose_fire_target(partner: SquadActor, threat: Enemy) -> Enemy:
-	var valid: bool = is_instance_valid(_fire_target) and not _fire_target.is_dead and not _fire_target.is_queued_for_deletion() and not (_fire_target.has_method("is_centurion_invulnerable") and _fire_target.call("is_centurion_invulnerable")) and not _fire_target.reflects_attacks()
+	var valid: bool = is_instance_valid(_fire_target) and _combat_target_valid(_fire_target) and _target.global_position.distance_to(_fire_target.global_position) <= SHOOT_RANGE
 	var urgent: bool = threat != null and threat.config != null and threat.config.move_speed >= 90.0 and _target.global_position.distance_to(threat.global_position) < 45.0
 	if valid and _fire_lock_left > 0.0 and not urgent and _shot_lines_up(_fire_target) and _safe_finishing_shot(_fire_target, partner):
 		return _fire_target

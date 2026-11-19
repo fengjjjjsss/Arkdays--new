@@ -675,6 +675,14 @@ func _doctor_goal(unit: Chapter4Unit) -> Vector2:
 					return Chapter4Tactics.lost_gate_goal(unit, door, Chapter4Tactics.nearest_friendly(door.global_position, friendlies, Chapter4Tactics.GUARD_RADIUS))
 				order["mode"] = "defend"
 				unit.response_gate_id = ""
+	## 反向改令（D05）：命令是守点但门已被敌方攻陷时改去夺回，并同步写入独占的夺回权限；
+	## 少了这一支，守门编队会在门已易手后继续守着空点，夺回权限也永远不指向这扇门。
+	if str(order.get("mode", "")) in ["defend", "hold"] and not gate_id.is_empty():
+		for door: Chapter4Door in doors:
+			if door.gate_id == gate_id and door.initial_blue and door.captured:
+				order["mode"] = "recapture"
+				unit.response_gate_id = gate_id
+				return Chapter4Tactics.lost_gate_goal(unit, door, Chapter4Tactics.nearest_friendly(door.global_position, friendlies, Chapter4Tactics.GUARD_RADIUS))
 	var radius: float = 150.0 if str(order.get("mode", "")) in ["defend", "hold"] else 220.0
 	var target: Node2D = Chapter4Tactics.nearest_friendly(point, friendlies, radius)
 	if target == null and str(order.get("mode", "")) == "attack":
@@ -685,8 +693,9 @@ func _doctor_goal(unit: Chapter4Unit) -> Vector2:
 	return target.global_position if target != null else point
 
 ## 博士编队是否能整队进入全场敌方预算（编队+演员双上限）。
-func doctor_budget_fits(actors: int) -> bool:
-	return not completed and _hostile_budget_fits(1, actors)
+## extra_* 为本批其它在途事务的演员与编队数：逐单只数已落地单位会让并行两单各自都过。
+func doctor_budget_fits(actors: int, extra_actors: int = 0, extra_formations: int = 0) -> bool:
+	return not completed and _hostile_budget_fits(1 + extra_formations, actors + extra_actors)
 
 ## 生成一支博士编队（敌方阵营、来源 doctor，不加入活动批次，不锁固定波）。
 func doctor_spawn(template_id: String, roster: Array, point: Vector2, seed_value: int) -> Chapter4Unit:

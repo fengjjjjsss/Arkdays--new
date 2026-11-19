@@ -45,11 +45,15 @@ func _ensure_flight_baseline() -> void:
 		return
 	_base_speed = speed
 	_hostile_speed_scale = CollectibleCatalog.hostile_projectile_speed_multiplier()
-	if _is_hostile_flight() and _hostile_speed_scale < 1.0:
+	if is_hostile_flight() and _hostile_speed_scale < 1.0:
 		speed = _base_speed * _hostile_speed_scale
 		_life /= _hostile_speed_scale
 
-## 当前是否为敌方实体弹：未反射且只打玩家层（第四章弹按 attacker_team 覆写）。
+## 当前是否为敌方实体弹：公开给共享风险层按真实阵营过滤（反射后的友方弹不应触发避险）。
+func is_hostile_flight() -> bool:
+	return _is_hostile_flight()
+
+## 阵营判定唯一实现（子类覆写点）：未反射且只打玩家层；第四章弹按 attacker_team 覆写本私有函数。
 func _is_hostile_flight() -> bool:
 	return not reflected and (collision_mask & PLAYER_MASK) != 0
 
@@ -121,7 +125,7 @@ func return_to_player(target_position: Vector2) -> void:
 	_has_hit = false
 	_life = max_lifetime
 	## C048：重新转为敌对时只按创建快照施加一次倍率，寿命同步延长，射程口径不漂移。
-	if _is_hostile_flight():
+	if is_hostile_flight():
 		speed = _base_speed * _hostile_speed_scale
 		_life = max_lifetime / _hostile_speed_scale
 	else:
@@ -175,7 +179,7 @@ func _physics_process(delta: float) -> void:
 ## 般若之角将敌弹原路弹回，保持命中时的弹体伤害与伤害类型。
 func _try_hannya_reflection(body: Node2D, amount: float) -> bool:
 	var player: Player = body as Player
-	if player == null or not _is_hostile_flight() or not CollectibleCombat.reflects_weak_bullet(player, amount):
+	if player == null or not is_hostile_flight() or not CollectibleCombat.reflects_weak_bullet(player, amount):
 		return false
 	reflect_back(player, amount, false)
 	## 弑君者防反有半点伤害下限，般若之角保留原值。

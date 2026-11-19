@@ -55,3 +55,10 @@ func _detonate() -> void:
 		if node.has_method(&"surface_distance") and float(node.call("surface_distance", global_position)) <= blast_radius:
 			node.call(&"receive_wreck_damage", blast_damage, &"explosion", attacker_team)
 	queue_free()
+
+## 落点预警按发射阵营收窄：我方炮弹（attacker_team 非 enemy）恒返回 0，托管不该躲自己人的爆炸；
+## 敌方炮弹沿用第三章的落点、剩余飞行时间与墙体遮挡判据。
+func ai_danger_at(point: Vector2, motion: Vector2 = Vector2.ZERO, horizon: float = 0.8) -> float:
+	if attacker_team != "enemy":
+		return 0.0
+	return super.ai_danger_at(point, motion, horizon)

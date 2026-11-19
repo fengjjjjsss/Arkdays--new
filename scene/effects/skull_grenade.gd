@@ -13,7 +13,8 @@ var defense_scale: float = 1.0 ## 只无视一部分防御：碎骨穿甲弹 = 0
 var homing: bool = false ## 可选弹体追踪；仅发射方显式启用，地面强化保持关闭。
 var homing_radius: float = 120.0 ## 索敌半径（px）。
 var homing_turn_rate: float = 300.0 ## 每秒最大转向（度），避免变成全图必中。
-var blast_radius: float = 32.0 ## 圈与命中共用半径。
+const DEFAULT_BLAST_RADIUS: float = 32.0 ## 圈与命中共用半径的基准值；实际半径由入树乘链给出。
+var blast_radius: float = DEFAULT_BLAST_RADIUS ## 圈与命中共用半径。
 var show_landing_marker: bool = true ## 强化五连天降只保留角色主准心。
 var from_sky: bool = false ## E天降，其余为沿枪口方向飞行。
 var direction: Vector2 = Vector2.RIGHT ## 飞行榴弹的方向。

@@ -52,3 +52,32 @@ func _detonate() -> void:
 		if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			player.receive_attack(damage, &"explosion", source)
 	queue_free()
+
+## 落点预警：剩余飞行时间内该点是否会被炸到（墙体遮挡按真实射线）。
+## 共享风险层每次 _position_risk 都会遍历 chapter3_hazard，所以这里只做一次距离判定、
+## 必要时才发一条 World 射线，不遍历玩家组也不建节点。
+func ai_danger_at(point: Vector2, motion: Vector2 = Vector2.ZERO, horizon: float = 0.8) -> float:
+	## 来源失效后 _physics_process 下一帧就会 queue_free（判定同源：不再产生伤害）。
+	if is_queued_for_deletion() or not is_inside_tree() or not is_instance_valid(source) or source.is_dead:
+		return 0.0
+	var remaining: float = duration - _elapsed
+	if remaining > horizon:
+		return 0.0
+	## 预测点按剩余飞行时间推进，仍用画面已锁定的落点。
+	var predicted: Vector2 = point + motion * maxf(remaining, 0.0)
+	var distance: float = predicted.distance_to(global_position)
+	if distance > blast_radius:
+		return 0.0
+	## 与 _detonate 同一遮挡口径（World 层 mask 1）：墙后的落点不构成危险。
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, predicted, 1)
+	if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+		return 0.0
+	## 量级对齐 BombMarker 的 6.0：正对落点 6 分，圈边仍留 0.6 分让绕行有信号。
+	return 0.6 + 5.4 * clampf(1.0 - distance / maxf(blast_radius, 1.0), 0.0, 1.0)
+
+## 远离落点的方向（无方向时返回 Vector2.ZERO）。
+func ai_escape_direction(point: Vector2) -> Vector2:
+	var offset: Vector2 = point - global_position
+	if offset.length_squared() < 0.0001:
+		return Vector2.ZERO
+	return offset.normalized()

@@ -231,16 +231,22 @@ func _process_contacts(delta: float) -> void:
 		var hostile_present: bool = false
 		var friendly_present: bool = false
 		var door_point: Vector2 = door.global_position
-		## 预筛半径：进门矩形（半宽=列数×8，半高23）的外接圆，或敌军23px判定圈，取大者。
-		var half_width: float = float(door.door_columns) * 8.0
-		var reach: float = maxf(23.0, sqrt(half_width * half_width + 23.0 * 23.0) * maxf(absf(door.global_scale.x), absf(door.global_scale.y))) + 1.0
+		## 预筛只是加速：两个半径必须与最终的 at_gate 判定同源，否则会先把人筛掉、永远走不到最终入口。
+		## 敌军判定圈是门心 23px（不随门幅变化）；支援入口是整块门叶矩形，旧代码只按 列数×8 与固定 23px 半高算，
+		## Blue6（2 列×10 行）只有约 29px，站在外侧门叶（相对门心 −5, +64）的士兵在预筛阶段就被过滤。
+		## 改用与 contains_support_entrance 同一矩形外接圆后，Blue6 的预筛半径由 29.0 变为约 97.3。
+		var scale: float = maxf(absf(door.global_scale.x), absf(door.global_scale.y))
+		var hostile_reach: float = maxf(23.0, 23.0 * scale) + 1.0
+		var support_reach: float = door.support_prefilter_reach() + 1.0
 		for pair: Array in roster:
 			if not is_instance_valid(pair[0]) or not is_instance_valid(pair[1]):
 				continue
+			## 先取编队再按队伍分流半径：原来 unit 在距离判定之后才取，无法按 team 选半径。
+			var unit: Chapter4Unit = pair[0] as Chapter4Unit
 			var member: Enemy = pair[1] as Enemy
+			var reach: float = support_reach if unit.team == "support" else hostile_reach
 			if member.global_position.distance_squared_to(door_point) > reach * reach:
 				continue
-			var unit: Chapter4Unit = pair[0] as Chapter4Unit
 			if member.is_dead or member.is_queued_for_deletion():
 				continue
 			var at_gate: bool = door.contains_support_entrance(member.global_position) if unit.team == "support" else member.global_position.distance_to(door.global_position) <= 23.0

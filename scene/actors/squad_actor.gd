@@ -31,6 +31,8 @@ var _spin_hit_left: float = 0.0
 var is_controlled: bool = false ## 当前真人控制。
 var squad_manager: Node = null ## 测试场景队伍管理器。
 var ai_allow_melee: bool = true ## AI可阻止在爆炸范围内击杀自爆敌人。
+var ai_attack_target: Enemy = null ## AI本帧指定的起刀目标；执行层不再自行重选。
+var ai_attack_dir: Vector2 = Vector2.ZERO ## AI本帧指定的起刀方向（未指定目标时使用，已吸附八向）。
 var is_rescuing: bool = false ## 正在救援倒地队友；仅作状态标记，不限制任何操作。
 var is_downed: bool = false ## 倒地节点仍留在场景。
 ## 状态容器 status 继承自 Player（SquadActor extends Player），此处不再重复声明。
@@ -281,6 +283,15 @@ func _update_recharge(delta: float) -> void:
 		dodge_cd_discount_left = 0.0 ## 减免只作用于这一格
 		duration = get_dodge_recharge_duration()
 
+## 下一次翻滚的真实位移标量：未起手时读取当前构筑，滚动中保持起手快照。
+## 孤注与余势按执行层的 max 合并，不能在 AI 里把孤注再乘一遍。
+func dodge_travel_distance() -> float:
+	var quickstep: float = _quickstep_distance_scale if dodge_time_left > 0.0 else maxf(1.0, _ks_stat("quickstep", "roll_distance_scale"))
+	var scale: float = maxf(1.0, next_dodge_scale)
+	if dodge_time_left <= 0.0 and current_hp <= 1.0:
+		scale = maxf(scale, _ks_stat("last_stand", "low_hp_dodge_scale"))
+	return 48.0 * scale * quickstep
+
 ## 主控按方向键朝该方向挥刀，AI托管按最近刀圈内敌人起刀；允许穿墙，命中锁定在动画中段。
 func _update_melee(delta: float) -> void:
 	if status.is_stunned() or centurion_stun_left > 0.0:
@@ -323,16 +334,29 @@ func _update_melee(delta: float) -> void:
 	var radius: float = get_attack_radius()
 	var nearest: Enemy = null
 	var distance: float = radius
-	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
-		var enemy: Enemy = node as Enemy
-		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy) or enemy.reflects_attacks():
-			continue
-		var candidate: float = global_position.distance_to(enemy.global_position)
-		var extra_reach: float = get_thrust_target_radius(enemy) if attack_override == AttackOverride.THRUST else _melee_body_reach(enemy)
-		if candidate <= radius + extra_reach and (nearest == null or candidate <= distance):
-			nearest = enemy
-			distance = candidate
+	## AI已指定目标时按它的选择起手：执行层自行挑"最近敌人"会绕过隐匿过滤，导致方向与决策不一致。
+	if is_instance_valid(ai_attack_target) and not ai_attack_target.is_dead and not ai_attack_target.is_queued_for_deletion() and can_attack_enemy(ai_attack_target):
+		var chosen_gap: float = global_position.distance_to(ai_attack_target.global_position)
+		var chosen_reach: float = get_thrust_target_radius(ai_attack_target) if attack_override == AttackOverride.THRUST else _melee_body_reach(ai_attack_target)
+		if chosen_gap <= radius + chosen_reach:
+			nearest = ai_attack_target
+			distance = chosen_gap
 	if nearest == null:
+		for node: Node in get_tree().get_nodes_in_group(&"enemy"):
+			var enemy: Enemy = node as Enemy
+			if enemy == null or enemy.is_dead or not can_attack_enemy(enemy) or enemy.reflects_attacks():
+				continue
+			var candidate: float = global_position.distance_to(enemy.global_position)
+			var extra_reach: float = get_thrust_target_radius(enemy) if attack_override == AttackOverride.THRUST else _melee_body_reach(enemy)
+			if candidate <= radius + extra_reach and (nearest == null or candidate <= distance):
+				nearest = enemy
+				distance = candidate
+	if nearest == null:
+		## 没有可砍目标时仍允许按 AI 指定的方向起手（刀圈/空中等形态）。
+		var wanted: Vector2 = snap_attack_direction(ai_attack_dir) if ai_attack_dir != Vector2.ZERO else Vector2.ZERO
+		if wanted == Vector2.ZERO:
+			return
+		_begin_attack(wanted)
 		return
 	var direction: Vector2 = snap_attack_direction(global_position.direction_to(nearest.global_position))
 	_begin_attack(direction if direction != Vector2.ZERO else Vector2.RIGHT)
@@ -685,6 +709,8 @@ func reset_member() -> void:
 	_pending_visual_facing = facing_suffix
 	_visual_facing_time = 0.0
 	ai_allow_melee = true
+	ai_attack_target = null
+	ai_attack_dir = Vector2.ZERO
 	velocity = Vector2.ZERO
 	is_downed = false
 	is_rescuing = false
@@ -1333,8 +1359,7 @@ func _update_w_reticle() -> void:
 ## 准心绘制。
 func _draw_w_reticle() -> void:
 	var color: Color = Color("70e0cf") if _valid_drop_floor(w_box_aim) else Color("ec6574")
-	var scale_value: float = GameState.get_effect_stat("w", "blast_radius_scale")
-	var radius: float = W_BOMB_BASE_RADIUS * (scale_value if scale_value > 0.0 else 1.0)
+	var radius: float = time_bomb_radius() ## 与实体爆炸半径同一份乘链，含全局爆炸缩放。
 	_w_reticle.draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(color, 0.5), 1)
 	_w_reticle.draw_line(Vector2(-5, 0), Vector2(5, 0), color, 1)
 	_w_reticle.draw_line(Vector2(0, -5), Vector2(0, 5), color, 1)
@@ -1682,6 +1707,25 @@ func _chain_grenades_on_break_death(_dead: Node) -> void:
 # 防反：斩击抵消 / 反射敌方子弹（I 抵消、II 反射、III 反射命中后连锁）
 # =============================================================================
 
+## 这一发弹体现在是否真的会被防反窗口吃掉：类型、阵营、真实刀距三关同判。
+## 与 `_update_bullet_deflect` 的扫描条件同源，供 AI 判断"窗口内到达的子弹不必交闪避"，
+## 避免 AI 再抄一份判据把 Boss 弹等不可防反的弹体也算成安全。
+func can_deflect_projectile(projectile: Node2D) -> bool:
+	if role_id != "kingslayer" or is_downed or status.is_stunned() or centurion_stun_left > 0.0:
+		return false
+	if int(round(_ks_stat("counter", "deflect_level"))) <= 0:
+		return false
+	var bullet: RangedBullet = projectile as RangedBullet
+	if bullet == null or not is_instance_valid(bullet) or bullet.is_queued_for_deletion():
+		return false
+	if not bullet.is_hostile_flight():
+		return false
+	## 与 _update_bullet_deflect 同一窗口：刀圈全程可弹，突刺从起刺算，普通斩击 0.08~0.30 秒。
+	var window_start: float = THRUST_START if attack_override == AttackOverride.THRUST else 0.08
+	if attack_override != AttackOverride.SPIN and not (_attack_elapsed >= window_start and _attack_elapsed <= 0.30):
+		return false
+	return global_position.distance_to(bullet.global_position) <= get_attack_radius()
+
 ## 每物理帧在斩击窗口内扫描敌方子弹（窗口与刀光可见区间一致：0.08~0.30 秒）。
 func _update_bullet_deflect() -> void:
 	if role_id != "kingslayer" or is_downed or status.is_stunned() or centurion_stun_left > 0.0:
@@ -1699,7 +1743,8 @@ func _update_bullet_deflect() -> void:
 		var bullet: RangedBullet = node as RangedBullet
 		if bullet == null or not is_instance_valid(bullet) or bullet.is_queued_for_deletion():
 			continue
-		if bullet.collision_mask != RangedBullet.PLAYER_MASK:
+		## 与我方反射弹区分用统一口径：can_deflect_projectile 同判据，避免"AI 认为能防反、执行层却没吃"。
+		if not bullet.is_hostile_flight():
 			continue ## 已经是我方反射弹（正飞向敌人），不重复抵消
 		if global_position.distance_to(bullet.global_position) > reach:
 			continue

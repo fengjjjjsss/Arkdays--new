@@ -63,6 +63,34 @@ func _partner() -> SquadActor:
 	var manager: Node = squad_manager if squad_manager != null else _target.squad_manager
 	return manager.call("get_partner", _target) as SquadActor if manager != null and manager.has_method("get_partner") else null
 
+## 全队其他存活成员：爆炸误伤与合击判断必须看全队，不能只看一个 partner。
+## 有队伍管理器时以它的 members 为准（正式主线）；没有时退回 squad_member 组，
+## 这样单人训练场与--script 夹具同样能拿到队友，不会因为拿不到名单而误判"全队都安全"。
+func squad_members() -> Array[SquadActor]:
+	var result: Array[SquadActor] = []
+	## 夹具/单人场景可能还没跑过 _prepare（_target 为空），这里用 target_body 兜底，避免调用方崩溃。
+	if not is_instance_valid(_target) and is_instance_valid(target_body):
+		_target = target_body as SquadActor
+	var manager: Node = squad_manager
+	if manager == null and is_instance_valid(_target):
+		manager = _target.squad_manager
+	var roster: Variant = manager.get("members") if manager != null else null
+	if roster is Array:
+		for candidate: Variant in roster:
+			var peer: SquadActor = candidate as SquadActor
+			if peer == null or peer == _target or peer.is_downed:
+				continue
+			result.append(peer)
+		return result
+	if not is_inside_tree():
+		return result
+	for node: Node in get_tree().get_nodes_in_group(&"squad_member"):
+		var peer: SquadActor = node as SquadActor
+		if peer == null or peer == _target or peer.is_downed:
+			continue
+		result.append(peer)
+	return result
+
 var _scan_frame: int = -1 ## 敌人名单所在物理帧。
 var _scan_cache: Array[Enemy] = [] ## 本帧敌人名单（调用方只读）；同帧有敌人死亡/释放/入组即重扫。
 
@@ -298,7 +326,9 @@ func _pickup_is_useful(config: PickupConfig) -> bool:
 	## 孤注零血行动拒收治疗与护盾，去捡只会站在道具上原地打转。
 	if _target.is_last_stand_active() and (config.heal_amount > 0 or config.shield_cells > 0):
 		return false
-	if config.pickup_type in [PickupConfig.PickupType.REINFORCEMENT_BEACON, PickupConfig.PickupType.TACTICAL_BATTERY]:
+	## 支援类候选一律复用执行层预演：support_radius、孤注免疗、已倒地等条件只在 can_apply_support_pickup 里算一次，
+	## 公共层不再手写距离扫描（C02：ALLY_HEAL 曾完全没有距离检查，ALLY_SHIELD 曾写死 160px）。
+	if config.pickup_type in [PickupConfig.PickupType.REINFORCEMENT_BEACON, PickupConfig.PickupType.TACTICAL_BATTERY, PickupConfig.PickupType.ALLY_SHIELD, PickupConfig.PickupType.ALLY_HEAL]:
 		return _target.can_apply_support_pickup(config)
 	match config.pickup_type:
 		PickupConfig.PickupType.MEDKIT:
@@ -306,16 +336,6 @@ func _pickup_is_useful(config: PickupConfig) -> bool:
 			return _target.current_hp < _target.max_hp or _target.medkit_overflow_target() != null
 		PickupConfig.PickupType.SHIELD:
 			return _target.shield_cells < float(GameState.get_max_shield_cells(GameState.role_of(_target)))
-		PickupConfig.PickupType.ALLY_SHIELD:
-			for body: Node in get_tree().get_nodes_in_group(&"squad_member"):
-				if body != _target and body.get("is_downed") != true and float(body.get("shield_cells")) < float(GameState.get_max_shield_cells(GameState.role_of(body))) and (_target.global_position.distance_to((body as Node2D).global_position) <= 160.0):
-					return true
-			return false
-		PickupConfig.PickupType.ALLY_HEAL:
-			for body: Node in get_tree().get_nodes_in_group(&"squad_member"):
-				if body != _target and body.get("is_downed") != true and float(body.get("current_hp")) < float(body.get("max_hp")):
-					return true
-			return false
 		PickupConfig.PickupType.SPIRAL:
 			return maxf(_target.sprint_time_left, _target.form_buff_time_left) < 1.5
 	return true
@@ -628,12 +648,16 @@ func _pursue_enemy_move(enemy: Enemy, attack_distance: float) -> Vector2:
 			return _wall_slide_direction(_target.global_position.direction_to(enemy.global_position))
 	return _toward(_pursuit_goal, 3.0)
 
+## 子弹通路：默认与 World 直线一致；碎骨在"优势枪位"下覆写为可穿内障（与 Bullet 的实际放行一致）。
+func _shot_path_clear(a: Vector2, b: Vector2) -> bool:
+	return _point_line_clear(a, b)
+
 ## A reachable firing tile must also match the actual snapped projectile directions.
 func _firing_position_valid(point: Vector2, enemy: Enemy) -> bool:
 	if _target.role_id == "kingslayer":
 		return true
 	var offset: Vector2 = enemy.global_position - point
-	if offset.length() < 32.0 or offset.length() > 260.0 or not _point_line_clear(point, enemy.global_position):
+	if offset.length() < 32.0 or offset.length() > 260.0 or not _shot_path_clear(point, enemy.global_position):
 		return false
 	var direction: Vector2 = _target.snap_attack_direction(offset)
 	var radius: float = enemy.config.collision_radius if enemy.config != null else 5.0
@@ -740,11 +764,15 @@ func _refresh_risk_sources() -> void:
 
 ## 弹体与庞贝追踪爆炸可挂在敌人或容器下：按各自登记的组收集，只取当前场景内、
 ## 自身与上级都未待释放的实例（与旧的整树递归同一结果，大批单位同屏时不再逐节点遍历）。
+## C01：反射后的 RangedBullet 是友方弹，按真实阵营过滤——名单每物理帧重建，弹体中途翻面下一帧自然恢复；
+## BossBullet 没有反射概念，保持全收。
 static func _collect_risk_sources(tree: SceneTree, scene: Node) -> void:
 	if scene == null:
 		return
 	for group: StringName in [&"enemy_bullet", &"boss_bullet"]:
 		for node: Node in tree.get_nodes_in_group(group):
+			if node is RangedBullet and not (node as RangedBullet).is_hostile_flight():
+				continue
 			if (node is RangedBullet or node is BossBullet) and _live_in_scene(node, scene):
 				_shared_projectiles.append(node as Node2D)
 	for node: Node in tree.get_nodes_in_group(&"bomb_marker"):
@@ -1119,7 +1147,15 @@ static func chapter3_laser_escape(actor: Node2D, preferred: Vector2, speed: floa
 		return {"active": false, "move": preferred}
 	var side: Vector2 = Vector2.ZERO
 	for source: Node in sources:
-		if float(source.call("ai_danger_at", point, Vector2.ZERO if standing > 0.0 else preferred * speed, maxf(1.0, float(source.get("warning_duration")) - float(source.get("_elapsed")) + 0.6))) > 0.0 and source.has_method("ai_escape_direction"):
+		## 该组现在同时装了激光与炮弹（C05）：炮弹没有 warning_duration/_elapsed，
+		## 不能直接 float(null)，否则每帧刷 SCRIPT ERROR 并把整段避险算坏。
+		var source_horizon: float = 1.0
+		var warning: Variant = source.get("warning_duration")
+		var elapsed: Variant = source.get("_elapsed")
+		if warning != null and elapsed != null:
+			source_horizon = maxf(1.0, float(warning) - float(elapsed) + 0.6)
+		var source_motion: Vector2 = Vector2.ZERO if standing > 0.0 else preferred * speed
+		if float(source.call("ai_danger_at", point, source_motion, source_horizon)) > 0.0 and source.has_method("ai_escape_direction"):
 			side += source.call("ai_escape_direction", point) as Vector2
 	side = side.normalized()
 	var retained: Vector2 = actor.get_meta(&"caster_laser_evade", Vector2.ZERO) as Vector2

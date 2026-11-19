@@ -13,6 +13,7 @@ signal ownership_changed(door: Chapter4Door, captured: bool)
 @export var recapture_seconds: float = 4.0 ## 敌人在占领门旁无争夺驻留的夺回时间。
 @export var spawn_interval: float = 12.0 ## 单位之间的出场间隔。
 @export var support_interval: float = 20.0 ## 红门补充支援间隔。
+@export var protect_radius: float = 0.0 ## 部署保护区半径的显式钉死值；0 表示按门阵几何自动推断（见 deployment_protect_radius）。
 var captured: bool = false ## 初始蓝门当前是否已占领。
 var support_progress: float = 0.0 ## 本轮占领进度：每名进门支援 +1（C031 降速时 +0.75）。
 var recapture_progress: float = 0.0 ## 敌方连续夺回进度。
@@ -118,6 +119,31 @@ func support_entrance_point(point: Vector2) -> Vector2:
 	var half_width: float = maxf(0.0, float(door_columns - 1) * 8.0)
 	var half_height: float = maxf(0.0, float(door_rows - 1) * 8.0)
 	return to_global(Vector2(clampf(to_local(point).x, -half_width, half_width), clampf(to_local(point).y, -half_height, half_height)))
+
+## 大门判定只看门阵真实跨度：竖向 2 列×10 行与横向 4 列×1 行同等算大门。
+## 不能用单边列数推断——中央两扇红门正是 2 列×10 行，按“列数大于 3”判会得到恒假。
+func wide_entrance() -> bool:
+	return door_rows >= 2 or door_columns >= 4
+
+## 入门矩形的外接圆半径（含节点缩放）：与 contains_support_entrance 同一矩形，只做支援入门预筛。
+## 3 列×1 行 ≈ 33.2px；2 列×10 行 ≈ 96.3px。
+func entrance_half_extent() -> float:
+	var half_width: float = float(door_columns) * 8.0
+	var half_height: float = 23.0 + float(door_rows - 1) * 8.0
+	var scale: float = maxf(absf(global_scale.x), absf(global_scale.y))
+	return sqrt(half_width * half_width + half_height * half_height) * scale
+
+## 支援进门预筛半径：与 contains_support_entrance 同一矩形外接圆 × global_scale。
+## 预筛只是加速，几何必须与最终入口同源，否则站在竖向门外侧门叶上的士兵会被提前筛掉。
+func support_prefilter_reach() -> float:
+	return entrance_half_extent()
+
+## 部署保护区半径：显式 protect_radius 优先，否则大门取 wide、小门取 small。
+## 默认半径由调用方配置提供；宽门分类独立于支援入口的几何预筛半径。
+func deployment_protect_radius(small: float, wide: float) -> float:
+	if protect_radius > 0.0:
+		return protect_radius
+	return wide if wide_entrance() else small
 
 ## 士兵真正进入蓝门时计数并由调用方移除，返回是否接受此士兵。
 func accept_support(instance_id: int) -> bool:

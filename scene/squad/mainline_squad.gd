@@ -739,10 +739,14 @@ func get_partner(member: Node) -> Node:
 	return best
 
 ## 队友序号排除主控，左右槽保持分离；停步后沿用最后行军方向。
+## 全托管（F1）时主控本人也走这条通道：领导者没有自己的跟随位，应停在原地由任务驱动，
+## 否则会一直追"自己身后 40/80px"的落点，在空房里来回折返（C04）。
 func get_follow_goal(member: Node2D) -> Vector2:
 	if members.is_empty():
 		return member.global_position
 	var leader: Node2D = members[controlled_index] as Node2D
+	if member == leader:
+		return leader.global_position
 	var direction: Vector2 = leader.get("velocity") as Vector2
 	if direction.length() >= 1.0:
 		direction = direction.normalized()
@@ -851,7 +855,7 @@ func _on_member_downed(member: Node) -> void:
 		if is_instance_valid(arena):
 			arena.call_deferred("finish",false)
 		return
-	_rescue_states[member.get_instance_id()] = {"progress": 0.0, "away": 0.0}
+	_rescue_states[member.get_instance_id()] = {"progress": 0.0, "away": 0.0, "contributors": {}}
 	CollectibleCombat.on_party_downed(get_tree())
 	if members.all(func(actor: Node2D) -> bool: return bool(actor.get("is_downed"))):
 		if _try_team_revive():
@@ -928,6 +932,7 @@ func _camera_focus() -> Vector2:
 
 ## 救援3.5秒（C046减1秒，见rescue_duration_for）；站立队员在倒地者24px内即推进，移动、攻击、闪避等操作都不打断。
 ## 离开2秒后按基础3.5秒的20%每秒衰减；读条分两段，衰减最多退到已完成段的末端。
+## 归因按分段贡献（C03）：在场者每帧累加自己的救援秒数，完成时按贡献决定"谁的手动救援"，不再用第一名的瞬时快照。
 func _update_rescue(delta: float) -> void:
 	rescue_progress = 0.0
 	for member: Node2D in members:
@@ -935,18 +940,25 @@ func _update_rescue(delta: float) -> void:
 		if not member.get("is_downed"):
 			_rescue_states.erase(key)
 			continue
-		var helper: Node2D = rescue_helper(member)
+		var helpers: Array[Node2D] = _rescue_helpers(member)
+		var helper: Node2D = helpers[0] if not helpers.is_empty() else null
 		var misha_helping: bool = helper == null and is_instance_valid(misha) and bool(misha.call("can_rescue", member))
 		var rescue_duration: float = rescue_duration_for(member)
-		var state: Dictionary = _rescue_states.get(key, {"progress": 0.0, "away": 0.0})
+		var state: Dictionary = _rescue_states.get(key, {"progress": 0.0, "away": 0.0, "contributors": {}})
+		if not state.has("contributors"):
+			state["contributors"] = {}
+		## 每个在场队员都累计自己的贡献秒数；米莎是半速后备，不进贡献表也就不会拉低队员的占比。
+		for contributor: Node2D in helpers:
+			var contributor_id: int = contributor.get_instance_id()
+			state["contributors"][contributor_id] = float(state["contributors"].get(contributor_id, 0.0)) + delta
+		if helper != null:
+			helper.set("is_rescuing", true)
 		if helper != null or misha_helping:
-			if helper != null:
-				helper.set("is_rescuing", true)
 			state["away"] = 0.0
 			state["progress"] = minf(rescue_duration, float(state["progress"]) + delta * (MishaActor.RESCUE_RATE if misha_helping else 1.0))
 			if float(state["progress"]) >= rescue_duration:
 				member.call("revive", CollectibleCatalog.rescue_revive_health())
-				CollectibleCombat.on_manual_rescue(helper as Player)
+				_credit_manual_rescue(state)
 				_rescue_states.erase(key)
 				continue
 		else:
@@ -959,14 +971,56 @@ func _update_rescue(delta: float) -> void:
 		_rescue_states[key] = state
 		rescue_progress = maxf(rescue_progress, float(state["progress"]))
 
-## 24px内可接手救援的站立队员（台上队员不算）；有人在场时米莎不读条，由队员按正常速度救。
-func rescue_helper(member: Node2D) -> Node2D:
+## 24px内可参与救援读条的全部站立队员（台上队员不算），顺序即 members 顺序。
+func _rescue_helpers(member: Node2D) -> Array[Node2D]:
+	var helpers: Array[Node2D] = []
 	for candidate: Node2D in members:
 		if candidate == member or candidate.get("is_downed") or candidate.get("is_elevated") == true:
 			continue
 		if candidate.global_position.distance_to(member.global_position) <= 24.0:
-			return candidate
-	return null
+			helpers.append(candidate)
+	return helpers
+
+## 24px内可接手救援的站立队员（台上队员不算）；有人在场时米莎不读条，由队员按正常速度救。
+## 语义保持不变：只决定"读条是否推进"，归因由 _credit_manual_rescue 按贡献结算。
+func rescue_helper(member: Node2D) -> Node2D:
+	var helpers: Array[Node2D] = _rescue_helpers(member)
+	return helpers[0] if not helpers.is_empty() else null
+
+## 救援完成时的归因（C03）：主控累计贡献 ≥ 总贡献的 20% → 归给主控；否则归给贡献最大者。
+## 只有"主控真的干了活"才归因，避免主控在最后一帧跳进来抢走 AI 整段读条的奖励（被修 bug 的镜像）。
+## on_manual_rescue 内部只奖励 is_controlled，重复调用无副作用。
+func _credit_manual_rescue(state: Dictionary) -> void:
+	var contributors: Dictionary = state.get("contributors", {})
+	if contributors.is_empty():
+		return
+	var total: float = 0.0
+	var top_id: int = 0
+	var top_seconds: float = -1.0
+	for contributor_id: Variant in contributors.keys():
+		var seconds: float = float(contributors[contributor_id])
+		total += seconds
+		if seconds > top_seconds:
+			top_seconds = seconds
+			top_id = int(contributor_id)
+	var credited: bool = false
+	for candidate: Node2D in members:
+		if not is_instance_valid(candidate) or candidate.get("is_controlled") != true:
+			continue
+		var key: int = candidate.get_instance_id()
+		if not contributors.has(key):
+			continue
+		## 20% 门限：既保证"主控整段读条不会被补位的 AI 抢走"，也不让"最后一帧露脸"白拿护盾。
+		if float(contributors[key]) < total * 0.2:
+			continue
+		CollectibleCombat.on_manual_rescue(candidate as Player)
+		credited = true
+	if credited:
+		return
+	for candidate: Node2D in members:
+		if is_instance_valid(candidate) and candidate.get_instance_id() == top_id:
+			CollectibleCombat.on_manual_rescue(candidate as Player)
+			return
 
 ## 某名倒地成员的实际救援时长：先减C046，再乘孤注等既有倍率；完成判定与读条分母共用。
 func rescue_duration_for(member: Node2D) -> float:

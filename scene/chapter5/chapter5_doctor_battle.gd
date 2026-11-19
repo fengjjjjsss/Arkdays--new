@@ -452,13 +452,14 @@ func _hostile_budget_fits(formations: int, actors: int) -> bool:
 	return counts.x + formations <= int(limits["hostile_formations"]) and counts.y + actors <= int(limits["hostile_actors"])
 
 ## 博士部署沿用原关底上限并数全场敌方，不受普通敌方削减影响。
-func doctor_budget_fits(actors: int) -> bool:
+## extra_* 计入本批其它在途事务：逐单只看已落地单位时，并行两单会各自都判过，实际入场却超限。
+func doctor_budget_fits(actors: int, extra_actors: int = 0, extra_formations: int = 0) -> bool:
 	if completed:
 		return false
 	var baseline: Dictionary = {"hostile_formations": budget.get("doctor_formations", budget.get("hostile_formations", 12)), "hostile_actors": budget.get("doctor_actors", budget.get("hostile_actors", 80))}
 	var limits: Dictionary = rules.call("scaled_hostile_budget", baseline, float(BOSS_AURAS.call("population_scale", _room))) as Dictionary
 	var counts: Vector2i = _hostile_counts(true)
-	return counts.x + 1 <= int(limits["hostile_formations"]) and counts.y + actors <= int(limits["hostile_actors"])
+	return counts.x + 1 + extra_formations <= int(limits["hostile_formations"]) and counts.y + actors + extra_actors <= int(limits["hostile_actors"])
 
 ## 存活敌方编队数(x)与演员数(y)；include_doctor 为假时跳过来源为博士的编队。
 func _hostile_counts(include_doctor: bool) -> Vector2i:

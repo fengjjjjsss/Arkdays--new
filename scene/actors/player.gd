@@ -1486,6 +1486,17 @@ func record_w_fixation_hit(enemy: Enemy) -> void:
 	enemy.set_meta(&"w_fixation_marker", marker)
 
 ## Place one bomb without friendly fire; the caller and scene own equipment lifetime.
+## 小丑盒子实体的初始半径；w_time_bomb._ready 入树时会再乘一次全局爆炸缩放。
+func _time_bomb_spawn_radius() -> float:
+	var scale_value: float = GameState.get_effect_stat("w", "blast_radius_scale")
+	return W_BOMB_BASE_RADIUS * (scale_value if scale_value > 0.0 else 1.0)
+
+
+## 爆炸实际生效半径：伤害、冲击波、AI收益评估与准心圈共用同一份乘链。
+func time_bomb_radius() -> float:
+	return _time_bomb_spawn_radius() * CollectibleCatalog.explosion_radius_scale()
+
+
 func try_place_time_bomb() -> bool:
 	if centurion_stun_left > 0.0 or status.is_stunned():
 		return false
@@ -1531,8 +1542,7 @@ func _spawn_clown_box(scene: Node, drop_point: Vector2, allow_attachment: bool) 
 	## 惊喜系列参数：I 才有盒子（半径 60%）、II 半径回满并 +1 伤害、
 	## III 半径升到基础值的117% 且爆炸施加破防、IV 再 +1 且连续 3 段伤害。
 	var surprise_level: int = GameState.get_effect_level("w", "w_surprise")
-	var radius_scale: float = GameState.get_effect_stat("w", "blast_radius_scale")
-	bomb.set("radius", W_BOMB_BASE_RADIUS * (radius_scale if radius_scale > 0.0 else 1.0))
+	bomb.set("radius", _time_bomb_spawn_radius())
 	bomb.set("damage", 3.0 + GameState.get_damage_bonus("w") + GameState.get_effect_stat("w", "blast_damage"))
 	bomb.set("break_levels", int(round(GameState.get_effect_stat("w", "blast_break_levels"))) if surprise_level > 0 else 0)
 	bomb.set("hits", maxi(1, int(round(GameState.get_effect_stat("w", "blast_hits")))) if surprise_level > 0 else 1)

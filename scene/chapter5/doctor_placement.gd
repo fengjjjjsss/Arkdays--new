@@ -37,7 +37,9 @@ func setup(room: Node2D, doors: Array, red_small: float, red_wide: float) -> voi
 		if door.initial_blue:
 			staging.append(door.global_position + door.spawn_offset)
 		else:
-			red_zones.append({"point": door.global_position, "radius": red_wide if door.door_columns > 3 else red_small, "gate": door.gate_id})
+			## 大门身份与半径一律问门自己（wide_entrance / protect_radius），不再用单边列数推断。
+			red_zones.append({"point": door.global_position, "radius": door.deployment_protect_radius(red_small, red_wide), "gate": door.gate_id})
+	_check_red_config(doors, red_small, red_wide)
 	_checkpoints.clear()
 	var markers: Node = room.get_node_or_null("Checkpoints")
 	if markers != null:
@@ -79,6 +81,17 @@ func in_red_zone(point: Vector2, margin: float = 0.0) -> bool:
 		if point.distance_to(zone["point"] as Vector2) < float(zone["radius"]) + margin:
 			return true
 	return false
+
+## 配置自检：本房存在大门却把 wide 配得比 small 小，会把中央门保护圈静默配死（D01 的失效形态），
+## 只在开战扫点时提示一次，不影响落点结果。
+func _check_red_config(doors: Array, red_small: float, red_wide: float) -> void:
+	if red_wide > red_small:
+		return
+	for raw: Variant in doors:
+		var door: Chapter4Door = raw as Chapter4Door
+		if door != null and not door.initial_blue and door.wide_entrance():
+			push_warning("[DoctorPlacement] red_protect_wide(%.1f) <= red_protect_small(%.1f) 但本房存在大门 %s" % [red_wide, red_small, door.gate_id])
+			return
 
 ## 静态合法：地图内、不在红门保护区、3x3全空（排除一格宽狭道）、5x5足够开阔（排除密集障碍）。
 func static_ok(point: Vector2) -> bool:

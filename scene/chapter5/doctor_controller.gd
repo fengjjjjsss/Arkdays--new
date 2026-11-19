@@ -21,6 +21,10 @@ const ROAD_SLACK: float = 1.8 ## 地面落点到目标的走路距离不超过�
 const CONTACT_REACH: float = 320.0 ## 贴脸／后排编制在计划目标这么远内找我方单位作锚点。
 const FACE_BAND: Vector2 = Vector2(48.0, 120.0) ## 贴脸编制离锚点单位的落点距离带（下限略大于占地，免被身体判占用）。
 const REAR_BAND: Vector2 = Vector2(150.0, 230.0) ## 后排编制离锚点单位的落点距离带（射程边缘）。
+const MAX_INFLIGHT_JOBS: int = 2 ## 在途部署事务硬上限：每次 _start_job 之前都要复查，不是每轮决策只判一次。
+const FALLBACK_LIMIT: int = 3 ## 一轮决策最多尝试的候选计划数（每次尝试都要 _allocate/find_path，是已知热点）。
+const MIN_GATE_GARRISON: int = 2 ## 调走守军后来源门至少要留下的博士编队数（来源门自身受压时才拦）。
+const GUARD_THREAT: float = 0.3 ## 来源门威胁达到此值算“自身受压”，与 save_gate 的生成阈值同口径。
 
 signal doctor_defeated() ## 博士生命归零。
 
@@ -54,8 +58,12 @@ var _texas_casts: Dictionary = {} ## 德克萨斯实例ID -> 施放计数。
 var _flag_marks: Dictionary = {} ## 执旗手实例ID -> 旗帜节点。
 var _last_decapitate: float = -INF ## 上次斩首出兵的战斗钟。
 var _rejected_landings: Array[Dictionary] = [] ## 近期失败的编制/落点；避免下一轮重复相同的无效空降。
-var _downed_seen: int = 0 ## 上一轮快照中倒地的队员数（倒地增加记为猎杀/压制得手）。
-var _last_downed_time: float = -INF ## 最近一次发现队员新倒地的战斗钟（猎杀结果归因）。
+var _downed_ids: Dictionary = {} ## 上一帧处于倒地状态的队员实例ID集合（按集合变化识别真实倒地/救起事件）。
+var _downed_seq: int = 0 ## 累计倒地事件序号：同一间隔内换了人也算两次，不再用“总数差”。
+var _last_downed_time: float = -INF ## 最近一次发现队员倒地的战斗钟（日志与调试用）。
+var _formation_spawn_seq: Dictionary = {} ## 编队实例ID -> 落地时的倒地事件序号（猎杀结果按序号比较归因）。
+var _fallback_offset: int = 0 ## 次选轮转游标：每轮只测有限个昂贵落点，但后排候选不会被固定前缀饿死。
+var _last_block: String = "" ## 本候选最近一次被拒的原因（cost/quota/inflight/budget/cooldown/busy/no_landing/no_target/stale）。
 var _member_formation: Dictionary = {} ## 博士成员实例ID -> 编队实例ID（阵亡归因用）。
 var _profile_said: String = "" ## 已宣告过的主打法维度，变化时才再发话。
 var _rear: Vector2 = Vector2(INF, INF) ## 本轮快照的博士后方点（后排落点在目标与锚点重合时朝这里退）。
@@ -140,6 +148,8 @@ func allows(definition_id: String) -> bool:
 	return _definitions.has(definition_id)
 
 ## 每帧推进（由战场 step 调用，暂停随场景树冻结）。
+## 顺序固定：倒地事件采样 -> 编队核对（登记队长死亡/击溃）-> 账本推进（出费、冷却、执旗手周期）。
+## 先登记队长死亡再出费，阵亡发生在两次 tick 之间时不会多回一费（D08）；采样先于击溃结算，猎杀归因才不漏（D11）。
 func step(delta: float) -> void:
 	if not active:
 		return
@@ -149,6 +159,8 @@ func step(delta: float) -> void:
 		if takeover_left <= 0.0:
 			stop("takeover_end")
 			return
+	_sample_downed_events()
+	_update_formations()
 	var stunned: Array = []
 	for formation_id: Variant in _units:
 		var leader: Node = _leader(int(formation_id))
@@ -158,7 +170,6 @@ func step(delta: float) -> void:
 				stunned.append(int(formation_id))
 	for event: Dictionary in ledger.advance(delta, stunned):
 		_flag_pulse(int(event["formation_id"]), float(event["applied"]))
-	_update_formations()
 	_advance_jobs(delta)
 	_decide_left -= delta
 	if autonomous and (_decide_left <= 0.0 or (_dirty and _since_decision >= MIN_DECISION_GAP)):
@@ -166,6 +177,26 @@ func step(delta: float) -> void:
 		_dirty = false
 		_since_decision = 0.0
 		_decide()
+
+## 倒地事件采样：按“谁在上一帧倒地、谁这一帧倒地”的实例ID集合变化计数，而不是比较倒地总数。
+## 同一决策间隔内先救起甲、乙又倒下时总数不变，但这是两次真实事件；本函数在 step 里每帧调用，
+## 因此两单在途（_decide 提前返回）的轮次也不会漏记。
+func _sample_downed_events() -> void:
+	var now: Dictionary = {}
+	for node: Node in get_tree().get_nodes_in_group(&"player"):
+		if not node is Node2D:
+			continue
+		if node.get("is_downed") != true:
+			continue
+		var id: int = node.get_instance_id()
+		now[id] = true
+		if _downed_ids.has(id):
+			continue
+		## 新倒地的成员：每人都是一次独立事件，士气与归因都按事件计。
+		_downed_seq += 1
+		_last_downed_time = ledger.time
+		strategy.record("player_downed", 0.1, ledger.time)
+	_downed_ids = now
 
 ## 门权变化：我方首次攻陷扣血/解锁情报/可触发百夫长；博士正常夺回按门冷却回费。
 func on_gate_changed(gate_id: String, captured: bool) -> void:
@@ -215,12 +246,14 @@ func on_wave_deployed(index: int) -> void:
 ## ===== 编队状态 =====
 
 ## 逐编队核对队长与存活数，满足阈值原子击溃；节点已释放视为全灭。
+## 猎杀结果归因用倒地事件序号比较：编队落地时的序号与当前序号不同，说明这段窗口里真的有人倒地。
 func _update_formations() -> void:
 	for key: Variant in _units.keys():
 		var formation_id: int = int(key)
 		var record: Dictionary = ledger.formations.get(formation_id, {}) as Dictionary
 		if record.is_empty() or bool(record["routed"]) or bool(record["departed"]):
 			_units.erase(key)
+			_formation_spawn_seq.erase(formation_id)
 			continue
 		var unit: Chapter4Unit = _unit(formation_id)
 		var alive: Array[Enemy] = []
@@ -236,11 +269,13 @@ func _update_formations() -> void:
 			## 战果评估：开打不久就被击溃算受挫，撑过一阵算换得值。
 			var survived: float = ledger.time - float(record.get("spawn_time", ledger.time))
 			strategy.record("formation_lost", -0.06 if survived < 25.0 else 0.02, ledger.time)
-			profile.note_hunt(str(record.get("plan_type", "")), survived, _last_downed_time >= float(record.get("spawn_time", ledger.time)))
+			var downed_during: bool = _downed_seq > int(_formation_spawn_seq.get(formation_id, _downed_seq))
+			profile.note_hunt(str(record.get("plan_type", "")), survived, downed_during)
 			if unit != null:
 				unit.set_meta(&"doctor_routed", true)
 				unit.remove_meta(&"doctor_order")
 			_units.erase(key)
+			_formation_spawn_seq.erase(formation_id)
 
 ## 编队节点（已释放返回 null）。
 func _unit(formation_id: int) -> Chapter4Unit:
@@ -263,21 +298,33 @@ func _leader(formation_id: int) -> Node:
 
 ## ===== 部署事务 =====
 
-## 预留 -> 发话与部署虚影（从HUD头像卡飞向落点）-> 飞行结束再校验 -> 完整编队落地 -> 提交；失败回滚。返回是否成功开始。
+## 预留 -> 发话与部署虚影（从HUD头像卡飞向落点）-> 飞行结束再校验 -> 完整编队落地 -> 渐显 -> 提交；失败回滚。
+## 返回是否成功开始；失败原因写进 _last_block（供决策降级区分“执行不了”与“主动攒费”）。
 func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vector2) -> bool:
+	if not _job_gate():
+		_last_block = "inflight"
+		return false
 	var definition_id: String = str(ledger.slot(slot_id).get("definition_id", ""))
 	var definition: Dictionary = ledger.roster.definition(definition_id)
 	var members: Array[String] = ledger.roster.roster(definition_id)
 	var air: bool = str(definition.get("placement", "")) == "air"
 	var boss: bool = bool(definition.get("is_boss", false))
 	if not _landing_available(definition_id, point, members.size(), boss):
+		_last_block = "no_landing"
 		return false
 	if not placement.final_check(point, members.size(), air, boss, goal).is_empty():
+		_last_block = "no_landing"
 		return false
-	if not bool(_battle.call("doctor_budget_fits", members.size())):
+	## 预算要把本批其它在途事务一起算：逐单只看已落地单位的算法会让两单并行各自都过。
+	var others: Dictionary = _inflight_totals()
+	if not bool(_battle.call("doctor_budget_fits", members.size(), int(others["actors"]), int(others["formations"]))):
+		_last_block = "budget"
 		return false
 	var reservation: int = ledger.reserve(slot_id, int(current.get("id", 0)), point, float(ledger.roster.deployment.get("commit_timeout", 6.0)) + 4.0)
 	if reservation == 0:
+		_last_block = ledger.reserve_block(slot_id)
+		if _last_block.is_empty():
+			_last_block = "busy"
 		return false
 	ledger.mark_descending(reservation)
 	var warn: float = float(ledger.roster.deployment.get("warn_seconds", 2.4))
@@ -326,7 +373,9 @@ static func _order_for(stance: String, order: String) -> String:
 		return "attack"
 	return order
 
-## 推进虚影飞行与提交；阻塞等待超时则取消释放预留，不涨价不进冷却，不挪到新落点。
+## 推进虚影飞行、落地渐显与提交；阻塞等待超时则取消释放预留，不涨价不进冷却，不挪到新落点。
+## 事务相位：warn（虚影飞行）-> commit（落点与预算复查、生成实体）-> landing（实体渐显，计时走完才提交）。
+## 扣费、涨价、锁槽发生在 landing 走完之后（floor5.md:73），不再比落地动画早一步。
 func _advance_jobs(delta: float) -> void:
 	for job: Dictionary in jobs.duplicate():
 		if str(job["phase"]) == "warn":
@@ -338,13 +387,25 @@ func _advance_jobs(delta: float) -> void:
 				continue
 			job["phase"] = "commit"
 		job["waited"] = float(job["waited"]) + delta
+		if str(job["phase"]) == "landing":
+			## 实体已生成：不再复查落点，只按事务自己的 left 计时，到点才提交。
+			job["left"] = float(job["left"]) - delta
+			if float(job["left"]) > 0.0:
+				continue
+			if _finish_landing(job):
+				jobs.erase(job)
+			else:
+				_cancel_job(job, "spawn_failed")
+				jobs.erase(job)
+			continue
 		var members: Array[String] = job["members"] as Array[String]
 		var reason: String = placement.final_check(job["point"] as Vector2, members.size(), bool(job["air"]), bool(job["boss"]), job["goal"] as Vector2)
-		if reason.is_empty() and not bool(_battle.call("doctor_budget_fits", members.size())):
-			reason = "budget"
+		if reason.is_empty():
+			var others: Dictionary = _inflight_totals(job)
+			if not bool(_battle.call("doctor_budget_fits", members.size(), int(others["actors"]), int(others["formations"]))):
+				reason = "budget"
 		if reason.is_empty():
 			if _land(job):
-				jobs.erase(job)
 				continue
 			reason = "spawn_failed"
 		var waiting: DeployGhost = (job["marker"] as WeakRef).get_ref() as DeployGhost
@@ -354,7 +415,8 @@ func _advance_jobs(delta: float) -> void:
 			_cancel_job(job, reason)
 			jobs.erase(job)
 
-## 完整编队落地：成员数与名册不符则整队回滚；成功后提交账本、登记队长、播放天降。
+## 落地第一步：生成完整编队并逐人校验（成员数/红门保护区/墙内/界外），通过即冻结物理、开始渐显，
+## 并把事务转入 landing 相位。提交（扣费、涨价、锁槽、登记队长）不在这里。
 func _land(job: Dictionary) -> bool:
 	var members: Array[String] = job["members"] as Array[String]
 	var template_id: String = str(ledger.roster.definition(str(job["definition_id"]))["template"])
@@ -363,7 +425,6 @@ func _land(job: Dictionary) -> bool:
 		return false
 	if landing_probe.is_valid():
 		landing_probe.call(unit)
-	var definition: Dictionary = ledger.roster.definition(str(job["definition_id"]))
 	var expected: int = members.size()
 	if unit.members.size() != expected:
 		_battle.call("doctor_discard", unit)
@@ -374,6 +435,22 @@ func _land(job: Dictionary) -> bool:
 		decision_log.append({"time": ledger.time, "event": "member_rejected", "slot": str(job["slot_id"]), "reason": member_block})
 		_battle.call("doctor_discard", unit)
 		return false
+	job["unit"] = weakref(unit)
+	job["phase"] = "landing"
+	job["left"] = float(ledger.roster.deployment.get("drop_seconds", 0.2))
+	_drop_in(unit)
+	return true
+
+## 落地第二步：实体已可动，此刻才提交事务，并写编队 meta、唯一改令入口与执行层契约。
+## 失败只返回 false，实体的移除统一交给 _cancel_job（它负责 doctor_discard 与释放预留，避免重复扣除累计出兵数）。
+func _finish_landing(job: Dictionary) -> bool:
+	var ref: WeakRef = job.get("unit") as WeakRef
+	var unit: Chapter4Unit = ref.get_ref() as Chapter4Unit if ref != null else null
+	if unit == null or not is_instance_valid(unit):
+		return false
+	var members: Array[String] = job["members"] as Array[String]
+	var definition: Dictionary = ledger.roster.definition(str(job["definition_id"]))
+	var expected: int = members.size()
 	var leader: Enemy = null
 	var guards: int = 0
 	if bool(job["boss"]):
@@ -383,7 +460,6 @@ func _land(job: Dictionary) -> bool:
 		var slot_index: int = int(definition["leader_slot"])
 		leader = unit.members[slot_index] if slot_index < unit.members.size() else null
 	if leader == null:
-		_battle.call("doctor_discard", unit)
 		return false
 	var ids: Array = []
 	for member: Enemy in unit.members:
@@ -392,18 +468,19 @@ func _land(job: Dictionary) -> bool:
 	for id: Variant in ids:
 		_member_formation[int(id)] = formation_id
 	if not ledger.commit(int(job["reservation"]), formation_id, ids, leader.get_instance_id(), guards, placement.region_of(job["point"] as Vector2), str(job["plan_type"])):
-		_battle.call("doctor_discard", unit)
+		for id: Variant in ids:
+			_member_formation.erase(int(id))
 		return false
 	_units[formation_id] = {"unit": weakref(unit), "leader": weakref(leader)}
+	_formation_spawn_seq[formation_id] = _downed_seq
 	unit.set_meta(&"doctor_formation", true)
 	unit.set_meta(&"doctor_slot", str(job["slot_id"]))
-	unit.set_meta(&"doctor_order", {"mode": str(job["order"]), "point": job["order_point"] as Vector2, "gate": str(job["gate"])})
 	if mode == "takeover":
 		## 接管插曲部署的编队按配置降低掉率，房间倍率照常相乘。
 		unit.set_meta(&"pickup_drop_scale", Chapter4Rewards.takeover_drop_scale())
-	if str(job["order"]) == "recapture" and not str(job["gate"]).is_empty():
-		unit.response_gate_id = str(job["gate"])
-	_drop_in(unit)
+	## 改令必须走唯一入口：非夺回命令要清空旧的独占夺回权限（chapter4_unit.gd 的 can_recapture_gate 语义）。
+	_set_order(unit, str(job["order"]), str(job["gate"]), job["order_point"] as Vector2)
+	_wake_unit(unit)
 	if str(job["definition_id"]) == "flag":
 		_attach_flag(leader)
 	if str(job["definition_id"]) == "texas" and leader.has_signal(&"skill_started"):
@@ -415,8 +492,14 @@ func _land(job: Dictionary) -> bool:
 	_trim_log()
 	return true
 
-## 取消事务：释放预留、撤去部署虚影、撤回尚未说出的台词。
+## 取消事务：释放预留、撤去部署虚影、撤回尚未说出的台词；
+## landing 相位已生成的实体必须一并移除，否则接管到期/终局取消会留下幽灵编队。
 func _cancel_job(job: Dictionary, reason: String) -> void:
+	var unit_ref: WeakRef = job.get("unit") as WeakRef
+	var landing: Chapter4Unit = unit_ref.get_ref() as Chapter4Unit if unit_ref != null else null
+	if landing != null and is_instance_valid(landing):
+		_battle.call("doctor_discard", landing)
+	job.erase("unit")
 	ledger.cancel(int(job["reservation"]), reason)
 	if reason in ["spawn_failed", "occupied", "budget", "red_zone", "narrow", "footprint", "unreachable", "bounds"]:
 		_rejected_landings.append({"definition": str(job["definition_id"]), "point": job["point"], "until": ledger.time + (30.0 if reason == "spawn_failed" else 8.0)})
@@ -430,7 +513,8 @@ func _cancel_job(job: Dictionary, reason: String) -> void:
 	decision_log.append({"time": ledger.time, "event": "cancelled", "slot": str(job["slot_id"]), "reason": reason})
 	_trim_log()
 
-## 虚影变实体：成员从虚影悬停高度半透明落地并渐显，落地前冻结物理与攻击；落地后恢复（不对落点造成无预警伤害）。
+## 虚影变实体：成员从虚影悬停高度半透明落地并渐显，落地前冻结物理与攻击（不对落点造成无预警伤害）。
+## 只负责外观与冻结；唤醒与提交由事务的 landing 计时驱动（_finish_landing），这里不自建计时器。
 func _drop_in(unit: Chapter4Unit) -> void:
 	var drop: float = float(ledger.roster.deployment.get("drop_seconds", 0.2))
 	var grace: float = float(ledger.roster.deployment.get("landing_grace", 0.15))
@@ -446,14 +530,14 @@ func _drop_in(unit: Chapter4Unit) -> void:
 			var tween: Tween = member.create_tween()
 			tween.tween_property(sprite, "position", rest, drop).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tween.parallel().tween_property(sprite, "modulate:a", 1.0, drop)
-		var timer: SceneTreeTimer = get_tree().create_timer(drop, false, true)
-		timer.timeout.connect(_wake_member.bind(weakref(member)))
 
-## 落地后恢复成员物理（实例已释放则跳过）。
-func _wake_member(ref: WeakRef) -> void:
-	var member: Object = ref.get_ref()
-	if is_instance_valid(member) and not (member as Node).is_queued_for_deletion():
-		(member as Node).set_physics_process(true)
+## 落地动画结束：恢复整队物理处理（实例已释放或已入队删除则跳过）。
+func _wake_unit(unit: Chapter4Unit) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	for member: Enemy in unit.members:
+		if is_instance_valid(member) and not member.is_queued_for_deletion():
+			member.set_physics_process(true)
 
 ## ===== 回费单位 =====
 
@@ -497,18 +581,14 @@ func _on_texas_skill(boss: Node) -> void:
 
 ## ===== 决策 =====
 
-## 一轮决策：建一次快照 -> 战果评估 -> 战略态势 -> 战术评分与选择 -> 配兵 -> 据点与路线分配 -> 启动事务或调动现有编队。
+## 一轮决策：建一次快照 -> 战果评估 -> 战略态势 -> 战术评分与选择 -> 前提复查 -> 沿已排序候选降级执行。
+## 降级只在“本轮执行不了”（冷却/占用/无落点/无目标/前提失效）时发生；缺钱、缺额度与在途已满算主动攒费，保留费用不降级。
 func _decide() -> void:
-	if jobs.size() >= 2:
-		return
+	if jobs.size() >= MAX_INFLIGHT_JOBS:
+		return ## 在途已满：只跳过决策；倒地采样与账本推进在 step 里照常进行。
 	map.clear_cache()
 	var snapshot: Dictionary = _snapshot()
 	_rear = snapshot.get("rear", Vector2(INF, INF)) as Vector2
-	var downed: int = int(snapshot.get("downed_players", 0))
-	if downed > _downed_seen:
-		strategy.record("player_downed", 0.1 * float(downed - _downed_seen), ledger.time)
-		_last_downed_time = ledger.time
-	_downed_seen = downed
 	if mode == "boss":
 		_announce_profile(profile.update(ledger.hp))
 	var previous: String = strategy.posture
@@ -525,36 +605,147 @@ func _decide() -> void:
 		chosen["id"] = _plan_serial
 		chosen["commit_until"] = ledger.time + 4.0
 	plan = chosen
-	if str(plan["type"]) == "save" or float(plan["score"]) < DoctorTactics.SAVE_SCORE:
+	## 前提复查（D05）：门权与计划命令不符时承诺作废，否则旧计划会一直占着第一名却永远执行不了。
+	var stale: bool = not _plan_premise_ok(chosen, snapshot)
+	if stale:
+		plan["commit_until"] = 0.0
+		_last_block = "stale"
+	var attempts: Array[Dictionary] = []
+	if not stale:
+		attempts.append(chosen)
+	if not (str(chosen.get("type", "")) == "save" or float(chosen.get("score", 0.0)) < DoctorTactics.SAVE_SCORE):
+		var alternatives: Array[Dictionary] = []
+		for candidate: Dictionary in plans:
+			if is_same(candidate, chosen):
+				continue
+			if str(candidate.get("type", "")) == "save" or float(candidate.get("score", 0.0)) < DoctorTactics.SAVE_SCORE:
+				continue
+			alternatives.append(candidate)
+		## 首选每轮复查，次选按得分顺序分批轮转：固定只试前两名会让第四名的合法推进永远轮不到。
+		if not alternatives.is_empty():
+			var count: int = mini(FALLBACK_LIMIT - attempts.size(), alternatives.size())
+			for index: int in range(count):
+				attempts.append(alternatives[(_fallback_offset + index) % alternatives.size()])
+			_fallback_offset = (_fallback_offset + count) % alternatives.size()
+	var started: bool = false
+	var blocked: String = _last_block
+	for candidate: Dictionary in attempts:
+		var outcome: Dictionary = _next_runnable(candidate, snapshot)
+		if bool(outcome.get("started", false)):
+			started = true
+			if not is_same(candidate, chosen):
+				_explain(str(candidate["type"]), "首选不可执行（%s），降级到 %s" % [blocked, str(candidate["type"])], float(candidate.get("score", 0.0)))
+			break
+		blocked = _last_block
+		if bool(outcome.get("keep_saving", false)):
+			break
+	if started:
+		_fallback_offset = 0
+		return
+	if stale:
+		_explain(str(plan["type"]), "计划前提已失效，本轮不执行")
+	elif attempts.is_empty():
 		_explain("save", "低分不硬填额度")
-		return
+	elif _last_block in DoctorTactics.SAVE_BLOCKS:
+		_explain("save", "全部候选不可执行，保留费用")
+
+## 尝试执行一个候选计划，返回 {started, keep_saving}。
+## keep_saving 为真表示本轮缺钱/缺额度/在途已满——属于主动攒费，不再往更低分的候选降级（否则会把“保存资源”改成乱花钱）。
+func _next_runnable(candidate: Dictionary, snapshot: Dictionary) -> Dictionary:
+	var type: String = str(candidate.get("type", ""))
+	if type == "save" or float(candidate.get("score", 0.0)) < DoctorTactics.SAVE_SCORE:
+		_last_block = "save"
+		return {"started": false, "keep_saving": false}
+	_last_block = ""
 	var saving: int = 0
-	if bool(snapshot.get("saving_boss", false)) and str(plan.get("save_for", "")) != "boss":
+	if bool(snapshot.get("saving_boss", false)) and str(candidate.get("save_for", "")) != "boss":
 		saving = int(snapshot.get("boss_price", 0))
+	var report: Dictionary = tactics.pick_slots_report(candidate, ledger, saving, Callable(self, "allows"), profile)
 	var picks: Array[String] = []
-	picks.assign(tactics.pick_slots(plan, ledger, saving, Callable(self, "allows"), profile))
+	picks.assign(report.get("slots", []))
 	if picks.is_empty():
-		_withdraw_for_emergency(plan)
-		if ledger.available_quota() <= 0 or str(plan["type"]) in ["central", "save_gate"]:
-			_redirect_existing(plan)
-		_explain(str(plan["type"]), "无可用编制（费用/额度/冷却）")
-		return
-	var target: Vector2 = plan.get("goal", plan["target"]) as Vector2
-	var chosen_points: Array[Vector2] = _allocate(plan, picks)
+		_withdraw_for_emergency(candidate)
+		if ledger.available_quota() <= 0 or type in ["central", "save_gate"]:
+			_redirect_existing(candidate, snapshot)
+		_last_block = str(report.get("reason", ""))
+		if _last_block.is_empty():
+			_last_block = "no_target"
+		_explain(type, "无可用编制（" + _last_block + "）", float(candidate.get("score", 0.0)))
+		return {"started": false, "keep_saving": _last_block in DoctorTactics.SAVE_BLOCKS}
+	var target: Vector2 = candidate.get("goal", candidate["target"]) as Vector2
+	## 两翼计划（包围 / 猎杀小队）原子提交：在途容量或总预算任一不足就整案不做，不留单翼孤军。
+	if int(candidate.get("directions", 1)) >= 2 and picks.size() >= 2 and not _two_wing_ready(picks):
+		_last_block = "inflight" if jobs.size() >= MAX_INFLIGHT_JOBS else "budget"
+		_explain(type, "两翼预算或在途容量不足，不冒称包围", float(candidate.get("score", 0.0)))
+		return {"started": false, "keep_saving": true}
+	var chosen_points: Array[Vector2] = _allocate(candidate, picks)
 	if chosen_points.is_empty():
-		_explain(str(plan["type"]), "两个方向不能同时落地，不冒称包围")
-		return
+		_last_block = "no_landing"
+		_explain(type, "两个方向不能同时落地，不冒称包围", float(candidate.get("score", 0.0)))
+		return {"started": false, "keep_saving": false}
 	var started: int = 0
 	for index: int in range(picks.size()):
 		if not chosen_points[index].is_finite():
-			_explain(str(plan["type"]), "无合法落点 " + picks[index])
+			_last_block = "no_landing"
+			_explain(type, "无合法落点 " + picks[index], float(candidate.get("score", 0.0)))
 			continue
-		if _start_job(picks[index], plan, chosen_points[index], target):
+		if _start_job(picks[index], candidate, chosen_points[index], target):
 			started += 1
-	if started > 0:
-		if str(plan["type"]) == "decapitate":
-			_last_decapitate = ledger.time
-		_explain(str(plan["type"]), "部署%d队" % started)
+		elif started == 0 and _last_block in DoctorTactics.SAVE_BLOCKS:
+			## 一单都没起且原因是缺钱/额度/在途已满：整个候选不可执行，保留费用不再降级。
+			return {"started": false, "keep_saving": true}
+	if started <= 0:
+		return {"started": false, "keep_saving": false}
+	if type == "decapitate":
+		_last_decapitate = ledger.time
+	_explain(type, "部署%d队" % started, float(candidate.get("score", 0.0)))
+	return {"started": true, "keep_saving": false}
+
+## 计划前提复查：计划带门时比对门权——defend/hold 要求门仍是我们的，recapture 要求门已被敌方攻陷。
+## 不符即视为前提失效（承诺作废、允许本轮降级）；门已不在快照里（门权事件已清掉）同样算失效。
+func _plan_premise_ok(candidate: Dictionary, snapshot: Dictionary) -> bool:
+	var gate_id: String = str(candidate.get("gate", ""))
+	if gate_id.is_empty():
+		return true
+	var order: String = str(candidate.get("order", ""))
+	if order not in ["defend", "hold", "recapture"]:
+		return true
+	for raw: Variant in snapshot.get("gates", []) as Array:
+		var gate: Dictionary = raw as Dictionary
+		if str(gate.get("id", "")) != gate_id:
+			continue
+		var captured: bool = bool(gate.get("captured", false))
+		return captured if order == "recapture" else not captured
+	return false
+
+## 本批其它在途事务的演员数与编队数（exclude 为本次要提交的单，不算自己）。
+## landing 相位的实体已经在场上、也被 _hostile_counts 数到，这里只用于“将要再发几单”的余量判断。
+func _inflight_totals(exclude: Dictionary = {}) -> Dictionary:
+	var actors: int = 0
+	var formations: int = 0
+	for job: Dictionary in jobs:
+		if not exclude.is_empty() and is_same(job, exclude):
+			continue
+		if str(job.get("phase", "")) == "landing":
+			continue
+		actors += (job["members"] as Array).size()
+		formations += 1
+	return {"actors": actors, "formations": formations}
+
+## 在途事务闸门：每次 _start_job 之前都要复查（一轮内可以连发两单，只在每轮入口判会到三单在途）。
+func _job_gate() -> bool:
+	return jobs.size() < MAX_INFLIGHT_JOBS
+
+## 两翼计划的整体预检：两翼编队数与演员数一次性核对在途容量与全场敌方预算。
+func _two_wing_ready(picks: Array[String]) -> bool:
+	if jobs.size() + picks.size() > MAX_INFLIGHT_JOBS:
+		return false
+	var actors: int = 0
+	for slot_id: String in picks:
+		var definition_id: String = str(ledger.slot(slot_id).get("definition_id", ""))
+		actors += ledger.roster.roster(definition_id).size()
+	var others: Dictionary = _inflight_totals()
+	return bool(_battle.call("doctor_budget_fits", actors, int(others["actors"]), int(others["formations"]) + 1))
 
 ## 画像宣告：后验刚启用时先说“看清打法”；主打法维度变化时说对应针对台词（每种只在变化时说一次）。
 func _announce_profile(just_read: bool) -> void:
@@ -573,7 +764,7 @@ func _announce_profile(just_read: bool) -> void:
 	if dialogue != null and not text.is_empty():
 		dialogue.call("say", text, 1, "profile", false)
 
-## 态势切换：博士宣告新态势；转入决战即放弃长期经营，撤回全部执旗手回收费用与额度。
+## 态势切换：博士宣告新态势；转入决战即放弃长期经营，撤回全部执旗手（已落地与在途都撤）回收费用与额度。
 func _on_posture_changed(previous: String) -> void:
 	decision_log.append({"time": ledger.time, "event": "posture", "plan": strategy.posture, "note": "%s -> %s" % [previous, strategy.posture]})
 	_trim_log()
@@ -584,8 +775,14 @@ func _on_posture_changed(previous: String) -> void:
 	for key: Variant in _units.keys():
 		if str((ledger.formations.get(int(key), {}) as Dictionary).get("definition_id", "")) == "flag":
 			withdraw_formation(int(key))
+	## 在途旗队同样要撤：只撤已落地的话，预警中的旗队仍会按经营落地，继续占用额度与槽位。
+	for job: Dictionary in jobs.duplicate():
+		if str(job.get("definition_id", "")) == "flag":
+			_cancel_job(job, "decisive")
+			jobs.erase(job)
 
-## 据点与路线分配：两路战术取夹角足够大的两处落点，包围做不到就整体放弃（不冒称包围），猎杀小队退化为就近落点；其余逐队就近分配并互不重叠。
+## 据点与路线分配：两路战术取夹角足够大的两处落点；两翼做不到就整案放弃（不冒称包围、不留单翼孤军）。
+## directions >= 2 的计划（包围 encircle 与猎杀小队 hunt_squad 同为两翼）一律原子提交。
 func _allocate(current: Dictionary, picks: Array[String]) -> Array[Vector2]:
 	var points: Array[Vector2] = []
 	if int(current.get("directions", 1)) >= 2:
@@ -594,9 +791,7 @@ func _allocate(current: Dictionary, picks: Array[String]) -> Array[Vector2]:
 			for index: int in range(2, picks.size()):
 				points.append(_landing_for(picks[index], current, Vector2.ZERO, points))
 			return points
-		if str(current["type"]) == "encircle":
-			return []
-		points.clear()
+		return []
 	for index: int in range(picks.size()):
 		points.append(_landing_for(picks[index], current, Vector2.ZERO, points))
 	return points
@@ -649,9 +844,15 @@ func _landing_for(slot_id: String, current: Dictionary, direction: Vector2, take
 	if stance == "face":
 		return _landing_near(definition, anchor, FACE_BAND, direction, taken, target)
 	if direction == Vector2.ZERO:
-		var back: Vector2 = target if anchor.distance_to(target) > 24.0 else _rear
-		if back.is_finite() and anchor.distance_to(back) > 1.0:
-			var behind: Vector2 = _landing_near(definition, anchor, REAR_BAND, anchor.direction_to(back), taken, target)
+		## 后排要落在争夺地之外（floor5.md:77 “该单位背向计划目标一侧”）：back 为计划目标时取“从目标指向锚点”，
+		## 即锚点背向争夺地的一侧；锚点几乎贴在目标上时才退回“锚点背向博士后方”。
+		var away: Vector2 = Vector2.ZERO
+		if anchor.distance_to(target) > 24.0:
+			away = target.direction_to(anchor)
+		elif _rear.is_finite() and anchor.distance_to(_rear) > 1.0:
+			away = anchor.direction_to(_rear)
+		if away.length() > 0.01:
+			var behind: Vector2 = _landing_near(definition, anchor, REAR_BAND, away, taken, target)
 			if behind.is_finite():
 				return behind
 	return _landing_near(definition, anchor, REAR_BAND, direction, taken, target)
@@ -771,30 +972,91 @@ func _distance_band(type: String, boss: bool) -> Vector2:
 			return Vector2(0.0, 140.0)
 	return Vector2(140.0 if boss else 110.0, 240.0)
 
+## 唯一改令入口：写 doctor_order meta，并同步执行层独占的夺回权限。
+## chapter4_unit.gd 的 can_recapture_gate 一旦 response_gate_id 非空就只认那一扇门，因此非夺回命令必须清空它，
+## 否则换令后旧门仍独占权限：在新门即使本来有资格也累计不了夺回，路过旧门反而生效。
+func _set_order(unit: Chapter4Unit, order: String, gate_id: String, order_point: Vector2) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	unit.set_meta(&"doctor_order", {"mode": order, "point": order_point, "gate": gate_id})
+	unit.response_gate_id = gate_id if order == "recapture" else ""
+
+## 后排重调后的阵位：保持 REAR_BAND（150—230px）的射程间隔，不把计划目标当阵位——
+## 附近无敌人时后排会一直走到目标点上，失去“远距离点名、不突入阵线”的站位语义。
+func _support_standoff(unit_center: Vector2, anchor: Vector2) -> Vector2:
+	if not anchor.is_finite() or unit_center.distance_to(anchor) < 1.0:
+		return anchor
+	var away: Vector2 = anchor.direction_to(unit_center)
+	var spacing: float = clampf(unit_center.distance_to(anchor), REAR_BAND.x, REAR_BAND.y)
+	return anchor + away * spacing
+
+## 已落地编队的守门分布（gate -> 编队数）与该编队当前命令门（实例ID -> gate），供调兵核对来源驻防。
+func _landed_garrison() -> Dictionary:
+	var landed: Dictionary = {}
+	var gates: Dictionary = {}
+	for key: Variant in _units:
+		var unit: Chapter4Unit = _unit(int(key))
+		var record: Dictionary = ledger.formations.get(int(key), {}) as Dictionary
+		if unit == null or record.is_empty() or bool(record["routed"]) or bool(record["departed"]):
+			continue
+		var order: Dictionary = unit.get_meta(&"doctor_order", {}) as Dictionary
+		var gate: String = str(order.get("gate", ""))
+		if gate.is_empty():
+			continue
+		landed[gate] = int(landed.get(gate, 0)) + 1
+		gates[unit.get_instance_id()] = gate
+	return {"landed": landed, "gates": gates}
+
 ## 额度满或无可用编制时，调动最近的现有编队前往计划目标（不处决旧队）。
-func _redirect_existing(current: Dictionary) -> void:
+## 三道硬门槛（D06）：目标门已有我方编队（已落地或在途）时整项跳过；已在去同一扇门的编队不重复下令；
+## 来源门自身受压时不得把守军抽到低于 MIN_GATE_GARRISON（否则会为了救一侧而放弃另一侧）。
+func _redirect_existing(current: Dictionary, snapshot: Dictionary) -> void:
 	var target: Vector2 = current["target"] as Vector2
 	if not target.is_finite():
 		return
+	var gate_id: String = str(current.get("gate", ""))
+	var garrison: Dictionary = _landed_garrison()
+	var landed: Dictionary = garrison["landed"] as Dictionary
+	var ordered: Dictionary = garrison["gates"] as Dictionary
+	var in_flight: Dictionary = {}
+	for job: Dictionary in jobs:
+		var job_gate: String = str(job.get("gate", ""))
+		if not job_gate.is_empty():
+			in_flight[job_gate] = int(in_flight.get(job_gate, 0)) + 1
+	if not gate_id.is_empty() and (landed.has(gate_id) or in_flight.has(gate_id)):
+		return ## 目标门已有我方编队（守军或在途赴援），不重复添兵。
+	var threats: Dictionary = {}
+	for raw: Variant in snapshot.get("gates", []) as Array:
+		var gate: Dictionary = raw as Dictionary
+		threats[str(gate.get("id", ""))] = DoctorTactics.gate_threat(gate)
 	var best: Chapter4Unit = null
 	var best_definition: String = ""
 	var best_distance: float = INF
 	for key: Variant in _units:
 		var unit: Chapter4Unit = _unit(int(key))
-		var definition_id: String = str(ledger.formations[int(key)]["definition_id"])
-		if unit == null or definition_id == "flag":
+		var record: Dictionary = ledger.formations.get(int(key), {}) as Dictionary
+		if unit == null or record.is_empty() or bool(record["routed"]) or bool(record["departed"]):
 			continue
+		var definition_id: String = str(record["definition_id"])
+		if definition_id == "flag":
+			continue ## 只调已落地且非旗手的编队。
+		var source: String = str(ordered.get(unit.get_instance_id(), ""))
+		if not source.is_empty() and source == gate_id:
+			continue ## 已经在去这扇门，不重复下令。
+		if not source.is_empty() and float(threats.get(source, 0.0)) >= GUARD_THREAT and int(landed.get(source, 0)) - 1 < MIN_GATE_GARRISON:
+			continue ## 来源门自身受压：这是它仅剩的守军，抽走等于放弃那一侧。
 		var distance: float = unit.center().distance_to(target)
 		if distance < best_distance:
 			best_distance = distance
 			best = unit
 			best_definition = definition_id
-	if best != null:
-		var order: String = _order_for(ledger.roster.position(best_definition), str(current.get("order", "attack")))
-		best.set_meta(&"doctor_order", {"mode": order, "point": target, "gate": str(current.get("gate", ""))})
-		if order == "recapture":
-			best.response_gate_id = str(current.get("gate", ""))
-		_explain(str(current["type"]), "调动现有编队")
+	if best == null:
+		return
+	var order: String = _order_for(ledger.roster.position(best_definition), str(current.get("order", "attack")))
+	## 后排重调也保持射程间隔：直接把计划目标当阵位会让炮兵走到争夺点上。
+	var order_point: Vector2 = _support_standoff(best.center(), target) if order == "support" else target
+	_set_order(best, order, gate_id, order_point)
+	_explain(str(current["type"]), "调动现有编队")
 
 ## 本轮唯一快照：门、我方分布、孤立目标、前线、后方、博士编队与回费单位，以及态势需要的小队位置、护卫、倒地与援军集群。
 func _snapshot() -> Dictionary:
@@ -840,27 +1102,47 @@ func _snapshot() -> Dictionary:
 	var doctor_points: Array[Vector2] = []
 	var engaged: Array[Vector2] = []
 	var rear_live: int = 0
-	var flags: int = 0
+	var flags_live: int = 0
+	var flags_remnant: int = 0
 	var threatened: Array[Vector2] = []
+	var pending_members: Dictionary = {}
+	var pending_groups: Dictionary = {}
 	for key: Variant in _units:
 		var unit: Chapter4Unit = _unit(int(key))
 		if unit == null:
 			continue
 		var unit_center: Vector2 = unit.center()
 		doctor_points.append(unit_center)
-		var definition_id: String = str(ledger.formations[int(key)]["definition_id"])
+		var record: Dictionary = ledger.formations.get(int(key), {}) as Dictionary
+		var definition_id: String = str(record.get("definition_id", ""))
 		if ledger.roster.position(definition_id) == "rear":
 			rear_live += 1
+		var order: Dictionary = unit.get_meta(&"doctor_order", {}) as Dictionary
+		var order_gate: String = str(order.get("gate", ""))
+		if not order_gate.is_empty():
+			pending_members[order_gate] = int(pending_members.get(order_gate, 0)) + unit.alive_members().size()
+			pending_groups[order_gate] = int(pending_groups.get(order_gate, 0)) + 1
 		var near: int = _count_near(friendlies, unit_center, 140.0)
 		if definition_id == "flag":
-			flags += 1
+			## 残队仍占槽（floor5.md:71 的既定设计），但队长已死就不再产费，两者必须分开报。
+			if bool(record.get("leader_dead", false)):
+				flags_remnant += 1
+			else:
+				flags_live += 1
 			if near >= 2:
 				threatened.append(unit_center)
 		elif near >= 3:
 			engaged.append(unit_center)
 	for job: Dictionary in jobs:
-		if str(job["definition_id"]) == "flag":
-			flags += 1
+		var job_definition: String = str(job["definition_id"])
+		if job_definition == "flag":
+			flags_live += 1 ## 在途旗队已经占住槽位、落地即产费，按“能产费”计入，避免重复补旗。
+		if ledger.roster.position(job_definition) == "rear":
+			rear_live += 1 ## 后排赴援的在途编队同样算后排已有人，火力支援战术不再重复生成。
+		var job_gate: String = str(job.get("gate", ""))
+		if not job_gate.is_empty():
+			pending_members[job_gate] = int(pending_members.get(job_gate, 0)) + (job["members"] as Array).size()
+			pending_groups[job_gate] = int(pending_groups.get(job_gate, 0)) + 1
 	var hostiles: Array[Node2D] = []
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		if node is Node2D and node.get("is_dead") != true:
@@ -877,6 +1159,7 @@ func _snapshot() -> Dictionary:
 		gates.append({"id": door.gate_id, "captured": door.captured, "central": central, "point": point,
 			"progress": door.support_progress / float(maxi(door.capture_required, 1)),
 			"friendly_near": _count_near(friendlies, door.global_position, 150.0), "doctor_near": _count_points(doctor_points, door.global_position, 150.0),
+			"doctor_pending": int(pending_members.get(door.gate_id, 0)), "doctor_pending_groups": int(pending_groups.get(door.gate_id, 0)),
 			"hostile_near": _count_near(hostiles, door.global_position, 150.0)})
 		if not door.captured and point.x > rear_x and _count_near(friendlies, point, 220.0) == 0:
 			rear_x = point.x
@@ -918,7 +1201,7 @@ func _snapshot() -> Dictionary:
 		if ledger.time - float(loss["time"]) <= RECENT_LOSS_WINDOW and float(loss["survived"]) < 25.0:
 			recent += 1
 	return {"time": ledger.time, "gates": gates, "friendly_center": center, "friendly_count": friendlies.size(), "front": front, "rear": rear,
-		"flags_live": flags, "flags_threatened": threatened, "engaged_front": engaged, "rear_live": rear_live,
+		"flags_live": flags_live, "flags_remnant": flags_remnant, "flags_threatened": threatened, "engaged_front": engaged, "rear_live": rear_live,
 		"isolated_players": isolated, "open_reds": open_reds, "boss_ready": boss_ready, "boss_price": boss_price,
 		"saving_boss": saving_boss, "recent_losses": recent,
 		"squad_center": squad_center, "escort": escort, "downed_players": downed, "hp_ratio": float(ledger.hp) / 100.0,
@@ -941,9 +1224,10 @@ func _count_points(points: Array[Vector2], point: Vector2, radius: float) -> int
 			count += 1
 	return count
 
-## 决策解释日志（定长）。
-func _explain(type: String, note: String) -> void:
-	decision_log.append({"time": ledger.time, "event": "plan", "plan": type, "note": note, "score": float(plan.get("score", 0.0))})
+## 决策解释日志（定长）。score 为空时取当前主计划的分数；降级到次选时传入该候选自己的分数。
+func _explain(type: String, note: String, score: Variant = null) -> void:
+	var value: float = float(plan.get("score", 0.0)) if score == null else float(score)
+	decision_log.append({"time": ledger.time, "event": "plan", "plan": type, "note": note, "score": value})
 	_trim_log()
 
 ## 日志定长，超长战斗不无限增长。
@@ -963,6 +1247,7 @@ func _exit_tree() -> void:
 	for key: Variant in _units.keys():
 		ledger.depart(int(key))
 	_units.clear()
+	_formation_spawn_seq.clear()
 
 ## ===== 表现节点 =====
 

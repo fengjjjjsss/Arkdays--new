@@ -18,6 +18,10 @@ const DIRECTIONS: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, V
 func _physics_process(delta: float) -> void:
 	if not _prepare(delta):
 		return
+	## 救援与拾取会跳过选敌；无论本帧走哪个分支，都先释放已死亡/隐匿/直接释放的旧起刀对象。
+	if not is_instance_valid(_combat_target) or _combat_target.is_dead or _combat_target.is_queued_for_deletion() or not _can_target_enemy(_combat_target):
+		_combat_target = null
+		_lock_left = 0.0
 	_lock_left = maxf(_lock_left - delta, 0.0)
 	_reaction_left = maxf(_reaction_left - delta, 0.0)
 	_offense_left = maxf(_offense_left - delta, 0.0)
@@ -70,6 +74,9 @@ func _physics_process(delta: float) -> void:
 		_target.is_rescuing = false
 	if "ai_allow_melee" in _target:
 		_target.set("ai_allow_melee", _melee_safe_to_commit())
+	## K01：把"打谁、朝哪"写给执行层，起刀不再由执行层自己在全组里挑最近者。
+	_target.ai_attack_target = _combat_target
+	_target.ai_attack_dir = _target.snap_attack_direction(_target.global_position.direction_to(_combat_target.global_position)) if _combat_target != null else Vector2.ZERO
 	var laser_escape: Dictionary = chapter3_laser_escape(_target, move, speed)
 	if bool(laser_escape["active"]):
 		_target.is_rescuing = false
@@ -249,7 +256,9 @@ func _try_emergency_dodge() -> bool:
 		var offset: Vector2 = _target.global_position - projectile.global_position
 		var along: float = offset.dot(heading)
 		var lateral: float = absf(offset.cross(heading))
-		if deflect_until > 0.0 and along / maxf(speed, 1.0) <= deflect_until:
+		## K04：只豁免执行层真的会吃掉的那一发（RangedBullet + 敌对飞行 + 真实刀距 + 斩击窗口），
+		## Boss 弹等不可防反的弹体照常交闪避。
+		if deflect_until > 0.0 and _target.can_deflect_projectile(projectile) and along / maxf(speed, 1.0) <= deflect_until:
 			continue
 		if along > 0.0 and lateral < 13.0 and along / maxf(speed, 1.0) < 0.42:
 			danger = true
@@ -352,12 +361,9 @@ func _roll_through_value(enemy: Enemy) -> float:
 		value += 0.3
 	return value
 
-## 下一次翻滚的真实位移：余势与孤注（低血量）会放大，落点检查必须按实际距离。
+## 下一次翻滚的真实位移：角色侧统一合并余势、孤注与实时闪步倍率，AI 不再重复相乘。
 func _dodge_distance() -> float:
-	var scale: float = maxf(1.0, _target.next_dodge_scale)
-	if _target.current_hp <= 1.0:
-		scale = maxf(scale, _target._ks_stat("last_stand", "low_hp_dodge_scale"))
-	return 48.0 * scale
+	return _target.dodge_travel_distance()
 
 ## 从真实可走的翻滚方向中选择安全落点；四周全堵时保留充能。
 func _safe_dodge_direction(preferred: Vector2) -> Vector2:
@@ -400,6 +406,10 @@ func reset_brain() -> void:
 	_reaction_left = 0.0
 	_offense_left = 0.0
 	_explosive_wait = 0.0
+	## K01：重试后不留下上一局的起刀目标/方向，执行层回到"没有指定"的状态。
+	if is_instance_valid(_target):
+		_target.ai_attack_target = null
+		_target.ai_attack_dir = Vector2.ZERO
 ## 只观察真正有伤害且攻击者存活的当前地面预警。
 func _active_telegraphs() -> Array[Floor2Telegraph]:
 	var hazards: Array[Floor2Telegraph] = []
@@ -412,6 +422,7 @@ func _active_telegraphs() -> Array[Floor2Telegraph]:
 		hazards.append(hazard)
 	return hazards
 ## 立即爆炸的致死斩击需已有保护，否则把自爆虫交给远程伙伴处理；刀光会扫到反伤敌人时也收刀。
+## K02：自爆判定按真实刀扇/突刺几何（不是整圆距离），身后的自爆虫不再取消安全的正面刀。
 func _melee_safe_to_commit() -> bool:
 	if _blade_reaches_reflector():
 		return false
@@ -419,11 +430,43 @@ func _melee_safe_to_commit() -> bool:
 		return true
 	var damage: float = _target.get_attack_damage()
 	for enemy: Enemy in _scan_enemies():
-		if enemy.config != null and enemy.config.explode_on_death and enemy.current_hp <= damage:
-			var distance: float = _target.global_position.distance_to(enemy.global_position)
-			if distance <= _attack_radius() and distance <= enemy.config.explode_radius + 8.0 and not _can_finish_explosive(enemy):
-				return false
+		if enemy.config == null or not enemy.config.explode_on_death or enemy.current_hp > damage:
+			continue
+		## 爆伤是否落在自己身上仍按整圆距离判（爆炸是圆的），刀光能不能扫到才按方向几何判。
+		if _target.global_position.distance_to(enemy.global_position) > enemy.config.explode_radius + 8.0:
+			continue
+		if not _blade_reaches_enemy(enemy):
+			continue
+		if not _can_finish_explosive(enemy):
+			return false
 	return true
+
+## 这一刀是否会真的扫到该敌人：刀圈整圆、普通刀/突刺按已起手方向；
+## 还没起手时按"这一刀会朝哪砍"预演，几何仍由角色侧 `_attack_contains` 单点提供。
+func _blade_reaches_enemy(enemy: Enemy) -> bool:
+	var offset: Vector2 = enemy.global_position - _target.global_position
+	var reach: float = _target.get_thrust_target_radius(enemy) if _target.attack_override == SquadActor.AttackOverride.THRUST else _target._melee_body_reach(enemy)
+	if _target.attack_override == SquadActor.AttackOverride.SPIN or _target._attack_elapsed >= 0.0:
+		return _target._attack_contains(offset, reach)
+	var predicted: Vector2 = _attack_intent_direction()
+	if predicted == Vector2.ZERO:
+		return offset.length() <= _attack_radius()
+	var previous: Vector2 = _target._attack_dir
+	_target._attack_dir = predicted
+	var reached: bool = _target._attack_contains(offset, reach)
+	_target._attack_dir = previous
+	return reached
+
+## 未起手时这一刀会朝哪砍：只有"选定的目标确实在刀距内"才谈得上方向（执行层就是朝它起手）；
+## 没有可及目标时返回 ZERO，由调用方退回整圆判定——那时执行层会自己挑最近的敌人，任何方向都可能砍到。
+func _attack_intent_direction() -> Vector2:
+	if not is_instance_valid(_combat_target) or _combat_target.is_dead or _combat_target.is_queued_for_deletion():
+		return Vector2.ZERO
+	var offset: Vector2 = _combat_target.global_position - _target.global_position
+	var reach: float = _target.get_thrust_target_radius(_combat_target) if _target.attack_override == SquadActor.AttackOverride.THRUST else _target._melee_body_reach(_combat_target)
+	if offset.length() > _attack_radius() + reach:
+		return Vector2.ZERO
+	return _target.snap_attack_direction(offset)
 ## 刀圈持续判定，普通刀与突刺只看已起手的真实方向；未起刀时旧方向不算，免得卡住砍别的敌人。
 func _blade_reaches_reflector() -> bool:
 	if _target._attack_elapsed < 0.0 and _target.attack_override != SquadActor.AttackOverride.SPIN:
@@ -440,14 +483,26 @@ func _blade_reaches_reflector() -> bool:
 func _can_finish_explosive(enemy: Enemy) -> bool:
 	if _target.dodge_protection_left >= 0.2 or _target.is_invincible and _target.invincible_time_left >= 0.2 or _in_last_stand():
 		return true
-	if _target.shield_cells > 0:
+	## C005：护盾被这一次爆炸击破时免疫溢出，1 格盾就够（与 Player.receive_attack 同一判据）。
+	if _target.has_guardian() and _target.shield_cells >= 1.0:
 		return true
-	var blast: float = enemy.resolve_outgoing_damage(enemy.config.explode_damage * enemy.damage_multiplier)
+	## K05：护盾只按实际点数吸收、溢出进生命，必须按数值判存活，不能只看"有盾"。
+	if not _survives_blast(enemy):
+		return false
 	var partner: SquadActor = _partner()
 	if partner != null and not partner.is_downed:
 		## 留给队友3秒仍未处理（无视线或顾忌误伤）时，生命充裕就自己吃下爆炸收尾，避免双方原地对峙。
-		return _explosive_wait >= 3.0 and _target.current_hp > blast + 1
-	return _target.current_hp > blast + 1
+		return _explosive_wait >= 3.0
+	return true
+
+## 真实爆炸结算后还能站着：护盾只吸收有限点数，溢出进生命（Player.receive_attack 同一口径）。
+## 判据 生命 + 护盾 >= 爆炸伤害 + 1，即爆炸后至少剩 1 点生命；用 >= 而不是 > 是因为
+## "刚好扛住"（剩 1 点）属于活着，> 会把它判成必死（审计验收用例 1.5 血 + 0.5 盾 vs 1 点爆炸）。
+func _survives_blast(enemy: Enemy) -> bool:
+	if enemy.config == null:
+		return false
+	var blast: float = enemy.resolve_outgoing_damage(enemy.config.explode_damage * enemy.damage_multiplier)
+	return _target.current_hp + _target.shield_cells >= blast + 1.0
 ## 无保护的致死自爆目标暂交给远程队友，优先清其他实际可攻击威胁。
 func _unsafe_finishing_target(enemy: Enemy) -> bool:
 	if enemy.config == null or not enemy.config.explode_on_death:
