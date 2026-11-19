@@ -47,7 +47,9 @@ func _physics_process(delta: float) -> void:
 	_platform_retry = maxf(0.0, _platform_retry - delta)
 	var partner: SquadActor = _partner()
 	var enemy: Enemy = _choose_enemy()
-	actor.ai_shoot_input = actor.global_position.direction_to(enemy.global_position) if enemy != null else Vector2.ZERO
+	## 枪线第一个敌人是反伤体时不开枪：子弹会先打到它并反噬（W04 同族结论，托管侧必须自己回避）。
+	var shootable: bool = enemy != null and not _reflector_blocks_gun(actor.global_position, enemy.global_position)
+	actor.ai_shoot_input = actor.global_position.direction_to(enemy.global_position) if shootable else Vector2.ZERO
 	actor.ai_allow_melee = false
 	var danger: float = _position_risk(actor.global_position, 0.65)
 	if actor.is_elevated:
@@ -234,7 +236,8 @@ func _slash_target_in_reach(actor: SkullActor) -> bool:
 		return false
 	var reach: float = actor.get_attack_radius()
 	for enemy: Enemy in _scan_enemies():
-		if not actor.can_attack_enemy(enemy):
+		## 反伤体（星熊荆棘期间）由队友 AI 回避：托管不该只为“刀距内有敌人”就起刀。
+		if not actor.can_attack_enemy(enemy) or enemy.reflects_attacks():
 			continue
 		if actor.global_position.distance_to(enemy.global_position) <= reach:
 			return true
@@ -294,6 +297,8 @@ func _gun_aligned_from(origin: Vector2, enemy: Enemy, elevated: bool) -> bool:
 		return false
 	if not _shot_path_clear(origin, enemy.global_position):
 		return false
+	if _reflector_blocks_gun(origin, enemy.global_position):
+		return false
 	var radius: float = enemy.config.collision_radius if enemy.config != null else 5.0
 	var buffed: bool = actor.form_buff_time_left > 0.0
 	if elevated:
@@ -306,6 +311,35 @@ func _gun_aligned_from(origin: Vector2, enemy: Enemy, elevated: bool) -> bool:
 		if offset.dot(direction) > 0.0 and absf(offset.cross(direction)) <= width:
 			return true
 	return false
+
+## 从起点朝目标射击时，弹道上第一个被命中的敌人是不是反伤体（荆棘开着）。
+## 地面普通形态是三发 ±8° 散弹、台上是 ±6° 随机锥，因此按中心线与两条 ±8° 边线一起判；
+## 任一条的第一个敌人是反伤体就不开枪（W04 同族结论：说能打就必须只有目标挨打）。
+func _reflector_blocks_gun(origin: Vector2, endpoint: Vector2) -> bool:
+	if origin.distance_squared_to(endpoint) <= 0.0001:
+		return false
+	var base: Vector2 = origin.direction_to(endpoint)
+	for angle: float in [0.0, 8.0, -8.0]:
+		var direction: Vector2 = base.rotated(deg_to_rad(angle))
+		var ray_end: Vector2 = origin + direction * (origin.distance_to(endpoint) / maxf(base.dot(direction), 0.01))
+		if _first_enemy_is_reflector(origin, ray_end):
+			return true
+	return false
+
+## 一条射线上第一个被命中的敌人是不是反伤体（掩码 1|8、含 Area 与 Body，与真实弹体同口径）。
+func _first_enemy_is_reflector(origin: Vector2, endpoint: Vector2) -> bool:
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(origin, endpoint, 1 | 8)
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	AI_COUNTERS.add_ray()
+	var hit: Dictionary = _target.get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var node: Node = hit.get("collider") as Node
+	while node != null and not (node is Enemy):
+		node = node.get_parent()
+	var first: Enemy = node as Enemy
+	return first != null and first.reflects_attacks()
 
 ## 台上随机散弹的角度容差：瞄准角与目标角的差 ≤ 随机上限 + 该距离下命中宽度的半张角。
 ## 等价于"五发里至少有一发的垂直偏差落在命中宽度内"，不再假装是固定五条枪线。
@@ -330,6 +364,7 @@ func _shot_path_clear(a: Vector2, b: Vector2) -> bool:
 	var passes: int = 0
 	while passes < VANTAGE_PASS_LIMIT:
 		query.exclude = ignored
+		AI_COUNTERS.add_ray()
 		var hit: Dictionary = _target.get_world_2d().direct_space_state.intersect_ray(query)
 		if hit.is_empty():
 			return true

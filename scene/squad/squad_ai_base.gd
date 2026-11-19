@@ -4,6 +4,7 @@ class_name SquadAIBase
 ## ===== 队伍公共能力：成员输入、导航、支援和补给，不含武器策略 =====
 @export var target_body: Node = null ## 显式绑定队员。
 @export var enabled: bool = true ## 托管总开关。
+const AI_COUNTERS: Script = preload("res://scene/systems/ai_counters.gd") ## 只读诊断计数（默认关闭）
 var squad_manager: Node = null ## 队伍管理器。
 var _target: SquadActor = null
 var _grid: AStarGrid2D = null
@@ -416,7 +417,9 @@ func _toward(goal: Vector2, stop_distance: float) -> Vector2:
 		_last_goal = goal
 		var from: Vector2i = _nearest_open(position)
 		var to: Vector2i = _nearest_open(goal)
+		var astar_began: int = Time.get_ticks_usec()
 		_path = _grid.get_point_path(from, to, true)
+		AI_COUNTERS.add_astar(astar_began)
 		_path_index = 0
 	while _path_index < _path.size() and position.distance_to(_path[_path_index]) < maxf(2.5, step * 1.1):
 		_path_index += 1
@@ -513,6 +516,7 @@ func _segment_clear(a: Vector2, b: Vector2) -> bool:
 	var side: Vector2 = a.direction_to(b).orthogonal() * _body_radius()
 	for offset: Vector2 in [center, center + side, center - side]:
 		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(a + offset, b + offset, 17)
+		AI_COUNTERS.add_ray()
 		if not _target.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			return false
 	return true
@@ -903,6 +907,7 @@ func _risk_table(point: Vector2) -> RiskTable:
 ## 一条World射线判断攻击是否被实际掩体挡住。
 func _point_line_clear(a: Vector2, b: Vector2) -> bool:
 	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(a, b, 1)
+	AI_COUNTERS.add_ray()
 	return _target.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 ## 受击威胁选择方向；兼顾目标、短期运动预测与墙角逃生空间。

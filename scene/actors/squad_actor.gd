@@ -377,7 +377,7 @@ func _resolve_slash() -> void:
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
-		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy):
+		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy) or _slash_skips_enemy(enemy):
 			continue
 		var offset: Vector2 = enemy.global_position - global_position
 		if _attack_contains(offset, _melee_body_reach(enemy)):
@@ -386,6 +386,10 @@ func _resolve_slash() -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"chapter5_wreck"):
 		if node.has_method(&"nearest_point") and _attack_contains((node.call("nearest_point", global_position) as Vector2) - global_position):
 			node.call(&"receive_wreck_damage", get_attack_damage(), &"direct", "player")
+
+## 刀光跳过判定：默认不跳过。碎骨托管覆盖为跳过反伤体，避免 AI 把刀留给会被反噬的目标。
+func _slash_skips_enemy(_enemy: Enemy) -> bool:
+	return false
 
 ## Height is independent from wall penetration; only empowered thrust reaches drones.
 func can_attack_enemy(enemy: Enemy) -> bool:

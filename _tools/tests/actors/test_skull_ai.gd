@@ -94,6 +94,60 @@ func _run() -> void:
 	_check(skull_ai.call("_choose_enemy") == enemy, "碎骨绕开反伤星熊改打其他敌人")
 	hoshi.set("thorns_left", 0.0)
 	_check(skull_ai.call("_choose_enemy") == hoshi, "反伤结束碎骨恢复攻击更近的星熊")
+	## 托管刺刀同样不得把刀留给反伤体：AI 的斩击请求与真实刀光都要跳过反伤体。
+	var charges_slash: int = int(_skull.get("grenade_charges"))
+	_skull.set("grenade_charges", 2)
+	hoshi.set("thorns_left", 6.0)
+	hoshi.global_position = (_skull.get("global_position") as Vector2) + Vector2(24, 0)
+	await physics_frame
+	_check(not bool(skull_ai.call("_slash_target_in_reach", _skull)), "反伤体在刀距内时不请求斩击")
+	var skull_hp_slash: float = float(_skull.get("current_hp"))
+	var hoshi_hp_slash: float = float(hoshi.get("current_hp"))
+	for slash_index: int in range(90):
+		await physics_frame
+	_check(float(hoshi.get("current_hp")) >= hoshi_hp_slash, "托管刺刀不会砍到反伤体上")
+	_check(float(_skull.get("current_hp")) >= skull_hp_slash, "托管刺刀不会因反伤体自伤")
+	hoshi.set("thorns_left", 0.0)
+	_skull.set("grenade_charges", charges_slash)
+	## 反伤体挡在枪线上：既不算对线，也不能真的开火（否则子弹先打它并反噬）。
+	var normal_far: Node2D = (load("res://resources/enemies/common/enemy_basic.tscn") as PackedScene).instantiate() as Node2D
+	_room.add_child(normal_far)
+	normal_far.set_physics_process(false)
+	var skull_point_gun: Vector2 = _skull.get("global_position") as Vector2
+	## 隔离枪线：把天降储能清零，并清掉上一段还在飞的弹体/榴弹（否则它们会落到新目标身上）。
+	_skull.set("grenade_charges", 0)
+	for stray: Node in _room.get_children():
+		var stray_script: Script = stray.get_script() as Script
+		if stray_script == null:
+			continue
+		var stray_path: String = stray_script.resource_path
+		if stray_path.ends_with("skull_grenade.gd") or stray_path.ends_with("bullet.gd"):
+			stray.queue_free()
+	for flush_index: int in range(6):
+		await physics_frame
+	hoshi.set("thorns_left", 6.0)
+	hoshi.global_position = skull_point_gun + Vector2(24, 0)
+	normal_far.global_position = skull_point_gun + Vector2(90, 0)
+	await physics_frame
+	await physics_frame
+	_check(not bool(skull_ai.call("_gun_aligned_from", skull_point_gun, normal_far, false)), "反伤体挡在枪线上时不算对线")
+	var lateral_reflector: Vector2 = skull_point_gun + Vector2(24, 5)
+	hoshi.global_position = lateral_reflector
+	await physics_frame
+	_check(bool(skull_ai.call("_reflector_blocks_gun", skull_point_gun, normal_far.global_position)), "反伤体偏离中心线 5px 时仍被 ±8° 散弹判定挡住")
+	hoshi.global_position = skull_point_gun + Vector2(24, 0)
+	await physics_frame
+	var hoshi_hp_gun: float = float(hoshi.get("current_hp"))
+	var skull_hp_gun: float = float(_skull.get("current_hp"))
+	for gun_index: int in range(120):
+		await physics_frame
+	_check(float(hoshi.get("current_hp")) >= hoshi_hp_gun, "托管不会把枪弹打进挡线的反伤体")
+	_check(float(_skull.get("current_hp")) >= skull_hp_gun, "挡线反伤体不会让碎骨自伤")
+	## 天降 AOE 落到反伤体上仍会反噬一点，这是反伤机制本身的口径，不并入枪线断言。
+	_skull.set("grenade_charges", charges_slash)
+	hoshi.set("thorns_left", 0.0)
+	normal_far.queue_free()
+	await physics_frame
 	## ===== 以下为散弹形态/穿透/爆炸/输出判据的新增断言（对应审计 S2/S3/S4/S6） =====
 	var enemy_point: Vector2 = enemy.global_position
 	var probe_origin: Vector2 = enemy_point + Vector2(-40.0, 0.0)

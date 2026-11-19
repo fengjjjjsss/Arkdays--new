@@ -183,6 +183,6 @@ func _test_rooftop_keeps_output() -> void:
 	await _run_frames(2)
 	_check(bool(_ai.call("_shot_lines_up", aligned)),
 		"负对照夹具前提：台心正东的敌人在八向枪线上（elevated=%s）" % str(_w.get("is_elevated")))
-	_check(bool(_ai.call("_aim_rooftop_box", _w)) == true, "负对照夹具前提：台上准心锁到了这名敌人")
+	_check(_ai.call("_aim_rooftop_box", _w) != null, "负对照夹具前提：台上准心锁到了这名敌人")
 	var elevated_frames: int = await _run_frames(96)
 	_check(elevated_frames == 96, "W01：有真实输出时不因闲置计时被赶下台（实际台上 %d/96 帧）" % elevated_frames)

@@ -2,6 +2,7 @@ extends AIController
 class_name SquadAI
 
 ## ===== W独立策略：原远程托管配合公共队伍支援能力 =====
+const AI_COUNTERS: Script = preload("res://scene/systems/ai_counters.gd") ## 只读诊断计数（默认关闭）
 var squad_manager: Node = null ## 显式队伍来源。
 var _support: SquadAIBase = null
 var _fire_target: Enemy = null ## 持续射击同一伤敌，避免群怪里逐帧分散火力。
@@ -235,6 +236,7 @@ func _first_shot_enemy(from: Vector2, to: Vector2) -> Enemy:
 	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from, to, 1 | 8)
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
+	AI_COUNTERS.add_ray()
 	var hit: Dictionary = _target.get_world_2d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return null

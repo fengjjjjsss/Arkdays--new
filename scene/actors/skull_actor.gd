@@ -1361,6 +1361,10 @@ func _apply_heavy_blade(enemy: Enemy) -> void:
 ## 普通斩击同步推动军需II未爆弹；命中仍采用原扇形。
 ## 地面主动E已由 request_ground_slash 授权：这一刀到达这里就说明本就合法起手，
 ## 命中结算不能因为托管近战标志（ai_allow_melee = "不许自动起手"）被整刀丢弃。
+## 托管时刀光跳过反伤体：AI 不该把刺刀砍在会被反噬的目标上；主控仍可自己决定。
+func _slash_skips_enemy(enemy: Enemy) -> bool:
+	return not is_controlled and enemy.reflects_attacks()
+
 func _resolve_slash() -> void:
 	var previous_allow_melee: bool = ai_allow_melee
 	ai_allow_melee = true
