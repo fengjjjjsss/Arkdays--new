@@ -142,6 +142,8 @@ func _run() -> void:
 	await _test_spiral_rotation()
 	await _test_empowered_offense()
 	await _test_reflecting_boss()
+	await _test_reflected_bullet_risk()
+	await _test_support_pickup_preview()
 	_room.queue_free()
 	await process_frame
 	print("SQUAD_TACTICS_%s: checks=%d failures=%d" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
@@ -421,6 +423,8 @@ func _test_low_pressure_pursuit() -> void:
 	await process_frame
 	await physics_frame
 	target.position = Vector2(140, 104)
+	## 首个受击者预演读的是物理服务器里的真实碰撞体位置：移动敌人后必须等一帧再判，否则读到旧位置。
+	await physics_frame
 	_check(bool(_wa.call("_shot_lines_up", target)), "对齐八向射线允许有效开火")
 	target.position = Vector2(148, 104)
 	_w.position = Vector2(-200, -200)
@@ -584,3 +588,76 @@ func _test_empowered_offense() -> void:
 	_check(released.x < 0.0, "方向保持到期能响应新路径，不永久锁方向")
 	_w.call("reset_member")
 	_k.call("reset_member")
+
+## C01：同一颗真实远程弹翻成友方后退出共享风险，回弹成敌对后下一帧恢复。
+func _test_reflected_bullet_risk() -> void:
+	for enemy: Node in get_nodes_in_group(&"enemy"):
+		enemy.queue_free()
+	await process_frame
+	await physics_frame
+	_w.call("reset_member")
+	_k.call("reset_member")
+	_w.set_physics_process(false)
+	_k.set_physics_process(false)
+	_w.set("is_controlled", false)
+	_k.set("is_controlled", false)
+	_w.position = Vector2(72, 104)
+	_k.position = Vector2(128, 104)
+	_ka.call("reset_brain")
+	_ka.call("_prepare", 0.1)
+	## 注意：--script 测试在 autoload 就绪前编译，不能用 RangedBullet 这类 class_name 标注（其脚本依赖 GameState）。
+	var bullet: Node2D = (load("res://scene/ranged_bullet.tscn") as PackedScene).instantiate() as Node2D
+	bullet.position = _k.position + Vector2(-10, 0)
+	_room.add_child(bullet)
+	bullet.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	var hostile_risk: float = float(_ka.call("_position_risk", _k.position, 0.4))
+	_check(hostile_risk > 0.0, "敌对远程弹停在身前仍进入避险风险（实际 %.2f）" % hostile_risk)
+	bullet.call("reflect_back", _k, 1.0, false)
+	await physics_frame
+	await physics_frame
+	_check(not bool(bullet.call("is_hostile_flight")), "反射后被判为友方飞行")
+	_check(float(_ka.call("_position_risk", _k.position, 0.4)) < 0.01, "反射后的友方弹不再触发避险")
+	bullet.call("return_to_player", _k.position + Vector2(0, 14))
+	await physics_frame
+	await physics_frame
+	_check(float(_ka.call("_position_risk", _k.position, 0.4)) > 0.0, "回弹成敌对后恢复危险感知")
+	bullet.queue_free()
+	await process_frame
+	await physics_frame
+
+## C02：支援治疗/护盾候选复用执行层预演，支援半径外的队友不再被追逐。
+func _test_support_pickup_preview() -> void:
+	for enemy: Node in get_nodes_in_group(&"enemy"):
+		enemy.queue_free()
+	await process_frame
+	await physics_frame
+	_w.call("reset_member")
+	_k.call("reset_member")
+	_w.set_physics_process(false)
+	_k.set_physics_process(false)
+	_w.set("is_controlled", false)
+	_k.set("is_controlled", false)
+	_k.position = Vector2(256, 104)
+	_w.position = Vector2(60, 104)
+	_w.set("current_hp", 1)
+	_ka.call("reset_brain")
+	_ka.call("_prepare", 0.1)
+	var heal_config: PickupConfig = load("res://resources/pickups/pickup_ally_heal.tres") as PickupConfig
+	_check(not bool(_ka.call("_pickup_is_useful", heal_config)), "支援半径%.0fpx外的缺血队友不构成医疗支援候选（实际距离196）" % heal_config.support_radius)
+	var item: Node2D = (load("res://scene/pickup.tscn") as PackedScene).instantiate() as Node2D
+	item.set("config", heal_config)
+	item.position = _k.position + Vector2(0, 10)
+	_room.add_child(item)
+	_check(not (_ka.call("_scan_pickups") as Array).has(item), "候选列表不含射程外的支援医疗")
+	_w.position = _k.position + Vector2(-120, 0)
+	_check(bool(_ka.call("_pickup_is_useful", heal_config)), "支援半径内的缺血队友恢复候选")
+	_check((_ka.call("_scan_pickups") as Array).has(item), "候选列表重新包含可用的支援医疗")
+	## 孤注免疗由执行层预演一并覆盖，公共层不再自己判断。
+	_w.set("last_stand_left", 2.0)
+	_check(not bool(_ka.call("_pickup_is_useful", heal_config)), "孤注免疗的队友不再算医疗支援候选")
+	_w.set("last_stand_left", 0.0)
+	item.queue_free()
+	await process_frame
+	await physics_frame

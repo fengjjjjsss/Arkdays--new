@@ -322,7 +322,7 @@ func stance_cases() -> void:
 	for member: Node in squad:
 		nearest = minf(nearest, mortar.distance_to((member as Node2D).global_position))
 	check(mortar.is_finite() and nearest >= band("REAR_BAND").x - 48.0, "mortars land at the edge of their range, not on the squad (%.0f px)" % nearest)
-	check(mortar.is_finite() and anchor.direction_to(mortar).dot(anchor.direction_to(gate)) > 0.0, "mortars land on the gate's side, behind the line they cover")
+	check(mortar.is_finite() and anchor.direction_to(mortar).dot(anchor.direction_to(gate)) < 0.0, "mortars land outside the contested ground, behind the squad (D12)")
 	check(order_for("rear", "defend") == "support" and order_for("rear", "attack") == "support", "rear formations always take the fire-support order")
 	check(order_for("face", "defend") == "attack" and order_for("face", "hunt") == "hunt" and order_for("face", "recapture") == "recapture", "face formations engage instead of holding, but keep hunt and recapture orders")
 	check(order_for("line", "defend") == "defend", "line formations follow the plan order")
@@ -363,6 +363,135 @@ func _score(plans: Array, type: String) -> float:
 			return float(plan["score"])
 	return -INF
 
+## ===== 追加：D03 / D05 / D09 / D12 =====
+
+## 我方士兵逐个进门占领（真实门接口）。
+func capture(door: Node) -> void:
+	var serial: int = 900000 + door.get_instance_id() % 1000 * 100
+	while not bool(door.get("captured")):
+		serial += 1
+		door.call("accept_support", serial)
+
+## D03：第一名候选因冷却执行不了时沿已排序候选降级；缺钱时保留费用，不硬填额度。
+func fallback_cases() -> void:
+	await enter()
+	## 保留审计的出生点：加固与红门奇袭会连续找不到落点，必须轮转到后续合法推进候选。
+	ledger().cost = 12.0
+	## 两面旗刚施放完、30 秒冷却：审计 D03 的现场（有兵可用却连空 15 轮）。
+	for entry: Dictionary in ledger().slots:
+		if str(entry["definition_id"]) == "flag":
+			entry["state"] = DoctorLedger.COOLDOWN
+			entry["cooldown_left"] = 30.0
+	var deployed: int = 0
+	for round_index: int in range(15):
+		var jobs: Array = decide()
+		deployed += jobs.size()
+		if deployed > 0:
+			break
+		ledger().call("advance", 1.0)
+	check(deployed >= 1, "a plan whose only squads are cooling down falls back instead of idling fifteen rounds (%d deployed, log %s)" % [deployed, str((doctor.get("decision_log") as Array).slice(-4))])
+	var downgraded: bool = false
+	for entry: Dictionary in doctor.get("decision_log") as Array:
+		downgraded = downgraded or str(entry.get("note", "")).contains("降级到")
+	check(downgraded, "the debug log explains the downgrade to the next candidate")
+	reset_jobs()
+	## 全部候选都缺钱：保留费用（主动攒费），不把额度硬填掉。
+	for entry: Dictionary in ledger().slots:
+		if str(entry["definition_id"]) == "flag":
+			entry["state"] = DoctorLedger.READY
+			entry["cooldown_left"] = 0.0
+	ledger().cost = 0.0
+	ledger().reserved_cost = 0.0
+	doctor.set("plan", {})
+	place_squad([Vector2(300, 250), Vector2(310, 258), Vector2(295, 245)])
+	var broke: Array = decide()
+	check(broke.is_empty() and ledger().available_cost() < 1.0, "with nothing affordable the doctor keeps saving instead of spending")
+	var kept: bool = false
+	for entry: Dictionary in (doctor.get("decision_log") as Array).slice(-3):
+		var note: String = str(entry.get("note", ""))
+		kept = kept or note.contains("保留费用") or note.contains("低分")
+	check(kept, "the debug log says the saved cost is kept")
+	reset_jobs()
+
+## D05：计划前提（门权）失效时承诺作废；纯选择器不再把已消失的旧计划交回执行层。
+func commitment_cases() -> void:
+	await enter()
+	var blue1: Node2D = door("Blue1")
+	var gate: Vector2 = blue1.global_position + (blue1.get("spawn_offset") as Vector2)
+	place_squad([gate + Vector2(-90, -20), gate + Vector2(-100, 0), gate + Vector2(-95, 20)])
+	blue1.set("support_progress", 6.0)
+	ledger().cost = 60.0
+	decide()
+	check(plan_type() == "save_gate" and str((doctor.get("plan") as Dictionary).get("gate", "")) == "Blue1", "a side gate under pressure commits a rescue (%s)" % plan_type())
+	var defend: Dictionary = {"type": "save_gate", "order": "defend", "gate": "Blue1"}
+	var snapshot: Dictionary = doctor.call("_snapshot") as Dictionary
+	check(bool(doctor.call("_plan_premise_ok", defend, snapshot)), "a defend plan on our own gate holds its premise")
+	capture(blue1)
+	await process_frame
+	snapshot = doctor.call("_snapshot") as Dictionary
+	check(not bool(doctor.call("_plan_premise_ok", defend, snapshot)), "the same defend plan loses its premise once the gate flips")
+	check(bool(doctor.call("_plan_premise_ok", {"type": "recapture", "order": "recapture", "gate": "Blue1"}, snapshot)), "a recapture plan on the lost gate stays valid")
+	decide()
+	var after: Dictionary = doctor.get("plan") as Dictionary
+	check(not (str(after.get("type", "")) == "save_gate" and str(after.get("gate", "")) == "Blue1"), "the stale rescue plan is not re-committed (%s/%s)" % [str(after.get("type", "")), str(after.get("gate", ""))])
+	reset_jobs()
+	## 纯选择器：新候选只剩 push 时，承诺期未满也不返回已经消失的 decapitate。
+	var tactics: DoctorTactics = DoctorTactics.new()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 11
+	var current: Dictionary = {"type": "decapitate", "gate": "", "score": 0.9, "id": 5, "commit_until": 999.0, "emergency": false}
+	var fresh: Array[Dictionary] = [{"type": "push", "score": 0.3, "gate": "", "target": Vector2(500, 400)},
+		{"type": "save", "score": 0.22, "gate": "", "target": Vector2(INF, INF)}]
+	var picked: Dictionary = tactics.choose(fresh, current, 10.0, rng)
+	check(str(picked.get("type", "")) == "push" and int(picked.get("id", -1)) != 5, "a disappeared plan is not handed back to the executor (%s id=%d)" % [str(picked.get("type", "")), int(picked.get("id", -1))])
+
+## D09：已产生的中央救援候选在近分随机与承诺之前仲裁（审计快照：中央进度 0.16、侧门 0.75）。
+func central_cases() -> void:
+	var tactics: DoctorTactics = DoctorTactics.new()
+	var book: DoctorLedger = DoctorLedger.new()
+	book.setup(Chapter5DoctorRoster.load_default())
+	book.cost = 40.0
+	var snapshot: Dictionary = {"time": 90.0, "gates": [
+		{"id": "Blue6", "captured": false, "central": true, "point": Vector2(1104, 408), "progress": 0.16, "friendly_near": 0, "doctor_near": 1, "hostile_near": 0},
+		{"id": "Blue2", "captured": false, "central": false, "point": Vector2(616, 520), "progress": 0.75, "friendly_near": 1, "doctor_near": 0, "hostile_near": 0}],
+		"friendly_center": Vector2(640, 400), "friendly_count": 6, "front": Vector2(700, 420), "rear": Vector2(1000, 400),
+		"flags_live": 2, "squad_center": Vector2(640, 400), "escort": 4.0, "downed_players": 0, "hp_ratio": 1.0}
+	var strategy: DoctorStrategy = DoctorStrategy.new()
+	strategy.posture = "defense"
+	var plans: Array[Dictionary] = tactics.evaluate(snapshot, book, Callable(), strategy)
+	var middle: float = _score(plans, "central")
+	var side: float = _score(plans, "save_gate")
+	check(side > 0.0 and middle > 0.0, "the snapshot produces both a central and a side-gate rescue (%.4f/%.4f)" % [middle, side])
+	check(side > middle and side - middle < DoctorTactics.TIE_MARGIN, "the audited numbers land inside the tie band (%.4f vs %.4f)" % [middle, side])
+	var picks: Dictionary = {}
+	for seed_value: int in range(100):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = 7071 + seed_value
+		var picked: Dictionary = tactics.choose(plans, {}, 0.0, rng)
+		var key: String = str(picked.get("type", ""))
+		picks[key] = int(picks.get(key, 0)) + 1
+	check(int(picks.get("central", 0)) == 100, "the central rescue wins every seed instead of half of them (%s)" % str(picks))
+	var committed: Dictionary = {"type": "save_gate", "gate": "Blue2", "score": 0.99, "emergency": true, "id": 77, "commit_until": 999.0}
+	var urgent: RandomNumberGenerator = RandomNumberGenerator.new()
+	urgent.seed = 3
+	check(str(tactics.choose(plans, committed, 10.0, urgent).get("type", "")) == "central", "a central rescue outranks an already-committed emergency plan")
+
+## D12：后排落在该单位背向计划目标的一侧（争夺地之外），并保持在射程带的近端之外。
+func rear_side_cases() -> void:
+	await enter()
+	var blue2: Node2D = door("Blue2")
+	var gate: Vector2 = blue2.global_position + (blue2.get("spawn_offset") as Vector2)
+	var near: Vector2 = gate + Vector2(90, 20)
+	place_squad([near, near + Vector2(0, 12), near + Vector2(0, -12)])
+	await process_frame
+	var none: Array[Vector2] = []
+	var mortar: Vector2 = doctor.call("_landing_for", "Q#1", {"type": "save_gate", "target": gate}, Vector2.ZERO, none) as Vector2
+	check(mortar.is_finite(), "the rear landing point is legal")
+	if not mortar.is_finite():
+		return
+	check((mortar - near).dot(gate - near) < 0.0, "the rear squad lands outside the contested ground, behind the squad (dot %.1f)" % (mortar - near).dot(gate - near))
+	check(mortar.distance_to(near) >= band("REAR_BAND").x - 8.0, "and it stays at or beyond the band's near edge (%.0f px)" % mortar.distance_to(near))
+
 ## 依次运行。
 func _run() -> void:
 	gs = root.get_node("GameState")
@@ -373,6 +502,10 @@ func _run() -> void:
 	await misc_cases()
 	await posture_cases()
 	await stance_cases()
+	await fallback_cases()
+	await commitment_cases()
+	central_cases()
+	await rear_side_cases()
 	paused = false
 	if current_scene != null:
 		current_scene.queue_free()

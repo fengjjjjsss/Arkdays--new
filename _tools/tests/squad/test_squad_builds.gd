@@ -80,6 +80,7 @@ func _run() -> void:
 	await _test_last_stand()
 	await _test_pickup_contact_guard()
 	await _test_w_box_policy()
+	await _test_trio_blast()
 	await _test_fast_arrival()
 	await _test_dodge_builds()
 	await _test_deflect_window()
@@ -176,7 +177,13 @@ func _test_w_box_policy() -> void:
 			_wa.call("_physics_process", 1.0 / 60.0)
 		var boxes: int = get_nodes_in_group(&"w_time_bomb").size()
 		_check(boxes == 1, "原地2.5秒只放1个盒子，不叠放（惊喜%d，实际%d）" % [level, boxes])
-		actor.position += Vector2(0, -44) ## 离开40px叠放圈，三敌仍在85px放盒范围内
+		actor.position += Vector2(0, -44) ## 离开40px叠放圈
+		if level < 4:
+			## 惊喜I 的真实生效半径只有 57.6：换位后原三敌（59/59/84px）已经在圈外，
+			## 这里补三只真实半径内的敌人，验证"换位置仍能放下一个"，而不是放宽门槛。
+			for offset2: Vector2 in [Vector2(30, 0), Vector2(-30, 0), Vector2(0, 30)]:
+				var extra_enemy: Node2D = _enemy(actor.position + offset2)
+				extra_enemy.get_node("ToachDamageArea").set_deferred("monitoring", false)
 		for frame: int in range(90):
 			_wa.call("_physics_process", 1.0 / 60.0)
 		boxes = get_nodes_in_group(&"w_time_bomb").size()
@@ -188,6 +195,43 @@ func _test_w_box_policy() -> void:
 	for node: Node in get_nodes_in_group(&"w_time_bomb"):
 		node.free()
 	_build({})
+
+## W06：正式三人队引爆前必须查全队，不能只看 get_partner() 返回的那一个人。
+## 审计路径：W 的 partner 是弑君者，于是允许补枪，真实爆炸把圈内的碎骨盾打掉。
+func _test_trio_blast() -> void:
+	await _clear_field()
+	_build({})
+	var actor: Node2D = _w
+	actor.call("reset_member")
+	actor.position = Vector2(112, 104)
+	_k.call("reset_member")
+	_k.position = Vector2(240, 104)
+	## 第三名队员：真实 SquadActor 加进队伍名册，squad_members() 才看得到它。
+	var third: Node2D = (load("res://scene/player.tscn") as PackedScene).instantiate() as Node2D
+	third.set_script(load("res://scene/actors/squad_actor.gd"))
+	third.set("role_id", "skullshatterer")
+	third.set("squad_manager", _room)
+	_room.add_child(third)
+	third.set_physics_process(false)
+	third.set("is_controlled", false)
+	(_room.get("members") as Array).append(third)
+	var bomber: Node2D = _enemy(Vector2(192, 104), "enemy_bomber")
+	bomber.get("config").set("explode_damage", 2.0) ## 固定2伤夹具，不依赖已削弱的正式自爆虫
+	bomber.set("current_hp", 1)
+	third.position = Vector2(200, 120) ## 距虫 17.9px：在 38px 爆圈内
+	await physics_frame
+	_wa.get("_support").call("_prepare", 0.0)
+	_check(actor.position.distance_to(bomber.position) > 38.0 and _k.position.distance_to(bomber.position) > 38.0,
+		"W06 夹具前提：W 与 partner 都在爆圈外（旧逻辑因此放行）")
+	_check(not bool(_wa.call("_safe_finishing_shot", bomber, _k)), "W06：第三名队员在爆圈内时 W 拒绝补枪")
+	third.position = Vector2(320, 104)
+	await physics_frame
+	_check(bool(_wa.call("_safe_finishing_shot", bomber, _k)), "W06：全员离开爆圈后恢复允许补枪")
+	(_room.get("members") as Array).erase(third)
+	third.queue_free()
+	bomber.queue_free()
+	await process_frame
+	await physics_frame
 
 ## 极限移速：一帧位移超过停止圈时直接视为到达，不越过再折返（抽搐根源）。
 func _test_fast_arrival() -> void:

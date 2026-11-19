@@ -113,7 +113,14 @@ func deploy(definition_id: String, mode: String = "hold", goal: Vector2 = Vector
 		var started: bool = doctor.call("_start_job", slot_id, {"id": 0, "type": "push", "order": mode}, point, goal)
 		if not started:
 			continue
-		var ghost: Node2D = room.find_child("DoctorDrop_*", false, false) as Node2D
+		## 虚影取本次事务自己的节点：被取消/提交的虚影要到帧末才真正释放，
+		## 同一帧内按名字找会把上一个事务的残留虚影当成新的（G 曾因此读到 4/9）。
+		var ours: Dictionary = {}
+		for entry: Dictionary in doctor.get("jobs") as Array:
+			if str(entry.get("slot_id", "")) == slot_id:
+				ours = entry
+		var marker_ref: WeakRef = ours.get("marker") as WeakRef
+		var ghost: Node2D = marker_ref.get_ref() as Node2D if marker_ref != null else null
 		ghost_offsets.clear()
 		if ghost != null:
 			for figure: Dictionary in ghost.get("figures") as Array:
@@ -465,6 +472,339 @@ func capture(door: Node) -> void:
 		serial += 1
 		door.call("accept_support", serial)
 
+## ===== 追加：D01 / D04 / D06 / D07 / D08 / D10 / D11 =====
+
+## 门节点按编号查找。
+func gate_node(gate_id: String) -> Node2D:
+	for door: Node in battle.get("doors") as Array:
+		if is_instance_valid(door) and str(door.get("gate_id")) == gate_id:
+			return door as Node2D
+	return null
+
+## 红门部署保护区半径按门编号读取。
+func red_radius(gate_id: String) -> float:
+	for zone: Dictionary in placement().red_zones as Array:
+		if str(zone["gate"]) == gate_id:
+			return float(zone["radius"])
+	return 0.0
+
+## 撤销所有未落地事务（含 landing 相位已生成的实体）。
+func clear_jobs() -> void:
+	for job: Dictionary in (doctor.get("jobs") as Array).duplicate():
+		doctor.call("_cancel_job", job, "test")
+	(doctor.get("jobs") as Array).clear()
+
+## 取 count 个东侧互不重叠的合法落点。
+func east_points(count: int, members: int = 4) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for entry: Dictionary in placement().candidates as Array:
+		var point: Vector2 = entry["point"] as Vector2
+		if point.x < 640.0:
+			continue
+		if not placement().final_check(point, members, false, false).is_empty():
+			continue
+		var clash: bool = false
+		for taken: Vector2 in points:
+			clash = clash or taken.distance_to(point) < 200.0
+		if clash:
+			continue
+		points.append(point)
+		if points.size() >= count:
+			break
+	return points
+
+## 本账本执旗手已入账次数。
+func flag_ticks() -> int:
+	var count: int = 0
+	for entry: Dictionary in ledger().income_log:
+		if str(entry["source"]) == "flag":
+			count += 1
+	return count
+
+## D01：中央 Red2 按“2 列×10 行”的真实门幅取 176px 保护区；审计里 152.84px 处的落点必须被拒。
+## 旧判定用 door_columns > 3，而关底两扇大门都是 2 列，于是每一扇红门都拿到 112px。
+func red_size_cases() -> void:
+	await enter()
+	quiet()
+	check(is_equal_approx(red_radius("Red2"), 176.0), "the central red gate protects 176px (%s)" % str(placement().red_zones))
+	check(is_equal_approx(red_radius("Red0"), 112.0) and is_equal_approx(red_radius("Red1"), 112.0), "the side red gates keep 112px")
+	var red2: Node2D = gate_node("Red2")
+	check(red2 != null and bool(red2.call("wide_entrance")), "the central gate is wide by its real leaf span, not by column count")
+	var blue6: Node2D = gate_node("Blue6")
+	check(blue6 != null and bool(blue6.call("wide_entrance")), "the central blue gate is wide as well")
+	var red0: Node2D = gate_node("Red0")
+	check(red0 != null and not bool(red0.call("wide_entrance")), "a three-column single-row gate stays a small door")
+	if red2 == null:
+		return
+	check(is_equal_approx(float(red2.call("entrance_half_extent")), sqrt(16.0 * 16.0 + 95.0 * 95.0)), "the entrance extent is the leaf rectangle's circumscribed circle (%.1f)" % float(red2.call("entrance_half_extent")))
+	var audit: Vector2 = red2.global_position + Vector2(152.84, 0.0)
+	check(placement().final_check(audit, 2, true, false) == "red_zone", "an air drop 152.84px from the central gate is refused")
+	check(placement().final_check(audit, 2, false, false) == "red_zone", "a ground drop there is refused too")
+
+## D04：在途上限对本轮每次新增都生效（不是每轮只判一次）；两翼计划整案原子提交；预算把本批在途一起算。
+func inflight_cases() -> void:
+	await enter()
+	quiet()
+	var points: Array[Vector2] = east_points(3, 5)
+	check(points.size() == 3, "three independent landing points are cached (%d)" % points.size())
+	if points.size() < 3:
+		return
+	ledger().cost = 99.0
+	var plan: Dictionary = {"id": 0, "type": "push", "order": "attack", "gate": ""}
+	check(doctor.call("_start_job", slot_of("P", 0), plan, points[0], Vector2(INF, INF)), "the first transaction starts")
+	check(doctor.call("_start_job", slot_of("P", 1), plan, points[1], Vector2(INF, INF)), "the second transaction starts")
+	check(not bool(doctor.call("_start_job", slot_of("R", 0), plan, points[2], Vector2(INF, INF))), "a third transaction in the same round is refused")
+	check(str(doctor.get("_last_block")) == "inflight", "the refusal is reported as an in-flight cap (%s)" % str(doctor.get("_last_block")))
+	check((doctor.get("jobs") as Array).size() == 2, "at most two transactions are in flight")
+	var one: Array[String] = ["D#1"]
+	var two: Array[String] = ["D#1", "W#1"]
+	check(not bool(doctor.call("_two_wing_ready", two)), "two wings cannot both fit while two transactions are in flight")
+	var wings: Array = doctor.call("_allocate", {"type": "hunt_squad", "target": Vector2(900, 400), "directions": 2, "order": "hunt", "gate": ""}, one) as Array
+	check(wings.is_empty(), "a two-wing plan left with one wing is dropped as a whole (%s)" % str(wings))
+	check(not bool(battle.call("doctor_budget_fits", 1, 0, 100000)), "the actor budget counts extra in-flight formations")
+	check(bool(battle.call("doctor_budget_fits", 1, 0, 0)), "a single formation still fits")
+	clear_jobs()
+
+## D06：门快照把在途赴援计入威胁（两支救援在途时不再按空门打分）；来源门自身受压时不抽干守军。
+func pending_cases() -> void:
+	await enter()
+	quiet()
+	var points: Array[Vector2] = east_points(2)
+	check(points.size() == 2, "two landing points are cached for the pending case (%d)" % points.size())
+	if points.size() < 2:
+		return
+	ledger().cost = 99.0
+	var rescue: Dictionary = {"id": 0, "type": "central", "order": "defend", "gate": "Blue6"}
+	check(doctor.call("_start_job", slot_of("P", 0), rescue, points[0], Vector2(INF, INF)), "the first rescue starts")
+	check(doctor.call("_start_job", slot_of("P", 1), rescue, points[1], Vector2(INF, INF)), "the second rescue starts")
+	var snapshot: Dictionary = doctor.call("_snapshot") as Dictionary
+	var gate: Dictionary = {}
+	for raw: Variant in snapshot.get("gates", []) as Array:
+		if str((raw as Dictionary).get("id", "")) == "Blue6":
+			gate = raw as Dictionary
+	check(not gate.is_empty(), "the central gate is in the snapshot")
+	if not gate.is_empty():
+		check(int(gate.get("doctor_pending", 0)) == 8 and int(gate.get("doctor_pending_groups", 0)) == 2, "two rescue squads in transit are counted on the gate (%d/%d)" % [int(gate.get("doctor_pending", 0)), int(gate.get("doctor_pending_groups", 0))])
+		var empty: Dictionary = gate.duplicate()
+		empty["doctor_pending"] = 0
+		check(DoctorTactics.gate_threat(gate) > DoctorTactics.gate_threat(empty) + 0.01, "in-transit rescuers raise the gate threat before they land (%.3f vs %.3f)" % [DoctorTactics.gate_threat(gate), DoctorTactics.gate_threat(empty)])
+	clear_jobs()
+	var guard: Node = await deploy("G", "defend", Vector2(820, 360))
+	if guard == null:
+		return
+	var blue1: Node2D = gate_node("Blue1")
+	var blue0: Node2D = gate_node("Blue0")
+	if blue1 == null or blue0 == null:
+		check(false, "both side gates exist")
+		return
+	blue1.set("support_progress", 7.0)
+	doctor.call("_set_order", guard, "defend", "Blue1", blue1.global_position)
+	await process_frame
+	var pressing: Dictionary = doctor.call("_snapshot") as Dictionary
+	doctor.call("_redirect_existing", {"type": "save_gate", "order": "defend", "gate": "Blue0", "target": blue0.global_position + (blue0.get("spawn_offset") as Vector2)}, pressing)
+	var order: Dictionary = guard.get_meta(&"doctor_order", {}) as Dictionary
+	check(str(order.get("gate", "")) == "Blue1", "the only garrison of a pressured gate is not pulled to another gate (%s)" % str(order))
+	blue1.set("support_progress", 0.0)
+	await remove(guard)
+
+## D07：改令必须释放旧的独占夺回权限；后排重调保持射程间隔，不再把计划目标当阵位。
+func order_cases() -> void:
+	await enter()
+	quiet()
+	var unit: Node = await deploy("G", "hold")
+	if unit == null:
+		return
+	var blue1: Node2D = gate_node("Blue1")
+	var blue0: Node2D = gate_node("Blue0")
+	if blue1 == null or blue0 == null:
+		check(false, "both side gates exist")
+		return
+	doctor.call("_set_order", unit, "recapture", "Blue1", blue1.global_position)
+	check(str(unit.get("response_gate_id")) == "Blue1", "a recapture order claims its gate")
+	check(bool(unit.call("can_recapture_gate", "Blue1")) and not bool(unit.call("can_recapture_gate", "Blue0")), "the claimed gate is the only one this squad may recapture")
+	unit.set("tactical_mode", "hold_key") ## 防守命令下的行进态：只看独占字段，不看行进模式残留
+	doctor.call("_set_order", unit, "defend", "Blue0", blue0.global_position)
+	check(str(unit.get("response_gate_id")) == "", "a non-recapture order clears the exclusive gate")
+	check(not bool(unit.call("can_recapture_gate", "Blue1")), "the old gate no longer owns the recapture permission")
+	await remove(unit)
+	var battery: Node = await deploy("Q", "hold")
+	if battery == null:
+		return
+	var bands: Dictionary = (doctor.get_script() as Script).get_script_constant_map()
+	var rear_band: Vector2 = bands["REAR_BAND"] as Vector2
+	var center: Vector2 = battery.call("center") as Vector2
+	var spot: Vector2 = doctor.call("_support_standoff", center, blue0.global_position) as Vector2
+	var gap: float = spot.distance_to(blue0.global_position)
+	check(gap >= rear_band.x - 0.5 and gap <= rear_band.y + 0.5, "a rear squad is posted inside the range band, not on the target (%.0f px)" % gap)
+	doctor.call("_set_order", battery, "hold", "", center)
+	var snapshot: Dictionary = doctor.call("_snapshot") as Dictionary
+	doctor.call("_redirect_existing", {"type": "snipe", "order": "hold", "gate": "", "target": blue0.global_position}, snapshot)
+	var order: Dictionary = battery.get_meta(&"doctor_order", {}) as Dictionary
+	check(str(order.get("mode", "")) == "support", "a redirected rear squad keeps the fire-support order (%s)" % str(order))
+	var post: Vector2 = order.get("point", Vector2.ZERO) as Vector2
+	check(post.distance_to(blue0.global_position) >= rear_band.x - 1.0, "and its post keeps the range gap instead of standing on the target (%.0f px)" % post.distance_to(blue0.global_position))
+	await remove(battery)
+
+## D08：旗手在回费临界帧阵亡时先登记死亡再出费，不多回这一费；残队仍占槽但单独统计。
+func flag_frame_cases() -> void:
+	await enter()
+	quiet()
+	var unit: Node = await deploy("flag")
+	if unit == null:
+		return
+	var formation_id: int = unit.get_instance_id()
+	var cycles: Dictionary = ledger().get("_flag_cycles") as Dictionary
+	var cycle: Dictionary = cycles.get(formation_id, {}) as Dictionary
+	check(not cycle.is_empty(), "the flag squad owns an income cycle")
+	if cycle.is_empty():
+		return
+	## 把技能钟推到临界帧之前（回费发生在 1.25 秒的整数倍）：这一帧是否出费由真实 step 决定。
+	cycle["phase"] = "active"
+	cycle["elapsed"] = 1.24
+	cycle["left"] = 0.0
+	cycle["ticks"] = 0
+	var before: int = flag_ticks()
+	var leader: Node = doctor.call("_leader", formation_id)
+	check(leader != null, "the flag bearer is alive before the critical frame")
+	if leader == null:
+		return
+	leader.call("take_unit_damage", 1000.0, &"direct", "support")
+	await advance(0.4)
+	check(flag_ticks() == before, "the tick that crosses 1.25s is not paid after the bearer dies (%d -> %d)" % [before, flag_ticks()])
+	var snapshot: Dictionary = doctor.call("_snapshot") as Dictionary
+	check(int(snapshot.get("flags_live", -1)) == 0 and int(snapshot.get("flags_remnant", -1)) == 1, "a remnant flag squad is reported apart from a producing one (%d/%d)" % [int(snapshot.get("flags_live", -1)), int(snapshot.get("flags_remnant", -1))])
+	check(str(ledger().slot(slot_of("flag"))["state"]) == "active", "the remnant squad still occupies its slot")
+	await remove(unit)
+
+## D10：落地渐显走完才扣费、涨价、锁槽；落地中途取消不留幽灵编队。
+func landing_cases() -> void:
+	await enter()
+	quiet()
+	Engine.time_scale = 1.0
+	ledger().cost = 99.0
+	var first_slot: String = slot_of("P")
+	var price: int = ledger().price_of(first_slot)
+	var points: Array[Vector2] = east_points(2)
+	check(points.size() == 2, "two landing points are cached for the landing-phase case (%d)" % points.size())
+	if points.size() < 2:
+		Engine.time_scale = 4.0
+		return
+	check(doctor.call("_start_job", first_slot, {"id": 0, "type": "push", "order": "hold"}, points[0], Vector2(INF, INF)), "the landing-phase transaction starts")
+	var pending_unit: Node = null
+	var saw_landing: bool = false
+	var guard: int = 0
+	while guard < 1200:
+		await process_frame
+		guard += 1
+		var jobs: Array = doctor.get("jobs") as Array
+		if jobs.is_empty():
+			break
+		var job: Dictionary = jobs[0]
+		if str(job.get("phase", "")) != "landing":
+			continue
+		saw_landing = true
+		var ref: WeakRef = job.get("unit") as WeakRef
+		pending_unit = ref.get_ref() as Node if ref != null else null
+		check(str(ledger().slot(first_slot)["state"]) == "descending" and int(ledger().slot(first_slot)["deployments"]) == 0 and ledger().price_of(first_slot) == price, "the ledger still charges nothing while the squad fades in")
+		check(pending_unit != null and not pending_unit.has_meta(&"doctor_formation"), "the fading squad is not a formation yet")
+		var asleep: bool = pending_unit != null
+		if pending_unit != null:
+			for member: Node in pending_unit.get("members") as Array:
+				asleep = asleep and not member.is_physics_processing()
+		check(asleep, "members stay frozen until the drop finishes")
+		break
+	check(saw_landing, "the transaction passes through a landing phase")
+	var solid: int = 0
+	while solid < 400 and str(ledger().slot(first_slot)["state"]) == "descending":
+		await process_frame
+		solid += 1
+	check(str(ledger().slot(first_slot)["state"]) == "active" and int(ledger().slot(first_slot)["deployments"]) == 1, "the charge happens once the squad is solid")
+	var awake: bool = pending_unit != null and is_instance_valid(pending_unit)
+	if awake:
+		for member: Node in pending_unit.get("members") as Array:
+			awake = awake and member.is_physics_processing()
+	check(awake, "members move only after the charge")
+	ledger().cost = 99.0
+	var second_slot: String = slot_of("P", 1)
+	check(doctor.call("_start_job", second_slot, {"id": 0, "type": "push", "order": "hold"}, points[1], Vector2(INF, INF)), "a second transaction starts for the cancel case")
+	var ghost: Node = null ## landing 相位已生成的实体（取消后由 doctor_discard 回收）。
+	var spawned: bool = false ## 取消前该事务是否已经生成编队并进了战场队列。
+	var guard_two: int = 0
+	while guard_two < 1200:
+		await process_frame
+		guard_two += 1
+		var jobs_two: Array = doctor.get("jobs") as Array
+		if jobs_two.is_empty():
+			break
+		var job_two: Dictionary = jobs_two[0]
+		if str(job_two.get("phase", "")) != "landing":
+			continue
+		var ghost_ref: WeakRef = job_two.get("unit") as WeakRef
+		ghost = ghost_ref.get_ref() as Node if ghost_ref != null else null
+		## landing 相位实体已经生成并进了 battle.units：取消时才由 _cancel_job 的 doctor_discard 回收，
+		## 所以“取消时该事务已经生成过编队”必须在取消之前断言，而不是取消两帧后看引用是否还活着。
+		spawned = ghost != null and (battle.get("units") as Array).has(ghost)
+		doctor.call("_cancel_job", job_two, "test")
+		jobs_two.erase(job_two)
+		break
+	await process_frame
+	await process_frame
+	check(spawned, "the cancelled transaction had already spawned its squad")
+	check(ghost == null or not is_instance_valid(ghost), "cancelling during the drop removes the spawned squad")
+	check(ghost == null or not (battle.get("units") as Array).has(ghost), "the cancelled squad never joins the battle roster")
+	check(str(ledger().slot(second_slot)["state"]) == "ready" and is_equal_approx(ledger().reserved_cost, 0.0), "the cancelled transaction releases its reservation")
+	Engine.time_scale = 4.0
+
+## D11：倒地按事件采样；猎杀编队被击溃时用落地时的倒地序号判断“期间是否真的有人倒地”。
+func hunt_attribution_cases() -> void:
+	await enter()
+	quiet()
+	var manager: Node = room.get_node("MainlineSquad")
+	var squad_members: Array = manager.get("members") as Array
+	(squad_members[0] as Node).set("is_downed", true)
+	doctor.call("_sample_downed_events")
+	await process_frame
+	var first_seq: int = int(doctor.get("_downed_seq"))
+	check(first_seq == 1, "the first down counts one event (%d)" % first_seq)
+	ledger().cost = 99.0
+	var definition: Dictionary = ledger().roster.definition("D")
+	var members: int = (definition["roster"] as Array).size()
+	var point: Vector2 = east_point(members, false, false)
+	check(doctor.call("_start_job", slot_of("D"), {"id": 0, "type": "hunt_squad", "order": "hunt"}, point, Vector2(INF, INF)), "the hunt squad starts")
+	var guard: int = 0
+	while str(ledger().slot(slot_of("D"))["state"]) == "descending" and guard < 40:
+		await advance(0.5)
+		guard += 1
+	check(str(ledger().slot(slot_of("D"))["state"]) == "active", "the hunt squad lands")
+	if str(ledger().slot(slot_of("D"))["state"]) != "active":
+		(squad_members[0] as Node).set("is_downed", false)
+		return
+	var formation_id: int = int(ledger().slot(slot_of("D"))["formation_id"])
+	check(int((doctor.get("_formation_spawn_seq") as Dictionary).get(formation_id, -1)) == first_seq, "the formation records the down-event sequence at landing")
+	## 救起甲、乙倒下：倒地总数不变，但这是第二个真实事件（旧的“总数差”采样会漏记）。
+	(squad_members[0] as Node).set("is_downed", false)
+	(squad_members[1] as Node).set("is_downed", true)
+	doctor.call("_sample_downed_events")
+	await process_frame
+	check(int(doctor.get("_downed_seq")) == first_seq + 1, "swapping the downed member counts a second event (%d)" % int(doctor.get("_downed_seq")))
+	var unit: Node = instance_from_id(formation_id) as Node
+	var leader: Node = doctor.call("_leader", formation_id)
+	check(unit != null and leader != null, "the hunt squad is real")
+	if unit == null or leader == null:
+		(squad_members[1] as Node).set("is_downed", false)
+		return
+	leader.call("take_unit_damage", 1000.0, &"direct", "support")
+	var living: Array = (unit.call("alive_members") as Array).duplicate()
+	for member: Node in living:
+		member.call("take_unit_damage", 1000.0, &"direct", "support")
+	await advance(0.5)
+	var record: Dictionary = ledger().formations.get(formation_id, {}) as Dictionary
+	check(bool(record.get("routed", false)), "the hunt squad is routed")
+	var hunted: DoctorProfile = doctor.get("profile") as DoctorProfile
+	check(hunted.misses == 0, "a member went down during the hunt, so the quick wipe is not counted as a miss (%d misses, %d stalls)" % [hunted.misses, hunted.stalls])
+	(squad_members[1] as Node).set("is_downed", false)
+	await process_frame
+
 ## 每份新情报都有小兵剧情，三句轮换；情报封顶后再攻门不再喊。
 func intel_story_cases() -> void:
 	await enter()
@@ -530,6 +870,13 @@ func _run() -> void:
 	await rollback_cases()
 	await withdrawal_cases()
 	await texas_cases()
+	await red_size_cases()
+	await inflight_cases()
+	await pending_cases()
+	await order_cases()
+	await flag_frame_cases()
+	await landing_cases()
+	await hunt_attribution_cases()
 	await enter()
 	await gate_cases()
 	await intel_story_cases()

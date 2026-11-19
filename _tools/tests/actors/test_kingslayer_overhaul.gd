@@ -43,6 +43,20 @@ func _clear_enemies() -> void:
 		node.queue_free()
 	await process_frame
 
+## 只关自主移动与接触判定的真实自爆虫（爆炸伤害、半径走正式配置）。
+func _bomber(position: Vector2) -> Variant:
+	var enemy: Variant = (load(EnemyPaths.scene_path("enemy_bomber")) as PackedScene).instantiate()
+	enemy.position = position
+	arena.add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.config = enemy.config.duplicate()
+	enemy.config.pickup_drop_chance = 0.0
+	enemy.current_hp = 1.0
+	enemy.max_hp = 1
+	for node: Node in enemy.find_children("*", "Area2D", true, false):
+		(node as Area2D).set_deferred("monitoring", false)
+	return enemy
+
 ## 顺序验证风险状态、伤害公式、护盾寿命和倒地救援合同。
 func _run() -> void:
 	await process_frame
@@ -238,6 +252,137 @@ func _run() -> void:
 	actor.ai_move_input = Vector2.RIGHT
 	actor._physics_process(0.01)
 	_check(actor.velocity == Vector2.ZERO, "支援误晕真实禁止移动")
+	## ===== K01/K02/K03/K05：起刀贯彻、刀扇几何、闪步真实位移、半盾生存 =====
+	gs.call("reset_run")
+	actor.reset_member()
+	actor.global_position = Vector2(200.0, 200.0)
+	actor.ai_move_input = Vector2.ZERO
+	actor.ai_shoot_input = Vector2.ZERO
+	var ks_ai: Node = load("res://scene/squad/kingslayer_ai.gd").new()
+	ks_ai.set("target_body", actor)
+	arena.add_child(ks_ai)
+	ks_ai.call("reset_brain")
+	ks_ai.call("_prepare", 1.0 / 60.0)
+	## K01：隐匿的 19px 目标不进候选，起刀方向必须贯彻 AI 选的可见目标。
+	var hidden: Variant = _enemy(actor.global_position + Vector2(-19.0, 0.0), 2.0)
+	hidden.call("apply_stealth", 5.0)
+	var visible: Variant = _enemy(actor.global_position + Vector2(32.0, 0.0), 2.0)
+	await physics_frame
+	ks_ai.call("_physics_process", 1.0 / 60.0)
+	_check(actor.ai_attack_target == visible, "K01：AI 把可见目标写给执行层（旧版执行层会改挑 19px 的隐匿者）")
+	_check((actor.ai_attack_dir as Vector2) == Vector2.RIGHT, "K01：起刀方向是交给执行层的八向吸附结果")
+	actor.set("_attack_cooldown", 0.0)
+	actor.set("_attack_elapsed", -1.0)
+	actor.set("ai_allow_melee", true)
+	for step: int in range(30):
+		actor.call("_update_melee", 0.016)
+	_check(float(visible.get("current_hp")) < 2.0, "K01：真实起刀命中的是可见目标")
+	_check(is_equal_approx(float(hidden.get("current_hp")), 2.0), "K01：隐匿敌人不在刀扇方向上，这一刀不掉血")
+	await _clear_enemies()
+	## K02：身后 29px 的自爆虫不再取消安全的正面刀（按真实刀扇几何判，不按整圆距离）。
+	actor.reset_member()
+	actor.global_position = Vector2(200.0, 200.0)
+	actor.set("_attack_dir", Vector2.RIGHT)
+	ks_ai.call("reset_brain")
+	ks_ai.call("_prepare", 1.0 / 60.0)
+	var front: Variant = _enemy(actor.global_position + Vector2(24.0, 0.0), 50.0)
+	var rear_bomber: Variant = _bomber(actor.global_position + Vector2(-20.0, 21.0))
+	await physics_frame
+	ks_ai.set("_combat_target", front)
+	ks_ai.set("_lock_left", 1.0)
+	_check(bool(ks_ai.call("_can_finish_explosive", rear_bomber)), "K02 夹具前提：这一发自爆吃得下（4血 vs 1 爆炸）")
+	_check(bool(ks_ai.call("_melee_safe_to_commit")), "K02：左后 29px 自爆虫不阻止朝右前的安全刀")
+	actor.set("ai_attack_target", front)
+	actor.set("_attack_cooldown", 0.0)
+	actor.set("_attack_elapsed", -1.0)
+	actor.set("ai_allow_melee", true)
+	for step2: int in range(30):
+		actor.call("_update_melee", 0.016)
+	_check(float(front.get("current_hp")) < 50.0, "K02：正面敌真的掉血")
+	_check(is_equal_approx(float(rear_bomber.get("current_hp")), 1.0), "K02：身后的自爆虫没有被这一刀扫到")
+	await _clear_enemies()
+	## K03：闪身II 的真实位移契约——AI 预估必须等于 request_dodge 的真实 60px。
+	actor.reset_member()
+	actor.global_position = Vector2(200.0, 200.0)
+	actor.ai_move_input = Vector2.ZERO
+	ks_ai.call("reset_brain")
+	ks_ai.call("_prepare", 1.0 / 60.0)
+	_check(is_equal_approx(float(ks_ai.call("_dodge_distance")), 48.0), "K03：无闪身时翻滚预估仍是 48px")
+	_grant("ks_quickstep", 2)
+	_check(is_equal_approx(float(ks_ai.call("_dodge_distance")), 60.0), "K03：第一发翻滚起手前就按实时闪身II预估60px，不读上次翻滚缓存")
+	_check(bool(actor.request_dodge(Vector2.RIGHT)), "K03：真实翻滚成功受理")
+	var predicted_dodge: float = float(ks_ai.call("_dodge_distance"))
+	_check(is_equal_approx(predicted_dodge, 60.0), "K03：闪身II 起翻滚后预估等于真实 60px（旧版固定 48px）")
+	var dodge_start: Vector2 = actor.global_position
+	actor.set_physics_process(true)
+	for step3: int in range(40):
+		await physics_frame
+		if float(actor.get("dodge_time_left")) <= 0.0:
+			break
+	actor.set_physics_process(false)
+	var travelled: float = dodge_start.distance_to(actor.global_position)
+	_check(absf(travelled - predicted_dodge) < 1.0, "K03：预估 %.1fpx 与真实位移 %.1fpx 误差<1px" % [predicted_dodge, travelled])
+	_grant("ks_last_stand", 1)
+	actor.current_hp = 1.0
+	actor.dodge_charges = 2
+	var low_hp_predict: float = float(ks_ai.call("_dodge_distance"))
+	_check(is_equal_approx(low_hp_predict, 96.0), "K03：起手前闪身II与孤注I组合预估96px")
+	_check(bool(actor.request_dodge(Vector2.RIGHT)), "K03：低血组合翻滚成功受理")
+	_check(is_equal_approx(float(ks_ai.call("_dodge_distance")), low_hp_predict), "K03：起手后孤注倍率不再被AI重复乘一次")
+	var low_hp_start: Vector2 = actor.global_position
+	actor.set_physics_process(true)
+	for low_step: int in range(40):
+		await physics_frame
+		if float(actor.get("dodge_time_left")) <= 0.0:
+			break
+	actor.set_physics_process(false)
+	_check(absf(low_hp_start.distance_to(actor.global_position) - low_hp_predict) < 1.0, "K03：低血组合真实位移与起手前预估一致")
+	await _clear_enemies()
+	## K05：护盾只吸收有限点数，必须按数值判存活，不能"有盾就安全"。
+	actor.reset_member()
+	actor.global_position = Vector2(200.0, 200.0)
+	var suicide: Variant = _bomber(actor.global_position + Vector2(22.0, 0.0))
+	actor.set("current_hp", 0.5)
+	actor.set("shield_cells", 0.5)
+	_check(not bool(ks_ai.call("_can_finish_explosive", suicide)), "K05：0.5血+0.5盾吃不下 1 点爆炸（旧版只看 shield_cells>0）")
+	actor.set("current_hp", 1.5)
+	actor.set("shield_cells", 0.5)
+	_check(bool(ks_ai.call("_can_finish_explosive", suicide)), "K05：1.5血+0.5盾刚好扛住 1 点爆炸")
+	actor.set("shield_cells", 0.0)
+	actor.set("current_hp", 4.0)
+	var heavy: Variant = _bomber(actor.global_position + Vector2(0.0, 24.0))
+	heavy.get("config").set("explode_damage", 2.0)
+	actor.set("current_hp", 2.0)
+	_check(not bool(ks_ai.call("_can_finish_explosive", heavy)), "K05：爆炸伤害读真实数值，2 血扛不住 2 点爆炸")
+	actor.set("current_hp", 4.0)
+	_check(bool(ks_ai.call("_can_finish_explosive", heavy)), "K05：4 血扛得住 2 点爆炸")
+	await _clear_enemies()
+	## K01 生命周期：最后一名目标被直接释放后，拾取分支跳过选敌也必须清掉起刀上下文。
+	gs.call("reset_run")
+	actor.reset_member()
+	actor.global_position = Vector2(200.0, 200.0)
+	ks_ai.call("reset_brain")
+	var last_target: Variant = _enemy(actor.global_position + Vector2(40.0, 0.0), 100.0)
+	await physics_frame
+	ks_ai.call("_physics_process", 1.0 / 60.0)
+	_check(actor.ai_attack_target == last_target, "K01释放夹具：最后一个目标已进入真实起刀上下文")
+	actor.current_hp = 2.0
+	var medical_drop: Node2D = (load("res://scene/pickup.tscn") as PackedScene).instantiate() as Node2D
+	medical_drop.set("config", load("res://resources/pickups/pickup_medkit.tres"))
+	medical_drop.position = actor.global_position + Vector2(16.0, 0.0)
+	arena.add_child(medical_drop)
+	last_target.queue_free()
+	await process_frame
+	await physics_frame
+	ks_ai.call("_physics_process", 1.0 / 60.0)
+	_check(str(ks_ai.get("debug_branch")).begins_with("pickup"), "K01释放夹具：确实执行跳过选敌的拾取分支")
+	_check(ks_ai.get("_combat_target") == null and actor.ai_attack_target == null and actor.ai_attack_dir == Vector2.ZERO, "K01：目标直接释放且无新敌人时不写freed对象，也不残留起刀方向")
+	medical_drop.queue_free()
+	await process_frame
+	await physics_frame
+	ks_ai.call("_physics_process", 1.0 / 60.0)
+	_check(actor.ai_attack_target == null and actor.ai_attack_dir == Vector2.ZERO, "K01：无拾取无敌人的后续帧继续保持空起刀上下文")
+	ks_ai.queue_free()
 	print("KS_OVERHAUL_%s checks=%d failures=%d" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	for node: Node in root.get_node("AudioManager").get_children():
 		if node is AudioStreamPlayer:

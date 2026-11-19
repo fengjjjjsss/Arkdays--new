@@ -63,6 +63,13 @@ func enter() -> Node2D:
 		member.set("dev_invincible", true)
 	var ui: Node = room.get_node_or_null("UI")
 	if ui != null:
+		## 关卡标题卡自己也会把房间根切成 DISABLED，并在淡出结束（tween 回调）时还原成原模式。
+		## 先等它播完再强制放开房间，否则它的还原会落在接管开场对白中间，把对白期间的冻结解掉：
+		## 房间不冻结 -> 战斗时间与 takeover_left 照走（“the room freezes during the line” 的偶发假失败）。
+		var intro_guard: int = 0
+		while bool(ui.get("level_intro_playing")) and intro_guard < 6000:
+			await process_frame
+			intro_guard += 1
 		ui.set("level_intro_playing", false)
 	room.process_mode = Node.PROCESS_MODE_INHERIT
 	for index: int in range(10):

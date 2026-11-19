@@ -146,6 +146,53 @@ func arena_case() -> void:
 	check(profile.posterior_active and announced, "at 80% health the doctor switches on the posterior and says so")
 	check(str((doctor.get("hud") as Node).call("debug_text")).contains("画像"), "the debug view shows the profile")
 
+## D11：倒地按事件计数——同一个决策间隔内先救起甲、乙再倒下，也是两次真实事件（旧的“总数差”会漏记）。
+func downed_events_case() -> void:
+	gs.call("reset_run")
+	gs.set("floor5_route_state", {})
+	(gs.get("campaign_dialogue_seen") as Dictionary)["chapter5_doctor_intro"] = true
+	check(change_scene_to_file(BOSS) == OK, "load the Boss arena for the down-event case")
+	await scene_changed
+	var room: Node2D = current_scene as Node2D
+	for index: int in range(12):
+		await process_frame
+	(room.get_node("MainlineSquad") as Node).set("cinematic", false)
+	var ui: Node = room.get_node_or_null("UI")
+	if ui != null:
+		ui.set("level_intro_playing", false)
+	room.process_mode = Node.PROCESS_MODE_INHERIT
+	for index: int in range(6):
+		await process_frame
+	var battle: Node = room.get_node("WaveSpawner")
+	battle.set("opening_hostile_delay", 0.0)
+	battle.set("opening_support_delay", 0.0)
+	if int(battle.get("_current_wave_index")) < 0:
+		battle.call("_start_next_wave")
+	var manager: Node = room.get_node("MainlineSquad")
+	for member: Node in manager.get("members") as Array:
+		member.set("dev_invincible", true) ## 只由本用例手动置倒地，真实伤害不得插队。
+	battle.call("_debug_clear_current_hostiles")
+	battle.set("_gap_left", 100000.0)
+	var doctor: Node = battle.get("doctor") as Node
+	doctor.set("autonomous", false)
+	await process_frame
+	var squad: Array = manager.get("members") as Array
+	var strategy: DoctorStrategy = doctor.get("strategy") as DoctorStrategy
+	(squad[0] as Node).set("is_downed", true)
+	doctor.call("_sample_downed_events")
+	(squad[0] as Node).set("is_downed", false)
+	(squad[1] as Node).set("is_downed", true)
+	doctor.call("_sample_downed_events")
+	check(int(doctor.get("_downed_seq")) == 2, "a swapped downed member is a second event (%d)" % int(doctor.get("_downed_seq")))
+	var downs: int = 0
+	for entry: Dictionary in strategy.outcomes:
+		if str(entry.get("event", "")) == "player_downed":
+			downs += 1
+	check(downs == 2, "both down events reach the posture morale (%d)" % downs)
+	(squad[1] as Node).set("is_downed", false)
+	doctor.call("_sample_downed_events")
+	check(int(doctor.get("_downed_seq")) == 2, "standing back up is not a new event (%d)" % int(doctor.get("_downed_seq")))
+
 ## 依次运行。
 func _run() -> void:
 	gs = root.get_node("GameState")
@@ -156,6 +203,7 @@ func _run() -> void:
 	clamp_case()
 	posterior_case()
 	await arena_case()
+	await downed_events_case()
 	paused = false
 	if current_scene != null:
 		current_scene.queue_free()

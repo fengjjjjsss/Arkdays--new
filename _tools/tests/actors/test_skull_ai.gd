@@ -94,6 +94,49 @@ func _run() -> void:
 	_check(skull_ai.call("_choose_enemy") == enemy, "碎骨绕开反伤星熊改打其他敌人")
 	hoshi.set("thorns_left", 0.0)
 	_check(skull_ai.call("_choose_enemy") == hoshi, "反伤结束碎骨恢复攻击更近的星熊")
+	## ===== 以下为散弹形态/穿透/爆炸/输出判据的新增断言（对应审计 S2/S3/S4/S6） =====
+	var enemy_point: Vector2 = enemy.global_position
+	var probe_origin: Vector2 = enemy_point + Vector2(-40.0, 0.0)
+	_check(bool(skull_ai.call("_shot_path_clear", probe_origin, enemy_point)) == bool(skull_ai.call("_point_line_clear", probe_origin, enemy_point)), "无优势枪位时子弹通路与World直线逐位一致")
+	_check(bool(skull_ai.call("_gun_aligned_from", probe_origin, enemy, false)) == bool(skull_ai.call("_shot_path_clear", probe_origin, enemy_point)), "地面普通三散弹：正对0°时对线结果只取决于枪线是否通畅")
+	_check(bool(skull_ai.call("_gun_aligned_from", probe_origin, enemy, true)) == bool(skull_ai.call("_shot_path_clear", probe_origin, enemy_point)), "台上普通形态按±6°随机锥判命中：正对0°同样只取决于枪线")
+	var off_axis: Vector2 = enemy_point + Vector2.from_angle(deg_to_rad(30.0)) * 100.0
+	_check(not bool(skull_ai.call("_gun_aligned_from", off_axis, enemy, false)), "偏30°时地面三散弹任一条都打不到（不再把任意角度对准当成命中）")
+	_check(not bool(skull_ai.call("_gun_aligned_from", off_axis, enemy, true)), "偏30°时台上±6°随机散弹同样打不到")
+	var buff_backup: float = float(_skull.get("form_buff_time_left"))
+	_skull.set("form_buff_time_left", 5.0)
+	_check(not bool(skull_ai.call("_gun_aligned_from", probe_origin, enemy, true)), "台上强化形态没有普通枪线（输出交由自动五榴弹），不做枪线承诺")
+	var blast_radius: float = float(_skull.call("grenade_blast_radius"))
+	var covered_angle: float = minf(rad_to_deg(asin(clampf(blast_radius / 100.0, 0.0, 1.0))) + 5.0, 24.0)
+	var wide: Vector2 = enemy_point + Vector2.from_angle(deg_to_rad(covered_angle)) * 100.0
+	_check(bool(skull_ai.call("_gun_aligned_from", wide, enemy, false)) == bool(skull_ai.call("_shot_path_clear", wide, enemy_point)), "地面强化命中宽度取真实爆炸半径（%.1fpx），偏角在覆盖范围内时只看枪线" % blast_radius)
+	_skull.set("form_buff_time_left", buff_backup)
+	_check(not bool(skull_ai.call("_can_output", _skull, null, true)), "没有目标时不算有输出")
+	var charges_backup: int = int(_skull.get("grenade_charges"))
+	_skull.set("grenade_charges", 0)
+	_check(not bool(skull_ai.call("_slash_target_in_reach", _skull)), "没有储能时不请求地面斩击，避免空扣一格")
+	_skull.set("grenade_charges", charges_backup)
+	## 注意：--script 的 SceneTree 测试编译早于 autoload 注册，不能写 `SkullAI.TARGET_LOST_GRACE`
+	## 这类 class_name 引用（会把 skull_ai.gd → squad_ai_base.gd → GameState 拉进编译期）。
+	## 常量从脚本资源的常量表里取，等价且不产生编译期依赖。
+	var skull_script: Script = load("res://scene/squad/skull_ai.gd") as Script
+	var skull_constants: Dictionary = skull_script.get_script_constant_map()
+	var lost_grace: float = float(skull_constants.get("TARGET_LOST_GRACE", 0.0))
+	_check(lost_grace > 0.0 and lost_grace < 1.2, "短暂丢目标宽限必须短于普通白站耐心1.2秒（实际 %.2f）" % lost_grace)
+	## 真实Boss爆炸标记：半径14px，判覆盖不带_position_risk的+6px余量
+	var bomb: Node2D = load("res://scene/effects/bomb_marker.gd").new() as Node2D
+	_check(bomb != null, "可创建真实爆炸标记节点")
+	if bomb != null:
+		bomb.set("duration", 0.5)
+		bomb.set("blast_radius", 14.0)
+		_room.add_child(bomb)
+		var blast_probe: Vector2 = (_skull.get("global_position") as Vector2) + Vector2(0.0, 400.0)
+		bomb.global_position = blast_probe
+		await physics_frame
+		_check(bool(skull_ai.call("_blast_covers", blast_probe + Vector2(13.0, 0.0), 0.9)), "爆炸半径内（13px<14px）判会被炸到")
+		_check(not bool(skull_ai.call("_blast_covers", blast_probe + Vector2(16.0, 0.0), 0.9)), "超出真实半径（16px>14px）不判覆盖：撤台门不带+6px余量")
+		_check(float(skull_ai.call("_blast_distance", blast_probe + Vector2(20.0, 0.0))) > float(skull_ai.call("_blast_distance", blast_probe + Vector2(10.0, 0.0))), "到爆圈的距离随远离单调上升，可用于两处都被覆盖时选更远侧")
+		bomb.queue_free()
 	hoshi.queue_free()
 	_room.queue_free()
 	await process_frame

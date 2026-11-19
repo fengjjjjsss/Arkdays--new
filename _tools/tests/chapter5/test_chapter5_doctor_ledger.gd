@@ -361,6 +361,23 @@ func withdrawal_cases() -> void:
 	ledger.withdraw(703)
 	check(ledger.flag_cycle(703).is_empty(), "withdrawal cancels flag income cycle")
 
+## D08：队长死亡刚好跨过回费临界帧时不给这一费；残队仍占槽与额度（不提前松槽）。
+## 审计现场：把回费推进到 1.245/1.25 秒，旗手死亡，再推进一个物理步。
+func flag_death_frame_cases() -> void:
+	var ledger: DoctorLedger = fresh()
+	ledger.cost = 20.0
+	check(deploy(ledger, slot_of(ledger, "flag"), 81, 3), "the flag squad lands for the critical-frame case")
+	ledger.cost = 0.0
+	ledger.advance(3.0 + 1.245)
+	check(_flag_income(ledger) == 0, "1.245s into the skill still pays nothing")
+	var used: int = ledger.quota_used
+	check(not ledger.update_formation(81, false, 2), "a dead bearer with two escorts is a remnant, not a route")
+	ledger.advance(1.0 / 60.0)
+	check(_flag_income(ledger) == 0, "the tick that crosses 1.25s is not paid once the death is registered first")
+	check(ledger.quota_used == used and str(ledger.slot(slot_of(ledger, "flag"))["state"]) == DoctorLedger.ACTIVE, "the remnant squad still occupies its slot and quota")
+	ledger.advance(30.0)
+	check(_flag_income(ledger) == 0, "a dead bearer never resumes income")
+
 ## 依次运行并汇报。
 func _run() -> void:
 	roster = Chapter5DoctorRoster.load_default()
@@ -370,6 +387,7 @@ func _run() -> void:
 	routing_cases()
 	withdrawal_cases()
 	flag_cases()
+	flag_death_frame_cases()
 	gate_cases()
 	tactics_cases()
 	strategy_cases()

@@ -163,6 +163,7 @@ func _run() -> void:
 	await _test_locked_map4_replay()
 	await _test_double_down()
 	await _test_final_victory()
+	_test_rescue_credit()
 	await _finish()
 
 ## 保存两人的独立生命、护盾、主控与阵型，并实际重进房检验恢复。
@@ -327,6 +328,16 @@ func _test_autoplay(members: Array) -> void:
 	_check(bool(_manager.get("player_autoplay")) and not bool(members[active_index].get("is_controlled")), "F1托管接管当前主控真人输入")
 	_check(bool(ais[0].get("enabled")) and bool(ais[1].get("enabled")), "托管双方各自原AI均启用")
 	_check(_room.get_node_or_null("AIController") == null and (_manager.get("_ais") as Array).size() == 2, "F1不另挂重复AIController")
+	## C04：全托管下领导者没有自己的跟随位，队友仍按它的真实站位排槽。
+	var leader: Node2D = members[active_index] as Node2D
+	var leader_goal: Vector2 = _manager.call("get_follow_goal", leader) as Vector2
+	_check(leader_goal.is_equal_approx(leader.global_position), "F1托管时领导者的跟随位就是自己（实际 %s / %s）" % [str(leader_goal), str(leader.global_position)])
+	for other_index: int in range(members.size()):
+		if other_index == active_index:
+			continue
+		var peer: Node2D = members[other_index] as Node2D
+		var peer_goal: Vector2 = _manager.call("get_follow_goal", peer) as Vector2
+		_check(peer_goal.distance_to(leader.global_position) >= 39.0, "队友仍按领导者真实站位排槽（%.1fpx）" % peer_goal.distance_to(leader.global_position))
 	menu.call("_toggle_ai")
 	_check(not bool(_manager.get("player_autoplay")) and bool(members[active_index].get("is_controlled")), "关闭F1托管恢复原真人角色")
 	_check(not bool(ais[active_index].get("enabled")) and bool(ais[1 - active_index].get("enabled")), "关闭托管仅禁用真人角色AI")
@@ -446,6 +457,75 @@ func _test_final_victory() -> void:
 	_check(bool(gate.get("gate_active")), "第三章章末清场开启第四章出口")
 	_check((_manager.get("_hud") as CanvasLayer).visible, "进入第四章前队伍HUD保持可见")
 	paused = false
+
+## C079 每房只结算一次：夹具在每轮之前清掉本房的"已用过"标记。
+func _clear_rescue_meta() -> void:
+	if _room != null and _room.has_meta(&"collectible_manual_rescue_used"):
+		_room.remove_meta(&"collectible_manual_rescue_used")
+
+## C03：救援归因按分段贡献——主控实际参与时 C079 必须归给主控，AI 独力完成则不给主控。
+func _test_rescue_credit() -> void:
+	var members: Array = _manager.get("members")
+	_check(members.size() == 3, "救援归因夹具需要三人正式队")
+	if members.size() != 3:
+		return
+	(_gs.get("collectibles") as Dictionary)["C079"] = 1
+	_manager.call("_select_member", 0)
+	var main: Node2D = members[0] as Node2D
+	var peer: Node2D = members[1] as Node2D
+	var victim: Node2D = members[2] as Node2D
+	_check(bool(main.get("is_controlled")), "救援归因夹具以 W 为主控")
+	var spot: Vector2 = Vector2(200, 168)
+	for member: Node2D in members:
+		member.set("is_downed", false)
+		member.set("is_elevated", false)
+		member.set("is_rescuing", false)
+		member.set("last_stand_left", 0.0)
+		member.set("shield_cells", 0)
+		member.set("current_hp", 3)
+	var duration: float = float(_manager.call("rescue_duration_for", victim))
+	## 主控先救 2 秒、AI 补 1 秒、主控离场由 AI 收尾：主控贡献过半，C079 必须归主控。
+	_clear_rescue_meta()
+	victim.global_position = spot
+	main.global_position = spot + Vector2(8, 0)
+	peer.global_position = spot + Vector2(200, 0)
+	victim.call("force_down")
+	_manager.call("_update_rescue", 2.0)
+	peer.global_position = spot + Vector2(-8, 0)
+	_manager.call("_update_rescue", 1.0)
+	main.global_position = spot + Vector2(200, 0)
+	_manager.call("_update_rescue", 0.6)
+	_check(not bool(victim.get("is_downed")), "三人轮流在场仍按原时长完成救援（%.2f秒）" % duration)
+	_check(is_equal_approx(float(main.get("shield_cells")), 0.5), "主控贡献过半时 C079 归给主控（护盾实际 %.2f）" % float(main.get("shield_cells")))
+	## AI 全程独力完成：主控没参与，C079 不能生效。
+	for member: Node2D in members:
+		member.set("shield_cells", 0)
+	_clear_rescue_meta()
+	main.global_position = spot + Vector2(200, 0)
+	peer.global_position = spot + Vector2(-8, 0)
+	victim.global_position = spot
+	victim.call("force_down")
+	for step: int in range(48):
+		_manager.call("_update_rescue", 0.1)
+	_check(not bool(victim.get("is_downed")), "AI 独力也能救起队友")
+	_check(is_zero_approx(float(main.get("shield_cells"))), "主控未参与时 C079 不生效（护盾实际 %.2f）" % float(main.get("shield_cells")))
+	## 反向门控：主控只在最后一小段到场（贡献远低于 20%）时不得抢走 AI 整段读条的归因。
+	for member: Node2D in members:
+		member.set("shield_cells", 0)
+	_clear_rescue_meta()
+	main.global_position = spot + Vector2(200, 0)
+	peer.global_position = spot + Vector2(-8, 0)
+	victim.global_position = spot
+	victim.call("force_down")
+	var lead_steps: int = int(floor(maxf(duration - 0.5, 0.0) / 0.1))
+	for step: int in range(lead_steps):
+		_manager.call("_update_rescue", 0.1)
+	_check(bool(victim.get("is_downed")), "主控补位前读条仍未完成")
+	main.global_position = spot + Vector2(8, 0)
+	for step: int in range(6):
+		_manager.call("_update_rescue", 0.1)
+	_check(not bool(victim.get("is_downed")), "主控补位后完成救援")
+	_check(is_zero_approx(float(main.get("shield_cells"))), "主控贡献远低于 20%% 时不抢归因（护盾应为 0，实际 %.2f）" % float(main.get("shield_cells")))
 
 ## 退出前释放真实场景和导航资源，输出专用标记。
 func _finish() -> void:

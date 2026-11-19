@@ -518,6 +518,77 @@ func _run() -> void:
 	_check(_hp(victim_target) < hp_before, "反射弹命中敌人并造成伤害（%.1f → %.1f）"
 		% [hp_before, _hp(victim_target)])
 
+	# ================= K04：防反只豁免真能防反的弹 =================
+	## 审计事实：防反 I、起刀 elapsed=0.10、左 15px 纵偏 4px 的正式 BossBullet → AI 不交闪避，
+	## 真实防反没删掉这发弹，弑君者 HP 4→3。判据必须与执行层同源（RangedBullet + 敌对飞行 + 真实刀距）。
+	for strays: Node in get_nodes_in_group(&"enemy_bullet"):
+		strays.queue_free()
+	for stray_boss: Node in get_nodes_in_group(&"boss_bullet"):
+		stray_boss.queue_free()
+	for stray_t: Node in get_nodes_in_group(&"enemy"):
+		stray_t.queue_free()
+	await process_frame
+	var ks_ai: Node = null
+	for ai: Node in squad.get("_ais"):
+		if ai.get("target_body") == ks:
+			ks_ai = ai
+	_check(ks_ai != null, "K04：找得到弑君者的托管实例")
+	ks.call("reset_member")
+	ks_ai.call("reset_brain")
+	ks_ai.call("_prepare", 1.0 / 60.0)
+	_check(float(ks.call("_ks_stat", "counter", "deflect_level")) >= 1.0, "K04 夹具前提：本局执有防反")
+	var boss_bullet: Node2D = (load("res://scene/boss_bullet.tscn") as PackedScene).instantiate() as Node2D
+	room.add_child(boss_bullet)
+	boss_bullet.set_physics_process(false)
+	boss_bullet.set_process(false)
+	boss_bullet.global_position = (ks as Node2D).global_position + Vector2(-15.0, 4.0)
+	boss_bullet.set("direction", Vector2.RIGHT)
+	boss_bullet.set("speed", 120.0)
+	ks.set("_attack_elapsed", 0.10)
+	ks.set("_attack_hit", true)
+	await physics_frame
+	_check(not bool(ks.call("can_deflect_projectile", boss_bullet)), "K04：Boss 弹不在可防反清单里")
+	_check((ks_ai.call("_safe_dodge_direction", Vector2(0.0, -1.0)) as Vector2) != Vector2.ZERO,
+		"K04 夹具前提：此处存在可用翻滚落点")
+	_check(bool(ks_ai.call("_try_emergency_dodge")), "K04：不可防反的 Boss 弹照常交闪避（审计里因此掉血）")
+	boss_bullet.queue_free()
+	await process_frame
+	await physics_frame
+	## 同一几何换成真实 RangedBullet：防反吃得下 → 不交闪避，而且真的被吃掉。
+	ks.call("reset_member")
+	ks_ai.call("reset_brain")
+	ks_ai.call("_prepare", 1.0 / 60.0)
+	## 清掉前几段用例残留的实体弹：本段要验证的是"场上唯一的来弹可被防反时不交闪避"，
+	## 残留的敌弹会额外产生危险，把断言变成"是否还有别的弹"的副作用测试。
+	for stray_bullet: Node in get_nodes_in_group(&"enemy_bullet"):
+		stray_bullet.queue_free()
+	await process_frame
+	await physics_frame
+	var ranged: Node2D = _spawn_bullet((ks as Node2D).global_position + Vector2(-15.0, 4.0), Vector2.RIGHT)
+	ranged.set_physics_process(false)
+	ranged.set("speed", 120.0)
+	ks.set("_attack_elapsed", 0.10)
+	ks.set("_attack_hit", true)
+	await physics_frame
+	_check(bool(ks.call("can_deflect_projectile", ranged)), "K04：同条件 RangedBullet 在刀距与斩击窗口内可防反")
+	_check(not bool(ks_ai.call("_try_emergency_dodge")),
+		"K04：能防反的来弹不交闪避（保留原有收益）[lev=%.0f elapsed=%.2f charges=%d protec=%.2f cache=%d]" % [
+			float(ks.call("_ks_stat", "counter", "deflect_level")), float(ks.get("_attack_elapsed")),
+			int(ks.get("dodge_charges")), float(ks.get("dodge_protection_left")),
+			(ks_ai.get("_projectile_cache") as Array).size()])
+	ks.call("_update_bullet_deflect")
+	_check(not is_instance_valid(ranged) or ranged.is_queued_for_deletion() or bool(ranged.get("reflected")),
+		"K04：这一发确实被防反吃掉（抵消或反射）[valid=%s reflected=%s mask=%d reach=%.1f dist=%.1f in_group=%s]" % [
+			str(is_instance_valid(ranged)),
+			str(ranged.get("reflected")) if is_instance_valid(ranged) else "n/a",
+			int(ranged.get("collision_mask")) if is_instance_valid(ranged) else -1,
+			float(ks.call("get_attack_radius")),
+			(ks as Node2D).global_position.distance_to((ranged as Node2D).global_position) if is_instance_valid(ranged) else -1.0,
+			str(ranged.is_in_group(&"enemy_bullet")) if is_instance_valid(ranged) else "n/a"])
+	if is_instance_valid(ranged) and not ranged.is_queued_for_deletion():
+		ranged.queue_free()
+	await process_frame
+
 	gs.call("reset_run")
 	room.queue_free()
 	await process_frame

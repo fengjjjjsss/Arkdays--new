@@ -441,6 +441,18 @@ func _test_melee() -> void:
 	_skull.call("_update_skull_melee", 0.05)
 	_check(is_equal_approx(float(enemy.get("current_hp")), 20.0 - float(_skull.call("get_attack_damage"))), "同次刺刀不重复命中")
 	_clear_shots()
+	## A1/S1：托管标志 ai_allow_melee=false 只表示"不许自动起手"，主动E已授权的斩击命中帧必须照样结算。
+	_skull.call("_update_skull_melee", 0.5)
+	_skull.set("_attack_cooldown", 0.0)
+	enemy.set("current_hp", 20.0)
+	_skull.set("ai_allow_melee", false)
+	_clear_shots()
+	var managed_stock: int = int(_skull.get("grenade_charges"))
+	_check(bool(_skull.call("request_grenade")), "托管标志为假时主动E仍能起手")
+	_skull.call("_update_skull_melee", 0.20)
+	_check(is_equal_approx(float(enemy.get("current_hp")), 20.0 - float(_skull.call("get_attack_damage"))), "托管标志为假时命中帧不再整刀丢弃")
+	_check(int(_skull.get("grenade_charges")) == managed_stock - 1 and _shots.is_empty(), "托管理等刀只扣一格且不额外发枪弹")
+	_skull.set("ai_allow_melee", true)
 	_skull.call("apply_pickup", load("res://resources/pickups/pickup_spiral.tres"))
 	_skull.set("_attack_cooldown", 0.0)
 	_skull.call("_update_skull_melee", 0.3)
@@ -450,6 +462,9 @@ func _test_melee() -> void:
 	await process_frame
 	_skull.set("_attack_cooldown", 0.0)
 	_skull.set("visual_facing", &"up")
+	## S8 之后退出无限态不再补满有限库存，本段验证的是"无敌人时朝面向挥砍"，
+	## 因此显式给足一格储能作为前提（后面的用例会自己把储能置 0 验证无弹路径）。
+	_skull.set("grenade_charges", 3)
 	_check(bool(_skull.call("request_ground_slash")) and (_skull.get("_attack_dir") as Vector2).is_equal_approx(Vector2.UP), "无敌人时向身体前方挥砍")
 	_skull.call("_update_skull_melee", 0.5)
 	_skull.set("_attack_cooldown", 0.0)

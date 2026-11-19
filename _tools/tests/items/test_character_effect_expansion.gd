@@ -270,11 +270,19 @@ func _demo_tuning() -> void:
 	_ks.set("attack_override", 1)
 	_check(is_equal_approx(float(_ks.call("get_attack_interval")), base_cooldown / 1.35 / 0.88), "刀圈攻速同样承担长刃代价")
 	_ks.set("attack_override", 0)
+	## 夹具注意：_freeze() 关掉了所有 AI 的物理处理，而 SquadAIBase._target 只在 _prepare 首帧才绑定，
+	## 所以这里按 target_body 认人并显式补一次绑定，避免把"夹具没跑过一帧"误报成"AI 刀距不对"。
 	var king_ai: Node = null
 	for ai: Node in _room.get("_ais"):
-		if ai.get("_target") == _ks and ai.has_method("_attack_radius"):
+		var bound: Node = ai.get("target_body") as Node
+		if bound == null:
+			bound = ai.get("_target") as Node
+		if bound == _ks and ai.has_method("_attack_radius"):
 			king_ai = ai
-	_check(king_ai != null and is_equal_approx(float(king_ai.call("_attack_radius")), float(_ks.call("get_attack_radius"))), "弑君者AI使用强化后的实际攻击距离")
+	if king_ai != null and king_ai.get("_target") == null:
+		king_ai.call("_prepare", 0.0)
+	var ai_radius: float = float(king_ai.call("_attack_radius")) if king_ai != null and king_ai.get("_target") != null else -1.0
+	_check(king_ai != null and is_equal_approx(ai_radius, float(_ks.call("get_attack_radius"))), "弑君者AI使用强化后的实际攻击距离（AI绑定=%s AI刀距=%.2f 角色刀距=%.2f）" % [str(king_ai != null), ai_radius, float(_ks.call("get_attack_radius"))])
 	var extended: Vector2 = Vector2(base_radius + 11.0, 0.0)
 	_ks.set("_attack_dir", Vector2.RIGHT)
 	_check(bool(_ks.call("_attack_contains", extended, 0.0)), "长刃III的真实刀扇包含新增距离")
