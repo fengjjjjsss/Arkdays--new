@@ -313,12 +313,13 @@ func _gun_aligned_from(origin: Vector2, enemy: Enemy, elevated: bool) -> bool:
 	return false
 
 ## 从起点朝目标射击时，弹道上第一个被命中的敌人是不是反伤体（荆棘开着）。
-## 地面普通形态是三发 ±8° 散弹、台上是 ±6° 随机锥，因此按中心线与两条 ±8° 边线一起判；
-## 任一条的第一个敌人是反伤体就不开枪（W04 同族结论：说能打就必须只有目标挨打）。
+## 先与 SkullActor._fire_bullets 一样吸附八向，再检查中心线与两条 ±8° 散弹线；
+## 台上的 ±6° 连续随机锥仍以这三条线作粗筛，不视为完整的随机锥覆盖证明。
+## 任一条检查枪线的第一个敌人是反伤体就不开枪，避免已知的反噬。
 func _reflector_blocks_gun(origin: Vector2, endpoint: Vector2) -> bool:
 	if origin.distance_squared_to(endpoint) <= 0.0001:
 		return false
-	var base: Vector2 = origin.direction_to(endpoint)
+	var base: Vector2 = _target.snap_attack_direction(endpoint - origin)
 	for angle: float in [0.0, 8.0, -8.0]:
 		var direction: Vector2 = base.rotated(deg_to_rad(angle))
 		var ray_end: Vector2 = origin + direction * (origin.distance_to(endpoint) / maxf(base.dot(direction), 0.01))

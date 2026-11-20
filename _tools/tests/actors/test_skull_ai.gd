@@ -143,6 +143,7 @@ func _run() -> void:
 		await physics_frame
 	_check(float(hoshi.get("current_hp")) >= hoshi_hp_gun, "托管不会把枪弹打进挡线的反伤体")
 	_check(float(_skull.get("current_hp")) >= skull_hp_gun, "挡线反伤体不会让碎骨自伤")
+	await _test_snapped_reflector(skull_ai, hoshi, normal_far, enemy)
 	## 天降 AOE 落到反伤体上仍会反噬一点，这是反伤机制本身的口径，不并入枪线断言。
 	_skull.set("grenade_charges", charges_slash)
 	hoshi.set("thorns_left", 0.0)
@@ -203,3 +204,45 @@ func _run() -> void:
 	await process_frame
 	print("SKULL_AI_%s checks=%d failures=%d" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
 	quit(0 if _failures == 0 else 1)
+## 非轴向目标必须按实弹八向预演；同时检验挡线与误挡两个方向，并用真实子弹验证夹具。
+func _test_snapped_reflector(ai: Node, reflector: Node2D, target: Node2D, other: Node2D) -> void:
+	var actor: Node2D = _skull as Node2D
+	var actor_point: Vector2 = actor.global_position
+	var other_point: Vector2 = other.global_position
+	var actor_physics: bool = actor.is_physics_processing()
+	var ai_physics: bool = ai.is_physics_processing()
+	var elevated: bool = bool(actor.get("is_elevated"))
+	actor.set_physics_process(false)
+	ai.set_physics_process(false)
+	actor.set("is_elevated", false)
+	var origin: Vector2 = Vector2(32, 104)
+	actor.global_position = origin
+	other.global_position = Vector2(32, 240)
+	reflector.global_position = origin + Vector2(80, 0)
+	reflector.set("thorns_left", 6.0)
+	for angle: float in [-20.0, 20.0]:
+		target.global_position = origin + Vector2.RIGHT.rotated(deg_to_rad(angle)) * 120.0
+		await physics_frame
+		await physics_frame
+		_check(bool(ai.call("_first_enemy_is_reflector", origin, origin + Vector2(120, 0))), "非轴向夹具：实际八向中心枪线首先命中反伤体")
+		_check(bool(ai.call("_reflector_blocks_gun", origin, target.global_position)), "目标偏%.0f度仍须拦住八向吸附后的反伤枪线" % angle)
+	reflector.global_position = origin + Vector2(80, 60)
+	await physics_frame
+	await physics_frame
+	_check(bool(ai.call("_first_enemy_is_reflector", origin, target.global_position)), "误挡负对照：反伤体的真实高矩形受击区只挡未吸附斜线")
+	_check(not bool(ai.call("_reflector_blocks_gun", origin, target.global_position)), "只在未吸附方向上的反伤体不误封实际三散弹枪线")
+	reflector.global_position = origin + Vector2(80, 0)
+	await physics_frame
+	await physics_frame
+	var before: float = float(reflector.get("current_hp"))
+	actor.set("_grenade_cast_left", 0.0)
+	_check(bool(actor.call("_fire_bullets", origin.direction_to(target.global_position))), "非轴向实弹负对照成功发射")
+	for index: int in range(35):
+		await physics_frame
+	_check(float(reflector.get("current_hp")) < before, "真实发弹先吸附八向，确实命中原始斜向射线漏掉的反伤体")
+	print("SKULL_SNAPPED_REFLECTOR target_angle=20 hp=", before, "->", reflector.get("current_hp"))
+	actor.global_position = actor_point
+	other.global_position = other_point
+	actor.set("is_elevated", elevated)
+	actor.set_physics_process(actor_physics)
+	ai.set_physics_process(ai_physics)
