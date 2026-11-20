@@ -48,6 +48,7 @@ SUITES = {
         Case(name='test_squad_tactics', script='tests/squad/test_squad_tactics.gd', timeout=300),
         Case(name='test_effect_overhaul', script='tests/items/test_effect_overhaul.gd', timeout=120),
         Case(name='test_kingslayer_overhaul', script='tests/actors/test_kingslayer_overhaul.gd', timeout=120),
+        Case(name='test_kingslayer_charge_unscathed', script='tests/actors/test_kingslayer_charge_unscathed.gd', timeout=120),
         Case(name='test_skull_overhaul', script='tests/actors/test_skull_overhaul.gd', timeout=120),
     ],
     'chapter5': [

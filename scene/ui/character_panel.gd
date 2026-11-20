@@ -319,6 +319,9 @@ func _stat_values(role: String) -> Dictionary:
 		interval = float(member.call("_get_effective_fire_interval"))
 	elif member != null and member.has_method("get_attack_interval"):
 		interval = float(member.call("get_attack_interval"))
+	var crit_bonus: float = GameState.get_crit_chance_bonus(role)
+	if member != null and member.has_method("get_unscathed_crit_bonus"):
+		crit_bonus += float(member.call("get_unscathed_crit_bonus"))
 	var fire_text: String = "—" if interval <= 0.0 else "%.2f次/秒" % (1.0 / interval)
 	return {
 		"hp": hp_text,
@@ -330,7 +333,7 @@ func _stat_values(role: String) -> Dictionary:
 		"damage_scale": "×%s" % _number(_damage_scale_of(role)),
 		"fire_rate": fire_text,
 		"skill_cd": "%.1f秒" % _recharge_seconds(role),
-		"crit_chance": "%d%%" % roundi(CombatRules.crit_chance(role, GameState.get_crit_chance_bonus(role)) * 100.0),
+		"crit_chance": "%d%%" % roundi(CombatRules.crit_chance(role, crit_bonus) * 100.0),
 		"crit_damage": "×%s" % _number(CombatRules.crit_damage(role, GameState.get_crit_damage_bonus(role))),
 	}
 

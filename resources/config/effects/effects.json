@@ -1,6 +1,6 @@
 {
   "_schema": {
-    "note": "由 _tools/data/build_effects_json.py 从 docs/effects.md 的表格生成；描述与稀有度为文档原文，禁止手改本文件，改文档后重跑脚本。",
+    "note": "由 _tools/data/build_effects_json.py 生成；名称、描述、稀有度和参数只改 docs/effects.md，禁止手改本文件。",
     "stage_index": {
       "chapter1": 1,
       "chapter2": 2,
@@ -69,6 +69,9 @@
       "chain_grenade_on_break_death",
       "challenger_crit_chance",
       "challenger_damage",
+      "charge_damage_per_stack",
+      "charge_max_stacks",
+      "charge_speed_scale",
       "crit_blast_radius_scale",
       "crit_break_stun",
       "crit_chance_bonus",
@@ -248,13 +251,18 @@
       "temporary_shield_seconds",
       "thorns_damage",
       "thorns_spell",
+      "unscathed_crit_chance",
+      "unscathed_damage",
+      "unscathed_dual_scale",
+      "unscathed_seconds",
+      "unscathed_shield_trigger",
       "weaken_freezes_break",
       "weaken_seconds",
       "withdrawal_grenade_refund",
       "withdrawal_grenade_window",
       "withdrawal_interval"
     ],
-    "notes": "覆盖式等级：同一系列只保留最高等级。Lv4 只在候选请求带Lv4资格时出现，不设任何投放上限。池子是三个角色的词条混在一起（不是一人一池），UI 文案统一用 character_names + label_separator 组成『角色·效果』。"
+    "notes": "同系列只保留最高等级。Lv4须请求携带资格，无投放上限。三角色共池；UI以 character_names + label_separator 组成『角色·效果』。"
   },
   "characters": [
     "w",
@@ -3798,6 +3806,180 @@
           "stats": {
             "challenger_damage": 1.0,
             "challenger_crit_chance": 0.1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "kind": "mechanic",
+      "max_direct_drop_level": 1,
+      "tags": [
+        "机制",
+        "暴击",
+        "护盾",
+        "攻击"
+      ],
+      "base_weight": 1,
+      "series_id": "ks_unscathed",
+      "character": "kingslayer",
+      "name": "无伤",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 1,
+          "display": "无伤I",
+          "description": "生命全满10秒：暴击率+10%，失满失效。",
+          "short_description": "生命全满10秒：暴击率+10%，失满失效。",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "unscathed_seconds": 10,
+            "unscathed_crit_chance": 0.1
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 2,
+          "display": "无伤II",
+          "description": "生命全满10秒：暴击率+10%、攻击力+1，失满失效。",
+          "short_description": "生命全满10秒：暴击率+10%、攻击力+1，失满失效。",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "unscathed_seconds": 10,
+            "unscathed_crit_chance": 0.1,
+            "unscathed_damage": 1
+          }
+        },
+        {
+          "level": 3,
+          "rarity": 3,
+          "display": "无伤III",
+          "description": "生命或护盾全满10秒：暴击率+10%、攻击力+1；双满10秒时加成×1.5，均失满则失效。",
+          "short_description": "生命或护盾全满10秒：暴击率+10%、攻击力+1",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "unscathed_seconds": 10,
+            "unscathed_crit_chance": 0.1,
+            "unscathed_damage": 1,
+            "unscathed_shield_trigger": 1,
+            "unscathed_dual_scale": 1.5
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "kind": "mechanic",
+      "max_direct_drop_level": 1,
+      "tags": [
+        "机制",
+        "攻击"
+      ],
+      "base_weight": 1,
+      "series_id": "ks_charge",
+      "character": "kingslayer",
+      "name": "蓄力",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 1,
+          "display": "蓄力I",
+          "description": "停刀每普攻间隔蓄1层，上限1层；下刀耗尽，每层伤害倍率+0.22。",
+          "short_description": "停刀每普攻间隔蓄1层，上限1层",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "charge_max_stacks": 1,
+            "charge_damage_per_stack": 0.22,
+            "charge_speed_scale": 1
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 2,
+          "display": "蓄力II",
+          "description": "停刀每普攻间隔蓄1层，上限2层；下刀耗尽，每层伤害倍率+0.3。",
+          "short_description": "停刀每普攻间隔蓄1层，上限2层",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "charge_max_stacks": 2,
+            "charge_damage_per_stack": 0.3,
+            "charge_speed_scale": 1
+          }
+        },
+        {
+          "level": 3,
+          "rarity": 3,
+          "display": "蓄力III",
+          "description": "停刀按普攻间隔蓄力，速度+50%，上限2层；下刀耗尽，每层伤害倍率+0.3。",
+          "short_description": "停刀按普攻间隔蓄力，速度+50%，上限2层",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "charge_max_stacks": 2,
+            "charge_damage_per_stack": 0.3,
+            "charge_speed_scale": 1.5
+          }
+        },
+        {
+          "level": 4,
+          "rarity": 4,
+          "display": "蓄力IV",
+          "description": "停刀按普攻间隔蓄力，速度+50%，上限3层；下刀耗尽，每层伤害倍率+0.5。",
+          "short_description": "停刀按普攻间隔蓄力，速度+50%，上限3层",
+          "min_stage": 5,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "charge_max_stacks": 3,
+            "charge_damage_per_stack": 0.5,
+            "charge_speed_scale": 1.5
           }
         }
       ],

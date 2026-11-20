@@ -60,6 +60,10 @@ var _visual_facing_time: float = 0.0
 var _saved_walk_phase: float = 0.0 ## 一次攻击之前的步相，不从攻击帧游标反推。
 var _idle_clock: float = 0.0 ## 原地呼吸周期，不播放走路循环。
 ## ——— 弑君者效果链的运行时状态（未获得对应效果时全部保持中性值）———
+var unscathed_hp_elapsed: float = 0.0 ## 无伤：连续满生命秒数。
+var unscathed_shield_elapsed: float = 0.0 ## 无伤III：连续满护盾秒数。
+var blade_charge_elapsed: float = 0.0 ## 蓄力进度，以普通攻击间隔折算层数。
+var _attack_charge_multiplier: float = 1.0 ## 本刀起手消耗整层后固定的直接伤害倍率。
 var next_attack_crit_bonus: float = 0.0 ## 绕袭/暗杀：下一次攻击的额外暴击率
 var next_attack_crit_damage_bonus: float = 0.0 ## 绕袭II：下一次攻击的额外暴击伤害
 var _roll_through_ids: Dictionary = {} ## 本次翻滚已经触发过的敌人（同一次翻滚每人只算一次）
@@ -112,6 +116,8 @@ func _ready() -> void:
 		body_sprite.material = body_sprite.material.duplicate()
 	armed_effected_sprite.hide()
 	configure_role(role_id)
+	hp_changed.connect(_on_unscathed_resource_changed)
+	shield_changed.connect(_on_unscathed_resource_changed)
 	_install_status_visuals()
 
 ## 安装64px动作资源，浮游炮继续独立绘制。
@@ -153,6 +159,7 @@ func _physics_process(delta: float) -> void:
 	sprint_time_left = maxf(sprint_time_left - delta, 0.0)
 	dodge_protection_left = maxf(dodge_protection_left - delta, 0.0)
 	kill_speed_left = maxf(kill_speed_left - delta, 0.0)
+	_update_blade_charge(delta)
 	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 	_update_recharge(delta)
 	if role_id == "w":
@@ -169,6 +176,7 @@ func _physics_process(delta: float) -> void:
 		shoot_input = Vector2.ZERO
 		dodge_time_left = 0.0
 		_attack_elapsed = -1.0
+		_attack_charge_multiplier = 1.0
 	manual_attack_input = shoot_input if is_controlled else Vector2.ZERO
 	if role_id == "w" and (is_elevated or _transition_left > 0.0):
 		_steer_w_box_aim(move_input, delta) ## 揭瓦：台上身体不动，WASD只移动盒子准心
@@ -266,6 +274,7 @@ func request_dodge(dir: Vector2) -> bool:
 			next_dodge_scale = maxf(next_dodge_scale, stand_scale)
 			dodge_protection_left *= maxf(1.0, _ks_stat("last_stand", "low_hp_protection_scale"))
 	_attack_elapsed = -1.0
+	_attack_charge_multiplier = 1.0
 	return true
 
 ## 两格按顺序补充，转换形态时保留当前已积累时间；擦弹会减免下一格的充能时间。
@@ -301,7 +310,9 @@ func _update_melee(delta: float) -> void:
 		_spin_hit_left -= delta
 		if _spin_hit_left <= 0.0:
 			_spin_hit_left += get_attack_interval()
+			_consume_blade_charge()
 			_resolve_slash()
+			_attack_charge_multiplier = 1.0
 		return
 	if not is_controlled and not ai_allow_melee:
 		_attack_elapsed = -1.0
@@ -319,6 +330,7 @@ func _update_melee(delta: float) -> void:
 			_resolve_relay_box()
 		if _attack_elapsed >= 0.32:
 			_attack_elapsed = -1.0
+			_attack_charge_multiplier = 1.0
 		return
 	if _attack_cooldown > 0.0:
 		return
@@ -363,6 +375,7 @@ func _update_melee(delta: float) -> void:
 
 ## 朝已吸附的方向起一刀，主控与AI共用起手计时。
 func _begin_attack(direction: Vector2) -> void:
+	_consume_blade_charge()
 	_attack_dir = direction
 	facing_suffix = _vector_to_facing_suffix(_attack_dir)
 	_attack_elapsed = 0.0
@@ -385,7 +398,7 @@ func _resolve_slash() -> void:
 	## 第五层持久残骸：刀光按残骸表面最近点判定，只扣耐久，不触发击杀/吸血/充能。
 	for node: Node in get_tree().get_nodes_in_group(&"chapter5_wreck"):
 		if node.has_method(&"nearest_point") and _attack_contains((node.call("nearest_point", global_position) as Vector2) - global_position):
-			node.call(&"receive_wreck_damage", get_attack_damage(), &"direct", "player")
+			node.call(&"receive_wreck_damage", get_attack_damage() * _attack_charge_multiplier, &"direct", "player")
 
 ## 刀光跳过判定：默认不跳过。碎骨托管覆盖为跳过反伤体，避免 AI 把刀留给会被反噬的目标。
 func _slash_skips_enemy(_enemy: Enemy) -> bool:
@@ -404,7 +417,9 @@ func capture_role_state() -> Dictionary:
 		"temporary_blood_shield": minf(temporary_blood_shield, shield_cells),
 		"temporary_blood_shield_left": temporary_blood_shield_left,
 		"last_stand_left": last_stand_left, "last_stand_used": last_stand_used,
-		"last_stand_rescue_penalty": last_stand_rescue_penalty}
+		"last_stand_rescue_penalty": last_stand_rescue_penalty,
+		"unscathed_hp_elapsed": unscathed_hp_elapsed, "unscathed_shield_elapsed": unscathed_shield_elapsed,
+		"blade_charge_elapsed": blade_charge_elapsed}
 
 ## Restore the true room-entry stock against the current shared capacity.
 func restore_role_state(state: Dictionary) -> void:
@@ -421,6 +436,12 @@ func restore_role_state(state: Dictionary) -> void:
 		last_stand_left = maxf(0.0, float(state.get("last_stand_left", 0.0)))
 		last_stand_used = bool(state.get("last_stand_used", false))
 		last_stand_rescue_penalty = bool(state.get("last_stand_rescue_penalty", false))
+		var hold: float = _ks_stat("unscathed", "unscathed_seconds")
+		unscathed_hp_elapsed = clampf(float(state.get("unscathed_hp_elapsed", 0.0)), 0.0, hold)
+		unscathed_shield_elapsed = clampf(float(state.get("unscathed_shield_elapsed", 0.0)), 0.0, hold)
+		blade_charge_elapsed = clampf(float(state.get("blade_charge_elapsed", 0.0)), 0.0, _ks_stat("charge", "charge_max_stacks"))
+		_attack_charge_multiplier = 1.0
+		_update_unscathed(0.0)
 
 ## 保留World射线查询供地图检查使用；近战不再以此限制伤害。
 func _has_line_to(point: Vector2) -> bool:
@@ -648,6 +669,7 @@ func force_down() -> void:
 	if role_id == "w":
 		_w_leave_platform() ## 揭瓦：倒地释放高台占位
 	_clear_centurion_control()
+	_reset_blade_effects()
 	last_stand_left = 0.0
 	_clear_temporary_blood_shield()
 	if role_id == "kingslayer":
@@ -694,6 +716,7 @@ func revive(hp: float = 1.0) -> void:
 
 ## 测试重置还原生命、闪避和形态。
 func reset_member() -> void:
+	_reset_blade_effects()
 	if role_id == "w":
 		_w_leave_platform()
 		mount_cooldown = 0.0
@@ -766,6 +789,7 @@ func _update_pickup_effects(delta: float) -> void:
 			attack_override = AttackOverride.NORMAL
 			_attack_elapsed = -1.0
 			_attack_cooldown = 0.0
+			_attack_charge_multiplier = 1.0
 	## 父类使用虚拟 get_max_health 与统一 receive_healing，不截获同一治疗事件。
 	super._update_pickup_effects(delta)
 ## W为3心、弑君者为4心，医疗不降低或截断队员生命。
@@ -781,15 +805,18 @@ func get_attack_radius() -> float:
 
 ## 刀圈持续伤害节奏与普通起刀节奏统一供威胁估算使用。
 func get_attack_interval() -> float:
-	var base: float = melee_interval / 1.35 if attack_override == AttackOverride.SPIN else melee_interval
+	return get_normal_attack_interval() / 1.35 if attack_override == AttackOverride.SPIN else get_normal_attack_interval()
+
+## 蓄力每层使用当前普通攻击间隔，刀圈额外频率不加速蓄力。
+func get_normal_attack_interval() -> float:
 	if role_id == "kingslayer":
-		return base / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()) + CollectibleCombat.full_shield_attack_speed(self) - _ks_stat("long_blade", "blade_attack_penalty"))
-	return base
+		return melee_interval / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()) + CollectibleCombat.full_shield_attack_speed(self) - _ks_stat("long_blade", "blade_attack_penalty"))
+	return melee_interval
 
 ## 当前每次近战伤害，突刺期间额外+1，供结算与AI共用。
 func get_attack_damage() -> float:
 	var base: float = sprint_damage if sprint_time_left > 0.0 else melee_damage
-	return base + GameState.get_damage_bonus(effect_role()) + GameState.get_challenger_damage(effect_role()) + temp_damage_bonus + (1 if attack_override == AttackOverride.THRUST else 0)
+	return base + _ks_stat("unscathed", "unscathed_damage") * get_unscathed_multiplier() + GameState.get_damage_bonus(effect_role()) + GameState.get_challenger_damage(effect_role()) + temp_damage_bonus + (1 if attack_override == AttackOverride.THRUST else 0)
 
 ## 近战结算的防御系数：只有碎骨的穿甲弹会无视部分防御，其余角色完全遵守。
 func get_defense_scale() -> float:
@@ -1080,7 +1107,7 @@ func _attack_enemy(enemy: Enemy) -> void:
 	if enemy == null or enemy.is_dead:
 		return
 	var role: String = effect_role()
-	var chance_bonus: float = next_attack_crit_bonus + GameState.get_crit_chance_bonus(role) ## 看破/挑战者：统一暴击读取链
+	var chance_bonus: float = next_attack_crit_bonus + GameState.get_crit_chance_bonus(role) + get_unscathed_crit_bonus() ## 看破/挑战者：统一暴击读取链
 	if execution_crit_penalty_left > 0.0:
 		chance_bonus -= _ks_stat("wolf_fang", "execution_crit_penalty")
 	var damage_bonus_flat: float = 0.0
@@ -1103,7 +1130,7 @@ func _attack_enemy(enemy: Enemy) -> void:
 	var pre_bleed: bool = enemy.has_bleed()
 	var intercept_bonus: float = intercept_bonus_damage if intercept_bonus_left > 0.0 else 0.0
 	var bleed_bonus: float = _ks_stat("laceration", "bleed_melee_bonus") if pre_bleed else 0.0
-	var damage: float = (get_attack_damage() + damage_bonus_flat + intercept_bonus + bleed_bonus) * multiplier
+	var damage: float = (get_attack_damage() + damage_bonus_flat + intercept_bonus + bleed_bonus) * _attack_charge_multiplier * multiplier
 	var initial_break: bool = _melee_initial_break_ready(enemy)
 	var receipt: int = enemy.damage_receipt_serial
 	_deal_melee_damage(enemy, damage, is_crit)
@@ -1911,6 +1938,7 @@ func get_rescue_duration_multiplier() -> float:
 
 ## 独立更新处决后暴击惩罚、血盾寿命与孤注耗尽倒地。
 func _update_kingslayer_overhaul(delta: float) -> void:
+	_update_unscathed(delta)
 	execution_crit_penalty_left = maxf(0.0, execution_crit_penalty_left - delta)
 	intercept_bonus_left = maxf(0.0, intercept_bonus_left - delta)
 	if temporary_blood_shield_left > 0.0:
@@ -1921,3 +1949,63 @@ func _update_kingslayer_overhaul(delta: float) -> void:
 		last_stand_left = maxf(0.0, last_stand_left - delta)
 		if last_stand_left <= 0.0:
 			force_down()
+
+
+## 无伤条件独立计时，失去满值立即清零；其他角色和倒地不积累。
+func _update_unscathed(delta: float) -> void:
+	var hold: float = _ks_stat("unscathed", "unscathed_seconds")
+	if role_id != "kingslayer" or is_downed or hold <= 0.0:
+		unscathed_hp_elapsed = 0.0
+		unscathed_shield_elapsed = 0.0
+		return
+	unscathed_hp_elapsed = minf(hold, unscathed_hp_elapsed + delta) if current_hp >= get_max_health() else 0.0
+	var maximum: float = float(GameState.get_max_shield_cells(effect_role()))
+	var full_shield: bool = maximum > 0.0 and shield_cells >= maximum and _ks_stat("unscathed", "unscathed_shield_trigger") > 0.0
+	unscathed_shield_elapsed = minf(hold, unscathed_shield_elapsed + delta) if full_shield else 0.0
+
+## 受伤、回血和护盾变化都同步复核，不能在同帧补满后沿用旧计时。
+func _on_unscathed_resource_changed(_value: float) -> void:
+	_update_unscathed(0.0)
+
+## 读取前复核满值，双条件各自连续满十秒才提高到双满倍率。
+func get_unscathed_multiplier() -> float:
+	_update_unscathed(0.0)
+	var hold: float = _ks_stat("unscathed", "unscathed_seconds")
+	if hold <= 0.0:
+		return 0.0
+	var hp_ready: bool = unscathed_hp_elapsed >= hold
+	var shield_ready: bool = unscathed_shield_elapsed >= hold
+	if hp_ready and shield_ready:
+		return maxf(1.0, _ks_stat("unscathed", "unscathed_dual_scale"))
+	return 1.0 if hp_ready or shield_ready else 0.0
+
+## 暴击率与攻击力共用无伤的实时条件倍率。
+func get_unscathed_crit_bonus() -> float:
+	return _ks_stat("unscathed", "unscathed_crit_chance") * get_unscathed_multiplier()
+
+## 停刀且普通攻击已冷却时自动蓄力；翻滚、眩晕和刀圈期间保留但不积累。
+func _update_blade_charge(delta: float) -> void:
+	var maximum: float = _ks_stat("charge", "charge_max_stacks")
+	if role_id != "kingslayer" or is_downed or maximum <= 0.0:
+		blade_charge_elapsed = 0.0
+		_attack_charge_multiplier = 1.0
+		return
+	blade_charge_elapsed = minf(blade_charge_elapsed, maximum)
+	if _attack_elapsed >= 0.0 or attack_override == AttackOverride.SPIN or dodge_time_left > 0.0 or status.is_stunned() or centurion_stun_left > 0.0:
+		return
+	var idle_delta: float = maxf(0.0, delta - _attack_cooldown)
+	var speed: float = maxf(1.0, _ks_stat("charge", "charge_speed_scale"))
+	blade_charge_elapsed = minf(maximum, blade_charge_elapsed + idle_delta * speed / maxf(0.01, get_normal_attack_interval()))
+
+## 起手即消耗整层并丢弃余量，同一刀的扇区和突刺所有目标共享倍率。
+func _consume_blade_charge() -> void:
+	var stacks: int = mini(int(floor(blade_charge_elapsed + 0.000001)), int(_ks_stat("charge", "charge_max_stacks")))
+	_attack_charge_multiplier = 1.0 + float(stacks) * _ks_stat("charge", "charge_damage_per_stack")
+	blade_charge_elapsed = 0.0
+
+## 倒地与测试重置清除无伤计时、刀刃储能及被打断攻击的倍率。
+func _reset_blade_effects() -> void:
+	unscathed_hp_elapsed = 0.0
+	unscathed_shield_elapsed = 0.0
+	blade_charge_elapsed = 0.0
+	_attack_charge_multiplier = 1.0
