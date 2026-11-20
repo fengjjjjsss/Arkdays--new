@@ -259,6 +259,7 @@ func _detonate() -> void:
 					enemy._take_damage(amount, owner, kind, true)
 			else:
 				enemy._take_damage(amount, owner, kind, false, scale)
+		BOX_EFFECTS.soul_hit(enemy, owner)
 		if lift > 0.0 and not enemy.is_dead:
 			AFFLICTIONS.apply_airborne(enemy, lift, get_tree().current_scene, owner, landing_damage)
 		## 赏金（W）：爆炸击杀留痕——掉落概率加成只认"W 炸死的"

@@ -633,7 +633,7 @@ func _update_grenade_recharge(delta: float) -> void:
 
 ## 每格榴弹补充时间：充能系列（碎骨 -1/-2 秒）按角色缩短，C012 倍率最后统一乘入。
 func _grenade_recharge_interval() -> float:
-	return maxf(0.5, (2.5 if form_buff_time_left > 0.0 else GRENADE_RECHARGE) - GameState.get_recharge_reduction(effect_role()) + _ks_stat("bone_slash", "grenade_recharge_penalty")) * GameState.skill_cooldown_multiplier(effect_role())
+	return maxf(0.5, (2.5 if form_buff_time_left > 0.0 else GRENADE_RECHARGE) - GameState.get_recharge_reduction(effect_role()) + _ks_stat("bone_slash", "grenade_recharge_penalty") + _ks_stat("heavy_shell", "grenade_recharge_penalty")) * GameState.skill_cooldown_multiplier(effect_role())
 
 ## C021：为正在充能的榴弹格补上 seconds 秒（按当前充能速度换算，不超过本格所需）；无限榴弹或满格为 0。
 func reduce_skill_cooldown(seconds: float) -> float:
@@ -911,7 +911,8 @@ func _get_effective_fire_interval() -> float:
 		base = 0.36 if is_elevated else GROUND_BUFF_INTERVAL
 	var rapid: float = rapid_fire_rate_multiplier / DEFAULT_FIRE_RATE_MULTIPULIER
 	var mount_bonus: float = _ks_stat("mount_gun", "elevated_fire_bonus") if is_elevated else 0.0
-	return base / maxf(rapid * (1.0 + GameState.get_fire_bonus(effect_role()) + CollectibleCombat.full_shield_attack_speed(self)) * (1.0 + mount_bonus) * (1.0 + _redeploy_fire_bonus()), 0.01)
+	var vantage_scale: float = maxf(0.01, 1.0 - _ks_stat("vantage", "elevated_fire_penalty")) if is_elevated else 1.0
+	return base / maxf(vantage_scale * rapid * (1.0 + GameState.get_fire_bonus(effect_role()) + CollectibleCombat.full_shield_attack_speed(self)) * (1.0 + mount_bonus) * (1.0 + _redeploy_fire_bonus()), 0.01)
 
 ## 转进I：只强化地面普通枪弹（非形态强化的飞行榴弹、非高台），窗口期间射击间隔除以1.2。
 func _redeploy_fire_bonus() -> float:

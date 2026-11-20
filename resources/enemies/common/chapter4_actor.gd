@@ -1019,8 +1019,8 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, actor_data.explode_radius * fuse, Color(1.0, 0.3, 0.1, 0.12))
 
 ## Chapter-four elites retain their base role armor, unlike older fixed-armor elites.
-func get_defense() -> float:
-	return maxf(0.0, actor_data.defense + _room_enemy_stat_bonus(&"enemy_defense_bonus") + incoming_defense_bonus() - status.defense_reduction()) if actor_data != null else super.get_defense()
+func get_defense_before_theft() -> float:
+	return maxf(0.0, actor_data.defense + _room_enemy_stat_bonus(&"enemy_defense_bonus") + incoming_defense_bonus() - status.defense_reduction()) if actor_data != null else super.get_defense_before_theft()
 
 ## Use the existing red elite appearance without an oversized duplicate body.
 func _apply_elite_visual() -> void:

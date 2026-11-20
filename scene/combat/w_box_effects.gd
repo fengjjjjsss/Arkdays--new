@@ -144,6 +144,20 @@ static func blast_defense_scale(source: Player, enemy: Enemy, base_scale: float 
 	var defense: float = enemy.get_defense()
 	return maxf(0.0, base_scale - ignore / defense) if defense > 0.0 else base_scale
 
+## 魂灵每次爆炸对每名敌人追加一次真伤，不生成队伍攻击事件或递归命中联动。
+static func soul_hit(enemy: Enemy, source: Player) -> void:
+	if not is_instance_valid(source) or source.effect_role() != "w" or not is_instance_valid(enemy) or enemy.is_dead:
+		return
+	var faction: Variant = enemy.get("team")
+	if faction != null and str(faction) != "enemy":
+		return
+	var amount: float = GameState.get_role_series_stat("w", "soul", "blast_true_damage")
+	if amount <= 0.0:
+		return
+	CollectibleCombat.begin_suppressed()
+	enemy._take_damage(amount, source, &"explosion", true)
+	CollectibleCombat.end_suppressed()
+
 ## 一次爆炸达标只回复一次；后续环境伤害不计入同一批击杀。
 static func reward_explosion(source: Player, kills: int) -> void:
 	if not is_instance_valid(source) or source.effect_role() != "w":

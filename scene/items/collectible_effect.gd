@@ -82,6 +82,8 @@ func detonate() -> void:
 		var enemy: Node2D = node as Node2D
 		if enemy != null and enemy.get("is_dead") != true and global_position.distance_to(enemy.global_position) <= radius:
 			enemy.call("_take_damage", float(CollectibleCatalog.parameter("C035", "damage", 1.5)), source(), &"explosion")
+			if enemy is Enemy:
+				(load("res://scene/combat/w_box_effects.gd") as Script).soul_hit(enemy, source())
 	CollectibleCombat.end_suppressed()
 	queue_free()
 

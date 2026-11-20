@@ -103,7 +103,7 @@ func _count_drops(enemy: Node, attempts: int) -> int:
 	return produced
 
 
-## 14. 赏金 I~III（W）：只有"W 的爆炸击杀"才提高掉落概率，III 级还会掉双份。
+## 14. 赏金 I~III（W）：只有"W 的爆炸击杀"才提高掉落概率，I/II 的额外掉落寿命减半，III 恢复正常。
 
 ## 效果联动用例与场景辅助。
 func _test_bounty() -> void:
@@ -112,8 +112,9 @@ func _test_bounty() -> void:
 	_check(is_equal_approx(float(EffectCatalog.stat("w_bounty", 2, "drop_chance_bonus")), 0.30),
 		"赏金II 数据（W）：+30% 掉落")
 	_check(is_equal_approx(float(EffectCatalog.stat("w_bounty", 3, "drop_chance_bonus")), 0.30)
-		and is_equal_approx(float(EffectCatalog.stat("w_bounty", 3, "double_drop_chance")), 0.35),
-		"赏金III 数据（W）：+30% 且 35% 双份")
+		and is_equal_approx(float(EffectCatalog.stat("w_bounty", 3, "bounty_lifetime_scale")), 1.0)
+		and is_zero_approx(float(EffectCatalog.stat("w_bounty", 3, "double_drop_chance"))),
+		"赏金III 数据（W）：+30% 且取消掉落寿命负面，无双份")
 	_check(int(EffectCatalog.rarity("w_bounty", 3)) == 4, "赏金III 是 W 的 Lv4")
 
 	## 真实路径：用盒子炸死一个 1HP 假人 → 留下"爆炸击杀"痕迹
@@ -159,10 +160,10 @@ func _test_bounty() -> void:
 	_check(level_two > 60 and level_two < 120, "赏金II：300 次里掉了 %d 个（期望约 90）" % level_two)
 
 	_check(bool(gs.call("grant_effect", "w_bounty_3")), "授予赏金III")
-	_check(is_equal_approx(float(dropper.call("_bounty_double_chance")), 0.35), "赏金III：35% 双份")
+	_check(is_zero_approx(float(dropper.call("_bounty_double_chance"))), "赏金III：已移除双份效果")
 	var level_three: int = await _count_drops(dropper, 300)
-	_check(level_three > level_two, "赏金III 总量高于 II（%d vs %d，双份生效）" % [level_three, level_two])
-	_check(level_three > 90 and level_three < 160, "赏金III：300 次里掉了 %d 个（期望约 121）" % level_three)
+	_check(is_equal_approx(float(dropper.call("_bounty_drop_bonus")), 0.3), "赏金III 保持II的掉落率")
+	_check(level_three > 60 and level_three < 120, "赏金III：300 次里掉了 %d 个（期望约 90）" % level_three)
 	dropper.queue_free()
 	await _clear_pickups()
 

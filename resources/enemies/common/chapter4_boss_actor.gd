@@ -551,9 +551,9 @@ func _thorns_damage() -> float:
 	return 1.0
 
 ## 星熊技能防御仅作用于自己，其他光环由房间统一给出。
-func get_defense() -> float:
+func get_defense_before_theft() -> float:
 	var aura: float = float(controller.call("boss_defense_bonus", self)) if is_instance_valid(controller) and controller.has_method("boss_defense_bonus") else 0.0
-	return super.get_defense() + aura + (1.0 if thorns_left > 0.0 else 0.0)
+	return super.get_defense_before_theft() + aura + (1.0 if thorns_left > 0.0 else 0.0)
 
 ## 每帧冷却槽最多尝试一次，失败保持就绪并适度退避。
 func _tick_skills(delta: float) -> void:

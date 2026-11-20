@@ -17,6 +17,10 @@ SUITES = {
         Case(name='operator_collectibles', script='tests/items/test_operator_collectibles.gd', timeout=300),
     ],
     'effects': [
+        Case(name='test_effect_downsides', script='tests/actors/test_effect_downsides.gd', timeout=120),
+        Case(name='test_bounty_lifetime', script='tests/items/test_bounty_lifetime.gd', timeout=120),
+        Case(name='test_armor_effects', script='tests/combat/test_armor_effects.gd', timeout=120),
+        Case(name='test_w_soul', script='tests/combat/test_w_soul.gd', timeout=120),
         Case(name='test_new_character_effects', script='tests/actors/test_new_character_effects.gd', timeout=120),
         Case(name='test_new_effect_catalog', script='tests/items/test_new_effect_catalog.gd', timeout=120),
         Case(name='test_w_random_projectiles', script='tests/combat/test_w_random_projectiles.gd', timeout=120),

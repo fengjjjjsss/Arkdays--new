@@ -114,3 +114,7 @@ P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正�
 - 旧整理记录曾出现已退役文件被外部流程重写，来源未明；若再现先看Git状态及 `check_retired_paths.py`，不要直接全量暂存。`rebuild_items.py`与Godot重存资源还曾因uid/字段顺序漂移，应用生成结果前须看差异，不能为测试抹掉uid。
 
 博士关底HUD复测：碎骨持有扩容II时实际储能上限为5；无存档试玩中保持博士自主部署、队友托管并设置队员无敌，运行45秒，核对队伍面板、两行阵型、波次、博士血条/名册/费用/对白与右上货币边界。波次跟随队伍面板底边，博士区按队伍实际宽度及货币保留区缩放；情报4另做完整显示验收。此项只证明战斗中的布局，不代表自然通关或平衡验收。
+
+新增效果定向回归：`python _tools/testing/validation_runner.py effects test_armor_effects test_w_soul`，覆盖尖锋的归零阈值、实际防御转移与换房清零，行刑与血刃／连锁处决，穿心的破防条件及爆炸魂灵附伤。
+
+效果负面定向回归：`python _tools/testing/validation_runner.py effects test_effect_downsides test_bounty_lifetime`，核对套娃引爆延后、震荡盒子减伤、暗杀与裂伤条件减伤、重炮充能、优势枪位射速，以及赏金增量掉落寿命与III取消负面。

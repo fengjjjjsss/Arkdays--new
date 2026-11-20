@@ -49,11 +49,14 @@
       "blast_defense_ignore",
       "blast_hits",
       "blast_radius_scale",
+      "blast_true_damage",
       "bleed_harvest_cooldown",
       "bleed_melee_bonus",
       "bleed_seconds",
       "bleed_tick_damage",
+      "bounty_lifetime_scale",
       "box_blocks_gun",
+      "box_damage_penalty",
       "box_limit",
       "box_recharge_penalty",
       "break_clears_platform_cd",
@@ -62,6 +65,7 @@
       "break_slow_multiplier",
       "break_slow_seconds",
       "break_spell_burst",
+      "broken_magic_ignore",
       "buff_melee_spell",
       "buff_roll_recharge_penalty",
       "burn_kill_field_seconds",
@@ -77,6 +81,9 @@
       "crit_chance_bonus",
       "crit_chance_vs_break",
       "crit_damage_bonus",
+      "crit_defense_gate",
+      "crit_defense_ignore",
+      "crit_defense_steal",
       "crit_hit_break_up",
       "crit_kill_dodge_scale",
       "crit_kill_heal",
@@ -94,6 +101,7 @@
       "decoy_radius",
       "decoy_seconds",
       "defense",
+      "defense_steal_cap",
       "deflect_level",
       "detonation_delay",
       "dismount_dodge_seconds",
@@ -112,6 +120,7 @@
       "elevated_defense_penalty",
       "elevated_dodge_chance",
       "elevated_fire_bonus",
+      "elevated_fire_penalty",
       "elevated_magic_resistance_penalty",
       "elevated_recharge_penalty",
       "enemy_move_bonus",
@@ -120,6 +129,7 @@
       "execution_crit_penalty",
       "execution_crit_penalty_seconds",
       "execution_threshold",
+      "execution_true_damage",
       "explosion_cap",
       "explosion_heal",
       "explosion_kills",
@@ -177,6 +187,8 @@
       "multi_hit_threshold",
       "nested_chance",
       "nested_double_chance",
+      "nested_fuse_penalty",
+      "nonstealth_attack_penalty",
       "pickup_radius_bonus",
       "pickup_share_forms",
       "pickup_share_radius",
@@ -251,6 +263,7 @@
       "temporary_shield_seconds",
       "thorns_damage",
       "thorns_spell",
+      "unbled_melee_penalty",
       "unscathed_crit_chance",
       "unscathed_damage",
       "unscathed_dual_scale",
@@ -910,7 +923,7 @@
           "level": 2,
           "rarity": 2,
           "display": "震荡II",
-          "description": "W的爆炸使敌人晕眩1.5秒",
+          "description": "W的爆炸使敌人晕眩1.5秒；小丑盒子伤害-0.5",
           "short_description": "W的爆炸使敌人晕眩1.5秒",
           "min_stage": 1,
           "pool_enabled": true,
@@ -920,14 +933,15 @@
             "high_build"
           ],
           "stats": {
-            "stun_seconds": 1.5
+            "stun_seconds": 1.5,
+            "box_damage_penalty": 0.5
           }
         },
         {
           "level": 3,
           "rarity": 3,
           "display": "震荡III",
-          "description": "W的爆炸使敌人晕眩3秒",
+          "description": "W的爆炸使敌人晕眩3秒；小丑盒子伤害-0.5",
           "short_description": "W的爆炸使敌人晕眩3秒",
           "min_stage": 4,
           "pool_enabled": true,
@@ -937,7 +951,8 @@
             "high_build"
           ],
           "stats": {
-            "stun_seconds": 3.0
+            "stun_seconds": 3.0,
+            "box_damage_penalty": 0.5
           },
           "min_crisis": 2
         }
@@ -1184,8 +1199,8 @@
           "level": 1,
           "rarity": 2,
           "display": "赏金I",
-          "description": "W的爆炸击杀敌人时，极小幅提高道具掉落概率",
-          "short_description": "W的爆炸击杀敌人时，极小幅提高道具掉落概率",
+          "description": "W的爆炸击杀提高掉落率；赏金额外掉落物存在时间减半",
+          "short_description": "W的爆炸击杀提高掉落率",
           "min_stage": 1,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -1194,15 +1209,16 @@
             "high_build"
           ],
           "stats": {
-            "drop_chance_bonus": 0.15
+            "drop_chance_bonus": 0.15,
+            "bounty_lifetime_scale": 0.5
           }
         },
         {
           "level": 2,
           "rarity": 3,
           "display": "赏金II",
-          "description": "提高道具掉落概率",
-          "short_description": "提高道具掉落概率",
+          "description": "提高掉落率；赏金额外掉落物存在时间减半",
+          "short_description": "提高掉落率",
           "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -1211,15 +1227,16 @@
             "high_build"
           ],
           "stats": {
-            "drop_chance_bonus": 0.3
+            "drop_chance_bonus": 0.3,
+            "bounty_lifetime_scale": 0.5
           }
         },
         {
           "level": 3,
           "rarity": 4,
           "display": "赏金III",
-          "description": "进一步提高爆炸击杀的掉落概率，并有概率掉落双份道具",
-          "short_description": "进一步提高爆炸击杀的掉落概率，并有概率掉落双份道具",
+          "description": "保留赏金II掉落率加成；赏金额外掉落物存在时间恢复正常",
+          "short_description": "保留赏金II掉落率加成",
           "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -1229,7 +1246,7 @@
           ],
           "stats": {
             "drop_chance_bonus": 0.3,
-            "double_drop_chance": 0.35
+            "bounty_lifetime_scale": 1.0
           }
         }
       ],
@@ -2703,7 +2720,7 @@
           "level": 1,
           "rarity": 2,
           "display": "暗杀I",
-          "description": "隐匿状态下攻击+1",
+          "description": "隐匿状态下攻击+1；非隐匿时攻击-0.5",
           "short_description": "隐匿状态下攻击+1",
           "min_stage": 1,
           "pool_enabled": true,
@@ -2713,14 +2730,15 @@
             "high_build"
           ],
           "stats": {
-            "stealth_damage": 1.0
+            "stealth_damage": 1.0,
+            "nonstealth_attack_penalty": 0.5
           }
         },
         {
           "level": 2,
           "rarity": 4,
           "display": "暗杀II",
-          "description": "隐匿状态下进一步提高暴击率和暴击伤害",
+          "description": "隐匿状态下进一步提高暴击率和暴击伤害；非隐匿时攻击-0.5",
           "short_description": "隐匿状态下进一步提高暴击率和暴击伤害",
           "min_stage": 5,
           "pool_enabled": true,
@@ -2732,7 +2750,8 @@
           "stats": {
             "stealth_damage": 1.0,
             "stealth_crit_chance": 0.25,
-            "stealth_crit_damage": 0.25
+            "stealth_crit_damage": 0.25,
+            "nonstealth_attack_penalty": 0.5
           }
         }
       ],
@@ -3346,8 +3365,8 @@
           "level": 2,
           "rarity": 2,
           "display": "裂伤II",
-          "description": "流血延长至5秒，对流血敌人的近战伤害+0.5。",
-          "short_description": "流血延长至5秒，对流血敌人的近战伤害+0.5。",
+          "description": "流血延长至5秒，对流血敌人的近战伤害+0.5；对未流血敌人的直接近战伤害-0.5",
+          "short_description": "流血延长至5秒，对流血敌人的近战伤害+0.5",
           "min_stage": 1,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -3358,15 +3377,16 @@
           "stats": {
             "bleed_seconds": 5.0,
             "bleed_tick_damage": 0.5,
-            "bleed_melee_bonus": 0.5
+            "bleed_melee_bonus": 0.5,
+            "unbled_melee_penalty": 0.5
           }
         },
         {
           "level": 3,
           "rarity": 4,
           "display": "裂伤III",
-          "description": "近战引爆并刷新流血，对同一目标冷却2秒。",
-          "short_description": "近战引爆并刷新流血，对同一目标冷却2秒。",
+          "description": "近战引爆并刷新流血，对同一目标冷却2秒；对未流血敌人的直接近战伤害-0.5",
+          "short_description": "近战引爆并刷新流血，对同一目标冷却2秒",
           "min_stage": 5,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -3378,7 +3398,8 @@
             "bleed_seconds": 5.0,
             "bleed_tick_damage": 0.5,
             "bleed_melee_bonus": 0.5,
-            "bleed_harvest_cooldown": 2.0
+            "bleed_harvest_cooldown": 2.0,
+            "unbled_melee_penalty": 0.5
           }
         }
       ],
@@ -5880,8 +5901,8 @@
           "level": 1,
           "rarity": 2,
           "display": "重炮",
-          "description": "榴弹暴击时爆炸半径增加25%。",
-          "short_description": "榴弹暴击时爆炸半径增加25%。",
+          "description": "榴弹暴击时爆炸半径增加25%；榴弹充能时间+0.5秒",
+          "short_description": "榴弹暴击时爆炸半径增加25%",
           "min_stage": 1,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -5890,7 +5911,8 @@
             "high_build"
           ],
           "stats": {
-            "crit_blast_radius_scale": 1.25
+            "crit_blast_radius_scale": 1.25,
+            "grenade_recharge_penalty": 0.5
           }
         }
       ],
@@ -5961,8 +5983,8 @@
           "level": 1,
           "rarity": 2,
           "display": "优势枪位",
-          "description": "高台子弹可穿过地图障碍物。",
-          "short_description": "高台子弹可穿过地图障碍物。",
+          "description": "高台子弹可穿过地图障碍物；高台普通射击攻速-15%",
+          "short_description": "高台子弹可穿过地图障碍物",
           "min_stage": 1,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -5971,7 +5993,8 @@
             "high_build"
           ],
           "stats": {
-            "elevated_bullet_ignores_obstacles": 1.0
+            "elevated_bullet_ignores_obstacles": 1.0,
+            "elevated_fire_penalty": 0.15
           }
         }
       ],
@@ -6497,7 +6520,7 @@
           "level": 1,
           "rarity": 1,
           "display": "套娃I",
-          "description": "小丑盒子爆炸后有4%概率在原地生成一个小丑盒子",
+          "description": "小丑盒子爆炸后有4%概率在原地生成一个小丑盒子；套娃生成的盒子引爆时间额外+1秒",
           "short_description": "小丑盒子爆炸后有4%概率在原地生成一个小丑盒子",
           "min_stage": 1,
           "pool_enabled": true,
@@ -6507,14 +6530,15 @@
             "high_build"
           ],
           "stats": {
-            "nested_chance": 0.04
+            "nested_chance": 0.04,
+            "nested_fuse_penalty": 1.0
           }
         },
         {
           "level": 2,
           "rarity": 3,
           "display": "套娃II",
-          "description": "小丑盒子爆炸后有12%概率在原地生成一个小丑盒子",
+          "description": "小丑盒子爆炸后有12%概率在原地生成一个小丑盒子；套娃生成的盒子引爆时间额外+1秒",
           "short_description": "小丑盒子爆炸后有12%概率在原地生成一个小丑盒子",
           "min_stage": 4,
           "pool_enabled": true,
@@ -6524,14 +6548,15 @@
             "high_build"
           ],
           "stats": {
-            "nested_chance": 0.12
+            "nested_chance": 0.12,
+            "nested_fuse_penalty": 1.0
           }
         },
         {
           "level": 3,
           "rarity": 4,
           "display": "套娃III",
-          "description": "套娃触发时有25%概率改为生成两个小丑盒子",
+          "description": "套娃触发时有25%概率改为生成两个小丑盒子；套娃生成的盒子引爆时间额外+1秒",
           "short_description": "套娃触发时有25%概率改为生成两个小丑盒子",
           "min_stage": 5,
           "pool_enabled": true,
@@ -6542,7 +6567,8 @@
           ],
           "stats": {
             "nested_chance": 0.12,
-            "nested_double_chance": 0.25
+            "nested_double_chance": 0.25,
+            "nested_fuse_penalty": 1.0
           }
         }
       ],
@@ -6952,6 +6978,192 @@
           "stats": {
             "thorns_spell": 1,
             "thorns_damage": 1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "kind": "mechanic",
+      "max_direct_drop_level": 1,
+      "tags": [
+        "机制",
+        "暴击",
+        "穿甲"
+      ],
+      "base_weight": 1,
+      "series_id": "ks_sharp_edge",
+      "character": "kingslayer",
+      "name": "尖锋",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 1,
+          "display": "尖锋I",
+          "description": "暴击攻击无视0.5防御；伤害低于目标防御力时不造成伤害",
+          "short_description": "暴击攻击无视0.5防御",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "crit_defense_ignore": 0.5,
+            "crit_defense_gate": 1
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 3,
+          "display": "尖锋II",
+          "description": "暴击攻击改为偷取至多0.5防御，不超过目标剩余防御；本房间累计上限1.5，换房清零；伤害低于目标防御力时不造成伤害",
+          "short_description": "暴击攻击改为偷取至多0.5防御，不超过目标剩余防御",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "crit_defense_gate": 1,
+            "crit_defense_steal": 0.5,
+            "defense_steal_cap": 1.5
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "kind": "single",
+      "max_direct_drop_level": 1,
+      "tags": [
+        "机制",
+        "处决"
+      ],
+      "base_weight": 1,
+      "series_id": "ks_execution",
+      "character": "kingslayer",
+      "name": "行刑",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 3,
+          "display": "行刑",
+          "description": "处决攻击改为真实伤害",
+          "short_description": "处决攻击改为真实伤害",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "execution_true_damage": 1
+          }
+        }
+      ],
+      "requires": {
+        "ks_wolf_fang": 3
+      },
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "kind": "mechanic",
+      "max_direct_drop_level": 1,
+      "tags": [
+        "机制",
+        "爆炸"
+      ],
+      "base_weight": 1,
+      "series_id": "w_soul",
+      "character": "w",
+      "name": "魂灵",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 2,
+          "display": "魂灵I",
+          "description": "W引发的每次爆炸附带1点真实伤害",
+          "short_description": "W引发的每次爆炸附带1点真实伤害",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "blast_true_damage": 1
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 3,
+          "display": "魂灵II",
+          "description": "W引发的每次爆炸附带2点真实伤害",
+          "short_description": "W引发的每次爆炸附带2点真实伤害",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "blast_true_damage": 2
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "kind": "single",
+      "max_direct_drop_level": 1,
+      "tags": [
+        "机制",
+        "破防",
+        "攻击"
+      ],
+      "base_weight": 1,
+      "series_id": "sk_heartpiercer",
+      "character": "skull",
+      "name": "穿心",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 2,
+          "display": "穿心",
+          "description": "碎骨攻击破防敌人时无视其法术抗性",
+          "short_description": "碎骨攻击破防敌人时无视其法术抗性",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "broken_magic_ignore": 1
           }
         }
       ],

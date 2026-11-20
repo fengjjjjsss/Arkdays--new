@@ -46,6 +46,7 @@ const STATE_LAST_CHANCE_SECONDS: float = 1.2 ## 只在最后1.2秒开放队友�
 @onready var lifetime_timer: Timer = $LifetimeTimer
 
 # ——— 运行时状态 ———
+var lifetime_scale: float = 1.0 ## 生成方指定的本实例寿命倍率，不修改共享场景与道具配置。
 ## 是否已进入闪烁阶段（快消失时的警告闪烁）
 var is_expiring: bool = false
 var _support_blocked: bool = false ## Ineffective support stays visible with a blinking cue.
@@ -67,6 +68,7 @@ func _ready() -> void:
 	lifetime_timer.timeout.connect(_on_lifetime_timer_timeout)
 	lifetime_timer.one_shot = true  # 只触发一次
 	if lifetime_timer.wait_time > 0.0:
+		lifetime_timer.wait_time *= maxf(lifetime_scale, 0.01)
 		lifetime_timer.start()
 
 	_set_blink_enabled(false)  # 初始不闪烁

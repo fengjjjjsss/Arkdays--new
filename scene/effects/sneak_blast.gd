@@ -41,6 +41,7 @@ func _apply() -> void:
 		if global_position.distance_to(enemy.global_position) > radius:
 			continue
 		enemy._take_damage(damage, owner, &"explosion", false, W_BOX_EFFECTS.blast_defense_scale(owner, enemy))
+		W_BOX_EFFECTS.soul_hit(enemy, owner)
 		## 赏金（W）：爆炸击杀留痕（奇袭小爆炸也是 W 的爆炸）
 		if enemy.is_dead and enemy.kill_credit() == owner:
 			kills += 1

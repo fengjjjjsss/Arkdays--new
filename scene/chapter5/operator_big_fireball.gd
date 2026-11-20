@@ -99,6 +99,8 @@ func explode() -> void:
 		var shielded: bool = AFFLICTIONS.shielded(node)
 		if target_team == &"enemy":
 			strike_enemy(node, damage, source)
+			if node is Enemy:
+				(load("res://scene/combat/w_box_effects.gd") as Script).soul_hit(node, source if source is Player else null)
 			if node.get("is_dead") == true and node.has_method("kill_credit") and node.call("kill_credit") == source:
 				kills += 1
 		elif is_instance_valid(source) and source.has_method("_hit_unit") and source.get("is_dead") != true:

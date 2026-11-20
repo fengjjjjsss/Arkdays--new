@@ -32,6 +32,7 @@ func _detonate() -> void:
 		var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, enemy.global_position, 1)
 		if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			W_BOX_EFFECTS.hit_basic(self, enemy, shooter, damage, &"explosion", W_BOX_EFFECTS.blast_defense_scale(shooter, enemy))
+			W_BOX_EFFECTS.soul_hit(enemy, shooter)
 			if enemy.is_dead and enemy.kill_credit() == shooter:
 				kills += 1
 	W_BOX_EFFECTS.reward_explosion(shooter, kills)

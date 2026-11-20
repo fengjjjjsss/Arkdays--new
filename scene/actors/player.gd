@@ -1529,21 +1529,22 @@ func try_place_time_bomb() -> bool:
 
 
 ## 实体创建供主动放置和套娃共用，部署时快照当前盒子参数。
-func _spawn_clown_box(scene: Node, drop_point: Vector2, allow_attachment: bool) -> void:
+func _spawn_clown_box(scene: Node, drop_point: Vector2, allow_attachment: bool, is_nested: bool = false) -> void:
 	var bomb: Node2D = load("res://scene/effects/w_time_bomb.gd").new() as Node2D
 	bomb.set("source", self)
 	bomb.set("shrapnel_count", int(GameState.get_role_series_stat("w", "shrapnel", "shrapnel_count")))
 	var arts: int = GameState.get_effect_level("w", "w_arts_infusion")
 	bomb.set("arts_level", arts)
 	## 白色引线：盒子开启时间缩短，至少保留0.5秒。
-	bomb.set("fuse", maxf(0.5, (4.0 if arts > 0 else 3.0) - GameState.get_role_series_stat("w", "white_fuse", "fuse_time_reduction")))
+	var nested_delay: float = GameState.get_role_series_stat("w", "nested_box", "nested_fuse_penalty") if is_nested else 0.0
+	bomb.set("fuse", maxf(0.5, (4.0 if arts > 0 else 3.0) - GameState.get_role_series_stat("w", "white_fuse", "fuse_time_reduction")) + nested_delay)
 	bomb.set("center_stealth", GameState.get_effect_level("w", "w_surprise") >= 3)
 	bomb.set("afterwave_attack_scale", 0.75 if GameState.get_effect_level("w", "w_aftermath") >= 2 else 1.0)
 	## 惊喜系列参数：I 才有盒子（半径 60%）、II 半径回满并 +1 伤害、
 	## III 半径升到基础值的117% 且爆炸施加破防、IV 再 +1 且连续 3 段伤害。
 	var surprise_level: int = GameState.get_effect_level("w", "w_surprise")
 	bomb.set("radius", _time_bomb_spawn_radius())
-	bomb.set("damage", 3.0 + GameState.get_damage_bonus("w") + GameState.get_effect_stat("w", "blast_damage"))
+	bomb.set("damage", 3.0 + GameState.get_damage_bonus("w") + GameState.get_effect_stat("w", "blast_damage") - GameState.get_role_series_stat("w", "shock", "box_damage_penalty"))
 	bomb.set("break_levels", int(round(GameState.get_effect_stat("w", "blast_break_levels"))) if surprise_level > 0 else 0)
 	bomb.set("hits", maxi(1, int(round(GameState.get_effect_stat("w", "blast_hits")))) if surprise_level > 0 else 1)
 	## 震荡（爆炸晕眩）与余波（爆炸后减速区）都是"有没有 惊喜"无关的独立效果
@@ -1578,7 +1579,7 @@ func spawn_nested_boxes(point: Vector2) -> void:
 	for index: int in range(count):
 		if GameState.get_effect_level("w", "w_wacky_gun") > 0 and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
 			break
-		_spawn_clown_box(scene, point, false)
+		_spawn_clown_box(scene, point, false, true)
 
 
 ## 小丑盒子投放点：默认脚下；SquadActor 在揭瓦台上改为准心，返回非有限值表示本次不能投放。

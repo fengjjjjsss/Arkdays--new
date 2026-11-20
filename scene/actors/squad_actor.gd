@@ -71,6 +71,7 @@ var prey_id: int = 0 ## 追猎：当前「猎物」的实例 id（0 = 没有）
 var next_dodge_scale: float = 1.0 ## 余势：下一次翻滚的距离倍率
 var kill_speed_bonus: float = 0.0 ## 收刀：击杀后的移速加成
 var kill_speed_left: float = 0.0 ## 收刀剩余时间
+var stolen_defense_bonus: float = 0.0 ## 尖锋II本房间偷取的防御；不带入下一房。
 var execution_crit_penalty_left: float = 0.0 ## 处决后普通暴击率短暂下降。
 var temporary_blood_shield: float = 0.0 ## 血盾实际尚未消耗的临时点数。
 var temporary_blood_shield_left: float = 0.0 ## 临时血盾剩余寿命。
@@ -423,6 +424,7 @@ func capture_role_state() -> Dictionary:
 
 ## Restore the true room-entry stock against the current shared capacity.
 func restore_role_state(state: Dictionary) -> void:
+	stolen_defense_bonus = 0.0
 	if role_id == "w":
 		super.restore_role_state(state)
 	else:
@@ -716,6 +718,7 @@ func revive(hp: float = 1.0) -> void:
 
 ## 测试重置还原生命、闪避和形态。
 func reset_member() -> void:
+	stolen_defense_bonus = 0.0
 	_reset_blade_effects()
 	if role_id == "w":
 		_w_leave_platform()
@@ -816,7 +819,8 @@ func get_normal_attack_interval() -> float:
 ## 当前每次近战伤害，突刺期间额外+1，供结算与AI共用。
 func get_attack_damage() -> float:
 	var base: float = sprint_damage if sprint_time_left > 0.0 else melee_damage
-	return base + _ks_stat("unscathed", "unscathed_damage") * get_unscathed_multiplier() + GameState.get_damage_bonus(effect_role()) + GameState.get_challenger_damage(effect_role()) + temp_damage_bonus + (1 if attack_override == AttackOverride.THRUST else 0)
+	var penalty: float = _ks_stat("assassin", "nonstealth_attack_penalty") if not status.is_stealthed() else 0.0
+	return maxf(0.0, base + _ks_stat("unscathed", "unscathed_damage") * get_unscathed_multiplier() + GameState.get_damage_bonus(effect_role()) + GameState.get_challenger_damage(effect_role()) + temp_damage_bonus + (1 if attack_override == AttackOverride.THRUST else 0) - penalty)
 
 ## 近战结算的防御系数：只有碎骨的穿甲弹会无视部分防御，其余角色完全遵守。
 func get_defense_scale() -> float:
@@ -1129,8 +1133,8 @@ func _attack_enemy(enemy: Enemy) -> void:
 	## 裂伤只读命中前已存在的流血，首次施加的这一刀不追溯加成。
 	var pre_bleed: bool = enemy.has_bleed()
 	var intercept_bonus: float = intercept_bonus_damage if intercept_bonus_left > 0.0 else 0.0
-	var bleed_bonus: float = _ks_stat("laceration", "bleed_melee_bonus") if pre_bleed else 0.0
-	var damage: float = (get_attack_damage() + damage_bonus_flat + intercept_bonus + bleed_bonus) * _attack_charge_multiplier * multiplier
+	var bleed_bonus: float = _ks_stat("laceration", "bleed_melee_bonus") if pre_bleed else -_ks_stat("laceration", "unbled_melee_penalty")
+	var damage: float = maxf(0.0, get_attack_damage() + damage_bonus_flat + intercept_bonus + bleed_bonus) * _attack_charge_multiplier * multiplier
 	var initial_break: bool = _melee_initial_break_ready(enemy)
 	var receipt: int = enemy.damage_receipt_serial
 	_deal_melee_damage(enemy, damage, is_crit)
@@ -1833,18 +1837,32 @@ func get_dodge_recharge_duration() -> float:
 	return maxf(0.3, (1.0 if sprint_time_left > 0.0 else 2.0) - GameState.get_recharge_reduction(effect_role()) - dodge_cd_discount_left + penalty) * GameState.skill_cooldown_multiplier(effect_role())
 
 
-## 血刃强化期间近战转法术，暴击忽略法抗；其余近战继续扣防御。
+## 行刑优先走真伤；尖锋先判低伤归零，再按物理/法术入口结算。
 func _deal_melee_damage(enemy: Enemy, amount: float, is_crit: bool, execution: bool = false) -> void:
 	var target_broken: bool = enemy.has_defense_break()
-	if is_blood_blade_empowered() and _ks_stat("blood_blade", "buff_melee_spell") > 0.0:
+	var true_execution: bool = execution and _ks_stat("execution", "execution_true_damage") > 0.0
+	var sharp: bool = is_crit and _ks_stat("sharp_edge", "crit_defense_gate") > 0.0
+	var defense: float = enemy.get_defense()
+	if sharp and not true_execution and amount < defense:
+		return
+	var receipt: int = enemy.damage_receipt_serial
+	var previous_attack: int = CollectibleCombat.begin_basic_attack(self)
+	if true_execution:
+		enemy._take_damage(amount, self, &"true", true)
+	elif is_blood_blade_empowered() and _ks_stat("blood_blade", "buff_melee_spell") > 0.0:
 		var penetration: float = _ks_stat("blood_blade", "crit_magic_penetration") if is_crit else 0.0
-		var previous_attack: int = CollectibleCombat.begin_basic_attack(self)
-		enemy.call("take_spell_damage", amount, self, penetration)
-		CollectibleCombat.end_basic_attack(previous_attack)
+		enemy.take_spell_damage(amount, self, penetration)
 	else:
-		var previous_attack: int = CollectibleCombat.begin_basic_attack(self)
-		enemy._take_damage(amount, self, &"execution" if execution else &"direct", false, get_defense_scale())
-		CollectibleCombat.end_basic_attack(previous_attack)
+		var scale: float = get_defense_scale()
+		if sharp and defense > 0.0:
+			scale = maxf(0.0, scale - _ks_stat("sharp_edge", "crit_defense_ignore") / defense)
+		enemy._take_damage(amount, self, &"execution" if execution else &"direct", false, scale)
+	CollectibleCombat.end_basic_attack(previous_attack)
+	if enemy.damage_receipt_serial == receipt:
+		return
+	if sharp:
+		var remaining: float = maxf(0.0, _ks_stat("sharp_edge", "defense_steal_cap") - stolen_defense_bonus)
+		stolen_defense_bonus += enemy.steal_defense(minf(remaining, _ks_stat("sharp_edge", "crit_defense_steal")))
 	if is_crit:
 		_on_critical_melee_hit(enemy, target_broken)
 
@@ -1862,7 +1880,7 @@ func _on_critical_melee_hit(enemy: Enemy, was_broken: bool) -> void:
 
 ## 狼牙自身破防实际降低物防，不影响法抗；C027 惩罚在下限截断之后减去，不被隐藏。
 func get_defense() -> float:
-	return maxf(0.0, GameState.get_defense_bonus(effect_role()) - float(status.defense_reduction())) - GameState.collectible_defense_penalty(effect_role())
+	return maxf(0.0, GameState.get_defense_bonus(effect_role()) + stolen_defense_bonus - float(status.defense_reduction())) - GameState.collectible_defense_penalty(effect_role())
 
 
 ## 弑君者翻滚为当前充能格补上 C021 时间（不超过本格所需），其余角色沿用父类。

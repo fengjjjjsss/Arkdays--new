@@ -522,7 +522,7 @@ func _laceration_level_two() -> void:
 	_check(bool(_gs.call("grant_effect", "ks_laceration_2")), "授予裂伤II")
 	var enemy: Node2D = _spawn_basic(_ks.global_position + Vector2(16, 0))
 	var first: float = _swing_until_hit(enemy)
-	_check(is_equal_approx(first, _melee(enemy)) and _ticks(enemy) == 5, "II 首刀不追溯+0.5，施加5跳")
+	_check(is_equal_approx(first, _melee(enemy, -0.5)) and _ticks(enemy) == 5, "II 首刀扣0.5且不追溯流血加成，施加5跳")
 	_tick(enemy, 0.55)
 	var beat: float = float(enemy.get("_bleed_next_tick"))
 	var second: float = _swing_until_hit(enemy)

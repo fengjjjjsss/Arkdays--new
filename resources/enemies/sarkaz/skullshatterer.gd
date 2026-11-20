@@ -668,5 +668,5 @@ func _target_action_locked() -> bool:
 
 
 ## 二阶段开始获得一点防御，首阶段遵守普通/精英基类设定。
-func get_defense() -> float:
-	return 1 if _boss_phase >= 1 else super.get_defense()
+func get_defense_before_theft() -> float:
+	return 1 if _boss_phase >= 1 else super.get_defense_before_theft()

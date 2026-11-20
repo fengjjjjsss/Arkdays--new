@@ -787,8 +787,21 @@ func _update_external_slow(delta: float) -> void:
 		external_slow_multiplier = 1.0
 
 
+## 本房间被尖锋偷取的防御，不影响破防等级与法抗。
+var stolen_defense: float = 0.0
+
+## 只转移当前剩余防御；低防目标不会凭空给攻击者增加防御。
+func steal_defense(amount: float) -> float:
+	var taken: float = minf(maxf(amount, 0.0), get_defense())
+	stolen_defense += taken
+	return taken
+
 ## 精英具备一点防御；Boss可按阶段覆盖；破防按等级扣减，下限 0（文档附录 A5，无等级上限）。
 func get_defense() -> float:
+	return maxf(0.0, get_defense_before_theft() - stolen_defense)
+
+## 防御偷取前的当前防御，派生敌人只覆盖此入口。
+func get_defense_before_theft() -> float:
 	var base: float = 0.0
 	if is_elite:
 		base = 1
@@ -805,12 +818,18 @@ func get_magic_resistance() -> float:
 func resolve_received_damage(amount: float, damage_kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0, source: Object = null) -> float:
 	if amount <= 0.0:
 		return 0.0
+	## 真伤在弱点与转法术之前结算，避免被法抗重新扣减。
+	if damage_kind == &"true":
+		return amount
+	var state: Node = _bounty_state()
+	var pierces_magic: bool = is_instance_valid(source) and source.has_method("effect_role") and str(source.call("effect_role")) == "skull" and has_defense_break() and state != null and float(state.call("get_role_series_stat", "skull", "heartpiercer", "broken_magic_ignore")) > 0.0
+	var resistance: float = 0.0 if pierces_magic else get_magic_resistance()
 	## 赤霄·鞘选择有利的减伤结算，保留原伤害类型供击杀和效果归因。
 	if is_instance_valid(source) and CollectibleCatalog.has_owned("C066") and CollectibleCombat.is_controlled_member(source):
 		var physical: float = amount if ignore_defense else maxf(0.5, amount - get_defense() * defense_scale)
-		return maxf(physical, CombatRules.damage_after_magic_resistance(amount, get_magic_resistance()))
+		return maxf(physical, CombatRules.damage_after_magic_resistance(amount, resistance))
 	if damage_kind == &"spell":
-		return CombatRules.damage_after_magic_resistance(amount, get_magic_resistance())
+		return CombatRules.damage_after_magic_resistance(amount, resistance)
 	return amount if ignore_defense else maxf(0.5, amount - get_defense() * defense_scale)
 
 
@@ -1120,6 +1139,7 @@ func _apply_explosion_damage() -> void:
 			## 敌方自爆连锁保留击杀归因，但不是队伍攻击事件（不触发 C023-C025）
 			CollectibleCombat.begin_suppressed()
 			(body as Enemy)._take_damage(blast, credited_source, &"explosion")
+			(load("res://scene/combat/w_box_effects.gd") as Script).soul_hit(body as Enemy, credited_source)
 			CollectibleCombat.end_suppressed()
 
 
@@ -1171,7 +1191,7 @@ func _spawn_boss_pickups(drop_position: Vector2) -> void:
 
 
 ## 掉落按 drop_weight 加权随机；position 由死亡回调在释放前捕获（默认取当前位置）。
-## 赏金（碎骨）在这里加概率，III 级再掷一次"双份"。
+## 赏金额外概率使用同一次掉落掷骰判定，基础自然掉落不受存在时间负面影响。
 ## 基础掉率先乘房间／编队倍率（第四、五层微调、博士接管减半），再加赏金与藏品加成。
 func _try_drop_pickup(drop_position: Vector2 = Vector2(INF, INF)) -> void:
 	if bool(get_meta(&"jackpot_elite", false)):
@@ -1186,8 +1206,11 @@ func _try_drop_pickup(drop_position: Vector2 = Vector2(INF, INF)) -> void:
 		return
 	if config.pickup_drop_configs.is_empty():
 		return
-	var chance: float = clampf(CollectibleCatalog.drop_chance(config.pickup_drop_chance * _room_drop_scale() * CrisisLevel.pickup_drop_scale() + _bounty_drop_bonus()), 0.0, 1.0)
-	if randf() > chance:
+	var base: float = config.pickup_drop_chance * _room_drop_scale() * CrisisLevel.pickup_drop_scale()
+	var natural_chance: float = CollectibleCatalog.drop_chance(base)
+	var chance: float = CollectibleCatalog.drop_chance(base + _bounty_drop_bonus())
+	var roll: float = randf()
+	if roll > chance:
 		return
 	var chosen_config: PickupConfig = _roll_drop_config()
 	var tree: SceneTree = get_tree()
@@ -1196,20 +1219,22 @@ func _try_drop_pickup(drop_position: Vector2 = Vector2(INF, INF)) -> void:
 		return
 	# 调用方可能已经 queue_free：用捕获的坐标，别在释放后读 global_position
 	var drop_point: Vector2 = global_position if drop_position.x == INF else drop_position
-	_spawn_drop(chosen_config, spawn_parent, drop_point)
+	var lifetime_scale: float = _bounty_lifetime_scale() if roll > natural_chance else 1.0
+	_spawn_drop(chosen_config, spawn_parent, drop_point, lifetime_scale)
 	var double_chance: float = _bounty_double_chance()
 	if double_chance > 0.0 and randf() < double_chance:
 		## 双份：同一份道具再来一个，位置错开 10px 免得完全重叠看不出来
-		_spawn_drop(chosen_config, spawn_parent, drop_point + Vector2(10.0, 0.0))
+		_spawn_drop(chosen_config, spawn_parent, drop_point + Vector2(10.0, 0.0), _bounty_lifetime_scale())
 
 
 ## 生成一份掉落道具（掉落只有这一处实现，赏金的"双份"复用它）。
-func _spawn_drop(chosen_config: PickupConfig, spawn_parent: Node, point: Vector2) -> void:
+func _spawn_drop(chosen_config: PickupConfig, spawn_parent: Node, point: Vector2, lifetime_scale: float = 1.0) -> void:
 	var pickup_scene: PackedScene = preload("res://scene/pickup.tscn")
 	var pickup: Pickup = pickup_scene.instantiate() as Pickup
 	if pickup == null:
 		return
 	pickup.config = chosen_config
+	pickup.lifetime_scale = lifetime_scale
 	spawn_parent.add_child(pickup)
 	pickup.global_position = point
 
@@ -1227,6 +1252,15 @@ func _bounty_drop_bonus() -> float:
 	if gs == null or not _bounty_eligible():
 		return 0.0
 	return float(gs.call("get_role_series_stat", _bounty_role(), "bounty", "drop_chance_bonus"))
+
+
+## 仅缩短赏金额外生成的掉落；III去除负面，缺省参数也维持原寿命。
+func _bounty_lifetime_scale() -> float:
+	var gs: Node = _bounty_state()
+	if gs == null or not _bounty_eligible():
+		return 1.0
+	var scale: float = float(gs.call("get_role_series_stat", _bounty_role(), "bounty", "bounty_lifetime_scale"))
+	return scale if scale > 0.0 else 1.0
 
 
 func _bounty_double_chance() -> float:

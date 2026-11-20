@@ -83,6 +83,8 @@ func strike(attacker: Object) -> bool:
 			continue
 		if global_position.distance_to(enemy.global_position) <= radius:
 			enemy.call("_take_damage", damage, source, &"explosion")
+			if enemy is Enemy:
+				(load("res://scene/combat/w_box_effects.gd") as Script).soul_hit(enemy, source)
 	CollectibleCombat.end_suppressed()
 	queue_redraw()
 	return true

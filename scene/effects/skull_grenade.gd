@@ -131,6 +131,7 @@ func _apply_explosion() -> void:
 			enemy.take_spell_damage(damage, source if is_instance_valid(source) else null, magic_ignore)
 		else:
 			enemy._take_damage(damage, source if is_instance_valid(source) else null, damage_kind, false, defense_scale)
+		W_BOX_EFFECTS.soul_hit(enemy, owner)
 		accepted = accepted or enemy.damage_receipt_serial != receipt
 		if enemy.is_dead and owner != null and enemy.kill_credit() == owner:
 			kills += 1

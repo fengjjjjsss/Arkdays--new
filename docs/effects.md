@@ -11,218 +11,223 @@
 ## 全局元数据
 
 ```json
-{"_schema":{"note":"由 _tools/data/build_effects_json.py 生成；名称、描述、稀有度和参数只改 docs/effects.md，禁止手改本文件。","stage_index":{"chapter1":1,"chapter2":2,"trio_joined":3,"trio_mid":4,"late":5,"final":6},"level_fields":["level","rarity","display","description","short_description","min_stage","pool_enabled","allowed_pool_types","stats","min_chapter","min_crisis"],"series_fields":["series_id","character","name","kind","max_direct_drop_level","tags","base_weight","allowed_pool_types","levels","min_chapter","requires","excludes"],"stat_keys":["ambush_dismount_stealth_seconds","ambush_negate_damage","ambush_stealth_seconds","attached_damage_scale","blade_attack_penalty","blade_range_bonus","blast_break_levels","blast_center_stealth_seconds","blast_damage","blast_defense_ignore","blast_hits","blast_radius_scale","bleed_harvest_cooldown","bleed_melee_bonus","bleed_seconds","bleed_tick_damage","box_blocks_gun","box_limit","box_recharge_penalty","break_clears_platform_cd","break_levels","break_platform_reset_interval","break_slow_multiplier","break_slow_seconds","break_spell_burst","buff_melee_spell","buff_roll_recharge_penalty","burn_kill_field_seconds","capacity","chain_grenade_on_break_death","challenger_crit_chance","challenger_damage","charge_damage_per_stack","charge_max_stacks","charge_speed_scale","crit_blast_radius_scale","crit_break_stun","crit_chance_bonus","crit_chance_vs_break","crit_damage_bonus","crit_hit_break_up","crit_kill_dodge_scale","crit_kill_heal","crit_kills","crit_magic_penetration","crit_stab_knockback","crit_stab_stun_seconds","damage","damage_flat","damage_scale","decoy_damageable","decoy_hit_interval","decoy_hp_bonus","decoy_limit","decoy_radius","decoy_seconds","defense","deflect_level","detonation_delay","dismount_dodge_seconds","dismount_recharge_bonus","dismount_recharge_seconds","dismount_suppression_seconds","dodge_cd_discount","dodge_crit_chance","dodge_crit_damage","dodge_stun_seconds","double_drop_chance","drop_chance_bonus","dud_bayonet_push","dud_drop_chance","elevated_bullet_ignores_obstacles","elevated_defense_penalty","elevated_dodge_chance","elevated_fire_bonus","elevated_magic_resistance_penalty","elevated_recharge_penalty","enemy_move_bonus","execution_chain","execution_chain_scale","execution_crit_penalty","execution_crit_penalty_seconds","execution_threshold","explosion_cap","explosion_heal","explosion_kills","explosive_target_bias","field_attack_speed_scale","field_seconds","fixation_fire_bonus","fixation_hits","fixation_other_damage_scale","fixation_transfer","fuse_bullet_radius","fuse_hits_required","fuse_time_reduction","grenade_bayonet_crit_chance","grenade_bayonet_crit_damage","grenade_bounce","grenade_break_up","grenade_damage_bonus","grenade_radius_penalty","grenade_recharge_penalty","handoff","high_ground_delay","high_ground_radius","hook_range","hunt_ground_auto_collect","hunt_ground_pull","hunt_ground_radius","hunt_ground_seconds","intercept_bonus_seconds","intercept_cooldown","intercept_damage_bonus","intercept_windup_delay","jackpot_elite_chance","jackpot_elite_drop_count","jackpot_pool_size","kill_extend_seconds","kill_speed_bonus","kill_speed_seconds","landing_attack_scale","landing_knockback","last_stand_seconds","lift_seconds","low_hp_dodge_scale","low_hp_protection_scale","magic_ignore","magic_resistance","magic_shred_per_second","magic_shred_seconds","melee_attack_penalty","mercenary_hp_cap","mercenary_hp_per_ingot","mercenary_speed_cap","mercenary_speed_per_ingot","move_speed_bonus","multi_hit_threshold","nested_chance","nested_double_chance","pickup_radius_bonus","pickup_share_forms","pickup_share_radius","pickup_share_scale","pilfer_radius","platform_cd","prey_chain","prey_enrage","prey_on_roll","prey_stealth_seconds","rally_extra_members","rally_hp_bonus","rally_speed_bonus","random_projectiles","recharge","recycle_radius","redeploy_fire_bonus","redeploy_fire_seconds","redeploy_grenade_radius_scale","redeploy_grenade_refund","relay_kingslayer","relay_protection_seconds","relay_recharge_scale","relay_skull","repair_kills","repair_shield","rescue_duration_scale","roll_distance_scale","roll_knockback","roll_speed_scale","rooftop_platform_cd","rooftop_stealth_cooldown","rooftop_stealth_radius","scavenge_radius_bonus","scavenge_seconds","self_break_up","shield_max","shield_on_crit_kill","shrapnel_count","slow_multiplier","sneak_shot_chance","sneak_shot_damage","sneak_shot_radius","spell_damage","spell_grenade","spell_melee","squad_stealth_seconds","stab_damage_bonus","stab_kill_cd","stab_kill_charge","stab_radius_bonus","stealth_crit_chance","stealth_crit_damage","stealth_damage","stealth_extend_seconds","stealth_fire_rate_scale","stealth_seconds","stun_end_chance","stun_refresh_radius","stun_seconds","substitute_chance","substitute_lethal","substitute_share","support_allies","support_center_stun_seconds","support_proc_chance","suppress_enrage_seconds","suppression_blocks_gun","swap_cooldown","taunt_radius","taunt_seconds","temporary_shield_seconds","thorns_damage","thorns_spell","unscathed_crit_chance","unscathed_damage","unscathed_dual_scale","unscathed_seconds","unscathed_shield_trigger","weaken_freezes_break","weaken_seconds","withdrawal_grenade_refund","withdrawal_grenade_window","withdrawal_interval"],"notes":"同系列只保留最高等级。Lv4须请求携带资格，无投放上限。三角色共池；UI以 character_names + label_separator 组成『角色·效果』。"},"characters":["w","kingslayer","skull","misha"],"character_names":{"w":"W","kingslayer":"弑君者","skull":"碎骨","misha":"米莎"},"label_separator":"·","rarity_rates":{"chapter1":{"1":85,"2":15,"3":0,"4":0},"chapter2":{"1":65,"2":33,"3":2,"4":0},"trio_joined":{"1":45,"2":50,"3":5,"4":0},"trio_mid":{"1":30,"2":62,"3":8,"4":0},"late":{"1":18,"2":72,"3":10,"4":0},"final":{"1":10,"2":72,"3":18,"4":0}},"rarity_rates_design_reference":{"chapter1":{"1":75,"2":25,"3":0,"4":0},"chapter2":{"1":55,"2":35,"3":10,"4":0},"trio_joined":{"1":35,"2":45,"3":20,"4":0},"trio_mid":{"1":20,"2":45,"3":35,"4":0},"late":{"1":10,"2":35,"3":45,"4":10},"final":{"1":5,"2":25,"3":50,"4":20}}}
+{"_schema":{"note":"由 _tools/data/build_effects_json.py 生成；名称、描述、稀有度和参数只改 docs/effects.md，禁止手改本文件。","stage_index":{"chapter1":1,"chapter2":2,"trio_joined":3,"trio_mid":4,"late":5,"final":6},"level_fields":["level","rarity","display","description","short_description","min_stage","pool_enabled","allowed_pool_types","stats","min_chapter","min_crisis"],"series_fields":["series_id","character","name","kind","max_direct_drop_level","tags","base_weight","allowed_pool_types","levels","min_chapter","requires","excludes"],"stat_keys":["ambush_dismount_stealth_seconds","ambush_negate_damage","ambush_stealth_seconds","attached_damage_scale","blade_attack_penalty","blade_range_bonus","blast_break_levels","blast_center_stealth_seconds","blast_damage","blast_defense_ignore","blast_hits","blast_radius_scale","blast_true_damage","bleed_harvest_cooldown","bleed_melee_bonus","bleed_seconds","bleed_tick_damage","bounty_lifetime_scale","box_blocks_gun","box_damage_penalty","box_limit","box_recharge_penalty","break_clears_platform_cd","break_levels","break_platform_reset_interval","break_slow_multiplier","break_slow_seconds","break_spell_burst","broken_magic_ignore","buff_melee_spell","buff_roll_recharge_penalty","burn_kill_field_seconds","capacity","chain_grenade_on_break_death","challenger_crit_chance","challenger_damage","charge_damage_per_stack","charge_max_stacks","charge_speed_scale","crit_blast_radius_scale","crit_break_stun","crit_chance_bonus","crit_chance_vs_break","crit_damage_bonus","crit_defense_gate","crit_defense_ignore","crit_defense_steal","crit_hit_break_up","crit_kill_dodge_scale","crit_kill_heal","crit_kills","crit_magic_penetration","crit_stab_knockback","crit_stab_stun_seconds","damage","damage_flat","damage_scale","decoy_damageable","decoy_hit_interval","decoy_hp_bonus","decoy_limit","decoy_radius","decoy_seconds","defense","defense_steal_cap","deflect_level","detonation_delay","dismount_dodge_seconds","dismount_recharge_bonus","dismount_recharge_seconds","dismount_suppression_seconds","dodge_cd_discount","dodge_crit_chance","dodge_crit_damage","dodge_stun_seconds","double_drop_chance","drop_chance_bonus","dud_bayonet_push","dud_drop_chance","elevated_bullet_ignores_obstacles","elevated_defense_penalty","elevated_dodge_chance","elevated_fire_bonus","elevated_fire_penalty","elevated_magic_resistance_penalty","elevated_recharge_penalty","enemy_move_bonus","execution_chain","execution_chain_scale","execution_crit_penalty","execution_crit_penalty_seconds","execution_threshold","execution_true_damage","explosion_cap","explosion_heal","explosion_kills","explosive_target_bias","field_attack_speed_scale","field_seconds","fixation_fire_bonus","fixation_hits","fixation_other_damage_scale","fixation_transfer","fuse_bullet_radius","fuse_hits_required","fuse_time_reduction","grenade_bayonet_crit_chance","grenade_bayonet_crit_damage","grenade_bounce","grenade_break_up","grenade_damage_bonus","grenade_radius_penalty","grenade_recharge_penalty","handoff","high_ground_delay","high_ground_radius","hook_range","hunt_ground_auto_collect","hunt_ground_pull","hunt_ground_radius","hunt_ground_seconds","intercept_bonus_seconds","intercept_cooldown","intercept_damage_bonus","intercept_windup_delay","jackpot_elite_chance","jackpot_elite_drop_count","jackpot_pool_size","kill_extend_seconds","kill_speed_bonus","kill_speed_seconds","landing_attack_scale","landing_knockback","last_stand_seconds","lift_seconds","low_hp_dodge_scale","low_hp_protection_scale","magic_ignore","magic_resistance","magic_shred_per_second","magic_shred_seconds","melee_attack_penalty","mercenary_hp_cap","mercenary_hp_per_ingot","mercenary_speed_cap","mercenary_speed_per_ingot","move_speed_bonus","multi_hit_threshold","nested_chance","nested_double_chance","nested_fuse_penalty","nonstealth_attack_penalty","pickup_radius_bonus","pickup_share_forms","pickup_share_radius","pickup_share_scale","pilfer_radius","platform_cd","prey_chain","prey_enrage","prey_on_roll","prey_stealth_seconds","rally_extra_members","rally_hp_bonus","rally_speed_bonus","random_projectiles","recharge","recycle_radius","redeploy_fire_bonus","redeploy_fire_seconds","redeploy_grenade_radius_scale","redeploy_grenade_refund","relay_kingslayer","relay_protection_seconds","relay_recharge_scale","relay_skull","repair_kills","repair_shield","rescue_duration_scale","roll_distance_scale","roll_knockback","roll_speed_scale","rooftop_platform_cd","rooftop_stealth_cooldown","rooftop_stealth_radius","scavenge_radius_bonus","scavenge_seconds","self_break_up","shield_max","shield_on_crit_kill","shrapnel_count","slow_multiplier","sneak_shot_chance","sneak_shot_damage","sneak_shot_radius","spell_damage","spell_grenade","spell_melee","squad_stealth_seconds","stab_damage_bonus","stab_kill_cd","stab_kill_charge","stab_radius_bonus","stealth_crit_chance","stealth_crit_damage","stealth_damage","stealth_extend_seconds","stealth_fire_rate_scale","stealth_seconds","stun_end_chance","stun_refresh_radius","stun_seconds","substitute_chance","substitute_lethal","substitute_share","support_allies","support_center_stun_seconds","support_proc_chance","suppress_enrage_seconds","suppression_blocks_gun","swap_cooldown","taunt_radius","taunt_seconds","temporary_shield_seconds","thorns_damage","thorns_spell","unbled_melee_penalty","unscathed_crit_chance","unscathed_damage","unscathed_dual_scale","unscathed_seconds","unscathed_shield_trigger","weaken_freezes_break","weaken_seconds","withdrawal_grenade_refund","withdrawal_grenade_window","withdrawal_interval"],"notes":"同系列只保留最高等级。Lv4须请求携带资格，无投放上限。三角色共池；UI以 character_names + label_separator 组成『角色·效果』。"},"characters":["w","kingslayer","skull","misha"],"character_names":{"w":"W","kingslayer":"弑君者","skull":"碎骨","misha":"米莎"},"label_separator":"·","rarity_rates":{"chapter1":{"1":85,"2":15,"3":0,"4":0},"chapter2":{"1":65,"2":33,"3":2,"4":0},"trio_joined":{"1":45,"2":50,"3":5,"4":0},"trio_mid":{"1":30,"2":62,"3":8,"4":0},"late":{"1":18,"2":72,"3":10,"4":0},"final":{"1":10,"2":72,"3":18,"4":0}},"rarity_rates_design_reference":{"chapter1":{"1":75,"2":25,"3":0,"4":0},"chapter2":{"1":55,"2":35,"3":10,"4":0},"trio_joined":{"1":35,"2":45,"3":20,"4":0},"trio_mid":{"1":20,"2":45,"3":35,"4":0},"late":{"1":10,"2":35,"3":45,"4":10},"final":{"1":5,"2":25,"3":50,"4":20}}}
 ```
 
 ## 系列表
 
-| 系列ID | 角色 | 系列名称 | 前置JSON | 扩展JSON |
+|系列ID|角色|系列名称|前置JSON|扩展JSON|
 |---|---|---|---|---|
-| w_attack | w | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0} |
-| w_defense | w | 防御 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0} |
-| w_magic_resistance | w | 法抗 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0} |
-| w_capacity | w | 扩容 | {"w_surprise":1} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| w_recharge | w | 充能 | {"w_surprise":1} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| w_shield | w | 厚盾 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0} |
-| w_surprise | w | 惊喜 | {} | {"kind":"core","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_shock | w | 震荡 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","晕眩","爆炸"],"base_weight":1.0} |
-| w_support_alpha | w | 支援阿尔法 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0} |
-| w_support_beta | w | 支援贝塔 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0} |
-| w_expert | w | 专家 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","防御"],"base_weight":1.0} |
-| w_sneak_shot | w | 奇袭 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0} |
-| w_bounty | w | 赏金 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0} |
-| w_jackpot | w | 大奖 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","资源"],"base_weight":1.0} |
-| w_decoy | w | 诱饵 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","召唤"],"base_weight":1.0} |
-| w_recycle | w | 回收 | {"w_surprise":1} | {"excludes":["w_shapeshift"],"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","资源"],"base_weight":1.0} |
-| w_aftermath | w | 余波 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","爆炸"],"base_weight":1.0} |
-| w_lightfoot | w | 轻装 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","位移"],"base_weight":1.0} |
-| w_fuse | w | 引信 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_smoke | w | 烟尘 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0} |
-| w_arts_infusion | w | 技艺灌注 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| w_relay | w | 接力 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_compatriots | w | 同胞 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
-| w_rooftop | w | 揭瓦 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","隐匿"],"base_weight":1.0} |
-| w_handoff | w | 交接 | {"w_rooftop":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
-| w_mercenary | w | 佣兵 | {"w_compatriots":1} | {"min_chapter":4,"min_layer":3,"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","经济"],"base_weight":1.0} |
-| w_white_fuse | w | 白色引线 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸"],"base_weight":1.0} |
-| ks_attack | kingslayer | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0} |
-| ks_defense | kingslayer | 防御 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0} |
-| ks_magic_resistance | kingslayer | 法抗 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0} |
-| ks_capacity | kingslayer | 扩容 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| ks_recharge | kingslayer | 充能 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| ks_shield | kingslayer | 厚盾 | {} | {"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0} |
-| ks_wolf_fang | kingslayer | 狼牙 | {} | {"kind":"core","max_direct_drop_level":1,"tags":["机制","破防","暴击"],"base_weight":1.0} |
-| ks_raid | kingslayer | 绕袭 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","暴击"],"base_weight":1.0} |
-| ks_exploit_alpha | kingslayer | 乘危阿尔法 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","晕眩","控制"],"base_weight":1.0} |
-| ks_exploit_beta | kingslayer | 乘危贝塔 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","破防","晕眩"],"base_weight":1.0} |
-| ks_assassin | kingslayer | 暗杀 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","隐匿","暴击"],"base_weight":1.0} |
-| ks_blood_shield | kingslayer | 血盾 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","护盾","暴击"],"base_weight":1.0} |
-| ks_counter | kingslayer | 防反 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","防御","控制"],"base_weight":1.0} |
-| ks_hunt | kingslayer | 追猎 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","隐匿","翻滚"],"base_weight":1.0} |
-| ks_last_stand | kingslayer | 孤注 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","防御"],"base_weight":1.0} |
-| ks_grace | kingslayer | 擦弹 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","翻滚","位移"],"base_weight":1.0} |
-| ks_sheath | kingslayer | 收刀 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","位移"],"base_weight":1.0} |
-| ks_provoke | kingslayer | 挑衅 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","控制","防御"],"base_weight":1.0} |
-| ks_momentum | kingslayer | 余势 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","翻滚","暴击"],"base_weight":1.0} |
-| ks_tread | kingslayer | 踏敌 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","翻滚","控制"],"base_weight":1.0} |
-| ks_blood_blade | kingslayer | 血刃 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| ks_intercept | kingslayer | 截击 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","控制"],"base_weight":1.0} |
-| ks_laceration | kingslayer | 裂伤 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| ks_usurp | kingslayer | 夺冕 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
-| ks_insight | kingslayer | 看破 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["纯数值","暴击"],"base_weight":1.0} |
-| ks_overcrit | kingslayer | 超会心 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["纯数值","暴击"],"base_weight":1.0} |
-| ks_raiders | kingslayer | 奇兵 | {"ks_usurp":1} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤","隐匿"],"base_weight":1.0} |
-| ks_bloodthirst | kingslayer | 噬血 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","暴击","治疗"],"base_weight":1.0} |
-| ks_quickstep | kingslayer | 闪身 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","位移"],"base_weight":1.0} |
-| ks_challenger | kingslayer | 挑战者 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","攻击","暴击"],"base_weight":1.0} |
+|w_attack|w|攻击|{}|{"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0}|
+|w_defense|w|防御|{}|{"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0}|
+|w_magic_resistance|w|法抗|{}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0}|
+|w_capacity|w|扩容|{"w_surprise":1}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0}|
+|w_recharge|w|充能|{"w_surprise":1}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0}|
+|w_shield|w|厚盾|{}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0}|
+|w_surprise|w|惊喜|{}|{"kind":"core","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0}|
+|w_shock|w|震荡|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","晕眩","爆炸"],"base_weight":1.0}|
+|w_support_alpha|w|支援阿尔法|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0}|
+|w_support_beta|w|支援贝塔|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿"],"base_weight":1.0}|
+|w_expert|w|专家|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","防御"],"base_weight":1.0}|
+|w_sneak_shot|w|奇袭|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0}|
+|w_bounty|w|赏金|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0}|
+|w_jackpot|w|大奖|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","资源"],"base_weight":1.0}|
+|w_decoy|w|诱饵|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","召唤"],"base_weight":1.0}|
+|w_recycle|w|回收|{"w_surprise":1}|{"excludes":["w_shapeshift"],"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","资源"],"base_weight":1.0}|
+|w_aftermath|w|余波|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","控制","爆炸"],"base_weight":1.0}|
+|w_lightfoot|w|轻装|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","位移"],"base_weight":1.0}|
+|w_fuse|w|引信|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0}|
+|w_smoke|w|烟尘|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","隐匿","爆炸"],"base_weight":1.0}|
+|w_arts_infusion|w|技艺灌注|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
+|w_relay|w|接力|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0}|
+|w_compatriots|w|同胞|{}|{"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0}|
+|w_rooftop|w|揭瓦|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","隐匿"],"base_weight":1.0}|
+|w_handoff|w|交接|{"w_rooftop":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0}|
+|w_mercenary|w|佣兵|{"w_compatriots":1}|{"min_chapter":4,"min_layer":3,"kind":"single","max_direct_drop_level":1,"tags":["机制","召唤","经济"],"base_weight":1.0}|
+|w_white_fuse|w|白色引线|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸"],"base_weight":1.0}|
+|ks_attack|kingslayer|攻击|{}|{"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0}|
+|ks_defense|kingslayer|防御|{}|{"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0}|
+|ks_magic_resistance|kingslayer|法抗|{}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0}|
+|ks_capacity|kingslayer|扩容|{}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0}|
+|ks_recharge|kingslayer|充能|{}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0}|
+|ks_shield|kingslayer|厚盾|{}|{"kind":"numeric","max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0}|
+|ks_wolf_fang|kingslayer|狼牙|{}|{"kind":"core","max_direct_drop_level":1,"tags":["机制","破防","暴击"],"base_weight":1.0}|
+|ks_raid|kingslayer|绕袭|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","暴击"],"base_weight":1.0}|
+|ks_exploit_alpha|kingslayer|乘危阿尔法|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","晕眩","控制"],"base_weight":1.0}|
+|ks_exploit_beta|kingslayer|乘危贝塔|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","破防","晕眩"],"base_weight":1.0}|
+|ks_assassin|kingslayer|暗杀|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","隐匿","暴击"],"base_weight":1.0}|
+|ks_blood_shield|kingslayer|血盾|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","护盾","暴击"],"base_weight":1.0}|
+|ks_counter|kingslayer|防反|{}|{"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","防御","控制"],"base_weight":1.0}|
+|ks_hunt|kingslayer|追猎|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","隐匿","翻滚"],"base_weight":1.0}|
+|ks_last_stand|kingslayer|孤注|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","防御"],"base_weight":1.0}|
+|ks_grace|kingslayer|擦弹|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","翻滚","位移"],"base_weight":1.0}|
+|ks_sheath|kingslayer|收刀|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","位移"],"base_weight":1.0}|
+|ks_provoke|kingslayer|挑衅|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","控制","防御"],"base_weight":1.0}|
+|ks_momentum|kingslayer|余势|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","翻滚","暴击"],"base_weight":1.0}|
+|ks_tread|kingslayer|踏敌|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","翻滚","控制"],"base_weight":1.0}|
+|ks_blood_blade|kingslayer|血刃|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
+|ks_intercept|kingslayer|截击|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","控制"],"base_weight":1.0}|
+|ks_laceration|kingslayer|裂伤|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
+|ks_usurp|kingslayer|夺冕|{}|{"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0}|
+|ks_insight|kingslayer|看破|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["纯数值","暴击"],"base_weight":1.0}|
+|ks_overcrit|kingslayer|超会心|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["纯数值","暴击"],"base_weight":1.0}|
+|ks_raiders|kingslayer|奇兵|{"ks_usurp":1}|{"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤","隐匿"],"base_weight":1.0}|
+|ks_bloodthirst|kingslayer|噬血|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","暴击","治疗"],"base_weight":1.0}|
+|ks_quickstep|kingslayer|闪身|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","翻滚","位移"],"base_weight":1.0}|
+|ks_challenger|kingslayer|挑战者|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","攻击","暴击"],"base_weight":1.0}|
 |ks_unscathed|kingslayer|无伤|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","暴击","护盾","攻击"],"base_weight":1}|
 |ks_charge|kingslayer|蓄力|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1}|
-| sk_attack | skull | 攻击 | {} | {"kind":"numeric","max_direct_drop_level":4,"battle_max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0} |
-| sk_defense | skull | 防御 | {} | {"kind":"numeric","max_direct_drop_level":5,"battle_max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0} |
-| sk_magic_resistance | skull | 法抗 | {} | {"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0} |
-| sk_capacity | skull | 扩容 | {} | {"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| sk_recharge | skull | 充能 | {} | {"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0} |
-| sk_shield | skull | 厚盾 | {} | {"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0} |
-| sk_bone_slash | skull | 骨斩 | {} | {"kind":"core","max_direct_drop_level":3,"battle_max_direct_drop_level":1,"tags":["机制","破防","爆炸"],"base_weight":1.0} |
-| sk_ambush | skull | 伏击 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","隐匿"],"base_weight":1.0} |
-| sk_camouflage | skull | 迷彩 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","防御"],"base_weight":1.0} |
-| sk_withdrawal | skull | 撤收 | {} | {"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
-| sk_mobility_alpha | skull | 机动阿尔法 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
-| sk_mobility_beta | skull | 机动贝塔 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0} |
-| sk_mobility_gamma | skull | 机动伽马 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","破防","位移"],"base_weight":1.0} |
-| sk_wide | skull | 广域 | {} | {"kind":"mechanic","max_direct_drop_level":3,"battle_max_direct_drop_level":2,"tags":["机制","经济","资源"],"base_weight":1.0} |
-| sk_hunting_ground | skull | 猎场 | {} | {"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","资源","控制"],"base_weight":1.0} |
-| sk_high_ground | skull | 制高 | {} | {"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","高台","控制"],"base_weight":1.0} |
-| sk_scavenge | skull | 搜刮 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0} |
-| misha_bone | misha | 骨肉 | {} | {"kind":"core","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |
-| sk_landing | skull | 落地 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","控制"],"base_weight":1.0} |
-| sk_ricochet | skull | 抛物 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸","高台"],"base_weight":1.0} |
-| sk_pilfer | skull | 顺手牵羊 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","经济"],"base_weight":1.0} |
-| sk_bayonet | skull | 刺阵 | {} | {"kind":"mechanic","max_direct_drop_level":3,"battle_max_direct_drop_level":2,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_burning_blade | skull | 灼刃 | {} | {"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_molten_grenade | skull | 熔弹 | {} | {"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_mount_gun | skull | 架枪 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_supply | skull | 军需 | {} | {"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
-| sk_redeployment | skull | 转进 | {} | {"kind":"mechanic","max_direct_drop_level":3,"battle_max_direct_drop_level":2,"tags":["机制","高台","爆炸"],"base_weight":1.0} |
-| sk_reunion | skull | 余烬行军 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
-| sk_field_repair | skull | 经验修补 | {} | {"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","斩击","爆炸","护盾"],"base_weight":1.0} |
-| sk_flashburst | skull | 瞬爆 | {} | {"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","暴击","爆炸"],"base_weight":1.0} |
-| sk_heavy_shell | skull | 重炮 | {"sk_flashburst":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","爆炸"],"base_weight":1.0} |
-| sk_heavy_blade | skull | 重刃 | {"sk_flashburst":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","控制"],"base_weight":1.0} |
-| sk_vantage | skull | 优势枪位 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","攻击"],"base_weight":1.0} |
-| sk_rally | skull | 感召 | {} | {"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0} |
-| sk_long_blade | kingslayer | 长刃 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0} |
+|sk_attack|skull|攻击|{}|{"kind":"numeric","max_direct_drop_level":4,"battle_max_direct_drop_level":3,"tags":["纯数值","攻击"],"base_weight":1.0}|
+|sk_defense|skull|防御|{}|{"kind":"numeric","max_direct_drop_level":5,"battle_max_direct_drop_level":3,"tags":["纯数值","防御"],"base_weight":1.0}|
+|sk_magic_resistance|skull|法抗|{}|{"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","防御"],"base_weight":1.0}|
+|sk_capacity|skull|扩容|{}|{"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0}|
+|sk_recharge|skull|充能|{}|{"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","资源"],"base_weight":1.0}|
+|sk_shield|skull|厚盾|{}|{"kind":"numeric","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["纯数值","护盾"],"base_weight":1.0}|
+|sk_bone_slash|skull|骨斩|{}|{"kind":"core","max_direct_drop_level":3,"battle_max_direct_drop_level":1,"tags":["机制","破防","爆炸"],"base_weight":1.0}|
+|sk_ambush|skull|伏击|{}|{"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","隐匿"],"base_weight":1.0}|
+|sk_camouflage|skull|迷彩|{}|{"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","高台","防御"],"base_weight":1.0}|
+|sk_withdrawal|skull|撤收|{}|{"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0}|
+|sk_mobility_alpha|skull|机动阿尔法|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0}|
+|sk_mobility_beta|skull|机动贝塔|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","位移"],"base_weight":1.0}|
+|sk_mobility_gamma|skull|机动伽马|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","破防","位移"],"base_weight":1.0}|
+|sk_wide|skull|广域|{}|{"kind":"mechanic","max_direct_drop_level":3,"battle_max_direct_drop_level":2,"tags":["机制","经济","资源"],"base_weight":1.0}|
+|sk_hunting_ground|skull|猎场|{}|{"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","资源","控制"],"base_weight":1.0}|
+|sk_high_ground|skull|制高|{}|{"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","高台","控制"],"base_weight":1.0}|
+|sk_scavenge|skull|搜刮|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","经济","资源"],"base_weight":1.0}|
+|misha_bone|misha|骨肉|{}|{"kind":"core","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0}|
+|sk_landing|skull|落地|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","控制"],"base_weight":1.0}|
+|sk_ricochet|skull|抛物|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸","高台"],"base_weight":1.0}|
+|sk_pilfer|skull|顺手牵羊|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","经济"],"base_weight":1.0}|
+|sk_bayonet|skull|刺阵|{}|{"kind":"mechanic","max_direct_drop_level":3,"battle_max_direct_drop_level":2,"tags":["机制","攻击"],"base_weight":1.0}|
+|sk_burning_blade|skull|灼刃|{}|{"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
+|sk_molten_grenade|skull|熔弹|{}|{"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
+|sk_mount_gun|skull|架枪|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
+|sk_supply|skull|军需|{}|{"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
+|sk_redeployment|skull|转进|{}|{"kind":"mechanic","max_direct_drop_level":3,"battle_max_direct_drop_level":2,"tags":["机制","高台","爆炸"],"base_weight":1.0}|
+|sk_reunion|skull|余烬行军|{}|{"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0}|
+|sk_field_repair|skull|经验修补|{}|{"kind":"mechanic","max_direct_drop_level":2,"battle_max_direct_drop_level":1,"tags":["机制","斩击","爆炸","护盾"],"base_weight":1.0}|
+|sk_flashburst|skull|瞬爆|{}|{"kind":"mechanic","max_direct_drop_level":2,"tags":["机制","暴击","爆炸"],"base_weight":1.0}|
+|sk_heavy_shell|skull|重炮|{"sk_flashburst":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","爆炸"],"base_weight":1.0}|
+|sk_heavy_blade|skull|重刃|{"sk_flashburst":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","暴击","控制"],"base_weight":1.0}|
+|sk_vantage|skull|优势枪位|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","高台","攻击"],"base_weight":1.0}|
+|sk_rally|skull|感召|{}|{"min_chapter":4,"min_layer":3,"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","召唤"],"base_weight":1.0}|
+|sk_long_blade|kingslayer|长刃|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击"],"base_weight":1.0}|
 
-| w_substitute | w | 替身 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |
-| w_shapeshift | w | 换形 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0,"excludes":["w_recycle"]} |
-| w_shrapnel | w | 破片 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |
-| w_shelter | w | 荫蔽 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |
-| w_demon_arts | w | 魔族技艺 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","治疗"],"base_weight":1.0} |
-| w_magnetic_bomb | w | 磁吸炸弹 | {"w_surprise":1} | {"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_fixation | w | 偏执 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击","攻速","标记"],"base_weight":1.0} |
-| w_nested_box | w | 套娃 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0} |
-| w_thermobaric | w | 温压 | {"w_surprise":1} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","控制"],"base_weight":1.0} |
-| w_minds_eye | w | 心眼 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","穿甲"],"base_weight":1.0} |
-| w_wacky_gun | w | 妙妙枪 | {} | {"kind":"single","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |
-| w_sprint | w | 疾走 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","位移"],"base_weight":1.0} |
-| ks_sprint | kingslayer | 疾走 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","位移"],"base_weight":1.0} |
-| sk_sprint | skull | 疾走 | {} | {"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","位移"],"base_weight":1.0} |
-| ks_thorns | kingslayer | 荆棘 | {} | {"kind":"mechanic","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0} |
+|w_substitute|w|替身|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0}|
+|w_shapeshift|w|换形|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0,"excludes":["w_recycle"]}|
+|w_shrapnel|w|破片|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0}|
+|w_shelter|w|荫蔽|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0}|
+|w_demon_arts|w|魔族技艺|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","治疗"],"base_weight":1.0}|
+|w_magnetic_bomb|w|磁吸炸弹|{"w_surprise":1}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0}|
+|w_fixation|w|偏执|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","攻击","攻速","标记"],"base_weight":1.0}|
+|w_nested_box|w|套娃|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","召唤"],"base_weight":1.0}|
+|w_thermobaric|w|温压|{"w_surprise":1}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","控制"],"base_weight":1.0}|
+|w_minds_eye|w|心眼|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸","穿甲"],"base_weight":1.0}|
+|w_wacky_gun|w|妙妙枪|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0}|
+|w_sprint|w|疾走|{}|{"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","位移"],"base_weight":1.0}|
+|ks_sprint|kingslayer|疾走|{}|{"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","位移"],"base_weight":1.0}|
+|sk_sprint|skull|疾走|{}|{"kind":"numeric","max_direct_drop_level":3,"tags":["纯数值","位移"],"base_weight":1.0}|
+|ks_thorns|kingslayer|荆棘|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制"],"base_weight":1.0}|
+
+|ks_sharp_edge|kingslayer|尖锋|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","暴击","穿甲"],"base_weight":1}|
+|ks_execution|kingslayer|行刑|{"ks_wolf_fang":3}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","处决"],"base_weight":1}|
+|w_soul|w|魂灵|{}|{"kind":"mechanic","max_direct_drop_level":1,"tags":["机制","爆炸"],"base_weight":1}|
+|sk_heartpiercer|skull|穿心|{}|{"kind":"single","max_direct_drop_level":1,"tags":["机制","破防","攻击"],"base_weight":1}|
 
 ## 效果表
 
-| 系列ID | 等级 | 名称 | 稀有度 | 说明 | 实际参数JSON | 启用 | 扩展JSON |
+|系列ID|等级|名称|稀有度|说明|实际参数JSON|启用|扩展JSON|
 |---|---|---|---|---|---|---|---|
-| w_attack | 1 | 攻击I | 1 | 伤害+0.5 | {"damage":0.5} | true | {} |
-| w_attack | 2 | 攻击II | 2 | 伤害+1 | {"damage":1.0} | true | {} |
-| w_attack | 3 | 攻击III | 3 | 伤害+1.5 | {"damage":1.5} | true | {} |
-| w_attack | 4 | 攻击IV | 3 | 伤害+2 | {"damage":2.0} | true | {} |
-| w_attack | 5 | 攻击V | 4 | 伤害+3 | {"damage":3.0} | true | {} |
-| w_defense | 1 | 防御I | 1 | 防御+0.5 | {"defense":0.5} | true | {} |
-| w_defense | 2 | 防御II | 1 | 防御+1 | {"defense":1.0} | true | {} |
-| w_defense | 3 | 防御III | 2 | 防御+1.5 | {"defense":1.5} | true | {} |
-| w_defense | 4 | 防御IV | 3 | 防御+2 | {"defense":2.0} | true | {} |
-| w_defense | 5 | 防御V | 3 | 防御+3 | {"defense":3.0} | true | {} |
-| w_magic_resistance | 1 | 法抗I | 2 | 法术抗性+0.5 | {"magic_resistance":0.5} | true | {} |
-| w_magic_resistance | 2 | 法抗II | 3 | 法术抗性+1.5 | {"magic_resistance":1.5} | true | {} |
-| w_magic_resistance | 3 | 法抗III | 4 | 法术抗性+2.5 | {"magic_resistance":2.5} | true | {} |
-| w_capacity | 1 | 扩容I | 1 | 技能储存+1 | {"capacity":1} | true | {} |
-| w_capacity | 2 | 扩容II | 3 | 技能储存+2 | {"capacity":2} | true | {} |
-| w_recharge | 1 | 充能I | 1 | 技能冷却-1秒 | {"recharge":1.0} | true | {} |
-| w_recharge | 2 | 充能II | 2 | 技能冷却-3秒 | {"recharge":3.0} | true | {} |
-| w_shield | 1 | 厚盾I | 1 | 护盾上限+1 | {"shield_max":1} | true | {} |
-| w_shield | 2 | 厚盾II | 3 | 护盾上限+2 | {"shield_max":2} | true | {} |
-| w_surprise | 1 | 惊喜I | 2 | 获得技能「小丑盒子」 | {"blast_radius_scale":0.6} | true | {} |
-| w_surprise | 2 | 惊喜II | 2 | 扩大小丑盒子爆炸范围，伤害+1，充能时间+1秒 | {"blast_radius_scale":1.0,"blast_damage":1.0,"box_recharge_penalty":1.0} | true | {} |
-| w_surprise | 3 | 惊喜III | 3 | 爆炸半径为基础值的117%，破防等级+1；中心敌人获得2秒隐匿 | {"blast_radius_scale":1.17,"blast_damage":1.0,"blast_break_levels":1.0,"box_recharge_penalty":1.0,"blast_center_stealth_seconds":2.0} | true | {} |
-| w_surprise | 4 | 惊喜IV | 4 | 小丑盒子伤害再+1，连续造成3次伤害；盒子存在时W无法发射子弹 | {"blast_radius_scale":1.3,"blast_damage":2.0,"blast_break_levels":1.0,"blast_hits":3.0,"box_recharge_penalty":1.0,"blast_center_stealth_seconds":2.0,"box_blocks_gun":1.0} | true | {} |
-| w_shock | 1 | 震荡I | 1 | W的爆炸使敌人晕眩0.5秒 | {"stun_seconds":0.5} | true | {} |
-| w_shock | 2 | 震荡II | 2 | W的爆炸使敌人晕眩1.5秒 | {"stun_seconds":1.5} | true | {} |
-| w_shock | 3 | 震荡III | 3 | W的爆炸使敌人晕眩3秒 | {"stun_seconds":3.0} | true | {"min_crisis":2} |
-| w_support_alpha | 1 | 支援阿尔法 | 3 | 爆炸范围内W和弑君者获得5秒隐匿，但中心队友晕眩0.5秒 | {"stealth_seconds":5.0,"support_center_stun_seconds":0.5} | true | {"min_crisis":3} |
-| w_support_beta | 1 | 支援贝塔 | 3 | 爆炸范围内W和碎骨获得5秒隐匿，但中心队友晕眩0.5秒 | {"stealth_seconds":5.0,"support_center_stun_seconds":0.5} | true | {"min_crisis":3} |
-| w_expert | 1 | 专家I | 1 | 受到的爆炸伤害最高为1，但敌人的爆炸攻击更容易锁定W | {"explosion_cap":1.0,"explosive_target_bias":1.0} | true | {} |
-| w_expert | 2 | 专家II | 2 | W受到的爆炸伤害最高为0.5 | {"explosion_cap":0.5,"explosive_target_bias":1.0} | true | {} |
-| w_expert | 3 | 专家III | 4 | W免疫爆炸伤害 | {"explosion_cap":0.0,"explosive_target_bias":1.0} | true | {} |
-| w_sneak_shot | 1 | 奇袭I | 2 | 隐匿期间攻击速度降低，但子弹命中时有较低概率产生爆炸 | {"sneak_shot_chance":0.15,"sneak_shot_radius":40.0,"sneak_shot_damage":1.0,"stealth_fire_rate_scale":0.85} | true | {} |
-| w_sneak_shot | 2 | 奇袭II | 3 | 提高奇袭的爆炸概率 | {"sneak_shot_chance":0.3,"sneak_shot_radius":40.0,"sneak_shot_damage":1.0,"stealth_fire_rate_scale":0.85} | true | {} |
-| w_bounty | 1 | 赏金I | 2 | W的爆炸击杀敌人时，极小幅提高道具掉落概率 | {"drop_chance_bonus":0.15} | true | {} |
-| w_bounty | 2 | 赏金II | 3 | 提高道具掉落概率 | {"drop_chance_bonus":0.3} | true | {} |
-| w_bounty | 3 | 赏金III | 4 | 进一步提高爆炸击杀的掉落概率，并有概率掉落双份道具 | {"drop_chance_bonus":0.3,"double_drop_chance":0.35} | true | {} |
-| w_jackpot | 1 | 大奖 | 3 | 小丑盒子爆炸后，随机掉落一件道具或生成一名本层精英敌人 | {"jackpot_pool_size":6.0,"jackpot_elite_chance":0.5,"jackpot_elite_drop_count":2.0} | true | {} |
-| w_decoy | 1 | 诱饵I | 2 | 小丑盒子吸引112像素内最多5名敌人，可能被敌人拆除 | {"decoy_radius":112.0,"decoy_limit":5,"decoy_seconds":3.0,"decoy_damageable":1.0,"decoy_hit_interval":0.75} | true | {} |
-| w_decoy | 2 | 诱饵II | 3 | 小丑盒子吸引240像素内最多12名敌人，盒子生命+0.5，但敌人能更快地拆除盒子 | {"decoy_radius":240.0,"decoy_limit":12,"decoy_hp_bonus":0.5,"decoy_seconds":3.0,"decoy_damageable":1.0,"decoy_hit_interval":0.375} | true | {} |
-| w_recycle | 1 | 回收 | 2 | 回收未触发的小丑盒子，返还技能储存 | {"recycle_radius":200.0} | true | {"min_crisis":4} |
-| w_aftermath | 1 | 余波I | 1 | 爆炸结束后留下短暂冲击区域，使经过的敌人减速 | {"field_seconds":3.0,"slow_multiplier":0.6} | true | {"min_crisis":3} |
-| w_aftermath | 2 | 余波II | 2 | 冲击区域内敌人的攻击速度降低 | {"field_seconds":3.0,"slow_multiplier":0.6,"field_attack_speed_scale":0.75} | true | {} |
-| w_lightfoot | 1 | 轻装 | 1 | 技能储存未满时，移动速度小幅提高 | {"move_speed_bonus":0.12} | true | {} |
-| w_fuse | 1 | 引信I | 1 | 子弹命中小丑盒子5次可提前引爆 | {"fuse_bullet_radius":10.0,"fuse_hits_required":5.0} | true | {} |
-| w_fuse | 2 | 引信II | 2 | 提前引爆所需的命中次数降为2次 | {"fuse_bullet_radius":10.0,"fuse_hits_required":2.0} | true | {} |
-| w_smoke | 1 | 烟尘 | 2 | 一次爆炸命中多个敌人时，W获得短暂隐匿 | {"multi_hit_threshold":2.0,"stealth_seconds":3.0} | true | {"min_crisis":5} |
-| w_arts_infusion | 1 | 技艺灌注I | 2 | 小丑盒子爆炸改为法术伤害，但引爆时间增加1秒 | {"spell_damage":1.0,"detonation_delay":1.0} | true | {} |
-| w_arts_infusion | 2 | 技艺灌注II | 3 | 命中后每秒降低目标0.5法抗，持续5秒 | {"spell_damage":1.0,"detonation_delay":1.0,"magic_shred_per_second":0.5,"magic_shred_seconds":5.0} | true | {} |
-| w_arts_infusion | 3 | 技艺灌注III | 4 | 5秒后消耗目标全部破防，按破防层数造成法术伤害 | {"spell_damage":1.0,"detonation_delay":1.0,"magic_shred_per_second":0.5,"magic_shred_seconds":5.0,"break_spell_burst":1.0} | true | {} |
-| w_relay | 1 | 接力I | 2 | 主控弑君者可定向近战引爆盒子，并获得1秒无敌。 | {"relay_kingslayer":1.0,"relay_protection_seconds":1.0} | true | {} |
-| w_relay | 2 | 接力II | 3 | 主控碎骨刺刀也可引爆盒子；引爆者当前技能剩余充能时间减半。 | {"relay_kingslayer":1.0,"relay_skull":1.0,"relay_protection_seconds":1.0,"relay_recharge_scale":0.5} | true | {"min_crisis":4} |
-| w_compatriots | 1 | 同胞I | 2 | 支援时有33%概率召来3名刀兵 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
-| w_compatriots | 2 | 同胞II | 3 | 支援额外召来大剑士1名与弩手1名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
-| w_compatriots | 3 | 同胞III | 4 | 支援再额外召来术士1名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
-| w_rooftop | 1 | 揭瓦I | 1 | 可登上高台并远程投放小丑盒子，上下台冷却8秒。 | {"rooftop_platform_cd":8.0} | true | {} |
-| w_rooftop | 2 | 揭瓦II | 2 | 站在高台上时有25%概率闪避敌人的攻击。 | {"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25} | true | {"min_crisis":4} |
-| w_rooftop | 3 | 揭瓦III | 3 | 两名队友都在附近时，台上W获得隐匿。 | {"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25,"rooftop_stealth_radius":96.0,"rooftop_stealth_cooldown":5.0} | true | {"min_crisis":5} |
-| w_handoff | 1 | 交接 | 2 | 主控W可与碎骨交换高台位置，消耗W的上下台冷却。 | {"handoff":1.0} | true | {} |
-| w_mercenary | 1 | 佣兵 | 2 | 持有源石锭越多，我方萨卡兹援军越强，最多生命+10、移速+25%。 | {"mercenary_hp_per_ingot":0.1,"mercenary_hp_cap":10.0,"mercenary_speed_per_ingot":0.0025,"mercenary_speed_cap":0.25} | true | {"min_chapter":4} |
-| w_white_fuse | 1 | 白色引线 | 2 | 小丑盒子爆炸时间-1秒 | {"fuse_time_reduction":1.0} | true | {} |
-| ks_attack | 1 | 攻击I | 1 | 伤害+0.5 | {"damage":0.5} | true | {} |
-| ks_attack | 2 | 攻击II | 2 | 伤害+1 | {"damage":1.0} | true | {} |
-| ks_attack | 3 | 攻击III | 3 | 伤害+1.5 | {"damage":1.5} | true | {} |
-| ks_attack | 4 | 攻击IV | 3 | 伤害+2 | {"damage":2.0} | true | {} |
-| ks_attack | 5 | 攻击V | 4 | 伤害+3 | {"damage":3.0} | true | {} |
-| ks_defense | 1 | 防御I | 1 | 防御+0.5 | {"defense":0.5} | true | {} |
-| ks_defense | 2 | 防御II | 1 | 防御+1 | {"defense":1.0} | true | {} |
-| ks_defense | 3 | 防御III | 2 | 防御+1.5 | {"defense":1.5} | true | {} |
-| ks_defense | 4 | 防御IV | 3 | 防御+2 | {"defense":2.0} | true | {} |
-| ks_defense | 5 | 防御V | 3 | 防御+3 | {"defense":3.0} | true | {} |
-| ks_magic_resistance | 1 | 法抗I | 2 | 法术抗性+0.5 | {"magic_resistance":0.5} | true | {} |
-| ks_magic_resistance | 2 | 法抗II | 3 | 法术抗性+1.5 | {"magic_resistance":1.5} | true | {} |
-| ks_magic_resistance | 3 | 法抗III | 4 | 法术抗性+2.5 | {"magic_resistance":2.5} | true | {} |
-| ks_capacity | 1 | 扩容I | 1 | 技能储存+1 | {"capacity":1} | true | {} |
-| ks_capacity | 2 | 扩容II | 3 | 技能储存+2 | {"capacity":2} | true | {} |
-| ks_recharge | 1 | 充能I | 1 | 技能冷却-0.5秒 | {"recharge":0.5} | true | {} |
-| ks_recharge | 2 | 充能II | 2 | 技能冷却-1.5秒 | {"recharge":1.5} | true | {} |
-| ks_shield | 1 | 厚盾I | 1 | 护盾上限+1 | {"shield_max":1} | true | {} |
-| ks_shield | 2 | 厚盾II | 3 | 护盾上限+2 | {"shield_max":2} | true | {} |
-| ks_wolf_fang | 1 | 狼牙I | 2 | 攻击破防敌人时，提高暴击率 | {"crit_chance_vs_break":0.25} | true | {} |
-| ks_wolf_fang | 2 | 狼牙II | 2 | 暴击命中时，使自己和目标破防等级+1；击杀破防敌人时清除自身破防 | {"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"self_break_up":1.0} | true | {} |
-| ks_wolf_fang | 3 | 狼牙III | 3 | 目标破防达到4级时发动处决，伤害随破防层数提高；之后普通暴击率短暂降低 | {"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0} | true | {} |
-| ks_wolf_fang | 4 | 狼牙IV | 4 | 处决击杀后，瞬移至最近敌人继续处决，每次伤害降为上次的75% | {"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"execution_chain":1.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0,"execution_chain_scale":0.75} | true | {} |
+|w_attack|1|攻击I|1|伤害+0.5|{"damage":0.5}|true|{}|
+|w_attack|2|攻击II|2|伤害+1|{"damage":1.0}|true|{}|
+|w_attack|3|攻击III|3|伤害+1.5|{"damage":1.5}|true|{}|
+|w_attack|4|攻击IV|3|伤害+2|{"damage":2.0}|true|{}|
+|w_attack|5|攻击V|4|伤害+3|{"damage":3.0}|true|{}|
+|w_defense|1|防御I|1|防御+0.5|{"defense":0.5}|true|{}|
+|w_defense|2|防御II|1|防御+1|{"defense":1.0}|true|{}|
+|w_defense|3|防御III|2|防御+1.5|{"defense":1.5}|true|{}|
+|w_defense|4|防御IV|3|防御+2|{"defense":2.0}|true|{}|
+|w_defense|5|防御V|3|防御+3|{"defense":3.0}|true|{}|
+|w_magic_resistance|1|法抗I|2|法术抗性+0.5|{"magic_resistance":0.5}|true|{}|
+|w_magic_resistance|2|法抗II|3|法术抗性+1.5|{"magic_resistance":1.5}|true|{}|
+|w_magic_resistance|3|法抗III|4|法术抗性+2.5|{"magic_resistance":2.5}|true|{}|
+|w_capacity|1|扩容I|1|技能储存+1|{"capacity":1}|true|{}|
+|w_capacity|2|扩容II|3|技能储存+2|{"capacity":2}|true|{}|
+|w_recharge|1|充能I|1|技能冷却-1秒|{"recharge":1.0}|true|{}|
+|w_recharge|2|充能II|2|技能冷却-3秒|{"recharge":3.0}|true|{}|
+|w_shield|1|厚盾I|1|护盾上限+1|{"shield_max":1}|true|{}|
+|w_shield|2|厚盾II|3|护盾上限+2|{"shield_max":2}|true|{}|
+|w_surprise|1|惊喜I|2|获得技能「小丑盒子」|{"blast_radius_scale":0.6}|true|{}|
+|w_surprise|2|惊喜II|2|扩大小丑盒子爆炸范围，伤害+1，充能时间+1秒|{"blast_radius_scale":1.0,"blast_damage":1.0,"box_recharge_penalty":1.0}|true|{}|
+|w_surprise|3|惊喜III|3|爆炸半径为基础值的117%，破防等级+1；中心敌人获得2秒隐匿|{"blast_radius_scale":1.17,"blast_damage":1.0,"blast_break_levels":1.0,"box_recharge_penalty":1.0,"blast_center_stealth_seconds":2.0}|true|{}|
+|w_surprise|4|惊喜IV|4|小丑盒子伤害再+1，连续造成3次伤害；盒子存在时W无法发射子弹|{"blast_radius_scale":1.3,"blast_damage":2.0,"blast_break_levels":1.0,"blast_hits":3.0,"box_recharge_penalty":1.0,"blast_center_stealth_seconds":2.0,"box_blocks_gun":1.0}|true|{}|
+|w_shock|1|震荡I|1|W的爆炸使敌人晕眩0.5秒|{"stun_seconds":0.5}|true|{}|
+|w_shock|2|震荡II|2|W的爆炸使敌人晕眩1.5秒；小丑盒子伤害-0.5|{"stun_seconds":1.5,"box_damage_penalty":0.5}|true|{}|
+|w_shock|3|震荡III|3|W的爆炸使敌人晕眩3秒；小丑盒子伤害-0.5|{"stun_seconds":3.0,"box_damage_penalty":0.5}|true|{"min_crisis":2}|
+|w_support_alpha|1|支援阿尔法|3|爆炸范围内W和弑君者获得5秒隐匿，但中心队友晕眩0.5秒|{"stealth_seconds":5.0,"support_center_stun_seconds":0.5}|true|{"min_crisis":3}|
+|w_support_beta|1|支援贝塔|3|爆炸范围内W和碎骨获得5秒隐匿，但中心队友晕眩0.5秒|{"stealth_seconds":5.0,"support_center_stun_seconds":0.5}|true|{"min_crisis":3}|
+|w_expert|1|专家I|1|受到的爆炸伤害最高为1，但敌人的爆炸攻击更容易锁定W|{"explosion_cap":1.0,"explosive_target_bias":1.0}|true|{}|
+|w_expert|2|专家II|2|W受到的爆炸伤害最高为0.5|{"explosion_cap":0.5,"explosive_target_bias":1.0}|true|{}|
+|w_expert|3|专家III|4|W免疫爆炸伤害|{"explosion_cap":0.0,"explosive_target_bias":1.0}|true|{}|
+|w_sneak_shot|1|奇袭I|2|隐匿期间攻击速度降低，但子弹命中时有较低概率产生爆炸|{"sneak_shot_chance":0.15,"sneak_shot_radius":40.0,"sneak_shot_damage":1.0,"stealth_fire_rate_scale":0.85}|true|{}|
+|w_sneak_shot|2|奇袭II|3|提高奇袭的爆炸概率|{"sneak_shot_chance":0.3,"sneak_shot_radius":40.0,"sneak_shot_damage":1.0,"stealth_fire_rate_scale":0.85}|true|{}|
+|w_bounty|1|赏金I|2|W的爆炸击杀提高掉落率；赏金额外掉落物存在时间减半|{"drop_chance_bonus":0.15,"bounty_lifetime_scale":0.5}|true|{}|
+|w_bounty|2|赏金II|3|提高掉落率；赏金额外掉落物存在时间减半|{"drop_chance_bonus":0.3,"bounty_lifetime_scale":0.5}|true|{}|
+|w_bounty|3|赏金III|4|保留赏金II掉落率加成；赏金额外掉落物存在时间恢复正常|{"drop_chance_bonus":0.3,"bounty_lifetime_scale":1.0}|true|{}|
+|w_jackpot|1|大奖|3|小丑盒子爆炸后，随机掉落一件道具或生成一名本层精英敌人|{"jackpot_pool_size":6.0,"jackpot_elite_chance":0.5,"jackpot_elite_drop_count":2.0}|true|{}|
+|w_decoy|1|诱饵I|2|小丑盒子吸引112像素内最多5名敌人，可能被敌人拆除|{"decoy_radius":112.0,"decoy_limit":5,"decoy_seconds":3.0,"decoy_damageable":1.0,"decoy_hit_interval":0.75}|true|{}|
+|w_decoy|2|诱饵II|3|小丑盒子吸引240像素内最多12名敌人，盒子生命+0.5，但敌人能更快地拆除盒子|{"decoy_radius":240.0,"decoy_limit":12,"decoy_hp_bonus":0.5,"decoy_seconds":3.0,"decoy_damageable":1.0,"decoy_hit_interval":0.375}|true|{}|
+|w_recycle|1|回收|2|回收未触发的小丑盒子，返还技能储存|{"recycle_radius":200.0}|true|{"min_crisis":4}|
+|w_aftermath|1|余波I|1|爆炸结束后留下短暂冲击区域，使经过的敌人减速|{"field_seconds":3.0,"slow_multiplier":0.6}|true|{"min_crisis":3}|
+|w_aftermath|2|余波II|2|冲击区域内敌人的攻击速度降低|{"field_seconds":3.0,"slow_multiplier":0.6,"field_attack_speed_scale":0.75}|true|{}|
+|w_lightfoot|1|轻装|1|技能储存未满时，移动速度小幅提高|{"move_speed_bonus":0.12}|true|{}|
+|w_fuse|1|引信I|1|子弹命中小丑盒子5次可提前引爆|{"fuse_bullet_radius":10.0,"fuse_hits_required":5.0}|true|{}|
+|w_fuse|2|引信II|2|提前引爆所需的命中次数降为2次|{"fuse_bullet_radius":10.0,"fuse_hits_required":2.0}|true|{}|
+|w_smoke|1|烟尘|2|一次爆炸命中多个敌人时，W获得短暂隐匿|{"multi_hit_threshold":2.0,"stealth_seconds":3.0}|true|{"min_crisis":5}|
+|w_arts_infusion|1|技艺灌注I|2|小丑盒子爆炸改为法术伤害，但引爆时间增加1秒|{"spell_damage":1.0,"detonation_delay":1.0}|true|{}|
+|w_arts_infusion|2|技艺灌注II|3|命中后每秒降低目标0.5法抗，持续5秒|{"spell_damage":1.0,"detonation_delay":1.0,"magic_shred_per_second":0.5,"magic_shred_seconds":5.0}|true|{}|
+|w_arts_infusion|3|技艺灌注III|4|5秒后消耗目标全部破防，按破防层数造成法术伤害|{"spell_damage":1.0,"detonation_delay":1.0,"magic_shred_per_second":0.5,"magic_shred_seconds":5.0,"break_spell_burst":1.0}|true|{}|
+|w_relay|1|接力I|2|主控弑君者可定向近战引爆盒子，并获得1秒无敌。|{"relay_kingslayer":1.0,"relay_protection_seconds":1.0}|true|{}|
+|w_relay|2|接力II|3|主控碎骨刺刀也可引爆盒子；引爆者当前技能剩余充能时间减半。|{"relay_kingslayer":1.0,"relay_skull":1.0,"relay_protection_seconds":1.0,"relay_recharge_scale":0.5}|true|{"min_crisis":4}|
+|w_compatriots|1|同胞I|2|支援时有33%概率召来3名刀兵|{"support_proc_chance":0.33}|true|{"min_chapter":4}|
+|w_compatriots|2|同胞II|3|支援额外召来大剑士1名与弩手1名|{"support_proc_chance":0.33}|true|{"min_chapter":4}|
+|w_compatriots|3|同胞III|4|支援再额外召来术士1名|{"support_proc_chance":0.33}|true|{"min_chapter":4}|
+|w_rooftop|1|揭瓦I|1|可登上高台并远程投放小丑盒子，上下台冷却8秒。|{"rooftop_platform_cd":8.0}|true|{}|
+|w_rooftop|2|揭瓦II|2|站在高台上时有25%概率闪避敌人的攻击。|{"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25}|true|{"min_crisis":4}|
+|w_rooftop|3|揭瓦III|3|两名队友都在附近时，台上W获得隐匿。|{"rooftop_platform_cd":8.0,"elevated_dodge_chance":0.25,"rooftop_stealth_radius":96.0,"rooftop_stealth_cooldown":5.0}|true|{"min_crisis":5}|
+|w_handoff|1|交接|2|主控W可与碎骨交换高台位置，消耗W的上下台冷却。|{"handoff":1.0}|true|{}|
+|w_mercenary|1|佣兵|2|持有源石锭越多，我方萨卡兹援军越强，最多生命+10、移速+25%。|{"mercenary_hp_per_ingot":0.1,"mercenary_hp_cap":10.0,"mercenary_speed_per_ingot":0.0025,"mercenary_speed_cap":0.25}|true|{"min_chapter":4}|
+|w_white_fuse|1|白色引线|2|小丑盒子爆炸时间-1秒|{"fuse_time_reduction":1.0}|true|{}|
+|ks_attack|1|攻击I|1|伤害+0.5|{"damage":0.5}|true|{}|
+|ks_attack|2|攻击II|2|伤害+1|{"damage":1.0}|true|{}|
+|ks_attack|3|攻击III|3|伤害+1.5|{"damage":1.5}|true|{}|
+|ks_attack|4|攻击IV|3|伤害+2|{"damage":2.0}|true|{}|
+|ks_attack|5|攻击V|4|伤害+3|{"damage":3.0}|true|{}|
+|ks_defense|1|防御I|1|防御+0.5|{"defense":0.5}|true|{}|
+|ks_defense|2|防御II|1|防御+1|{"defense":1.0}|true|{}|
+|ks_defense|3|防御III|2|防御+1.5|{"defense":1.5}|true|{}|
+|ks_defense|4|防御IV|3|防御+2|{"defense":2.0}|true|{}|
+|ks_defense|5|防御V|3|防御+3|{"defense":3.0}|true|{}|
+|ks_magic_resistance|1|法抗I|2|法术抗性+0.5|{"magic_resistance":0.5}|true|{}|
+|ks_magic_resistance|2|法抗II|3|法术抗性+1.5|{"magic_resistance":1.5}|true|{}|
+|ks_magic_resistance|3|法抗III|4|法术抗性+2.5|{"magic_resistance":2.5}|true|{}|
+|ks_capacity|1|扩容I|1|技能储存+1|{"capacity":1}|true|{}|
+|ks_capacity|2|扩容II|3|技能储存+2|{"capacity":2}|true|{}|
+|ks_recharge|1|充能I|1|技能冷却-0.5秒|{"recharge":0.5}|true|{}|
+|ks_recharge|2|充能II|2|技能冷却-1.5秒|{"recharge":1.5}|true|{}|
+|ks_shield|1|厚盾I|1|护盾上限+1|{"shield_max":1}|true|{}|
+|ks_shield|2|厚盾II|3|护盾上限+2|{"shield_max":2}|true|{}|
+|ks_wolf_fang|1|狼牙I|2|攻击破防敌人时，提高暴击率|{"crit_chance_vs_break":0.25}|true|{}|
+|ks_wolf_fang|2|狼牙II|2|暴击命中时，使自己和目标破防等级+1；击杀破防敌人时清除自身破防|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"self_break_up":1.0}|true|{}|
+|ks_wolf_fang|3|狼牙III|3|目标破防达到4级时发动处决，伤害随破防层数提高；之后普通暴击率短暂降低|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0}|true|{}|
+|ks_wolf_fang|4|狼牙IV|4|处决击杀后，瞬移至最近敌人继续处决，每次伤害降为上次的75%|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"execution_chain":1.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0,"execution_chain_scale":0.75}|true|{}|
 | ks_raid | 1 | 绕袭I | 1 | 翻滚穿过敌人或成功躲避弹幕后，提高下一次攻击的暴击率 | {"dodge_crit_chance":0.2} | true | {} |
 | ks_raid | 2 | 绕袭II | 2 | 同时提高下一次攻击的暴击伤害 | {"dodge_crit_chance":0.2,"dodge_crit_damage":0.15} | true | {} |
 | ks_raid | 3 | 绕袭III | 3 | 被翻滚穿过的敌人晕眩2秒，并进一步提高暴击率 | {"dodge_crit_chance":0.3,"dodge_crit_damage":0.15,"dodge_stun_seconds":2.0} | true | {"min_crisis":2} |
 | ks_exploit_alpha | 1 | 乘危阿尔法 | 2 | 暴击击杀晕眩敌人时，重置或立即结束附近其他敌人的晕眩 | {"stun_refresh_radius":120.0,"stun_end_chance":0.5} | true | {"min_crisis":3} |
 | ks_exploit_beta | 1 | 乘危贝塔 | 2 | 暴击破防敌人时，使其晕眩0.5秒 | {"crit_break_stun":0.5} | true | {} |
-| ks_assassin | 1 | 暗杀I | 2 | 隐匿状态下攻击+1 | {"stealth_damage":1.0} | true | {} |
-| ks_assassin | 2 | 暗杀II | 4 | 隐匿状态下进一步提高暴击率和暴击伤害 | {"stealth_damage":1.0,"stealth_crit_chance":0.25,"stealth_crit_damage":0.25} | true | {} |
+|ks_assassin|1|暗杀I|2|隐匿状态下攻击+1；非隐匿时攻击-0.5|{"stealth_damage":1.0,"nonstealth_attack_penalty":0.5}|true|{}|
+|ks_assassin|2|暗杀II|4|隐匿状态下进一步提高暴击率和暴击伤害；非隐匿时攻击-0.5|{"stealth_damage":1.0,"stealth_crit_chance":0.25,"stealth_crit_damage":0.25,"nonstealth_attack_penalty":0.5}|true|{}|
 | ks_blood_shield | 1 | 血盾 | 2 | 暴击击杀敌人时获得1点临时护盾，持续5秒 | {"shield_on_crit_kill":1.0,"temporary_shield_seconds":5.0} | true | {"min_crisis":4} |
 | ks_counter | 1 | 防反I | 1 | 斩击可以抵消敌方子弹 | {"deflect_level":1.0} | true | {} |
 | ks_counter | 2 | 防反II | 2 | 被斩击抵消的敌方子弹改为反射 | {"deflect_level":2.0} | true | {} |
@@ -243,8 +248,8 @@
 | ks_intercept | 2 | 截击II | 2 | 成功打断后，下一次近战伤害+1，持续3秒。 | {"intercept_cooldown":4.0,"intercept_damage_bonus":1.0,"intercept_bonus_seconds":3.0} | true | {"min_crisis":3} |
 | ks_intercept | 3 | 截击III | 3 | 成功打断后，目标下次普通攻击蓄力延长1秒。 | {"intercept_cooldown":4.0,"intercept_damage_bonus":1.0,"intercept_bonus_seconds":3.0,"intercept_windup_delay":1.0} | true | {"min_crisis":5} |
 | ks_laceration | 1 | 裂伤I | 1 | 近战使敌人流血3秒，每秒损失0.5生命。 | {"bleed_seconds":3.0,"bleed_tick_damage":0.5} | true | {} |
-| ks_laceration | 2 | 裂伤II | 2 | 流血延长至5秒，对流血敌人的近战伤害+0.5。 | {"bleed_seconds":5.0,"bleed_tick_damage":0.5,"bleed_melee_bonus":0.5} | true | {} |
-| ks_laceration | 3 | 裂伤III | 4 | 近战引爆并刷新流血，对同一目标冷却2秒。 | {"bleed_seconds":5.0,"bleed_tick_damage":0.5,"bleed_melee_bonus":0.5,"bleed_harvest_cooldown":2.0} | true | {} |
+|ks_laceration|2|裂伤II|2|流血延长至5秒，对流血敌人的近战伤害+0.5；对未流血敌人的直接近战伤害-0.5|{"bleed_seconds":5.0,"bleed_tick_damage":0.5,"bleed_melee_bonus":0.5,"unbled_melee_penalty":0.5}|true|{}|
+|ks_laceration|3|裂伤III|4|近战引爆并刷新流血，对同一目标冷却2秒；对未流血敌人的直接近战伤害-0.5|{"bleed_seconds":5.0,"bleed_tick_damage":0.5,"bleed_melee_bonus":0.5,"bleed_harvest_cooldown":2.0,"unbled_melee_penalty":0.5}|true|{}|
 | ks_usurp | 1 | 夺冕I | 2 | 支援时有33%概率召来3名轻装突击兵 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
 | ks_usurp | 2 | 夺冕II | 3 | 支援额外召来猎犬2名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
 | ks_usurp | 3 | 夺冕III | 4 | 支援再额外召来精锐突袭兵1名 | {"support_proc_chance":0.33} | true | {"min_chapter":4} |
@@ -336,9 +341,9 @@
 | sk_field_repair | 2 | 经验修补II | 3 | 每用斩击或榴弹击杀4名敌人，回复1点护盾 | {"repair_kills":4,"repair_shield":1} | true | {} |
 | sk_flashburst | 1 | 瞬爆I | 1 | 榴弹和刺刀可以暴击，暴击率10%，暴击倍率1.10。 | {"grenade_bayonet_crit_chance":0.1,"grenade_bayonet_crit_damage":0.1} | true | {} |
 | sk_flashburst | 2 | 瞬爆II | 2 | 榴弹和刺刀暴击率提高至15%，暴击倍率1.20。 | {"grenade_bayonet_crit_chance":0.15,"grenade_bayonet_crit_damage":0.2} | true | {} |
-| sk_heavy_shell | 1 | 重炮 | 2 | 榴弹暴击时爆炸半径增加25%。 | {"crit_blast_radius_scale":1.25} | true | {} |
+|sk_heavy_shell|1|重炮|2|榴弹暴击时爆炸半径增加25%；榴弹充能时间+0.5秒|{"crit_blast_radius_scale":1.25,"grenade_recharge_penalty":0.5}|true|{}|
 | sk_heavy_blade | 1 | 重刃 | 2 | 刺刀暴击时击退目标并使其晕眩1秒。 | {"crit_stab_stun_seconds":1.0,"crit_stab_knockback":1.0} | true | {} |
-| sk_vantage | 1 | 优势枪位 | 2 | 高台子弹可穿过地图障碍物。 | {"elevated_bullet_ignores_obstacles":1.0} | true | {} |
+|sk_vantage|1|优势枪位|2|高台子弹可穿过地图障碍物；高台普通射击攻速-15%|{"elevated_bullet_ignores_obstacles":1.0,"elevated_fire_penalty":0.15}|true|{}|
 | sk_rally | 1 | 感召I | 2 | 整合运动支援小队人数+1。 | {"rally_extra_members":1.0} | true | {"min_chapter":4} |
 | sk_rally | 2 | 感召II | 4 | 每位成员生命上限+5、移速+10%。 | {"rally_extra_members":1.0,"rally_hp_bonus":5.0,"rally_speed_bonus":0.1} | true | {"min_chapter":4} |
 | sk_long_blade | 1 | 长刃I | 1 | 近战攻击距离+10%，但攻击速度略微降低 | {"blade_range_bonus":0.1,"blade_attack_penalty":0.05} | true | {} |
@@ -356,9 +361,9 @@
 | w_fixation | 1 | 偏执I | 1 | 普攻连续命中同一敌人5次后标记它，攻速+15%，普通攻击对其他敌人伤害减半，持续至标记目标死亡 | {"fixation_hits":5,"fixation_fire_bonus":0.15,"fixation_other_damage_scale":0.5} | true | {} |
 | w_fixation | 2 | 偏执II | 2 | 标记期间的攻速加成提高到30%，保留普通攻击的伤害代价 | {"fixation_hits":5,"fixation_fire_bonus":0.3,"fixation_other_damage_scale":0.5} | true | {} |
 | w_fixation | 3 | 偏执III | 4 | 小丑盒子炸到标记目标时，将本应对其他敌人造成的爆炸伤害转移给标记目标 | {"fixation_hits":5,"fixation_fire_bonus":0.3,"fixation_other_damage_scale":0.5,"fixation_transfer":1} | true | {} |
-| w_nested_box | 1 | 套娃I | 1 | 小丑盒子爆炸后有4%概率在原地生成一个小丑盒子 | {"nested_chance":0.04} | true | {} |
-| w_nested_box | 2 | 套娃II | 3 | 小丑盒子爆炸后有12%概率在原地生成一个小丑盒子 | {"nested_chance":0.12} | true | {} |
-| w_nested_box | 3 | 套娃III | 4 | 套娃触发时有25%概率改为生成两个小丑盒子 | {"nested_chance":0.12,"nested_double_chance":0.25} | true | {} |
+|w_nested_box|1|套娃I|1|小丑盒子爆炸后有4%概率在原地生成一个小丑盒子；套娃生成的盒子引爆时间额外+1秒|{"nested_chance":0.04,"nested_fuse_penalty":1.0}|true|{}|
+|w_nested_box|2|套娃II|3|小丑盒子爆炸后有12%概率在原地生成一个小丑盒子；套娃生成的盒子引爆时间额外+1秒|{"nested_chance":0.12,"nested_fuse_penalty":1.0}|true|{}|
+|w_nested_box|3|套娃III|4|套娃触发时有25%概率改为生成两个小丑盒子；套娃生成的盒子引爆时间额外+1秒|{"nested_chance":0.12,"nested_double_chance":0.25,"nested_fuse_penalty":1.0}|true|{}|
 | w_thermobaric | 1 | 温压I | 2 | 小丑盒子爆炸使范围内的敌人和爆炸中心的我方单位浮空2秒 | {"lift_seconds":2} | true | {} |
 | w_thermobaric | 2 | 温压II | 3 | 被小丑盒子浮空的敌人在浮空结束时受到相当于W攻击力的伤害 | {"lift_seconds":2,"landing_attack_scale":1} | true | {} |
 | w_minds_eye | 1 | 心眼I | 1 | W的爆炸无视敌人0.5点防御 | {"blast_defense_ignore":0.5} | true | {} |
@@ -378,3 +383,9 @@
 | misha_bone | 3 | 骨肉III | 4 | 米莎同时用榴弹炮辅助战斗，榴弹等同碎骨打出 | {} | false | {} |
 | ks_thorns | 1 | 荆棘I | 3 | 免疫低于防御力的物理伤害，并向攻击者反弹0.5法术伤害 | {"thorns_spell":0,"thorns_damage":0.5} | true | {} |
 | ks_thorns | 2 | 荆棘II | 4 | 低于防御力的法术伤害也可免疫，反弹伤害提高至1 | {"thorns_spell":1,"thorns_damage":1} | true | {} |
+|ks_sharp_edge|1|尖锋I|1|暴击攻击无视0.5防御；伤害低于目标防御力时不造成伤害|{"crit_defense_ignore":0.5,"crit_defense_gate":1}|true|{}|
+|ks_sharp_edge|2|尖锋II|3|暴击攻击改为偷取至多0.5防御，不超过目标剩余防御；本房间累计上限1.5，换房清零；伤害低于目标防御力时不造成伤害|{"crit_defense_gate":1,"crit_defense_steal":0.5,"defense_steal_cap":1.5}|true|{}|
+|ks_execution|1|行刑|3|处决攻击改为真实伤害|{"execution_true_damage":1}|true|{}|
+|w_soul|1|魂灵I|2|W引发的每次爆炸附带1点真实伤害|{"blast_true_damage":1}|true|{}|
+|w_soul|2|魂灵II|3|W引发的每次爆炸附带2点真实伤害|{"blast_true_damage":2}|true|{}|
+|sk_heartpiercer|1|穿心|2|碎骨攻击破防敌人时无视其法术抗性|{"broken_magic_ignore":1}|true|{}|
