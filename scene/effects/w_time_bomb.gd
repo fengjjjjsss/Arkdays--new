@@ -93,6 +93,9 @@ func _sync_attachment() -> bool:
 		return true
 	var enemy: Enemy = attached_enemy()
 	if enemy == null:
+		if GameState.effect_drawbacks_removed("w_magnetic_bomb"):
+			_attachment = null
+			return true
 		if _claim_finish():
 			queue_free()
 		return false
@@ -281,9 +284,9 @@ func _detonate() -> void:
 		if not enemy.is_dead and enemy.has_method("apply_knockback"):
 			var direction: Vector2 = global_position.direction_to(enemy.global_position)
 			enemy.call("apply_knockback", direction if direction != Vector2.ZERO else Vector2.RIGHT, 40.0)
-		if center_stealth and not enemy.is_dead and global_position.distance_to(enemy.global_position) <= radius * 0.3:
+		if center_stealth and not GameState.effect_drawbacks_removed("w_surprise") and not enemy.is_dead and global_position.distance_to(enemy.global_position) <= radius * 0.3:
 			enemy.apply_stealth(2.0)
-	if lift > 0.0:
+	if lift > 0.0 and not GameState.effect_drawbacks_removed("w_thermobaric"):
 		_lift_nearby_allies(lift)
 	BOX_EFFECTS.reward_explosion(owner, kills)
 	if is_instance_valid(owner):
@@ -355,6 +358,8 @@ var _decoy_hit_left: float = 0.0
 
 ## 诱饵受伤不向W本人转移。
 func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
+	if GameState.effect_drawbacks_removed("w_decoy"):
+		return
 	if _exploded or _finished or decoy_radius <= 0.0 or _decoy_hit_left > 0.0:
 		return
 	_decoy_hit_left = decoy_hit_interval

@@ -109,14 +109,14 @@ func dispute_cases() -> void:
 	for member: Node in room.get_node("MainlineSquad").get("members"):
 		check(is_equal_approx(float(member.get("current_hp")),1.5),"retry does not refund health price")
 
-## 工作台实际陈列已有效果；洗效果与降级都不能被检查点复活。
+## 工作台只陈列尚有负面的效果；移除负面和重构均同步本局与检查点。
 func workshop_cases() -> void:
 	state.reset_run()
 	state.role_effect_levels = {"w":{"w_damage":2},"kingslayer":{},"skull":{}}
 	await enter("event_workshop")
 	# Use canonical IDs discovered from the actual catalog instead of guessing role prefixes.
 	var catalog: Script = load("res://scene/items/effect_catalog.gd") as Script
-	var w_series: String = str(catalog.call("series_ids_for","w")[0])
+	var w_series: String = "w_surprise"
 	var ks_series: String = str(catalog.call("series_ids_for","kingslayer")[0])
 	state.role_effect_levels = {"w":{w_series:2},"kingslayer":{ks_series:1},"skull":{}}
 	state.room_checkpoint["role_effects"] = state.role_effect_levels.duplicate(true)
@@ -128,10 +128,10 @@ func workshop_cases() -> void:
 	approach("wash:w:"+w_series)
 	press()
 	press()
-	check(state.originium_ingots == 16 and not state.get_role_effects("w").has(w_series),"real workbench removes full series at cheaper price")
+	check(state.originium_ingots == 16 and state.owned_effect_level("w",w_series) == 2 and state.effect_drawbacks_removed(w_series),"real workbench removes downside at unchanged workshop price")
 	state.restore_room_checkpoint()
-	check(not state.get_role_effects("w").has(w_series),"checkpoint cannot revive washed series")
-	check(not backend.call("wash",str(controller.get("key")),"w",w_series),"removed effect cannot be charged twice")
+	check(state.effect_drawbacks_removed(w_series) and state.owned_effect_level("w",w_series) == 2,"checkpoint retains level and negative removal")
+	check(not backend.call("wash",str(controller.get("key")),"w",w_series),"removed downside cannot be charged twice")
 	state.role_effect_levels = {"w":{w_series:2},"kingslayer":{ks_series:1},"skull":{}}
 	state.room_checkpoint["role_effects"] = state.role_effect_levels.duplicate(true)
 	approach("restructure")
@@ -155,8 +155,8 @@ func workshop_cases() -> void:
 	state.role_effect_levels = {"w":{capacity_series:1},"kingslayer":{},"skull":{}}
 	state.originium_ingots = 20
 	actor().set("bomb_cells",3)
-	check(backend.call("wash",str(controller.get("key")),"w",capacity_series),"capacity series can be washed")
-	check(int(actor().get("bomb_cells")) <= state.get_skill_capacity("w"),"washing skill capacity immediately clamps existing skill stock")
+	check(not backend.call("wash",str(controller.get("key")),"w",capacity_series) and state.originium_ingots == 20,"positive capacity series cannot be charged")
+	check(state.owned_effect_level("w",capacity_series) == 1 and int(actor().get("bomb_cells")) == 3,"refused service preserves capacity and current stock")
 	state.w_bomb_unlocked = true
 	actor().set("bomb_cells",2)
 	check(not actor().call("try_place_time_bomb") and int(actor().get("bomb_cells")) == 2,"physical E polling cannot consume W skill in event room")
@@ -186,10 +186,15 @@ func lottery_cases() -> void:
 	# 首抽的随机奖品先在搜刮领走，未领取奖品会拦下继续投币。
 	check((backend.call("draw",key,actor(),"empty") as Dictionary).is_empty() == bool(backend.call("has_unclaimed",key)),"unclaimed prize blocks next coin only while it waits in loot")
 	claim_loot(key)
+	## 首抽与探测投币都可能真的花掉一次（本局随机盐决定首抽是不是空罐头），基准取当前计数。
+	var base_draws: int = int(record["draws"])
 	for index: int in range(12):
+		## 每次先领走上一抽，验证的是无限付费投币而不是上一抽运气。
+		claim_loot(key)
 		var draw: Dictionary = backend.call("draw",key,actor(),"empty")
 		check(not draw.is_empty(),"unlimited repeated paid draw "+str(index))
-	check(int(record["draws"]) == 13,"no hidden draw-count cap")
+		check(int(record["draws"]) == base_draws + index + 1,"each paid draw counts exactly once "+str(index))
+	check(int(record["draws"]) == base_draws + 12,"no hidden draw-count cap")
 	var before: int = state.originium_ingots
 	var prize: Dictionary = backend.call("draw",key,actor(),"jackpot")
 	check(str(prize.get("kind","")) == "jackpot" and state.originium_ingots == before-2,"jackpot also pays ordinary entry price")

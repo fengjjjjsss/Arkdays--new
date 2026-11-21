@@ -68,7 +68,7 @@ func _run() -> void:
 	_check(detail.text.contains("[color=#c393ff]W·惊喜II[/color]"), "title retains rarity color")
 	_check(detail.text.contains("[color=#f08080]充能时间+1秒[/color]"), "shared popup shows negative segment")
 	_check(detail.get_parsed_text() == "W·惊喜II\n\n" + EffectCatalog.description_of("w_surprise", 2), "popup preserves visible description")
-	var suffix: String = "\n\n确认后删除该系列全部等级。"
+	var suffix: String = "\n\n确认后移除该系列负面，保留等级与正面能力。"
 	_check(EffectCatalog.format_description_text(EffectCatalog.description_of("w_surprise", 2) + suffix).ends_with(suffix), "shop removal warning stays outside benefit color")
 	var state: Node = root.get_node("GameState")
 	state.call("reset_run")
@@ -91,6 +91,22 @@ func _run() -> void:
 	RewardDetailUI._show(host, target, "W·攻击III", str(rewards.call("effect_description", "w_attack_3")), Color("c393ff"))
 	_check(detail.text.contains(numeric), "selection popup uses identical numeric ladder")
 	panel.call("_close")
+	state.call("reset_run")
+	state.set("role_effect_levels", {"w": {"w_surprise": 2}})
+	panel.call("_open")
+	panel.call("show_effect_detail", "w_surprise", 2)
+	_check(bool(state.call("cleanse_effect", "w", "w_surprise")), "B panel fixture removes only downside")
+	panel.call("_close")
+	panel.call("_open")
+	panel.call("show_effect_detail", "w_surprise", 2)
+	body = panel.get("_panel") as Control
+	panel_detail = body.get_node_or_null("RewardDetailLayer/RewardDetails/Body/Text") as RichTextLabel
+	_check(panel_detail != null and not panel_detail.text.contains("充能时间") and not panel_detail.text.contains("f08080"), "B panel replaces cached old downside description")
+	_check(panel_detail != null and panel_detail.get_parsed_text().contains("伤害+1"), "B panel retains positive ability")
+	RewardDetailUI._show(host, target, "W·惊喜II", EffectCatalog.description_of("w_surprise", 2), Color("c393ff"))
+	_check(not detail.text.contains("充能时间") and detail.get_parsed_text().contains("伤害+1"), "selection popup shows effective cleansed description")
+	panel.call("_close")
+	state.call("reset_run")
 	if layout_enabled:
 		await _check_layout(host, target)
 	host.queue_free()

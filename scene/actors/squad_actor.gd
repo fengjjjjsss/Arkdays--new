@@ -503,7 +503,7 @@ func apply_pickup(config: PickupConfig) -> bool:
 	if is_downed or config == null:
 		return false
 	config = CollectibleCatalog.enhance_pickup(config)
-	if is_last_stand_active() and (config.heal_amount > 0 or config.shield_cells > 0):
+	if last_stand_blocks_recovery() and (config.heal_amount > 0 or config.shield_cells > 0):
 		return false
 	if role_id == "kingslayer" and config.pickup_type == PickupConfig.PickupType.SPIRAL:
 		activate_sprint(config.duration)
@@ -1112,7 +1112,7 @@ func _mark_prey(enemy: Enemy) -> void:
 		return
 	prey_id = enemy.get_instance_id()
 	enemy.set_meta(&"prey", true)
-	enemy.call("set_prey_enrage", true)
+	enemy.call("set_prey_enrage", _ks_stat("hunt", "prey_enrage") > 0.0)
 	_attach_prey_mark(enemy)
 
 
@@ -1727,7 +1727,7 @@ func on_enemy_killed(enemy: Node, killer: Node) -> void:
 					other.status.stun_time_left = 0.0
 	## 血盾只提供有寿命的实际点数，不把常驻护盾转成临时护盾。
 	var gain: float = _ks_stat("blood_shield", "shield_on_crit_kill")
-	if gain > 0.0 and not is_last_stand_active():
+	if gain > 0.0 and not last_stand_blocks_recovery():
 		_grant_temporary_blood_shield(gain, _ks_stat("blood_shield", "temporary_shield_seconds"))
 	## 余势：暴击击杀后下一次翻滚距离增加
 	var dodge_scale: float = _ks_stat("momentum", "crit_kill_dodge_scale")
@@ -1869,6 +1869,9 @@ func _spawn_chain_bullet(hit_position: Vector2, hit_enemy: Enemy, reflected_kind
 		bullet.reflect_toward(self, get_attack_damage(), true, target.global_position)
 		return
 	## 周围没有敌人 → 转向弑君者：重新成为他需要处理的攻击（可以被再次反射）
+	if GameState.effect_drawbacks_removed("ks_counter"):
+		bullet.queue_free()
+		return
 	bullet.return_to_player(global_position)
 
 ## 血刃的强化判定统一覆盖扳机过载、穿甲弹与黑雾形态。
@@ -1887,9 +1890,9 @@ func _deal_melee_damage(enemy: Enemy, amount: float, is_crit: bool, execution: b
 	var target_broken: bool = enemy.has_defense_break()
 	var backstab: bool = is_backstab_target(enemy)
 	var true_execution: bool = execution and _ks_stat("execution", "execution_true_damage") > 0.0
-	var sharp: bool = is_crit and _ks_stat("sharp_edge", "crit_defense_gate") > 0.0
+	var sharp: bool = is_crit and GameState.has_effect(effect_role(), "sharp_edge")
 	var defense: float = enemy.get_defense()
-	if sharp and not true_execution and amount < defense:
+	if sharp and _ks_stat("sharp_edge", "crit_defense_gate") > 0.0 and not true_execution and amount < defense:
 		return
 	var receipt: int = enemy.damage_receipt_serial
 	var previous_attack: int = CollectibleCombat.begin_basic_attack(self)

@@ -164,7 +164,7 @@ func _initialize() -> void:
 	## 先行一步：在外的队员留在场景但完全离场；到达归队点时结清账目并正常入场。
 	var away_role: String = GameState.scout_away_role()
 	if not away_role.is_empty() and EventTransactions.scout_returns_here(_room.scene_file_path):
-		EventTransactions.scout_return()
+		EventTransactions.scout_return(_room.scene_file_path)
 		away_role = ""
 	for member: Node2D in members.duplicate():
 		if not away_role.is_empty() and members.size() > 1 and GameState.normalize_role(str(member.get("role_id"))) == GameState.normalize_role(away_role):
@@ -245,6 +245,9 @@ func _initialize() -> void:
 		_camera.reset_smoothing()
 		_camera.force_update_scroll()
 	GameState.capture_squad_checkpoint(members, str(members[controlled_index].get("role_id")))
+	await _present_scout_boss_loot()
+	if not is_inside_tree() or failed:
+		return
 	if _map_name == "floor1_4":
 		phase = "title"
 		if _ui != null and bool(_ui.get("level_intro_playing")):
@@ -298,6 +301,25 @@ func _initialize() -> void:
 		_hint_pending = (not _hint_lines.is_empty() or not _hint_exchange.is_empty()) and not _guide_seen(_hint_guide_id())
 		if _hint_pending:
 			_show_entry_hint()
+
+## 先行队员已恢复原状态，标题结束后先展示带回奖励；关闭前不启动Boss波次或战前对白。
+func _present_scout_boss_loot() -> void:
+	var loot_key: String = EventTransactions.scout_boss_loot_here(_room.scene_file_path)
+	if loot_key.is_empty() or not Chapter4Events.has_unclaimed(loot_key):
+		return
+	while is_inside_tree() and _ui != null and bool(_ui.get("level_intro_playing")):
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var loot_ui: Chapter4LootUI = Chapter4LootUI.new()
+	loot_ui.name = "ScoutLootUI"
+	loot_ui.room_key = loot_key
+	loot_ui._room = _room
+	_room.add_child(loot_ui)
+	_show_notice(EventTransactions.scout_return_notice())
+	loot_ui.present_after_clear("", false)
+	while is_inside_tree() and is_instance_valid(loot_ui) and (loot_ui.presentation_busy or loot_ui.phase != "closed"):
+		await get_tree().process_frame
 
 ## 第五层正式路线且碎骨在场时，米莎落在碎骨身边入场。
 func _install_misha() -> void:

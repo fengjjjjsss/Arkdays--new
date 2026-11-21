@@ -95,7 +95,7 @@ func _build() -> void:
 		_prop("bench",Vector2(76,66),"工匠的工作台 · %d锭" % int(EVENTS.config()["workshop"]["wash_price"]),"wash_open")
 		_prop("machine",Vector2(212,66),"旧式校准仪","restructure")
 		if display_mode == "wash":
-			var owned: Array[Dictionary] = EVENTS.owned_series()
+			var owned: Array[Dictionary] = EVENTS.cleansable_series()
 			page = mini(page,maxi(0,int(floor(float(owned.size()-1)/3.0))))
 			for slot: int in range(3):
 				var ordinal: int = page*3 + slot
@@ -191,10 +191,10 @@ func _description(action: String) -> String:
 			return "打开搜刮，取走上一回的奖品。"
 		return "再押一回，也许这次能捞点好东西。（每次%d锭）" % int(EVENTS.config()["lottery"]["price"])
 	if action.begins_with("wash:"):
-		return "付%d锭，让工匠卸下这整项本事。" % int(EVENTS.config()["workshop"]["wash_price"])
+		return "付%d锭，移除该系列的负面部分，保留等级与正面能力。" % int(EVENTS.config()["workshop"]["wash_price"])
 	if action.begins_with("claim:"):
 		return Chapter4Rewards.effect_description(action.trim_prefix("claim:"))
-	return "把要卸下的东西放到箱子上。" if action == "wash_open" else "翻看下一批物件。"
+	return "选择一个已有效果系列，移除它的负面部分。" if action == "wash_open" else "翻看下一批物件。"
 
 ## 原始输入先消费E，避免同一次确认同时释放角色技能。
 func _input(event: InputEvent) -> void:
@@ -319,6 +319,9 @@ func _sync_party() -> void:
 	for actor: Node in get_tree().get_nodes_in_group(&"player"):
 		if actor is Node2D:
 			members.append(actor as Node2D)
+			var timer: Timer = actor.get("shooting_timer") as Timer
+			if timer != null and actor.has_method("_get_effective_fire_interval"):
+				timer.wait_time = float(actor.call("_get_effective_fire_interval"))
 	GameState.capture_squad_checkpoint(members,GameState.squad_controlled_role)
 
 ## 早层适配器显式声明event_floor，旧第四层场景维持原接口。
@@ -451,7 +454,7 @@ func _expansion_description(action: String) -> String:
 		return choices[int(action.get_slice(":",1))]
 	if action.begins_with("scout:"):
 		var role: String = action.get_slice(":",1)
-		var text: String = "%s先行一步，探明前路。下一层初始房归队，带回一件藏品与一次效果选择。" % EffectCatalog.character_name(GameState.normalize_role(role))
+		var text: String = "%s先行一步，探明前路。本层Boss战前归队，带回一件藏品与一次效果选择。" % EffectCatalog.character_name(GameState.normalize_role(role))
 		if GameState.normalize_role(role) == GameState.normalize_role(GameState.squad_controlled_role):
 			text += "（离队后主控交给其他队员）"
 		return text

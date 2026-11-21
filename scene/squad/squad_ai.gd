@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 	actor.ai_shoot_input = actor.global_position.direction_to(aim.global_position) if auto_aim and aim != null else Vector2.ZERO
 
 ## 附近3名以上地面敌人才放盒；扩容/充能构筑也不在同一点连放（旧版每帧判定，4格会瞬间叠成一摞）。
-## 惊喜IV：自己的盒子在场时枪被锁，场上已有一个就不再放，免得长时间无法开火。
+## 惊喜IV：自己的盒子在场时枪被锁，场上已有一个就不再放，免得长时间无法开火；移除负面后不再锁枪。
 ## 覆盖半径只读 Player.time_bomb_radius()（含惊喜与全局爆炸缩放），AI 里不再抄一份 85px。
 func _bomb_worth_placing(actor: SquadActor) -> bool:
 	var origin: Vector2 = actor.w_box_aim if actor.is_elevated else actor.global_position ## 揭瓦：台上按准心评估
@@ -124,7 +124,7 @@ func _bomb_worth_placing(actor: SquadActor) -> bool:
 			nearby += 1
 	if nearby < _bomb_target_count(radius, actor.is_elevated):
 		return false
-	var gun_locks: bool = GameState.get_effect_level("w", "w_surprise") >= 4
+	var gun_locks: bool = GameState.get_role_series_stat("w", "surprise", "box_blocks_gun") > 0.0
 	for node: Node in get_tree().get_nodes_in_group(&"w_time_bomb"):
 		var bomb: Node2D = node as Node2D
 		if bomb == null or bomb.is_queued_for_deletion() or bomb.get("source") != actor or bomb.get("_exploded") == true:

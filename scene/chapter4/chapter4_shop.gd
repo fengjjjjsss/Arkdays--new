@@ -106,7 +106,7 @@ static func award_empty_receipt(room_key: String) -> int:
 	## 旧档刷新过的库存可能不再含已售商品，查回本店已记录的支出。
 	for line: String in GameState.ingot_ledger:
 		var fields: PackedStringArray = line.split("\t")
-		if fields.size() >= 5 and fields[4] == room_key and int(fields[2]) < 0 and fields[0] in ["商店购买", "商店效果", "商店移除效果", "商店刷新"]:
+		if fields.size() >= 5 and fields[4] == room_key and int(fields[2]) < 0 and fields[0] in ["商店购买", "商店效果", "商店移除效果", "商店移除效果负面", "商店刷新"]:
 			return 0
 	shop["empty_receipt_awarded"] = true
 	GameState.add_ingots(amount, "空白收据", "", room_key)
@@ -231,23 +231,15 @@ static func claim_effect(room_key: String, id: String, effect_id: String) -> boo
 
 ## 固定洗效果服务价格。
 static func wash_price() -> int:
-	return maxi(1, int(config().get("prices", {}).get("wash", 8)))
+	return maxi(1, int(config().get("prices", {}).get("wash", 16)))
 
-## 洗掉完整系列，同时删除检查点副本避免重试复活。
+## 移除系列负面而不降低等级；成功才扣钱并登记商店消费。
 static func wash_effect(role: String, series: String, room_key: String = "") -> bool:
-	var normalized: String = GameState.normalize_role(role)
-	var levels: Dictionary = GameState.get_role_effects(normalized)
-	if not levels.has(series) or GameState.originium_ingots < wash_price():
+	if GameState.originium_ingots < wash_price() or not GameState.cleanse_effect(role, series):
 		return false
-	levels.erase(series)
-	GameState.role_effect_levels[normalized] = levels
-	var saved: Dictionary = GameState.room_checkpoint.get("role_effects", {})
-	if saved.has(normalized):
-		(saved[normalized] as Dictionary).erase(series)
-	GameState.add_ingots(-wash_price(), "商店移除效果", series, room_key)
+	GameState.add_ingots(-wash_price(), "商店移除效果负面", series, room_key)
 	_record_spend(room_key, wash_price())
 	PermanentUnlocks.on_shop_spent(wash_price())
-	GameState.apply_collectible_capacity()
 	return true
 
 ## 同一局所有商店共用存款上限与故障记录，重试不回滚。

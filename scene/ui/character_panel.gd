@@ -361,7 +361,7 @@ func _recharge_seconds(role: String) -> float:
 func _rebuild_effects(box: VBoxContainer, role: String) -> void:
 	var levels: Dictionary = GameState.get_role_effects(role)
 	var fallback_count: int = int(GameState.chapter4_fallback_counts.get(role, 0))
-	var signature: String = str(levels) + ":" + str(fallback_count)
+	var signature: String = str(levels) + ":" + str(fallback_count) + ":" + str(GameState.effect_drawback_removals)
 	if str(_effects_signature.get(role, "")) == signature:
 		return
 	_effects_signature[role] = signature

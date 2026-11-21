@@ -17,6 +17,7 @@ SUITES = {
         Case(name='operator_collectibles', script='tests/items/test_operator_collectibles.gd', timeout=300),
     ],
     'effects': [
+        Case(name='test_effect_cleansing', script='tests/items/test_effect_cleansing.gd', timeout=180),
         Case(name='test_effect_colors', script='tests/items/test_effect_colors.gd', timeout=120),
         Case(name='test_w_energy_ricochet', script='tests/actors/test_w_energy_ricochet.gd', timeout=120),
         Case(name='test_kingslayer_backstab_night', script='tests/actors/test_kingslayer_backstab_night.gd', timeout=120),

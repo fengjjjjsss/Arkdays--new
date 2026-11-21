@@ -33,6 +33,14 @@ static func owned_series() -> Array[Dictionary]:
 				result.append({"role":role,"series":series,"level":level,"id":EffectCatalog.effect_id(role,series,level)})
 	return result
 
+## 可移除负面的当前系列；不将正面系列或已处理系列列入收费服务。
+static func cleansable_series() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for row: Dictionary in owned_series():
+		if GameState.can_cleanse_effect(str(row["role"]), str(row["series"])):
+			result.append(row)
+	return result
+
 ## 给单次交易使用独立种子，不改变战斗暴击或掉落随机序列。
 static func random_for(key: String, ordinal: int) -> RandomNumberGenerator:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -81,17 +89,13 @@ static func exchange_health(key: String, members: Array, chapter: int = 4) -> bo
 	record["last_notice"] = "交出补给：各失去%.1f生命，获得%d源石锭" % [cost,amount]
 	return true
 
-## 删除完整系列时同步修改检查点副本，重试不会复原已洗效果。
+## 工匠仅移除指定系列的负面，保留等级；重复或无效选择不扣费。
 static func wash(key: String, role: String, series: String) -> bool:
 	var cost: int = int(config()["workshop"]["wash_price"])
-	var levels: Dictionary = GameState.get_role_effects(role)
-	if not levels.has(series) or GameState.originium_ingots < cost:
+	if GameState.originium_ingots < cost or not GameState.cleanse_effect(role, series):
 		return false
-	levels.erase(series)
-	GameState.role_effect_levels[role] = levels
-	GameState.add_ingots(-cost, "事件拆除效果", series, key)
-	_checkpoint_effects()
-	state(key)["last_notice"] = "已拆除该系列，花费%d源石锭" % cost
+	GameState.add_ingots(-cost, "事件移除效果负面", series, key)
+	state(key)["last_notice"] = "已移除该系列负面，花费%d源石锭" % cost
 	return true
 
 ## 合法升降对象必须为不同系列；升满级的系列不进入升级列表。

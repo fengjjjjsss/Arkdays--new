@@ -47,7 +47,7 @@ func detonate() -> void:
 		var enemy: Enemy = node as Enemy
 		if enemy != null and not enemy.is_dead and enemy.global_position.distance_to(global_position) <= radius:
 			enemy.take_spell_damage(2.0, source if is_instance_valid(source) else null)
-	if friendly_damage > 0.0:
+	if friendly_damage > 0.0 and not GameState.effect_drawbacks_removed("sk_supply"):
 		for node: Node in get_tree().get_nodes_in_group(&"player"):
 			var ally: Player = node as Player
 			if ally != null and ally.global_position.distance_to(global_position) <= radius:

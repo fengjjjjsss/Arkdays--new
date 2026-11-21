@@ -511,7 +511,7 @@ func _try_shoot(shoot_input: Vector2) -> void:
 ## 发射子弹 — 螺旋模式四个正交方向各一发，普通模式单发
 func _fire_bullets(base_direction: Vector2) -> bool:
 	## 惊喜IV限制普通枪击；限时浮游炮独立开火，避免成功拾取后只倒计时却没有弹幕。
-	if currunt_shot_pattern != PickupConfig.ShotPattern.SPIRAL and effect_role() == "w" and GameState.get_effect_level("w", "w_surprise") >= 4:
+	if currunt_shot_pattern != PickupConfig.ShotPattern.SPIRAL and effect_role() == "w" and GameState.get_role_series_stat("w", "surprise", "box_blocks_gun") > 0.0:
 		for node: Node in get_tree().get_nodes_in_group(&"w_time_bomb"):
 			if node.get("source") == self and not node.is_queued_for_deletion():
 				return false
@@ -1193,33 +1193,48 @@ func reduce_skill_cooldown(seconds: float) -> float:
 func get_magic_resistance() -> float:
 	return GameState.get_magic_resistance_bonus(effect_role()) - OPERATOR_FIELDS.resist_penalty(self)
 
+## 净化孤注只解除恢复禁令，仍需真正获得治疗才能恢复正生命。
+func last_stand_can_recover() -> bool:
+	return has_method("is_last_stand_active") and bool(call("is_last_stand_active")) and GameState.effect_drawbacks_removed("ks_last_stand")
+
+## 所有治疗、护盾与支援拾取共用孤注的恢复限制。
+func last_stand_blocks_recovery() -> bool:
+	return has_method("is_last_stand_active") and bool(call("is_last_stand_active")) and not GameState.effect_drawbacks_removed("ks_last_stand")
+
+## 已通过治疗恢复正生命时结束零血倒计时，避免稍后无条件强制倒地。
+func _finish_last_stand_recovery() -> void:
+	if current_hp > 0.0 and last_stand_can_recover():
+		set("last_stand_left", 0.0)
+		set("last_stand_rescue_penalty", false)
+
 ## 医疗恢复使用角色真实生命上限；队伍角色可覆写。
 func get_max_health() -> int:
 	return MAX_HP + GameState.get_max_health_bonus(effect_role())
 
 ## 接受一次治疗事件，统一应用藏品加成并返回实际恢复量；倒地与孤注失控期间无效。
 func receive_healing(amount: float, in_combat: bool = true) -> float:
-	if amount <= 0.0 or current_hp <= 0.0:
+	if amount <= 0.0 or (current_hp <= 0.0 and not last_stand_can_recover()):
 		return 0.0
 	if get("is_downed") != null and bool(get("is_downed")):
 		return 0.0
-	if has_method("is_last_stand_active") and bool(call("is_last_stand_active")):
+	if last_stand_blocks_recovery():
 		return 0.0
 	var healing: float = maxf(0.0, GameState.collectible_heal_amount(amount, in_combat))
 	var before: float = current_hp
 	current_hp = minf(float(get_max_health()), current_hp + healing)
 	var restored: float = maxf(0.0, current_hp - before)
 	if restored > 0.0:
+		_finish_last_stand_recovery()
 		hp_changed.emit(current_hp)
 	return restored
 
 ## 与 receive_healing 相同的受治保护：死亡、倒地、孤注失控都不能接受治疗。
 func can_receive_healing() -> bool:
-	if current_hp <= 0.0:
+	if current_hp <= 0.0 and not last_stand_can_recover():
 		return false
 	if get("is_downed") != null and bool(get("is_downed")):
 		return false
-	if has_method("is_last_stand_active") and bool(call("is_last_stand_active")):
+	if last_stand_blocks_recovery():
 		return false
 	return true
 
@@ -1231,6 +1246,7 @@ func apply_computed_healing(amount: float) -> float:
 	current_hp = minf(float(get_max_health()), current_hp + amount)
 	var restored: float = maxf(0.0, current_hp - before)
 	if restored > 0.0:
+		_finish_last_stand_recovery()
 		hp_changed.emit(current_hp)
 	return restored
 
@@ -1281,11 +1297,11 @@ func _support_targets(config: PickupConfig) -> Array[Player]:
 	var result: Array[Player] = []
 	for node: Node in get_tree().get_nodes_in_group(&"player"):
 		var ally: Player = node as Player
-		if ally == null or ally == self or ally.current_hp <= 0.0:
+		if ally == null or ally == self or (ally.current_hp <= 0.0 and not ally.last_stand_can_recover()):
 			continue
 		if ally.get("is_downed") != null and bool(ally.get("is_downed")):
 			continue
-		if ally.has_method("is_last_stand_active") and bool(ally.call("is_last_stand_active")):
+		if ally.last_stand_blocks_recovery():
 			continue
 		if config.pickup_type == PickupConfig.PickupType.ALLY_SHIELD:
 			if global_position.distance_to(ally.global_position) <= config.support_radius and ally.shield_cells < GameState.get_max_shield_cells(GameState.role_of(ally)):
@@ -1571,7 +1587,7 @@ func try_place_time_bomb() -> bool:
 	var drop_point: Vector2 = _time_bomb_point()
 	if not drop_point.is_finite():
 		return false
-	if GameState.get_effect_level("w", "w_wacky_gun") > 0 and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
+	if GameState.get_effect_level("w", "w_wacky_gun") > 0 and not GameState.effect_drawbacks_removed("w_wacky_gun") and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
 		return false
 	_spawn_clown_box(scene, drop_point, true)
 	bomb_cells -= 1
@@ -1591,8 +1607,8 @@ func _spawn_clown_box(scene: Node, drop_point: Vector2, allow_attachment: bool, 
 	bomb.set("arts_level", arts)
 	## 白色引线：盒子开启时间缩短，至少保留0.5秒。
 	var nested_delay: float = GameState.get_role_series_stat("w", "nested_box", "nested_fuse_penalty") if is_nested else 0.0
-	bomb.set("fuse", maxf(0.5, (4.0 if arts > 0 else 3.0) - GameState.get_role_series_stat("w", "white_fuse", "fuse_time_reduction")) + nested_delay)
-	bomb.set("center_stealth", GameState.get_effect_level("w", "w_surprise") >= 3)
+	bomb.set("fuse", maxf(0.5, (3.0 + GameState.get_role_series_stat("w", "arts_infusion", "detonation_delay")) - GameState.get_role_series_stat("w", "white_fuse", "fuse_time_reduction")) + nested_delay)
+	bomb.set("center_stealth", GameState.get_role_series_stat("w", "surprise", "blast_center_stealth_seconds") > 0.0)
 	bomb.set("afterwave_attack_scale", 0.75 if GameState.get_effect_level("w", "w_aftermath") >= 2 else 1.0)
 	## 惊喜系列参数：I 才有盒子（半径 60%）、II 半径回满并 +1 伤害、
 	## III 半径升到基础值的117% 且爆炸施加破防、IV 再 +1 且连续 3 段伤害。
@@ -1631,7 +1647,7 @@ func spawn_nested_boxes(point: Vector2) -> void:
 		return
 	var count: int = 2 if CombatRules.rng().randf() < GameState.get_role_series_stat("w", "nested_box", "nested_double_chance") else 1
 	for index: int in range(count):
-		if GameState.get_effect_level("w", "w_wacky_gun") > 0 and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
+		if GameState.get_effect_level("w", "w_wacky_gun") > 0 and not GameState.effect_drawbacks_removed("w_wacky_gun") and preload("res://scene/combat/w_box_effects.gd").nearest_box(self) != null:
 			break
 		_spawn_clown_box(scene, point, false, true)
 
@@ -1643,7 +1659,7 @@ func _time_bomb_point() -> Vector2:
 
 ## W 每格小丑盒子的补充时间：充能系列（-1/-3 秒）按角色缩短。
 func _bomb_recharge_duration() -> float:
-	return maxf(0.5, 6.0 - GameState.get_recharge_reduction("w") + (1.0 if GameState.get_effect_level("w", "w_surprise") >= 2 else 0.0)) * GameState.skill_cooldown_multiplier("w")
+	return maxf(0.5, 6.0 - GameState.get_recharge_reduction("w") + GameState.get_role_series_stat("w", "surprise", "box_recharge_penalty")) * GameState.skill_cooldown_multiplier("w")
 
 
 ## 小丑盒子爆炸后的回执（盒子只负责伤害/破防/晕眩/减速区，隐匿交给 W 的效果等级决定）：
@@ -1667,7 +1683,7 @@ func on_clown_box_detonated(hit_count: int, point: Vector2 = Vector2(INF, INF), 
 				continue
 			actor.apply_stealth(5.0)
 			if actor != self and actor.global_position.distance_to(origin) <= blast_radius * 0.3:
-				actor.status.apply_stun(0.5)
+				actor.status.apply_stun(GameState.get_role_series_stat("w", str(entry[0]), "support_center_stun_seconds"))
 	if GameState.get_role_series_stat("w", "shelter", "support_allies") > 0.0:
 		var support_stealth: bool = GameState.get_effect_level("w", "w_support_alpha") > 0 or GameState.get_effect_level("w", "w_support_beta") > 0
 		var smoke: bool = smoke_threshold > 0.0 and float(hit_count) >= smoke_threshold
@@ -1678,7 +1694,9 @@ func on_clown_box_detonated(hit_count: int, point: Vector2 = Vector2(INF, INF), 
 			if support_stealth:
 				unit.apply_stealth(5.0)
 				if unit.global_position.distance_to(origin) <= blast_radius * 0.3:
-					unit.apply_stun(0.5)
+					if not GameState.effect_drawbacks_removed("w_shelter"):
+						var stun: float = maxf(GameState.get_role_series_stat("w", "support_alpha", "support_center_stun_seconds"), GameState.get_role_series_stat("w", "support_beta", "support_center_stun_seconds"))
+						unit.apply_stun(stun)
 			elif smoke:
 				unit.apply_stealth(GameState.get_role_series_stat("w", "smoke", "stealth_seconds"))
 	## 引信/接力引爆发生在子弹碰撞回调里，此时新增 Area2D/敌人会被物理服务器拒绝改状态；

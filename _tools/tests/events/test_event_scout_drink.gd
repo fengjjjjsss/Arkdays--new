@@ -1,4 +1,4 @@
-## ===== 饮料机与先行一步：投放层段、真实事件房、离队换主控与下一层初始房归队（含战斗模式按层归队） =====
+## ===== 饮料机与先行一步：投放层段、真实事件房、离队换主控与本层Boss战前归队（含随机关底与旧账目兼容） =====
 extends "res://_tools/tests/support/test_harness.gd"
 
 const NEW_EARLY_EVENTS: Array[String] = ["floor2_event_drink", "chapter3_event_drink", "chapter3_event_scout"] ## v6新增早层事件。
@@ -122,7 +122,7 @@ func drink_cases() -> void:
 		check(not bool(transactions.call("choose_drink", key, (option + 1) % 3, members, controlled, 2)), "machine cannot be used twice")
 		check((controller.get("props") as Array).size() == 1, "drink choices removed after use")
 
-## 当前主控先行：像倒地一样换主控，后续房间不在场，下一层初始房归队并带回藏品与效果选择。
+## 当前主控先行：像倒地一样换主控，后续普通房间不在场，本层Boss战前归队并带回藏品与效果选择。
 func scout_cases() -> void:
 	gs.call("reset_run")
 	gs.set("kingslayer_unlocked", true)
@@ -132,6 +132,10 @@ func scout_cases() -> void:
 	room.process_mode = Node.PROCESS_MODE_DISABLED
 	check(roles().size() == 3 and str(gs.get("squad_controlled_role")) == "kingslayer", "trio enters scout event with kingslayer in control")
 	check(str(controller.call("_description", "scout:kingslayer")).contains("主控"), "controlled departure explains control handoff")
+	check(str(controller.call("_description", "scout:kingslayer")).contains("Boss战前"), "departure explains return before this floor boss")
+	var original: Node2D = room.get_node("Kingslayer") as Node2D
+	original.set("current_hp", 1.5)
+	original.set("shield_cells", 1.0)
 	await choose("scout:kingslayer")
 	var manager: Node = room.get_node("MainlineSquad")
 	var members: Array = manager.get("members")
@@ -145,15 +149,15 @@ func scout_cases() -> void:
 	await enter("res://scene/events/chapter3_event_drink.tscn")
 	check(roles().size() == 2 and not roles().has("kingslayer"), "member stays away in later rooms")
 	check(not room.get_node("Kingslayer").is_in_group(&"player"), "away member parked again after room change")
-	gs.get("campaign_dialogue_seen")["chapter4_intro"] = true
-	gs.get("campaign_dialogue_seen")["guide_floor4_orders"] = true
-	await enter("res://scene/chapter4/chapter4_start.tscn")
-	check(roles().size() == 3 and roles().has("kingslayer"), "member returns at the next floor start")
+	await enter("res://scene/chapter3/chapter3_heart.tscn")
+	check(roles().size() == 3 and roles().has("kingslayer"), "member returns before the same floor boss")
+	check(is_equal_approx(float(room.get_node("Kingslayer").get("current_hp")), 1.5) and is_equal_approx(float(room.get_node("Kingslayer").get("shield_cells")), 1.0), "return preserves departure health and shield")
+	check(int(room.get_node("WaveSpawner").get("_current_wave_index")) < 0, "boss waves wait until return loot is closed")
 	check(str(gs.call("scout_away_role")).is_empty(), "ledger closed on return")
 	for frame: int in range(20):
 		await process_frame
 	check(room.get_node_or_null("ScoutLootUI") != null, "return room presents scout loot")
-	var items: Array = rewards.call("items", "scout:4")
+	var items: Array = rewards.call("items", "scout:boss:3")
 	var effect_id: String = ""
 	var collectible: bool = false
 	for item: Dictionary in items:
@@ -162,15 +166,18 @@ func scout_cases() -> void:
 			effect_id = str(item["id"])
 			check(int(item["size"]) == 3, "returned effect choice is three-pick")
 	check(collectible and not effect_id.is_empty(), "return brings a collectible and an effect choice")
-	var options: Array = rewards.call("effect_options", "scout:4", effect_id)
+	var options: Array = rewards.call("effect_options", "scout:boss:3", effect_id)
 	check(options.size() > 0 and options.size() <= 3, "effect choice generates real candidates")
 	var count: int = items.size()
+	(room.get_node("ScoutLootUI") as Node).call("close_loot")
 	paused = false
-	await enter("res://scene/chapter4/chapter4_start.tscn")
-	check((rewards.call("items", "scout:4") as Array).size() == count and roles().size() == 3, "re-entering the start room never regrants")
+	await enter("res://scene/chapter3/chapter3_heart.tscn")
+	check((rewards.call("items", "scout:boss:3") as Array).size() == count and roles().size() == 3, "re-entering the boss room never regrants")
+	if room.has_node("ScoutLootUI"):
+		room.get_node("ScoutLootUI").call("close_loot")
 	paused = false
 
-## W也能先行：第四层离队后Boss前一直不在，第五层初始房归队并开放路线出口。
+## W也能先行：第四层离队，本层Boss战前归队并先处理带回奖励。
 func w_scout_case() -> void:
 	gs.call("reset_run")
 	gs.set("kingslayer_unlocked", true)
@@ -189,21 +196,20 @@ func w_scout_case() -> void:
 	check(roles().size() == 2 and not roles().has("w") and str(gs.get("squad_controlled_role")) != "w", "W leaves and control moves on")
 	var w: Node2D = room.get_node("Player") as Node2D
 	check(not w.visible and not w.is_in_group(&"player"), "W node stays parked")
-	(gs.get("campaign_dialogue_seen") as Dictionary)["chapter5_start"] = true
-	(gs.get("campaign_dialogue_seen") as Dictionary)["guide_floor5_route"] = true
-	await enter("res://scene/chapter5/chapter5_start.tscn")
-	check(roles().size() == 3 and roles().has("w"), "W returns at the floor five start room")
-	for frame: int in range(20):
-		await process_frame
-	check((gs.get("chapter4_loot") as Dictionary).has("scout:5") and room.get_node_or_null("ScoutLootUI") != null, "floor five start presents scout loot")
+	(gs.get("campaign_dialogue_seen") as Dictionary)["chapter4_boss_intro"] = true
+	await enter("res://scene/chapter4/chapter4_boss.tscn")
+	check(roles().size() == 3 and roles().has("w"), "W returns before the floor four boss")
+	check((gs.get("chapter4_loot") as Dictionary).has("scout:boss:4") and room.get_node_or_null("ScoutLootUI") != null, "floor four boss entry presents scout loot")
+	check(int(room.get_node("WaveSpawner").get("_current_wave_index")) < 0, "floor four boss waits for return rewards")
 	var loot_ui: Node = room.get_node_or_null("ScoutLootUI")
 	if loot_ui != null:
 		loot_ui.call("close_loot")
 	paused = false
-	var gate: Node = room.get_node("LevelGate")
-	check(bool(gate.get("gate_active")) and not str(gate.get("option_id")).is_empty() and not str(gate.get("next_level_path")).is_empty(), "floor five start exits lead into the floor five route")
+	for frame: int in range(5):
+		await process_frame
+	check(int(room.get_node("WaveSpawner").get("_current_wave_index")) >= 0, "closing return loot allows the boss encounter to begin")
 
-## 战斗模式按层归队：第二层（第3章）先行在第三层初始房归队；第三层先行房只在本层后段出现，归队点为第四层初始房。
+## 战斗模式在本层关底前归队：第二层三种随机Boss与第三层两种Boss共用正确的层号与奖励。
 func battle_scout_case() -> void:
 	gs.call("reset_run")
 	gs.set("run_mode", "battle")
@@ -215,20 +221,20 @@ func battle_scout_case() -> void:
 	room.process_mode = Node.PROCESS_MODE_DISABLED
 	await choose("scout:kingslayer")
 	var ledger: Dictionary = (gs.get("chapter4_events") as Dictionary).get("run:scout", {}) as Dictionary
-	check(int(ledger.get("return_floor", 0)) == 3, "battle layer two scout returns on layer three")
+	check(int(ledger.get("return_floor", 0)) == 2, "battle layer two scout returns before its own boss")
+	for path: String in ["res://scene/battle/layer2/layer2_heart.tscn", "res://scene/battle/layer2/layer2_sentinel.tscn", "res://scene/battle/layer2/layer2_piercer.tscn"]:
+		check(bool(transactions.call("scout_returns_here", path)), "each layer two random boss accepts the scout: " + path)
 	paused = false
-	(gs.get("campaign_dialogue_seen") as Dictionary)["battle_layer3_intro"] = true
-	(gs.get("campaign_dialogue_seen") as Dictionary)["battle_layer3_gates"] = true
-	await enter("res://scene/battle/layer3/layer3_start.tscn")
-	check(roles().size() == 3 and roles().has("kingslayer"), "member returns at the layer three start room")
+	await enter("res://scene/battle/layer2/layer2_sentinel.tscn")
+	check(roles().size() == 3 and roles().has("kingslayer"), "member returns before the layer two sentinel boss")
 	check(str(gs.call("scout_away_role")).is_empty(), "battle ledger closed on return")
 	for frame: int in range(20):
 		await process_frame
-	check(room.get_node_or_null("ScoutLootUI") != null, "layer three start presents scout loot")
+	check(room.get_node_or_null("ScoutLootUI") != null, "random boss entry presents scout loot")
 	var collectible: bool = false
-	for item: Dictionary in rewards.call("items", "scout:3"):
+	for item: Dictionary in rewards.call("items", "scout:boss:2"):
 		collectible = collectible or str(item["kind"]) == "collectible"
-	check(collectible and int((gs.get("chapter4_loot") as Dictionary)["scout:3"].get("chapter", 0)) == 3, "layer three return loot follows layer three")
+	check(collectible and int((gs.get("chapter4_loot") as Dictionary)["scout:boss:2"].get("chapter", 0)) == 2, "layer two return loot follows layer two")
 	var loot_ui: Node = room.get_node_or_null("ScoutLootUI")
 	if loot_ui != null:
 		loot_ui.call("close_loot")
@@ -238,7 +244,16 @@ func battle_scout_case() -> void:
 	check(controller != null and str(controller.get("kind")) == "scout" and int(controller.get("chapter")) == 2, "layer three scout room uses layer three content")
 	await choose("scout:skullshatterer")
 	ledger = (gs.get("chapter4_events") as Dictionary).get("run:scout", {}) as Dictionary
-	check(int(ledger.get("return_floor", 0)) == 4 and str(transactions.call("scout_return_scene", 4)) == "res://scene/chapter4/chapter4_start.tscn", "layer three scout returns at the layer four start room")
+	check(int(ledger.get("return_floor", 0)) == 3, "layer three scout returns on layer three")
+	for path: String in ["res://scene/battle/layer3/layer3_boss_penguin.tscn", "res://scene/battle/layer3/layer3_boss_volcano.tscn"]:
+		check(bool(transactions.call("scout_returns_here", path)), "each layer three boss accepts scout: " + path)
+	await enter("res://scene/battle/layer3/layer3_boss_volcano.tscn")
+	check(roles().size() == 3 and roles().has("skull"), "Skull returns before the layer three volcano boss")
+	check(room.has_node("ScoutLootUI") and int(room.get_node("WaveSpawner").get("_current_wave_index")) < 0, "layer three boss also waits for return loot")
+	room.get_node("ScoutLootUI").call("close_loot")
+	paused = false
+	for frame: int in range(4):
+		await process_frame
 	var seen: bool = false
 	var route_script: Script = load("res://scene/battle/layer3/layer3_route.gd")
 	for route_seed: int in range(256):
@@ -257,6 +272,34 @@ func battle_scout_case() -> void:
 	paused = false
 	gs.set("run_mode", "story")
 
+## 旧中断局还在原层时提前到Boss归队；已经跨层时沿用原初始房兜底，不遗失队员或重发奖励。
+func legacy_scout_cases() -> void:
+	gs.call("reset_run")
+	var events: Dictionary = gs.get("chapter4_events") as Dictionary
+	events["run:scout"] = {"role": "kingslayer", "return_floor": 4, "returned": false, "seed": 7}
+	check(bool(transactions.call("scout_returns_here", "res://scene/chapter3/chapter3_heart.tscn")), "old scout ledger migrates to its own boss")
+	check(bool(transactions.call("scout_returns_here", "res://scene/chapter4/chapter4_start.tscn")), "old ledger already across floor can still return at old start")
+	var key: String = str(transactions.call("scout_return", "res://scene/chapter3/chapter3_heart.tscn"))
+	check(key == "scout:boss:3" and str(gs.call("scout_away_role")).is_empty(), "old boss return uses the original floor reward")
+	check(str(transactions.call("scout_return", "res://scene/chapter3/chapter3_heart.tscn")).is_empty(), "returned legacy ledger cannot grant twice")
+	gs.call("reset_run")
+	events = gs.get("chapter4_events") as Dictionary
+	events["run:scout"] = {"role": "w", "return_floor": 5, "returned": false, "seed": 8}
+	key = str(transactions.call("scout_return", "res://scene/chapter5/chapter5_start.tscn"))
+	check(key == "scout:5", "legacy cross-floor fallback preserves its old reward tier")
+	gs.call("reset_run")
+	events = gs.get("chapter4_events") as Dictionary
+	events["run:scout"] = {"role": "kingslayer", "return_floor": 4, "returned": false, "seed": 9}
+	key = str(transactions.call("scout_return", "res://scene/chapter4/chapter4_start.tscn"))
+	check(key == "scout:4", "legacy third-floor return keeps its old fourth-floor loot key")
+	var previous_items: Array = (rewards.call("items", key) as Array).duplicate(true)
+	check(bool(transactions.call("scout_depart", "test:after_legacy", "w", 4)), "new fourth-floor scout can depart after the legacy return")
+	var new_key: String = str(transactions.call("scout_return", "res://scene/chapter4/chapter4_boss.tscn"))
+	check(new_key == "scout:boss:4" and new_key != key, "new boss reward has an identity distinct from the legacy return")
+	check((rewards.call("items", new_key) as Array).size() == 2, "new boss return still grants a collectible and effect after legacy return")
+	check((rewards.call("items", key) as Array) == previous_items, "new return leaves old frozen reward items untouched")
+	check(str(transactions.call("scout_boss_loot_here", "res://scene/chapter4/chapter4_start.tscn")).is_empty(), "new boss reward is never presented at the start room")
+
 ## 依次运行，退出前释放音频与暂停。
 func _run() -> void:
 	gs = root.get_node("GameState")
@@ -267,6 +310,7 @@ func _run() -> void:
 	await scout_cases()
 	await w_scout_case()
 	await battle_scout_case()
+	legacy_scout_cases()
 	paused = false
 	current_scene.queue_free()
 	await process_frame
@@ -275,6 +319,6 @@ func _run() -> void:
 		if audio is AudioStreamPlayer:
 			(audio as AudioStreamPlayer).stop()
 			(audio as AudioStreamPlayer).stream = null
-	await create_timer(0.2, true, false, true).timeout
+	await create_timer(1.0, true, false, true).timeout
 	print("EVENT_SCOUT_DRINK: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)

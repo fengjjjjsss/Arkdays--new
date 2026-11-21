@@ -208,8 +208,8 @@ func _encounter_room_case() -> void:
 		await _unmount(room)
 	load("res://scene/systems/battle_interlude.gd").call("set_forced", {})
 
-## 第四层先行一步：战斗模式在第五层初始房归队。
+## 第四层先行一步：战斗模式在本层Boss战前归队。
 func _scout_case() -> void:
 	_begin()
 	var transactions: Script = load("res://scene/events/event_transactions.gd") as Script
-	check(int(transactions.call("scout_next_floor", 4)) == 5 and str(transactions.call("scout_return_scene", 5)) == "res://scene/chapter5/chapter5_start.tscn", "layer 4 scout returns at the layer 5 start room")
+	check(str(transactions.call("scout_return_scene", 4)) == "res://scene/chapter4/chapter4_boss.tscn", "layer 4 scout returns before the layer 4 boss")

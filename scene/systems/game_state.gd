@@ -37,6 +37,7 @@ var explosion_resistance: int = 0 ## Shared permanent explosion damage reduction
 var skill_capacity_upgrade: bool = false ## One shared storage upgrade per run.
 var shield_capacity_upgrade: bool = false ## One shared shield capacity upgrade.
 var role_effect_levels: Dictionary = {} ## 每角色已有效果（覆盖式）：role -> {series_id: level}；只增不减。
+var effect_drawback_removals: Dictionary = {} ## 已移除负面的系列；保留等级与正面效果，本局后续升级沿用。
 const ROLE_EFFECT_PREFIX: Dictionary = {"w": "w", "kingslayer": "ks", "skull": "sk"} ## 系列 id 的角色前缀。
 var _w_bomb_override: bool = false ## DevMenu/测试的手动解锁（正式获取途径是"惊喜I"）
 ## W 的小丑盒子是否可用：**惊喜I 才解锁**（用户口径：拿到惊喜之前 W 没有这个技能）。
@@ -116,6 +117,7 @@ func reset_run() -> void:
 	skill_capacity_upgrade = false
 	shield_capacity_upgrade = false
 	role_effect_levels.clear()
+	effect_drawback_removals.clear()
 	effect_pool_state.clear()
 	effect_pool_progress.clear()
 	effect_pool_current.clear()
@@ -214,6 +216,7 @@ func capture_room_checkpoint(hp: float, shield: float) -> void:
 		"skill_capacity_upgrade": skill_capacity_upgrade, "shield_capacity_upgrade": shield_capacity_upgrade, "w_bomb_override": _w_bomb_override,
 		"speed": speed_bonus, "fire": fire_bonus, "explosion_resistance": explosion_resistance, "rewards": claimed_rewards.duplicate(),
 		"role_effects": role_effect_levels.duplicate(true),
+		"effect_drawback_removals": effect_drawback_removals.duplicate(true),
 		"effect_pool_state": effect_pool_state.duplicate(true),
 		"effect_pool_progress": effect_pool_progress.duplicate(true),
 		"kingslayer_unlocked": kingslayer_unlocked, "skullshatterer_unlocked": skullshatterer_unlocked,
@@ -255,6 +258,9 @@ func restore_room_checkpoint() -> void:
 	var saved_effects: Variant = room_checkpoint.get("role_effects", {})
 	if saved_effects is Dictionary:
 		merge_role_effects(saved_effects as Dictionary)
+	for series: Variant in (room_checkpoint.get("effect_drawback_removals", {}) as Dictionary).keys():
+		if bool(room_checkpoint["effect_drawback_removals"][series]):
+			effect_drawback_removals[str(series)] = true
 	## 池子保护/防饿死计数与"每间房已完成池数"同样只增不减（后者防止重试重摇池子）
 	var saved_state: Variant = room_checkpoint.get("effect_pool_state", {})
 	if saved_state is Dictionary:
@@ -284,6 +290,7 @@ func jump_to_level(level_index: int) -> void:
 	var kept_rewards: Array[String] = claimed_rewards.duplicate()
 	var kept_equipment: Dictionary = w_equipment_state.duplicate(true)
 	var kept_effects: Dictionary = role_effect_levels.duplicate(true)
+	var kept_drawback_removals: Dictionary = effect_drawback_removals.duplicate(true)
 	var kept_bank: Dictionary = chapter4_bank_run.duplicate(true)
 	var kept_shops: Dictionary = chapter4_shops.duplicate(true)
 	var kept_events: Dictionary = chapter4_events.duplicate(true)
@@ -313,6 +320,7 @@ func jump_to_level(level_index: int) -> void:
 	claimed_rewards = kept_rewards
 	w_equipment_state = kept_equipment
 	role_effect_levels = kept_effects
+	effect_drawback_removals = kept_drawback_removals
 	chapter4_bank_run = kept_bank
 	chapter4_shops = kept_shops
 	chapter4_events = kept_events
@@ -561,7 +569,7 @@ func get_effect_stat(role: String, stat_key: String) -> float:
 		var level: int = int(levels[series_key])
 		if level <= 0:
 			continue
-		total += EffectCatalog.stat(str(series_key), level, stat_key)
+		total += effective_effect_stat(str(series_key), level, stat_key)
 	return total
 
 ## 该角色某"独立/机制"效果的数值项：用短名（如 smoke / shock / lightfoot）取当前等级的值。
@@ -575,7 +583,36 @@ func get_role_series_stat(role: String, short_id: String, stat_key: String) -> f
 	var level: int = owned_effect_level(normalized, series_id) if OWNED_WHILE_DOWNED.has(stat_key) else get_effect_level(normalized, series_id)
 	if level <= 0:
 		return 0.0
-	return EffectCatalog.stat(series_id, level, stat_key)
+	return effective_effect_stat(series_id, level, stat_key)
+
+
+## 已净化系列的负面数值改为中性值；注册表仍保留原始配置。
+func effective_effect_stat(series_id: String, level: int, stat_key: String) -> float:
+	var value: float = EffectCatalog.stat(series_id, level, stat_key)
+	return EffectDrawbacks.neutral_stat(series_id, stat_key, value) if effect_drawbacks_removed(series_id) else value
+
+
+## 查询系列本局是否已移除负面；不受倒地暂停影响。
+func effect_drawbacks_removed(series_id: String) -> bool:
+	return bool(effect_drawback_removals.get(series_id, false))
+
+
+## 服务只接受当前持有、确有负面且尚未处理的系列，正面系列不收费。
+func can_cleanse_effect(role: String, series_id: String) -> bool:
+	var normalized: String = normalize_role(role)
+	var owner: String = normalize_role(str(EffectCatalog.series_row(series_id).get("character", "")))
+	var level: int = owned_effect_level(normalized, series_id)
+	return normalized == owner and level > 0 and not effect_drawbacks_removed(series_id) and EffectDrawbacks.has_drawback(series_id, level)
+
+
+## 保留整条系列，只记录本局永久免除负面的资格，并同步检查点。
+func cleanse_effect(role: String, series_id: String) -> bool:
+	if not can_cleanse_effect(role, series_id):
+		return false
+	effect_drawback_removals[series_id] = true
+	if not room_checkpoint.is_empty():
+		room_checkpoint["effect_drawback_removals"] = effect_drawback_removals.duplicate(true)
+	return true
 
 
 ## 看破/挑战者：角色通用暴击率加成，接入原暴击读取链（不另掷骰）；只有弑君者持有这两条系列。
@@ -787,7 +824,7 @@ const RUN_SAVE_FIELDS: Array[String] = [
 	"collectible_boss_claims", "collectible_insurance_rooms", "collectible_elite_claims", "collectible_run_state", "chapter4_fallback_counts", "role_max_health_bonus",
 	"player_hp", "player_shield", "damage_bonus", "speed_bonus",
 	"fire_bonus", "explosion_resistance", "skill_capacity_upgrade", "shield_capacity_upgrade",
-	"role_effect_levels", "_w_bomb_override", "w_equipment_state", "claimed_rewards",
+	"role_effect_levels", "effect_drawback_removals", "_w_bomb_override", "w_equipment_state", "claimed_rewards",
 	"effect_pool_state", "effect_pool_progress", "effect_pool_current", "lv4_pools_enabled",
 	"room_checkpoint", "skullshatterer_unlocked", "kingslayer_unlocked", "squad_member_states",
 	"squad_controlled_role", "squad_formation", "squad_support_order", "run_play_seconds", "unlock_run_progress",

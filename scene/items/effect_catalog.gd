@@ -372,7 +372,15 @@ static func reset_cache() -> void:
 
 ## 选择卡片及角色面板详情共用同一段说明。
 static func description_of(series_id: String, level: int) -> String:
-	return str(level_row(series_id, level).get("description", ""))
+	return _display_description(series_id, level, str(level_row(series_id, level).get("description", "")))
+
+## 通过本局状态过滤已移除的代价；动态取autoload，避免目录预编译依赖战斗节点。
+static func _display_description(series_id: String, level: int, text: String) -> String:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var state: Node = tree.root.get_node_or_null("GameState") if tree != null else null
+	if state != null and bool(state.call("effect_drawbacks_removed", series_id)):
+		return EffectDrawbacks.description_without_drawbacks(series_id, level, text)
+	return text
 
 ## 直出高等级时跳过的低等级说明（由低到高，每行「名称：说明」），供详情栏补全；已持有的等级与纯数值系列不列，数值系列每级说明自成一体。
 static func skipped_level_lines(series_id: String, owned_level: int, level: int) -> PackedStringArray:
@@ -388,7 +396,7 @@ static func skipped_level_lines(series_id: String, owned_level: int, level: int)
 ## 简洁提示省去后台数值；没有专属短文案时沿用选择说明。
 static func summary_of(series_id: String, level: int) -> String:
 	var row: Dictionary = level_row(series_id, level)
-	return str(row.get("short_description", row.get("description", "")))
+	return _display_description(series_id, level, str(row.get("short_description", row.get("description", ""))))
 
 
 ## UI 正负效果色，与稀有度标题颜色分别管理。
@@ -539,7 +547,7 @@ static func format_description_text(text: String, effect_title: String = "") -> 
 	var matched_length: int = 0
 	for target_id: Variant in all_effect_ids():
 		var row: Dictionary = effect_row(str(target_id))
-		var description: String = str(row.get("description", ""))
+		var description: String = description_of(str(row.get("series_id", "")), int(row.get("level", 0)))
 		if description.is_empty() or not text.begins_with(description):
 			continue
 		if not effect_title.is_empty() and effect_title != effect_label(str(target_id)) and effect_title != str(row.get("display", "")):

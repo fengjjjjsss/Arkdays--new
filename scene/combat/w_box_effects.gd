@@ -9,7 +9,7 @@ static func nearest_box(actor: Player, allow_attached: bool = true) -> Node2D:
 		var box: Node2D = node as Node2D
 		if box == null or box.is_queued_for_deletion() or box.get("source") != actor or box.get("_finished") == true or box.get("_exploded") == true:
 			continue
-		if not allow_attached and box.call("attached_enemy") != null:
+		if not allow_attached and box.call("attached_enemy") != null and not GameState.effect_drawbacks_removed("w_magnetic_bomb"):
 			continue
 		var gap: float = actor.global_position.distance_squared_to(box.global_position)
 		if gap < best:
@@ -26,6 +26,8 @@ static func redirect(actor: Player, amount: float) -> float:
 		return amount
 	var lethal: bool = amount >= actor.current_hp + actor.shield_cells
 	if lethal and GameState.get_role_series_stat("w", "substitute", "substitute_lethal") > 0.0:
+		if GameState.effect_drawbacks_removed("w_substitute"):
+			return 0.0
 		box.call("absorb_substitute_damage", amount, true)
 		return 0.0
 	var chance: float = GameState.get_role_series_stat("w", "substitute", "substitute_chance")
@@ -96,6 +98,8 @@ static func swap(actor: Player) -> bool:
 	else:
 		box.remove_meta(&"swap_platform")
 	actor.velocity = Vector2.ZERO
+	if GameState.effect_drawbacks_removed("w_magnetic_bomb"):
+		box.set("_attachment", null)
 	box.global_position = origin
 	actor._box_swap_left = GameState.get_role_series_stat("w", "shapeshift", "swap_cooldown")
 	return true

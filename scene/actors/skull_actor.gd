@@ -1071,7 +1071,7 @@ func request_ground_slash() -> bool:
 	_attack_cooldown = _melee_cooldown()
 	_repay_slash_break = _consume_repay_charge()
 	grenade_charges -= 1
-	if _ks_stat("bayonet", "stab_damage_bonus") > 0.0:
+	if _ks_stat("bayonet", "stab_damage_bonus") > 0.0 and not GameState.effect_drawbacks_removed("sk_bayonet"):
 		_burst_directions.clear()
 	return true
 
@@ -1391,7 +1391,7 @@ func _relay_shorten_recharge(scale: float) -> void:
 
 ## 刺阵与制高II仅锁枪，不锁天降榴弹。
 func _gun_locked() -> bool:
-	return (_attack_elapsed >= 0.0 and _ks_stat("bayonet", "stab_damage_bonus") > 0.0) or (is_high_ground_active() and _ks_stat("high_ground", "suppression_blocks_gun") > 0.0)
+	return (_attack_elapsed >= 0.0 and _ks_stat("bayonet", "stab_damage_bonus") > 0.0 and not GameState.effect_drawbacks_removed("sk_bayonet")) or (is_high_ground_active() and _ks_stat("high_ground", "suppression_blocks_gun") > 0.0)
 
 ## 刺刀独立结算法伤、破防与刺阵充能，不经过弑君者专属暴击链。
 func _attack_enemy(enemy: Enemy) -> void:
@@ -1485,6 +1485,8 @@ func _resolve_slash() -> void:
 
 ## 灼刃领域存活时禁止登台；源角色换房不带领域。
 func _has_burning_ground() -> bool:
+	if GameState.effect_drawbacks_removed("sk_burning_blade"):
+		return false
 	for node: Node in get_tree().get_nodes_in_group(&"skull_burning_ground"):
 		if not node.is_queued_for_deletion() and node.get("source") == self:
 			return true

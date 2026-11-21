@@ -241,15 +241,15 @@ static func choose_drink(key: String, index: int, members: Array, controlled: No
 	record["selected_index"] = index
 	return true
 
-## 先行一步：一名站立队员暂离，下一层初始房归队；同一时间只允许一人在外，一房一次。
+## 先行一步：一名站立队员暂离，本层Boss开战前归队；同一时间只允许一人在外，一房一次。
 static func scout_depart(key: String, role: String, chapter: int) -> bool:
 	var record: Dictionary = state(key)
 	if bool(record.get("resolved", false)) or not _chapter_allowed("scout", chapter) or not scout_role_allowed(role, chapter) or not GameState.scout_away_role().is_empty():
 		return false
-	var return_floor: int = scout_next_floor(chapter)
+	var return_floor: int = RunMode.rule_floor(chapter)
 	if scout_return_scene(return_floor).is_empty():
 		return false
-	GameState.chapter4_events[GameState.SCOUT_LEDGER] = {"role": role, "from_key": key, "return_floor": return_floor, "returned": false, "seed": randi()}
+	GameState.chapter4_events[GameState.SCOUT_LEDGER] = {"role": role, "from_key": key, "return_floor": return_floor, "return_phase": "boss", "returned": false, "seed": randi()}
 	record["resolved"] = true
 	record["scout_role"] = role
 	record["last_notice"] = "%s先行一步" % EffectCatalog.character_name(GameState.normalize_role(role))
@@ -265,30 +265,55 @@ static func scout_role_allowed(role: String, chapter: int) -> bool:
 			return false
 	return true
 
-## 归队层：剧情模式为下一章；战斗模式为事件所在层的下一层（第二层先行在第三层初始房归队）。
-static func scout_next_floor(chapter: int) -> int:
-	return RunMode.layer_of_chapter(chapter) + 1 if RunMode.is_battle() else chapter + 1
-
-## 归队层的初始房路径（剧情模式按章、战斗模式按层），未配置的层没有归队点。
+## 本层Boss的统一身份路径；战斗模式的随机Boss由RunMode.canonical归为同一节点。
 static func scout_return_scene(floor_number: int) -> String:
+	var paths: Array = _scout_boss_scenes(floor_number)
+	return str(paths[0]) if not paths.is_empty() else ""
+
+## 配置按规则层列出实际关底身份，第三层的两种关底都可归队。
+static func _scout_boss_scenes(floor_number: int) -> Array:
 	var table: String = "battle_return_scenes" if RunMode.is_battle() else "return_scenes"
+	return config().get("scout", {}).get(table, {}).get(str(floor_number), []) as Array
+
+## 老账目return_floor指向下一层；兼容迁到原所在层Boss，已跨层时仍在旧初始房兜底归队。
+static func _scout_boss_floor(record: Dictionary) -> int:
+	var floor_number: int = int(record.get("return_floor", 0))
+	return floor_number if str(record.get("return_phase", "")) == "boss" else floor_number - 1
+
+## 旧版中断局已越过Boss时允许在原定初始房结清，不让队员永久留在场外。
+static func _scout_legacy_scene(floor_number: int) -> String:
+	var table: String = "legacy_battle_return_scenes" if RunMode.is_battle() else "legacy_return_scenes"
 	return str(config().get("scout", {}).get(table, {}).get(str(floor_number), ""))
 
-## 当前房间是否为暂离队员的归队点。
+## 当前房间是否为暂离队员的归队点；新账目只认本层Boss，旧账目保留跨层兜底。
 static func scout_returns_here(scene_path: String) -> bool:
 	if GameState.scout_away_role().is_empty():
 		return false
 	var record: Dictionary = GameState.chapter4_events[GameState.SCOUT_LEDGER]
-	return scout_return_scene(int(record.get("return_floor", 0))) == scene_path
+	if _scout_boss_scenes(_scout_boss_floor(record)).has(RunMode.canonical(scene_path)):
+		return true
+	return not record.has("return_phase") and _scout_legacy_scene(int(record.get("return_floor", 0))) == scene_path
+
+## 本次归队带回的奖励是否属于当前Boss；重进Boss房时仍可领取尚未处理的同一份奖励。
+static func scout_boss_loot_here(scene_path: String) -> String:
+	var record: Dictionary = GameState.chapter4_events.get(GameState.SCOUT_LEDGER, {})
+	if not bool(record.get("returned", false)) or not bool(record.get("returned_at_boss", false)):
+		return ""
+	if str(record.get("return_scene", "")) != RunMode.canonical(scene_path):
+		return ""
+	return str(record.get("loot_key", ""))
 
 ## 归队即结清账目，并冻结带回的一件通用藏品与一次效果选择；重进房间不重发。
-static func scout_return() -> String:
+static func scout_return(scene_path: String = "") -> String:
 	if GameState.scout_away_role().is_empty():
 		return ""
 	var record: Dictionary = GameState.chapter4_events[GameState.SCOUT_LEDGER]
-	var floor_number: int = int(record.get("return_floor", 0))
-	var loot_key: String = scout_loot_key(floor_number)
+	var at_boss: bool = _scout_boss_scenes(_scout_boss_floor(record)).has(RunMode.canonical(scene_path))
+	var floor_number: int = _scout_boss_floor(record) if at_boss else int(record.get("return_floor", 0))
+	var loot_key: String = scout_boss_loot_key(floor_number) if at_boss else scout_loot_key(floor_number)
 	record["returned"] = true
+	record["returned_at_boss"] = at_boss
+	record["return_scene"] = RunMode.canonical(scene_path)
 	record["loot_key"] = loot_key
 	if GameState.chapter4_loot.has(loot_key):
 		return loot_key
@@ -305,7 +330,11 @@ static func scout_return() -> String:
 	effect["size"] = maxi(int(config()["scout"]["effect_choices"]), int(CrisisLevel.value("scout_effect_choices", 0)))
 	return loot_key
 
-## 指定层归队搜刮的稳定键。
+## Boss前归队使用独立身份，避免同层旧版跨层归队奖励占用新奖励的位置。
+static func scout_boss_loot_key(floor_number: int) -> String:
+	return "scout:boss:%d" % floor_number
+
+## 旧版初始房归队搜刮的稳定键，仅用于老账目兜底。
 static func scout_loot_key(floor_number: int) -> String:
 	return "scout:%d" % floor_number
 

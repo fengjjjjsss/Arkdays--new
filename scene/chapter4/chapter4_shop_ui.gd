@@ -1,4 +1,4 @@
-## ===== 第四章大鲍勃商店：商品、洗效果与永久存钱罐 =====
+## ===== 第四章大鲍勃商店：商品、移除效果负面与永久存钱罐 =====
 extends CanvasLayer
 class_name Chapter4ShopUI
 
@@ -158,9 +158,9 @@ func show_shop() -> void:
 	refresh.pressed.connect(_refresh_goods)
 	DETAILS.attach(_overlay, refresh, "刷新商品", "更换本店商品。每次刷新价格递增，换店后继续累计。", Color("71b8ff"))
 	refresh.disabled = GameState.originium_ingots < refresh_price
-	var wash: Button = _button("移除一个效果    %d 源石锭" % int(_shop().wash_price()))
+	var wash: Button = _button("移除一个效果系列的负面    %d 源石锭" % int(_shop().wash_price()))
 	wash.pressed.connect(show_wash)
-	DETAILS.attach(_overlay, wash, "移除一个效果", "移除一个已有效果系列。", Color("c393ff"))
+	DETAILS.attach(_overlay, wash, "移除一个效果系列的负面", "移除一个已有效果系列的负面部分，保留等级与正面能力。", Color("c393ff"))
 	var bank: Button = _button("存钱罐")
 	bank.icon = INGOT_ICON
 	bank.add_theme_constant_override("icon_max_width", 28)
@@ -266,11 +266,11 @@ func _choose_effect(effect_id: String) -> void:
 	else:
 		_message.text = "暂时无法购买"
 
-## 固定洗效果服务列出所有角色已经持有的完整系列。
+## 固定服务仅列出尚有负面的已持有系列。
 func show_wash() -> void:
 	phase = "wash"
 	_clear()
-	_title.text = "移除一个效果"
+	_title.text = "移除一个效果系列的负面"
 	_subtitle.text = "每次 %d 源石锭" % int(_shop().wash_price())
 	_subtitle.show()
 	for role_value: Variant in GameState.role_effect_levels.keys():
@@ -279,21 +279,21 @@ func show_wash() -> void:
 		for series_value: Variant in levels.keys():
 			var series: String = str(series_value)
 			var level: int = int(levels[series_value])
-			if level <= 0:
+			if level <= 0 or not GameState.can_cleanse_effect(role, series):
 				continue
 			var effect_id: String = EffectCatalog.effect_id(role, series, level)
 			var button: Button = _button(Chapter4Rewards.effect_label(effect_id))
 			var color: Color = DETAILS.effect_color(EffectCatalog.rarity(series, level))
 			button.disabled = GameState.originium_ingots < int(_shop().wash_price())
 			_tint(button, color)
-			DETAILS.attach(_overlay, button, Chapter4Rewards.effect_label(effect_id), Chapter4Rewards.effect_description(effect_id) + "\n\n确认后删除该系列全部等级。", color)
+			DETAILS.attach(_overlay, button, Chapter4Rewards.effect_label(effect_id), Chapter4Rewards.effect_description(effect_id) + "\n\n确认后移除该系列负面，保留等级与正面能力。", color)
 			button.pressed.connect(_wash.bind(role, series))
 	if _box.get_child_count() == 0:
-		_note("暂无可移除效果")
+		_note("暂无可移除的负面效果")
 	_footer.text = "返回商店"
 	_focus_first()
 
-## 删除系列后刷新实际攻击计时器与跨房队伍状态。
+## 移除负面后刷新角色属性与跨房队伍状态。
 func _wash(role: String, series: String) -> void:
 	if _shop().wash_effect(role, series, room_key):
 		_sync_party()

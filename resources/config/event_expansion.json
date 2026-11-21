@@ -35,19 +35,48 @@
     "banner_seconds": 60.0
   },
   "scout": {
-    "chapters": [2, 3, 4],
+    "chapters": [
+      2,
+      3,
+      4
+    ],
     "effect_choices": 3,
     "excluded_roles": {
-      "4": ["skullshatterer"]
+      "4": [
+        "skullshatterer"
+      ]
     },
-    "return_scenes": {
+    "legacy_return_scenes": {
       "4": "res://scene/chapter4/chapter4_start.tscn",
       "5": "res://scene/chapter5/chapter5_start.tscn"
     },
-    "battle_return_scenes": {
+    "legacy_battle_return_scenes": {
       "3": "res://scene/battle/layer3/layer3_start.tscn",
       "4": "res://scene/chapter4/chapter4_start.tscn",
       "5": "res://scene/chapter5/chapter5_start.tscn"
+    },
+    "return_scenes": {
+      "2": [
+        "res://scene/floor2/floor2_arena.tscn"
+      ],
+      "3": [
+        "res://scene/chapter3/chapter3_heart.tscn"
+      ],
+      "4": [
+        "res://scene/chapter4/chapter4_boss.tscn"
+      ]
+    },
+    "battle_return_scenes": {
+      "2": [
+        "res://scene/chapter3/chapter3_heart.tscn"
+      ],
+      "3": [
+        "res://scene/battle/layer3/layer3_boss_penguin.tscn",
+        "res://scene/battle/layer3/layer3_boss_volcano.tscn"
+      ],
+      "4": [
+        "res://scene/chapter4/chapter4_boss.tscn"
+      ]
     }
   }
 }

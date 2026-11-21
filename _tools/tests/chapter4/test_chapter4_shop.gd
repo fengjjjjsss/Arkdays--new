@@ -138,16 +138,23 @@ func _run() -> void:
 		_check(not shop.claim_effect("transactions", "effect", str(options[0])), "effect duplicate rejected")
 	_check(shop.buy("transactions", "collectible"), "collectible purchased")
 	_check(int(state_node.collectibles.get("C001", 0)) == 1, "collectible granted")
-	state_node.role_effect_levels = {"w": {"w_attack": 2, "w_speed": 1}}
-	state_node.room_checkpoint["role_effects"] = {"w": {"w_attack": 1, "w_speed": 1}}
+	state_node.role_effect_levels = {"w": {"w_surprise": 2, "w_attack": 2}}
+	state_node.capture_room_checkpoint(2.0, 0.0)
 	before = state_node.originium_ingots
-	_check(shop.wash_effect("w", "w_attack"), "wash owned series")
-	_check(state_node.get_effect_level("w", "w_attack") == 0, "wash entire series")
-	_check(not (state_node.room_checkpoint["role_effects"]["w"] as Dictionary).has("w_attack"), "wash removes checkpoint copy")
-	_check(state_node.originium_ingots == before - shop.wash_price(), "wash charged")
-	_check(not shop.wash_effect("w", "w_attack"), "second wash rejected")
-	state_node.merge_role_effects(state_node.room_checkpoint["role_effects"])
-	_check(state_node.get_effect_level("w", "w_attack") == 0, "retry cannot resurrect wash")
+	_check(shop.wash_price() == 16, "negative-removal service costs original price plus eight")
+	_check(not shop.wash_effect("w", "w_attack") and state_node.originium_ingots == before, "positive-only series cannot be charged")
+	state_node.originium_ingots = shop.wash_price() - 1
+	_check(not shop.wash_effect("w", "w_surprise") and not state_node.effect_drawbacks_removed("w_surprise"), "unaffordable removal changes nothing")
+	state_node.originium_ingots = before
+	_check(shop.wash_effect("w", "w_surprise"), "remove owned series downside")
+	_check(state_node.get_effect_level("w", "w_surprise") == 2, "negative removal keeps entire series")
+	_check(is_zero_approx(state_node.get_role_series_stat("w", "surprise", "box_recharge_penalty")), "negative stat removed")
+	_check(is_equal_approx(state_node.get_role_series_stat("w", "surprise", "blast_damage"), 1.0), "positive stat retained")
+	_check(bool(state_node.room_checkpoint["effect_drawback_removals"].get("w_surprise", false)), "checkpoint stores negative removal")
+	_check(state_node.originium_ingots == before - shop.wash_price(), "removal charged once")
+	_check(not shop.wash_effect("w", "w_surprise"), "second removal rejected")
+	state_node.restore_room_checkpoint()
+	_check(state_node.get_effect_level("w", "w_surprise") == 2 and state_node.effect_drawbacks_removed("w_surprise"), "retry keeps level and negative removal")
 	before = state_node.originium_ingots
 	## 已达150档：首刷免费，之后按基数5×斐波那契递增，不限次数。
 	_check(shop.refresh_price("transactions") == 0, "first refresh free after unlock")
