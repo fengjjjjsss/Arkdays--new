@@ -12,7 +12,7 @@ var _slash_direction: Vector2 = Vector2.RIGHT
 ## 处决十字斩（用户口径：复用强化状态的月牙，交叉先后出两次，红色）
 const EXECUTION_DURATION: float = 0.26 ## 整段十字斩时长
 const EXECUTION_SECOND_DELAY: float = 0.07 ## 第二刀相对第一刀的延迟（"先后"）
-const EXECUTION_SWEEP_DEG: float = 55.0 ## 每刀扫过的半角（越小越像十字，越大越像包圆）
+const EXECUTION_SWEEP_DEG: float = 70.0 ## 每刀扫过的半角
 var _execution_elapsed: float = -1.0
 var _execution_direction: Vector2 = Vector2.RIGHT
 var _execution_radius: float = 0.0
