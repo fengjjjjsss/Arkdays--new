@@ -1,6 +1,2 @@
-# 让 Godot 完全忽略本目录：docs/ 只存文档与设计数据，不参与资源导入，也不进导出包。
-# 加此文件后：编辑器 FileSystem 不再扫描 docs/，不再为 docs 下的图片生成 .import。
-# 安全性：全项目对 res://docs/ 的引用共 12 处，全部位于 _tools/*.gd 测试脚本，
-#         且全是运行时 FileAccess 调用（无 preload / ext_resource），因此不会编译报错；
-#         而 _tools/* 本身已在 export_presets.cfg 的 exclude_filter 中，不参与打包。
-# 详见 docs/cleanup_plan.md 第零节。
+# 文档与离线工具输入不参与 Godot 导入或导出。
+# 现行文档入口见 docs/README.md；机器输入由离线工具直接读盘。

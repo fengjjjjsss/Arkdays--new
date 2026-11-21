@@ -9,7 +9,7 @@
 - 事件美术优先复用已有角色、军用家具和藏品，沿用世界像素采样；受伤少女复用罗德岛术师受伤动作。UI、剧情、道具名称保持。
 - 用户编辑的场景是地图真源。第三层 `scene/chapter3/chapter3_heart.tscn` 现为六高台，`docs/chapter3_design.json` 是初版设计，heart 仍是旧四台，波次也与运行资源不符，只供 `test_chapter3_flow.gd` 读房间链、`test_chapter3_drop_profiles.gd` 读敌人名册；旧种子工具和整章场景重建入口已清退，仅保留 `_tools/data/chapter3_geometry.py`、`floor2_geometry.py` 的通用函数供挑战图校验使用。不得用历史种子覆盖现行地图。
 - 第四层旧地图配方和烘焙链已退役；检查点、墙、门和高台以保存场景为准。第五层布局构建还会经过 `_tools/data/chapter5_map_scaling.py` 的缩放及 `FIXES`，不能把原任务坐标当现行场景直接重写。
-- 所有 pack/build/rebuild 默认视为写资源操作，运行前检查脚本参数、Git差异及目标；本页列入口不表示每次维护都要执行。预览、GIF、PCM、日志写 `D:/myproject/_artifacts/<topic>/`。部分旧图标脚本仍有项目内预览默认值，运行前改用外部输出或只在树外副本诊断。
+- 所有 pack/build/rebuild 默认视为写资源操作，运行前检查脚本参数、Git差异及目标；本页列入口不表示每次维护都要执行。预览、GIF、PCM、日志写 `D:/myproject/_artifacts/<topic>/`。旧图标生成器仍写已迁移的目录，不能直接运行来重建现行图标；具体差异见下表。
 - 移动前跑 `audit_paths.py`；场景改名另跑 `audit_derived_names.py`；清退前跑 `report_orphans.py` 并人工查动态路径。`art_source` 文件系统字符串不一定被 `res://` 路径审计覆盖。
 
 ## 角色与各层素材
@@ -38,7 +38,7 @@
 | 终局耳鸣 | `python _tools/assets/build_finale_tinnitus.py` 合成的循环高频音 `resources/audio/finale_tinnitus.wav`，无第三方素材 |
 | 博士站姿 | 终局房使用，用户按提示词生成的Q版立绘，源图 `art_source/generated/floor5/doctor/standing.webp`，提示词见同目录 `source.json`，`python _tools/assets/pack_doctor_standing.py` 生成 `resources/texture/floor5/doctor_standing.png` |
 
-W与弑君者本体约64px，128px画布、脚锚(64,96)、每人最多96色，世界基准高23.4px。碎骨采用384px格、脚锚(192,320)，独立贴图尺寸与世界基准分开。四向独立站姿来自 `standing.png`；W衣发摆动及呼吸锁脚，移动不叠待机。弑君者移动不是翻滚，攻击8帧按行顺序完成一次挥刀，不另加刀光；W无独立开火动作。头像由 `scene/ui/squad_portraits.gd` 从现行正面帧裁取，无平行头像文件要同步。
+W与弑君者本体约64px，128px画布、脚锚(64,96)、每人最多96色，世界基准高23.4px。碎骨采用384px格、脚锚(192,320)，独立贴图尺寸与世界基准分开。四向独立站姿来自 `standing.png`；W衣发摆动及呼吸锁脚，移动不叠待机。弑君者移动不是翻滚，攻击8帧按行顺序完成一次挥刀，不另加刀光；W无独立开火动作。头像由 `scene/ui/squad_portraits.gd` 统一裁取上半身：W与弑君者读取现行 `idle_down` 首帧；碎骨读取 `resources/texture/squad/skull_standing.png`，由同一个碎骨打包器从正面参考图生成，重建时须同步。
 
 弑君者早期露脸派生源保留 `art_source/sources/kingslayer_front_edit_source.png`。原提示词的长期视觉约束为：保持黑兜帽、红橙头发、深色口罩及原轮廓，仅挪额发/口罩上沿，正面露出小幅肤色眼窗，两枚分离深色豆眼四周有肤色，不能把眼点画在刘海或口罩上；不画写实大眼、白眼球或新头型。旧32px阶段的局部补丁不是现行64px角色整套重建入口。
 
@@ -58,7 +58,7 @@ W与弑君者本体约64px，128px画布、脚锚(64,96)、每人最多96色，�
 
 | 类别 | 入口与保护规则 |
 |---|---|
-| 即时道具图标 | `_tools/assets/pickup_icons.py`、`floor3_icons.py` 与 `rebuild_items.py`；输出路径以脚本为准（旧文献同时出现 `resources/texture/icons/` 和 `resources/pickups/icons/`）。16px、安全边距、硬边alpha、闭合深色描边，轮廓先于换色；不要手改生成PNG/掉落tres。`rebuild_items.py`的 `DROP_PROFILES`只管理对应旧章配置，不覆盖第四层独立小池。紧急增援信标、战术电池与藏品C044、C045的专属图标由 `_tools/assets/pack_split_icons.py` 绘制；每件道具与启用藏品的图标不得重复 |
+| 即时道具图标 | 现行独立图标在 `resources/pickups/icons/`，原图集切片在 `resources/pickups/atlas/`，由 `_tools/data/rebuild_items.py` 写入道具引用（默认只预演，`--apply` 才写资源）。`_tools/assets/pickup_icons.py` 与 `floor3_icons.py` 的 `OUT_DIR` 仍为已迁移的 `resources/texture/icons/`，不会自动同步现行引用；使用前须先修正生成目标，不能直接运行当作正式重建。16px、安全边距、硬边alpha、闭合深色描边，轮廓先于换色；不要手改生成PNG/掉落tres。`rebuild_items.py`的 `DROP_PROFILES`只管理对应旧章配置，不覆盖第四层独立小池。紧急增援信标、战术电池与藏品C044、C045的专属图标由 `_tools/assets/pack_split_icons.py` 绘制；每件道具与启用藏品的图标不得重复 |
 | 藏品 | 运行 `resources/texture/collectibles/`，定义 `resources/config/collectibles.json`；参考/生成在 `art_source/references/collectibles/`、`art_source/generated/collectibles/`。打包入口 `pack_collectible_expansion.py`、`pack_rescue_collectibles.py`（C046/47）、`pack_p2_collectibles.py`（C048–54）、`pack_pickup_collectibles.py`（C055–57）、`pack_crisis_collectibles.py`（赤霄·鞘）、`pack_ordinary_collectibles.py`（般若之角及C074–81）；各生成JSON保留提示词/源哈希。只更新对应图集，不覆盖既有C001等资源 |
 | W小丑盒 | `art_source/generated/floor3/w_clown_box_imagegen.png` → `_tools/assets/pack_w_clown_box.py`。四状态外观与白烟双层冲击波保持，不能换成普通橙色爆炸 |
 | 商人/家具 | `art_source/generated/shop/`；运行 `resources/texture/shop/` 的 `big_bob.png`、`shop_counter.tres`、`shop_shelf.tres`、`piggy_bank.tres`；`scene/ui/big_bob_merchant.gd`绑定 `scene/effects/shaders/shop_furniture.gdshader`，不生成替代位图。1世界像素采样、28色、硬边alpha，Atlas region半纹素夹边；保留绘制矩形、脚锚、碰撞和交互点，不建议把像素格调粗到2 |

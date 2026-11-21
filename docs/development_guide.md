@@ -35,7 +35,7 @@ resources/
   dialogue/      — 剧情资源
   fx/ animation/ texture/ audio/ font/ ui/
 art_source/      — 源素材、参考与许可，带 .gdignore
-docs/            — 七份维护文档和必要机器输入，带 .gdignore
+docs/            — 十一份主文档和必要机器输入，带 .gdignore
 _tools/          — 根目录只保留两个CMD入口
   check.cmd backup.cmd
   tests/ testing/ assets/ data/ reports/ diagnostics/ maintenance/
@@ -50,11 +50,11 @@ _tools/          — 根目录只保留两个CMD入口
 |---|---|---|
 | 角色效果名称、说明、等级、稀有度、参数、前置与开关 | [效果表](effects.md) | `python _tools/data/build_effects_json.py` |
 | 藏品名称、说明、参数、来源、启用与Boss掉落配置 | [藏品表](collectibles.md) | `python _tools/data/build_collectibles_json.py` |
-| 地图候选、类别与选路事件 | `resources/config/early_floor_rooms.json`、`chapter4_rooms.json`、`chapter5_rooms.json` | 运行时按注册表读取；路线逻辑仍由对应Route脚本控制 |
+| 地图候选、类别与选路事件 | `resources/config/early_floor_rooms.json`、`battle_layer3_rooms.json`、`chapter4_rooms.json`、`chapter5_rooms.json` | 运行时按注册表读取；战斗模式第三层使用独立注册表，其余路线由对应Route脚本控制 |
 | 地图几何、门、出生点和检查点 | 实际 `.tscn` | 编辑器保存场景；不得用旧生成种子覆盖用户地图 |
-| 前三层波次 | 地图实际引用的 `LevelConfig` 和 `WaveConfig` 资源 | 直接改生效资源；旧JSON只是生成工具输入，先核对是否仍与场景一致 |
-| 第四／五层遭遇与编队 | 对应房间 `.tres`、编队目录、战场规则 | 调整实际配置，检查派生精英、增援与峰值预算 |
-| 即时道具、敌人掉落池 | `_tools/data/rebuild_items.py` 的配置与生成资源 | 按工具边界生成；生成前确认不会覆盖用户改动或抹掉UID |
+| 剧情模式前三章／战斗模式前两层波次 | 地图实际引用的 `LevelConfig` 和 `WaveConfig` 资源 | 直接改生效资源；旧JSON只是生成工具输入，先核对是否仍与场景一致 |
+| 第四／五层及战斗模式第三层遭遇与编队 | 对应房间 `.tres`、编队目录、战场规则 | 调整实际配置，检查派生精英、增援与峰值预算；战斗模式第四层使用独立的加量遭遇资源，见[第三、四层](battle_layers_3_4.md) |
+| 即时道具、敌人掉落池 | `_tools/data/rebuild_items.py` 的配置与生成资源 | 默认预演，确认差异后以 `--apply` 写入；生成前确认不会覆盖用户改动或抹掉UID |
 | 商店与搜刮经济 | `chapter4_shop.json`、`chapter4_rewards.json` | 配置读入；已冻结库存和搜刮按原本局账本继续 |
 | 永久解锁条件 | `resources/config/unlocks.json` | 稳定ID匹配资格；不会直接发放条目 |
 | 危机等级倍率与奖励加成 | `resources/config/crisis_levels.json` | 运行时经 `CrisisLevel` 读取；本局等级开局固定，存于中断局 |
@@ -83,12 +83,12 @@ python _tools/data/build_collectibles_json.py --check
 | 波次门槛 | `WaveSpawner.wave_gate`：房间提供 (波次下标) -> bool，未放行时清场后停在等待状态并持续询问；开发跳波不经过门槛。现用于不灭旗帜（`scene/battle/layer2/layer2_sentinel_room.gd`） |
 | 战斗模式第三层 | `scene/battle/layer3/layer3_room.gd`（继承第四层房间，战场用第五层 `Chapter5Battle`）、`layer3_route.gd`（继承第五层路线：注册表、初始房、Boss房与层号均为可覆盖方法）；房间与规则在 `resources/config/battle_layer3_rooms.json`，状态存 `GameState.battle_layer3_route_state`；地图由 `_tools/data/layer3_map_designs.py --export` 生成任务书，`bake_layer3_maps.gd` 烘焙（瓦片集 `resources/layer3_tileset.tres`；`USER_OWNED` 的手绘图只读回校验，不进烘焙）；编制为 `chapter5_unit_catalog.gd` 的 `l3_*` |
 | 档案、银行与永久资格 | `scene/systems/save_manager.gd`、`scene/economy/shop_progress.gd`、`scene/systems/permanent_unlocks.gd` |
-| 三人队伍、角色行为与AI | `scene/squad/mainline_squad.gd`、`scene/actors/player.gd`、`scene/actors/squad_actor.gd`、`scene/actors/skull_actor.gd`及独立AI |
-| 效果抽取／藏品目录与联动 | `scene/items/effect_pool_engine.gd`、`scene/items/effect_catalog.gd`、`scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd` |
+| 三人队伍、角色行为与AI | `scene/squad/mainline_squad.gd`、`scene/actors/player.gd`、`scene/actors/squad_actor.gd`、`scene/actors/skull_actor.gd`；托管在 `scene/squad/squad_ai.gd`、`kingslayer_ai.gd`、`skull_ai.gd`，公共导航与危险模型在 `squad_ai_base.gd` |
+| 效果抽取／藏品目录与联动 | `scene/items/effect_pool_engine.gd`、`scene/items/effect_catalog.gd`、`scene/items/effect_drawbacks.gd`（系列负面登记、中性值与净化后说明）、`scene/items/collectible_catalog.gd`、`scene/items/collectible_combat.gd` |
 | 交易、事件与奖励 | `scene/chapter4/chapter4_shop.gd`、`scene/chapter4/chapter4_event.gd`、`scene/chapter4/chapter4_rewards.gd` |
 | 插曲计划、目标与账本 | `scene/systems/battle_interlude.gd`、`scene/systems/battle_interlude_task.gd`；米莎夺取独立于白名单替换，见 `scene/chapter5/misha_seize.gd` |
 | 米莎随队单位与本局状态 | `scene/squad/misha_actor.gd`、`scene/squad/misha_state.gd`；由 `mainline_squad.gd` 在第五层正式路线安装 |
-| 换房、标题、对白与终局 | `scene/world/room_transition.gd`、`scene/world/room_fade.gd`、`scene/world/room_warmup.gd`（换房黑屏按层预载演员资源并整局常驻）、`scene/world/room_presentation.gd`、`scene/systems/campaign_dialogue.gd`、`scene/chapter4/chapter4_finale.gd`（第五层博士关底复用其中央蓝门流程）、`scene/chapter5/chapter5_finale.gd`（终局房全程演出）、`scene/chapter5/chapter5_finale_runner.gd`（抱弹碎骨）；终局房由 `_tools/data/bake_chapter5_finale.gd` 初次烘焙，保存后的场景是几何与站位真源 |
+| 换房、标题、对白与终局 | `scene/world/room_transition.gd`、`scene/world/room_fade.gd`、`scene/world/room_warmup.gd`（第四／五层与战斗模式第三层换房黑屏按层预载演员资源并整局常驻）、`scene/world/room_presentation.gd`、`scene/systems/campaign_dialogue.gd`、`scene/chapter4/chapter4_finale.gd`（第五层博士关底复用其中央蓝门流程）、`scene/chapter5/chapter5_finale.gd`（终局房全程演出）、`scene/chapter5/chapter5_finale_runner.gd`（抱弹碎骨）；终局房由 `_tools/data/bake_chapter5_finale.gd` 初次烘焙，保存后的场景是几何与站位真源 |
 | 设置、窗口与特效 | `scene/systems/game_settings.gd`、`scene/ui/menu_style.gd`、`scene/systems/audio_manager.gd`、`scene/effects/pixel_fx.gd` |
 
 表内脚本按职责分布在 `scene/` 子目录。新增房间需登记身份、路径、难度、结算键和正确的章节适配；招募、路线推进、清场、永久统计分别维护，不靠一条线性场景数组代表完整战役。
@@ -111,7 +111,7 @@ SpawnGroup设置出生点、巡逻路线、开始错峰与是否追击；SpawnEn
 | 敌人场景／配置／行为 | `resources/enemies/<阵营>/`，阵营common／reunion／sarkaz／drone |
 | 运行资源 | `resources/`；源素材与开发文档不得被运行时依赖 |
 | 原画、参考与生成源 | `art_source/`，按来源与用途保存；许可和素材清单不能按临时报告删除 |
-| 文档 | `docs/`；只维护索引、开发、玩法、效果、藏品、资产、验证七份主文档 |
+| 文档 | `docs/`；十一份主文档的职责与入口以[文档索引](README.md)为准 |
 | 机器输入／素材清单 | 保留现有JSON供工具读取；没有人维护的报告输出不留docs |
 | 工具 | `_tools/`，pack/build/seed生成，audit/report只读分析，check/verify验证，test/probe回归 |
 | 草稿、日志、截图、构建和工具输出 | 项目外 `D:\myproject\_artifacts\<topic>\` |

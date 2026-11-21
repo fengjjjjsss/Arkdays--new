@@ -1,6 +1,6 @@
 # 效果唯一维护表
 
-修改本表后运行 `python _tools/data/build_effects_json.py`；只核对运行 `python _tools/data/build_effects_json.py --check`（不写文件）。运行时只读取生成的配置，本表不直接进入游戏。
+修改本表后运行 `python _tools/data/build_effects_json.py`；只核对运行 `python _tools/data/build_effects_json.py --check`（不写文件）。运行时只读取生成的[效果配置](../resources/config/effects/effects.json)，本表不直接进入游戏。
 
 效果ID为系列ID加下划线和等级（如 `w_surprise_1`），角色见系列表。保持已有ID；停用推荐改启用为 `false`，保留旧存档识别。删除等级行会移除其后续候选资格，但有前置引用时构建拒绝；不要删除已有存档使用的ID。等级允许空缺但不自动重编号。系列已无效果时同时删除系列行。
 
