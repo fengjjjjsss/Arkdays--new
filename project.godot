@@ -29,6 +29,7 @@ CharacterPanel="*res://scene/ui/character_panel.gd"
 WindowManager="*res://scene/systems/window_manager.gd"
 SaveManager="*res://scene/systems/save_manager.gd"
 RoomFade="*res://scene/world/room_fade.gd"
+HitStop="*res://scene/systems/hit_stop.gd"
 
 [display]
 

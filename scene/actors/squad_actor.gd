@@ -1595,6 +1595,10 @@ func _relay_shorten_recharge(scale: float) -> void:
 	recharge_elapsed += remaining * (1.0 - scale)
 
 
+const CRIT_HIT_STOP_SECONDS: float = 0.05 ## 主控暴击命中的细微卡肉（真实秒数，0 即关闭）
+const EXECUTION_HIT_STOP_SECONDS: float = 0.12 ## 处决命中的明显卡肉，约为暴击的两倍多
+
+
 ## 狼牙III：这次攻击把目标破防推到阈值以上时，按破防等级发动一次处决（必定暴击）。
 func _try_execution(enemy: Enemy) -> void:
 	if enemy == null or enemy.is_dead or not enemy.has_method("defense_break_level"):
@@ -1955,6 +1959,9 @@ func _deal_melee_damage(enemy: Enemy, amount: float, is_crit: bool, execution: b
 	CollectibleCombat.end_basic_attack(previous_attack)
 	if enemy.damage_receipt_serial == receipt:
 		return
+	## 主控出手的卡肉：暴击轻停、处决重停；只认真正受理的伤害，被护盾或无敌挡掉的不停。
+	if is_crit or execution:
+		_request_melee_hit_stop(execution)
 	if backstab and target_broken and not enemy.is_dead:
 		enemy.add_defense_break(int(_ks_stat("backstab", "backstab_break_up")))
 	if sharp:
@@ -1966,6 +1973,13 @@ func _deal_melee_damage(enemy: Enemy, amount: float, is_crit: bool, execution: b
 	## 当刀击杀时保留破防，击杀回调仍要读"击杀的是破防敌人"（狼牙II 清自身破防、骨斩IV 连锁榴弹）。
 	if execution and not enemy.is_dead:
 		enemy.clear_defense_break()
+
+
+## 卡肉：只有真人控制的弑君者出手才停全场，AI队友连击不会把画面按停。
+func _request_melee_hit_stop(execution: bool) -> void:
+	if not is_controlled or role_id != "kingslayer" or is_downed:
+		return
+	HitStop.request(EXECUTION_HIT_STOP_SECONDS if execution else CRIT_HIT_STOP_SECONDS)
 
 
 ## 普通暴击与每次处决共用命中效果；不从此处再触发处决，避免递归。
