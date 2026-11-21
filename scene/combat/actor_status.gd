@@ -1,7 +1,7 @@
 ## ===== 角色与敌人共用状态容器：破防 / 晕眩 / 隐匿 / 虚弱 =====
-## 规则来源：docs/effects.md 附录 A5（已定口径）。
+## 规则来源：docs/gameplay.md 的「战斗、门与援军」一节（已定口径）。
 ##
-##   破防：等级 x → 目标防御 -x（下限 0 由调用方 clamp），持续 3x 秒；
+##   破防：等级 x → 目标防御 -x（下限 0 由调用方 clamp），持续 5x 秒；
 ##         再次施加刷新持续时间，提高等级时也刷新；**无等级上限**。
 ##   晕眩：敌人无法行动；对 Boss 时长按 BOSS_STUN_SCALE 衰减（避免 4 秒震荡锁死 Boss）。
 ##   隐匿：敌方远程无法选中；近战、爆炸与已在飞行的子弹照常生效；受到伤害时解除。
@@ -11,7 +11,7 @@
 extends RefCounted
 class_name ActorStatus
 
-const BREAK_SECONDS_PER_LEVEL: float = 3.0 ## 破防持续时间 = 3 × 等级（秒）
+const BREAK_SECONDS_PER_LEVEL: float = 5.0 ## 破防持续时间 = 5 × 等级（秒）
 const BOSS_STUN_SCALE: float = 0.3 ## Boss 晕眩时长衰减（待实测）
 
 ## 虚弱默认四档（待实测校准：制高/虚弱相关效果都读这里）
@@ -47,7 +47,7 @@ func update(delta: float) -> void:
 			_reset_weaken()
 
 
-## 施加破防：等级取较大者，持续时间按当前等级刷新（3x 秒）。
+## 施加破防：等级取较大者，持续时间按当前等级刷新（5x 秒）。
 func apply_break(level: int) -> void:
 	var incoming: int = maxi(level, 0)
 	if incoming <= 0:

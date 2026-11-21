@@ -709,6 +709,7 @@ func _setup_group(intercept: bool) -> bool:
 	_check(_ks != null, "训练场有弑君者")
 	if _ks == null:
 		return false
+	_ks.set("execution_chain_hop_seconds", 0.0) ## 回归按同步结算断言，逐跳时序另有专测
 	_freeze()
 	if intercept:
 		_ks.set("max_hp", 99)

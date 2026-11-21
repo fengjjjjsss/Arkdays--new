@@ -156,20 +156,21 @@ func _probe_container() -> void:
 func _probe_status() -> void:
 	var status: ActorStatus = ActorStatus.new()
 	status.apply_break(1)
-	_check(status.break_level == 1 and is_equal_approx(status.break_time_left, 3.0), "破防1 = −1 防御 / 3 秒")
+	_check(status.break_level == 1 and is_equal_approx(status.break_time_left, 5.0), "破防1 = −1 防御 / 5 秒")
 	status.apply_break(4)
-	_check(status.break_level == 4 and is_equal_approx(status.break_time_left, 12.0), "提高等级时刷新为 3x 秒")
+	_check(status.break_level == 4 and is_equal_approx(status.break_time_left, 20.0), "提高等级时刷新为 5x 秒")
 	status.update(5.0)
-	_check(status.break_level == 4 and is_equal_approx(status.break_time_left, 7.0), "持续时间内等级不变")
+	_check(status.break_level == 4 and is_equal_approx(status.break_time_left, 15.0), "持续时间内等级不变")
 	status.add_break_level(3)
 	_check(status.break_level == 7, "破防无等级上限（叠到 7 级）")
 	_check(status.defense_reduction() == 7, "防御降低 = 破防等级")
-	status.update(30.0)
+	## 7 级破防按 5×7 = 35 秒计，推进要跨过这个时长才会到期。
+	status.update(40.0)
 	_check(status.break_level == 0 and status.defense_reduction() == 0, "到期后清空破防")
 
 	status.apply_break(5)
 	status.apply_break(2)
-	_check(status.break_level == 5 and is_equal_approx(status.break_time_left, 15.0),
+	_check(status.break_level == 5 and is_equal_approx(status.break_time_left, 25.0),
 		"低等级不降级、只刷新持续时间")
 
 	var normal: ActorStatus = ActorStatus.new()

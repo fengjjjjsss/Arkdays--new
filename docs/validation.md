@@ -44,7 +44,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 | 危机等级 | `test_crisis_levels.gd`：0—5级生命／攻击取整、出生槽与编队减员、源石锭与掉率、稀有度表、额外藏品、全占领／隐藏／第四层Boss搜刮、解锁档案与旧中断局作废、C066弱点伤害、C073真实子弹碰撞反弹及C074–C081普通藏品回归（空白收据在商店专项验证） |
 | 本局/档案/银行 | `test_save_system.gd`、`test_permanent_unlocks.gd`、`test_state_pickup_lifecycle.gd`、`test_mainline_squad.gd`：入场检查点、保存/继续/新局、槽位隔离、银行与钱包崩溃窗口、全员倒地终局 |
 | 选路/章首 | `test_early_floor_routes.gd`、`test_early_route_guarantees.gd`、`test_chapter4_route.gd`、`test_floor_start.gd`、`test_route_presentation.gd`：配额、不重图、商店/奖励保证、旧快照、标题/出口身份 |
-| 四层经济/剧情 | `test_chapter4_rewards.gd`、`test_chapter4_shop.gd`、`test_event_transactions.gd`、`test_event_live_confirmation.gd`、`test_event_flow_repair.gd`、`test_campaign_dialogue.gd`、`test_story_sequence.gd`；`test_event_scout_drink.gd`：饮料机三选一、先行一步后段投放、离队换主控、跨房暂离、本层Boss战前归队搜刮、奖励关闭后开战，以及战斗模式第二层随机Boss与第三层两种Boss归队、旧账目跨层初始房兜底；第四层先行房不出碎骨、账本同样拒绝。`test_effect_cleansing.gd`验证移除副作用后正面与等级保留、后续升级、存读档与新局重置，商店／整备所回归同时核对过滤、扣费和重复拒绝 |
+| 四层经济/剧情 | `test_chapter4_rewards.gd`、`test_chapter4_shop.gd`、`test_event_transactions.gd`、`test_event_live_confirmation.gd`、`test_event_flow_repair.gd`、`test_campaign_dialogue.gd`、`test_story_sequence.gd`；`test_event_scout_drink.gd`：饮料机三选一、先行一步后段投放、离队换主控、跨房暂离、本层Boss战前归队搜刮、奖励关闭后开战，以及战斗模式第二层随机Boss与第三层两种Boss归队、旧账目跨层初始房兜底；第四层先行房不出碎骨、账本同样拒绝。`test_effect_cleansing.gd`验证移除副作用后正面与等级保留、后续升级、存读档与新局重置，商店／整备所回归同时核对过滤、扣费和重复拒绝，奇袭的隐匿攻速代价在被动的开火间隔执行点生效并被同一净化取消 |
 | 第二/三层真实资源与战斗 | `validation_runner.py floor2-combat`、`validation_runner.py floor2-flow`、`validation_runner.py chapter3`；自然流程仍用 `run_chapter3_flow.py`。单项 `test_early_hp_resources.gd`、`test_chapter3_enemies.gd`、`test_chapter3_attacks_v2.gd`、`test_chapter3_drop_profiles.gd`、`test_spell_damage.gd`。不要将旧配置文字统计当实际ResourceLoader值 |
 | Boss | `validation_runner.py centurion`（含 `test_sentinel_boss.gd`：第二层Boss抽签与身份还原、不灭旗帜兵种与原第5、6波并行、四名持旗者轮替与交接、强化叠层上限与回血、波次门槛、跪地后强化与停疗、扶旗衰减与恢复、清场判定、专属掉落与C037断旗的立旗、吸引、主控触发与冷却，持旗者／战旗图集与交接时的旗帜显隐，开场与战后对白及战斗模式百夫长战后台词，第五层萨卡兹旗帜事件的交还／留下与博士战开场战旗）、`test_piercer_boss.gd`（Boss池三选一、马拉松大赛方形地图与八道缝隙气流、四波与第三波Boss、顺风加速／逆风减速与层数上下限、撞墙／撞人／撞高台的晕眩与伤害、卡肉火星、4层撞毁高台并关闭相邻气流、气流定时换向、我方控制折算减速、队员与小兵的气流加速、优先锁定主控、追击惯性撞墙与蓄势、图集与Boss房音乐、开场与战后对白）、`test_heisuo_boss.gd`、`test_chapter4_heisuo_room.gd`、`test_chapter4_boss_actors.gd`、`test_chapter4_boss_battle.gd`、`test_chapter4_finale.gd`、`test_operator_boss_combat.gd`；百夫长自然观察单独选 `centurion-observe-fresh` 或 `centurion-observe-grown` |
 | 第四层门战 | `test_chapter4_units.gd`、`test_chapter4_weapon_patterns.gd`、`test_chapter4_battle.gd`、`test_chapter4_scene_pool.gd`、`test_chapter4_drops.gd`、`test_chapter4_revision.gd`：真实攻击、出生/占领、坠毁等待、固定场景和小池 |
@@ -88,6 +88,7 @@ godot --headless --path . --script res://_tools/tests/world/test_campaign_flow.g
 - 真实窗口/合成：`test_chapter4_dragon_path.gd`、`test_pixel_fx.gd`、`test_enemy_projectile_feedback.gd`、`test_window_display.gd`。headless无法代替真实合成、窗口缩放和动态观感；仅在内存中测量，不保存取景图。
 - 商店采样验收：`godot --path . --script res://_tools/tests/ui/test_shop_furniture_pixels.gd`；保留碰撞、交互点及Atlas采样防漏色，去掉预览拼板。headless版明确跳GPU，不能写成像素验收通过。
 - 音乐：`test_campaign_music.gd`验证房型选曲、循环、清单哈希与同曲不重启；主观危险/安全氛围、鼓点残留与接缝仍需实际试听。
+- 连锁处决观感：`godot --path . --rendering-method gl_compatibility --script res://_tools/diagnostics/preview_execution_chain.gd` 用真实弑君者与真实敌人逐跳演示狼牙处决与连跳（0.2秒/跳，预览内 0.45× 慢放），只用来确认刀光、瞬移与残影的观感，不代替自然游玩，也不作为机制断言。
 
 ## 尚未完成的自然与窗口验收
 
@@ -108,7 +109,6 @@ P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正�
 
 - 效果停用开关：`scene/items/effect_pool_engine.gd` 的 `_offered_row()` 仅在未开放Lv4时过滤 `pool_enabled=false`，第四层起会绕过该开关。现有停用项仅米莎骨肉三级，正式奖励池还受角色资格过滤，尚不能据此认定玩家会抽到；后续停用现有角色效果或开放米莎候选前，应补独立过滤及跨层回归。效果表的启用列仍是维护入口，不以此缺口反改表值。
 - 战斗模式第三层行军提示：`scene/squad/mainline_squad.gd` 的 `_shows_march_order()` 仅识别 `chapter4_`／`chapter5_`，`layer3_*` 门战虽有援军及行军指令逻辑，队伍HUD尚未显示该行提示；需补第三层识别与实际界面回归。
-- 奇袭的隐匿攻速代价：`w_sneak_shot` 的 `stealth_fire_rate_scale` 只写在效果表，`scene/actors/player.gd` 的 `_get_effective_fire_interval()` 没有接入，因此“移除一个效果系列的负面”能删掉这条说明，战场攻速本来就没有变化。现按表值收费仍算有效交易，但补这条代价属于平衡改动，需单独验证后再上线，不据此改表值。
 
 ## 保留待核实的旧风险
 
@@ -121,8 +121,8 @@ P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正�
 
 博士关底HUD复测：碎骨持有扩容II时实际储能上限为5；无存档试玩中保持博士自主部署、队友托管并设置队员无敌，运行45秒，核对队伍面板、两行阵型、波次、博士血条/名册/费用/对白与右上货币边界。波次跟随队伍面板底边，博士区按队伍实际宽度及货币保留区缩放；情报4另做完整显示验收。此项只证明战斗中的布局，不代表自然通关或平衡验收。
 
-新增效果定向回归：`python _tools/testing/validation_runner.py effects test_armor_effects test_w_soul`，覆盖尖锋的归零阈值、实际防御转移与换房清零，行刑与血刃／连锁处决，穿心的破防条件及爆炸魂灵附伤。
+新增效果定向回归：`python _tools/testing/validation_runner.py effects test_armor_effects test_w_soul`，覆盖尖锋的归零阈值、实际防御转移与换房清零，行刑与血刃／连锁处决（处决后存活目标破防清零，当刀击杀保留给击杀回调；连锁每跳按首跳伤害逐跳75%衰减并叠加本跳目标破防层数，逐跳间隔与“倒地即中断”由 `test_kingslayer_overhaul` 覆盖），穿心的破防条件及爆炸魂灵附伤。
 
 效果负面定向回归：`python _tools/testing/validation_runner.py effects test_effect_downsides test_bounty_lifetime`，核对套娃引爆延后、震荡盒子减伤、暗杀与裂伤条件减伤、重炮充能、优势枪位射速，以及赏金增量掉落寿命与III取消负面。
 
-新增构筑回归：`python _tools/testing/validation_runner.py effects test_w_energy_ricochet test_kingslayer_backstab_night test_skull_dodge_share test_party_damage_quantization test_w_soul`，覆盖满储计时与普攻、房间击杀叠层、弹射条件与弹道、背刺与隐匿夺取、技能闪避与奉还、连心双向分担（W／弑君者分别与存活碎骨分担，碎骨与存活队友共同分担）及我方受伤半点取整。敌方精英原始伤害与我方受击取整分别核对。
+新增构筑回归：`python _tools/testing/validation_runner.py effects test_w_energy_ricochet test_kingslayer_backstab_night test_skull_dodge_share test_party_damage_quantization test_w_soul`，覆盖满储计时与普攻、房间击杀叠层、弹射条件与弹道、背刺与隐匿夺取、技能闪避相加（迷彩＋身法＋战斗头脑，封顶100%）与奉还、连心双向分担（W／弑君者分别与存活碎骨分担，碎骨与存活队友共同分担）及我方受伤半点取整。敌方精英原始伤害与我方受击取整分别核对。

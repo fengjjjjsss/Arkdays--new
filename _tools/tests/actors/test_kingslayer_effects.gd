@@ -85,6 +85,7 @@ func _run() -> void:
 	## 反射弹的命中判定用的是敌人自己的 EnemyBody 层，所以不受影响。
 	for member: Node in party:
 		(member as CollisionObject2D).collision_layer = 0
+	ks.set("execution_chain_hop_seconds", 0.0) ## 回归按同步结算断言，逐跳时序另有专测
 	_check(str(gs.call("role_of", ks)) == "kingslayer", "取到弑君者")
 
 	# 1. 暴击基线：弑君者 5%，W 与碎骨 0%（统计 2000 次）
@@ -396,6 +397,8 @@ func _run() -> void:
 	_check(int(effects.call("execution_stroke_count")) == 1, "十字斩第一刀先出")
 	effects.call("_process", 0.09)
 	_check(int(effects.call("execution_stroke_count")) == 2, "第二刀随后交叉补上（先后两次）")
+	_check((effects.call("execution_center") as Vector2).distance_to((cross_victim as Node2D).global_position) < 1.0,
+		"十字斩画在目标身上，不留在角色原地")
 	var palette: Dictionary = effects.call("execution_palette") as Dictionary
 	_check((palette.get("core", Color.BLACK) as Color).is_equal_approx(Color(1.0, 0.22, 0.28)),
 		"十字斩用强化态红色核心（%s）" % str(palette.get("core", Color.BLACK)))

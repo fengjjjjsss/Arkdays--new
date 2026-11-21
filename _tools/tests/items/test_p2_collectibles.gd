@@ -495,7 +495,7 @@ func _melee() -> void:
 	var bone: Node2D = _spawn_enemy("enemy_basic", Vector2(5000, 5600))
 	bone.set("current_hp", 50.0)
 	_skull.call("_attack_enemy", bone)
-	_check(int(bone.call("defense_break_level")) == 1 and is_equal_approx(float((bone.get("status") as Object).get("break_time_left")), 3.0), "骨斩与C050同刀只产生一次1级状态，不叠成2级")
+	_check(int(bone.call("defense_break_level")) == 1 and is_equal_approx(float((bone.get("status") as Object).get("break_time_left")), 5.0), "骨斩与C050同刀只产生一次1级状态，不叠成2级")
 	(bone.get("status") as Object).set("break_time_left", 1.0)
 	_skull.call("_attack_enemy", bone)
 	_check(int(bone.call("defense_break_level")) == 1, "已破防时C050不降级不叠层（骨斩按原规则刷新）")

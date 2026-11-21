@@ -230,8 +230,8 @@ series_defaults提供系列默认字段，各行扩展覆盖默认值；min_atta
 |ks_shield|2|厚盾II|3|护盾上限+2|{"shield_max":2}|true|{}|
 |ks_wolf_fang|1|狼牙I|2|攻击破防敌人加暴击率|{"crit_chance_vs_break":0.25}|true|{}|
 |ks_wolf_fang|2|狼牙II|2|攻击破防敌人加暴击率；暴击使自己和目标破防+1；击杀破防敌人清自身破防|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"self_break_up":1.0}|true|{}|
-|ks_wolf_fang|3|狼牙III|3|攻击破防敌人加暴击率；暴击使自己和目标破防+1；击杀破防敌人清自身破防；目标破防4级时处决，伤害随破防层数增加；之后普通暴击率短暂降低|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0}|true|{}|
-|ks_wolf_fang|4|狼牙IV|4|攻击破防敌人加暴击率；暴击使自己和目标破防+1；击杀破防敌人清自身破防；目标破防4级时处决，伤害随破防层数增加；处决击杀后瞬移至最近敌人连锁处决，伤害逐次×75%；之后普通暴击率短暂降低|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"execution_chain":1.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0,"execution_chain_scale":0.75}|true|{}|
+|ks_wolf_fang|3|狼牙III|3|攻击破防敌人加暴击率；暴击使自己和目标破防+1；击杀破防敌人清自身破防；目标破防4级时处决，伤害随破防层数增加，处决后目标破防清零；之后普通暴击率短暂降低|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0}|true|{}|
+|ks_wolf_fang|4|狼牙IV|4|攻击破防敌人加暴击率；暴击使自己和目标破防+1；击杀破防敌人清自身破防；目标破防4级时处决，伤害随破防层数增加，处决后目标破防清零；处决击杀后逐跳瞬移处决下一名敌人（每跳间隔约0.2秒），承接首跳伤害逐次×75%，并加上本跳目标被消耗的破防层数按处决算法折算的伤害；之后普通暴击率短暂降低|{"crit_chance_vs_break":0.25,"crit_hit_break_up":1.0,"execution_threshold":4.0,"execution_chain":1.0,"self_break_up":1.0,"execution_crit_penalty":0.15,"execution_crit_penalty_seconds":2.0,"execution_chain_scale":0.75}|true|{}|
 |ks_raid|1|绕袭I|1|翻滚穿敌或成功躲避弹幕后，下一击暴击率提高|{"dodge_crit_chance":0.2}|true|{}|
 |ks_raid|2|绕袭II|2|翻滚穿敌或成功躲避弹幕后，下一击暴击率提高，暴击伤害提高|{"dodge_crit_chance":0.2,"dodge_crit_damage":0.15}|true|{}|
 |ks_raid|3|绕袭III|3|翻滚穿敌或成功躲避弹幕后，下一击暴击率进一步提高，暴击伤害提高；穿过的敌人晕眩2秒|{"dodge_crit_chance":0.3,"dodge_crit_damage":0.15,"dodge_stun_seconds":2.0}|true|{"min_crisis":2}|

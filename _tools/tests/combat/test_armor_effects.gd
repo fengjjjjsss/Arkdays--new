@@ -68,6 +68,7 @@ func _run() -> void:
 	root.add_child(arena)
 	current_scene = arena
 	actor = _actor("kingslayer")
+	actor.set("execution_chain_hop_seconds", 0.0) ## 回归按同步结算断言，逐跳时序另有专测
 	skull = _actor("skull")
 	_check(EffectCatalog.rarity("ks_sharp_edge", 1) == 1 and EffectCatalog.rarity("ks_sharp_edge", 2) == 3, "尖锋稀有度1/3")
 	_check(EffectCatalog.rarity("ks_execution", 1) == 3, "行刑稀有度3")

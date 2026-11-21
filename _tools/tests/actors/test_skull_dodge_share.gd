@@ -154,7 +154,15 @@ func _run() -> void:
 	skull.is_elevated = true
 	skull._grenade_cast_left = 0.2
 	roll = 0.6
-	_check(not skull._evade_resolved_hit(1.0, &"direct"), "迷彩与头脑取最大50%而非叠加")
+	_check(skull._evade_resolved_hit(1.0, &"direct"), "迷彩＋身法＋头脑相加，0.6超过单项最高的50%仍闪避")
+	skull._grenade_cast_left = 0.0
+	roll = 0.65
+	_check(skull._evade_resolved_hit(1.0, &"direct"), "迷彩50%＋身法20%＝70%，不含头脑也在单项最高之上")
+	roll = 0.7
+	_check(not skull._evade_resolved_hit(1.0, &"direct"), "70%边界失败，相加不等于必闪")
+	skull._grenade_cast_left = 0.2
+	roll = 0.99
+	_check(skull._evade_resolved_hit(1.0, &"direct"), "50%＋20%＋50%封顶100%，接近1的骰也闪避")
 	skull.is_elevated = false
 	skull._grenade_cast_left = 0.0
 	_grant("sk_repay", 1)

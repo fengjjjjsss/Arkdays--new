@@ -77,7 +77,7 @@ func _run() -> void:
 	_grant("ks_backstab", 3)
 	_check(is_equal_approx(actor.backstab_crit_bonus(enemy), 0.15), "背刺III暴击加成改15%")
 	actor._deal_melee_damage(enemy, 1.0, true, true)
-	_check(enemy.defense_break_level() == 3, "处决也继承背刺已破防升级")
+	_check(enemy.defense_break_level() == 0, "处决攻击消耗目标全部破防")
 	enemy.velocity = Vector2.ZERO
 	enemy.animated_sprite.flip_h = true
 	_check(not actor.is_backstab_target(enemy), "静止敌人朝左时左边是前方")

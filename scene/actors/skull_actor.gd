@@ -517,13 +517,15 @@ func _elevated_cost(stat_key: String) -> float:
 	return _ks_stat("camouflage", stat_key) if is_elevated else 0.0
 
 ## 迷彩：高台上对已结算为正的伤害掷一次，roll < 闪避率即成功（等于阈值失败）。
+## 多条闪避来源同时满足时按概率相加（迷彩＋身法＋战斗头脑），封顶100%，仍然只掷一次骰。
 ## 台上近战免疫、无敌、倒地、0伤害都在调用前被过滤，不会掷骰；Boss高台斩杀走 force_down()，不经此处。
 func _evade_resolved_hit(_amount: float, _damage_kind: StringName) -> bool:
 	var chance: float = _ks_stat("camouflage", "elevated_dodge_chance") if is_elevated else 0.0
 	if _near_footwork_platform():
-		chance = maxf(chance, _ks_stat("footwork", "footwork_dodge"))
+		chance += _ks_stat("footwork", "footwork_dodge")
 	if _grenade_cast_left > 0.0 or _attack_elapsed >= 0.0:
-		chance = maxf(chance, _ks_stat("battle_mind", "casting_dodge"))
+		chance += _ks_stat("battle_mind", "casting_dodge")
+	chance = minf(chance, 1.0)
 	if chance <= 0.0 or not camouflage_roll(chance):
 		return false
 	camouflage_dodges += 1

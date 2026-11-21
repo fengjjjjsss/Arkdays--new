@@ -1077,7 +1077,18 @@ func light_foot_multiplier() -> float:
 ## 有效射击间隔 = 基础间隔 ÷ 射速倍率（最小 0.01 防止除零）
 func _get_effective_fire_interval() -> float:
 	var fixation: float = GameState.get_role_series_stat("w", "fixation", "fixation_fire_bonus") if effect_role() == "w" and w_fixation_target() != null else 0.0
-	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * (1.0 + GameState.get_fire_bonus(effect_role()) + fixation + w_vigor_fire_bonus() + w_room_kill_bonus() + CollectibleCombat.full_shield_attack_speed(self)), 0.01)
+	var stealth_scale: float = _stealth_fire_rate_scale()
+	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * stealth_scale * (1.0 + GameState.get_fire_bonus(effect_role()) + fixation + w_vigor_fire_bonus() + w_room_kill_bonus() + CollectibleCombat.full_shield_attack_speed(self)), 0.01)
+
+
+## 奇袭：隐匿期间攻速按效果表缩放（0.85）；未持有该系列或已移除其负面时为1.0。
+## 数值与净化状态都走 GameState，战斗脚本不另抄一份常数；解除隐匿即恢复。
+func _stealth_fire_rate_scale() -> float:
+	if effect_role() != "w" or not is_stealthed():
+		return 1.0
+	var scale: float = GameState.get_role_series_stat("w", "sneak_shot", "stealth_fire_rate_scale")
+	## 未持有该系列时读取结果为0，按无代价处理，避免把射速乘成0。
+	return scale if scale > 0.0 else 1.0
 
 
 ## 获取当前有效射速倍率（优先级：形态覆盖 > 速射 Buff）

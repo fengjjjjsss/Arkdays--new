@@ -71,6 +71,7 @@ func _run() -> void:
 	actor.role_id = "kingslayer"
 	arena.add_child(actor)
 	actor.set_physics_process(false)
+	actor.set("execution_chain_hop_seconds", 0.0) ## 回归按同步结算断言，逐跳时序另有专测
 	actor.collision_layer = 0
 	var edge_target: Variant = _enemy(Vector2(80.0, 0.0), 100.0)
 	var body_reach: float = actor._melee_body_reach(edge_target)
@@ -116,7 +117,7 @@ func _run() -> void:
 	var execution_survivor: Variant = _enemy(Vector2(100.0, 0.0), 100.0)
 	execution_survivor.apply_defense_break(3)
 	_crit(execution_survivor)
-	_check(not execution_survivor.is_dead and execution_survivor.defense_break_level() == 5, "存活目标受到普通暴击与处决后分别增长1级破防")
+	_check(not execution_survivor.is_dead and execution_survivor.defense_break_level() == 0, "存活目标被处决后破防清零，暴击追加的1级一并烧掉")
 	_check(actor.status.break_level == 2, "普通暴击与处决各给自己1级破防，普通暴击不重复加层")
 	_check(execution_survivor.is_stunned() and is_equal_approx(execution_survivor.status.stun_time_left, 0.5), "未击杀处决触发乘危贝塔晕眩")
 	await _clear_enemies()
@@ -126,9 +127,48 @@ func _run() -> void:
 	var chain_survivor: Variant = _enemy(Vector2(100.0, 0.0), 100.0)
 	chain_survivor.apply_defense_break(1)
 	actor._chain_execution(chain_origin, 8.0)
-	_check(is_equal_approx(chain_survivor.current_hp, 94.0), "存活最后一跳造成75%原始伤害")
-	_check(actor.status.break_level == 1 and chain_survivor.defense_break_level() == 2, "最后一跳存活时仍触发自身与目标破防+1")
+	var chain_hop: float = 8.0 * 0.75 + actor.get_attack_damage() * 1.0 * CombatRules.crit_damage("kingslayer", gs.call("get_crit_damage_bonus", "kingslayer"))
+	_check(is_equal_approx(chain_survivor.current_hp, 100.0 - chain_hop), "连锁处决承接75%原始伤害，并加上新目标那1层破防的处决伤害")
+	_check(actor.status.break_level == 1, "最后一跳存活时自身仍按暴击加1层破防")
+	_check(chain_survivor.defense_break_level() == 0, "连锁处决同样烧掉目标全部破防")
 	_check(chain_survivor.is_stunned() and is_equal_approx(chain_survivor.status.stun_time_left, 0.5), "最后一跳存活时仍触发乘危贝塔")
+	await _clear_enemies()
+	## 衰减基数只认首跳：上一跳新增的破防伤害不滚进下一跳。
+	actor.status.clear_break()
+	var hop_root: Variant = _enemy(Vector2(0.0, 0.0), 1.0)
+	hop_root.is_dead = true
+	var hop_first: Variant = _enemy(Vector2(40.0, 0.0), 1.0)
+	hop_first.apply_defense_break(2)
+	var hop_second: Variant = _enemy(Vector2(80.0, 0.0), 100.0)
+	actor._chain_execution(hop_root, 8.0)
+	_check(hop_first.is_dead and not hop_second.is_dead, "多跳：第一跳击杀、第二跳存活")
+	_check(is_equal_approx(100.0 - hop_second.current_hp, 8.0 * 0.75 * 0.75), "第二跳只承接首跳伤害的75%×75%，不含上一跳新增的破防伤害")
+	await _clear_enemies()
+	## 逐跳时序：每跳之间留间隔；等待期间倒地即中断，剩余跳数不再结算。
+	actor.status.clear_break()
+	actor.set("execution_chain_hop_seconds", 0.08)
+	var slow_root: Variant = _enemy(Vector2(0.0, 0.0), 1.0)
+	slow_root.is_dead = true
+	var slow_first: Variant = _enemy(Vector2(40.0, 0.0), 1.0)
+	var slow_second: Variant = _enemy(Vector2(80.0, 0.0), 100.0)
+	actor._chain_execution(slow_root, 8.0)
+	_check(not slow_first.is_dead and is_equal_approx(float(slow_second.current_hp), 100.0), "逐跳：调用当帧还没有落地任何跳")
+	await create_timer(0.12, true, false, true).timeout
+	_check(slow_first.is_dead and is_equal_approx(float(slow_second.current_hp), 100.0), "逐跳：0.12秒时只结算了第一跳")
+	await create_timer(0.12, true, false, true).timeout
+	_check(float(slow_second.current_hp) < 100.0, "逐跳：再过一拍才结算第二跳")
+	await _clear_enemies()
+	actor.set("execution_chain_hop_seconds", 0.2)
+	var cut_root: Variant = _enemy(Vector2(0.0, 0.0), 1.0)
+	cut_root.is_dead = true
+	var cut_first: Variant = _enemy(Vector2(40.0, 0.0), 1.0)
+	var cut_second: Variant = _enemy(Vector2(80.0, 0.0), 100.0)
+	actor._chain_execution(cut_root, 8.0)
+	actor.is_downed = true
+	await create_timer(0.35, true, false, true).timeout
+	_check(not cut_first.is_dead and is_equal_approx(float(cut_second.current_hp), 100.0), "逐跳期间倒地即中断，后续跳数不再结算")
+	actor.is_downed = false
+	actor.set("execution_chain_hop_seconds", 0.0)
 	await _clear_enemies()
 	gs.call("reset_run")
 	actor.reset_member()

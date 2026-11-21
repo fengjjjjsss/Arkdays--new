@@ -306,7 +306,7 @@ func _test_melee_break() -> void:
 	_check(int(victim.get("status").call("defense_reduction")) == 1, "破防等级 1 = 防御 -1")
 	_check(is_zero_approx(float(victim.call("get_defense"))), "破防把 1 点防御真的打到 0（实际 %.0f）"
 		% float(victim.call("get_defense")))
-	_check(is_equal_approx(float(victim.get("status").get("break_time_left")), 3.0), "1 级破防持续 3 秒")
+	_check(is_equal_approx(float(victim.get("status").get("break_time_left")), 5.0), "1 级破防持续 5 秒")
 	var slow_before: float = float(victim.get("external_slow_multiplier"))
 	_check(is_equal_approx(slow_before, 1.0), "骨斩I 阶段还没有减速")
 	_check(is_equal_approx(float(skull.call("_grenade_damage_bonus")), 0.0), "骨斩I 不影响榴弹伤害")
@@ -340,7 +340,7 @@ func _test_grenade_break() -> void:
 	var leveled: Node = _grenade_at(victim.global_position)
 	leveled.call("_apply_explosion")
 	_check(_break_level(victim) == 2, "骨斩III：榴弹命中破防敌人升级到 2（实际 %d）" % _break_level(victim))
-	_check(is_equal_approx(float(victim.get("status").get("break_time_left")), 6.0), "升级后持续时间刷新为 3×2 秒")
+	_check(is_equal_approx(float(victim.get("status").get("break_time_left")), 10.0), "升级后持续时间刷新为 5×2 秒")
 	## 未破防的敌人仍然只吃 1 级破防
 	var fresh: Node = _dummy(Vector2(96, 140), 40.0)
 	var plain: Node = _grenade_at(fresh.global_position)

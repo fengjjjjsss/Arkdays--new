@@ -12,10 +12,11 @@ var _slash_direction: Vector2 = Vector2.RIGHT
 ## 处决十字斩（用户口径：复用强化状态的月牙，交叉先后出两次，红色）
 const EXECUTION_DURATION: float = 0.26 ## 整段十字斩时长
 const EXECUTION_SECOND_DELAY: float = 0.07 ## 第二刀相对第一刀的延迟（"先后"）
-const EXECUTION_SWEEP_DEG: float = 70.0 ## 每刀扫过的半角
+const EXECUTION_SWEEP_DEG: float = 55.0 ## 每刀扫过的半角（越小越像十字，越大越像包圆）
 var _execution_elapsed: float = -1.0
 var _execution_direction: Vector2 = Vector2.RIGHT
 var _execution_radius: float = 0.0
+var _execution_center: Vector2 = Vector2.ZERO ## 十字斩的世界中心（目标身上），不跟随角色偏移
 ## 刀光配色：普通态暖橙 + 米白，强化态（也是处决十字斩）用红色
 const NORMAL_EDGE_COLOR: Color = Color(1.0, 0.43, 0.16)
 const NORMAL_CORE_COLOR: Color = Color(1.0, 0.96, 0.83)
@@ -126,8 +127,8 @@ func _draw_slash_band(start: float, finish: float, inner: float, outer: float, c
 		var fraction: float = float(index) / float(steps)
 		var direction: Vector2 = Vector2.from_angle(deg_to_rad(lerpf(start, finish, fraction)))
 		var inner_radius: float = outer - (outer - inner) * sin(fraction * PI)
-		var outer_point: Vector2 = (direction * outer * stretch + shift).rotated(_slash_direction.angle())
-		var inner_point: Vector2 = (direction * inner_radius * stretch + shift).rotated(_slash_direction.angle())
+		var outer_point: Vector2 = (direction * outer * stretch).rotated(_slash_direction.angle()) + shift
+		var inner_point: Vector2 = (direction * inner_radius * stretch).rotated(_slash_direction.angle()) + shift
 		points.append(_slash_point(outer_point.normalized(), outer_point.length()))
 		inside.append(_slash_point(inner_point.normalized(), inner_point.length()))
 	inside.reverse()
@@ -159,11 +160,13 @@ func _slash_point(direction: Vector2, radius: float) -> Vector2:
 # 处决十字斩（红色，交叉先后两次）与瞬移残影
 # =============================================================================
 
-## 触发一次处决十字斩：第一刀沿攻击方向、第二刀旋转 90° 稍后追上（"先后出两次"）。
-func play_execution_cross(direction: Vector2, radius: float) -> void:
+## 触发一次处决十字斩：第一刀沿攻击方向、第二刀反向旋转 90° 稍后追上（"先后出两次"）。
+## center 是目标的世界坐标：刀光画在目标身上，第一跳不瞬移时也不会留在原地。
+func play_execution_cross(direction: Vector2, radius: float, center: Vector2 = Vector2.ZERO) -> void:
 	_execution_elapsed = 0.0
 	_execution_direction = direction if not direction.is_zero_approx() else Vector2.RIGHT
 	_execution_radius = maxf(radius, 24.0)
+	_execution_center = center
 
 
 ## 抓一帧当前姿势留在世界坐标（不跟随角色），用于瞬移/处决的原地残影。
@@ -198,9 +201,15 @@ func execution_stroke_count() -> int:
 	return 2 if _execution_elapsed >= EXECUTION_SECOND_DELAY else 1
 
 
-## 十字斩：两刀都复用普通挥砍的月牙（`_draw_slash_band`），红色、交叉、先后扫出。
+## 十字斩：两刀仍是普通挥砍的月牙（`_draw_slash_band`），红色、先后扫出。
+## 同心弧带只会互相重叠一段、永远交不到中心，所以每刀把自己的曲率中心沿刀向法线挪开将近一个半径：
+## 弧带中段正好从目标身上穿过，两刀垂直 → 交点落在目标中心，也就是两条刀光各自的中段。
 func _draw_execution_cross() -> void:
 	var radius: float = _execution_radius
+	var offset: Vector2 = to_local(_execution_center)
+	var width_value: float = radius * 0.22
+	## 曲率中心挪到「目标在弧带厚度正中」的位置，而不是把目标放在弧带外缘。
+	var curvature: float = radius - width_value * 0.5
 	for stroke: int in range(2):
 		var start: float = float(stroke) * EXECUTION_SECOND_DELAY
 		if _execution_elapsed < start:
@@ -210,16 +219,28 @@ func _draw_execution_cross() -> void:
 		var stroke_alpha: float = clampf((1.0 - progress) * 1.5, 0.0, 1.0)
 		if stroke_alpha <= 0.0:
 			continue
-		var head: float = lerpf(-EXECUTION_SWEEP_DEG, EXECUTION_SWEEP_DEG, progress)
-		var tail: float = maxf(-EXECUTION_SWEEP_DEG, head - EXECUTION_SWEEP_DEG * 1.35)
-		var width_value: float = radius * 0.22
+		var sweep_sign: float = 1.0 if stroke == 0 else -1.0
+		var head: float = sweep_sign * lerpf(-EXECUTION_SWEEP_DEG, EXECUTION_SWEEP_DEG, progress)
+		var tail: float = head - sweep_sign * EXECUTION_SWEEP_DEG * 1.35
+		var band_from: float = clampf(minf(head, tail), -EXECUTION_SWEEP_DEG, EXECUTION_SWEEP_DEG)
+		var band_to: float = clampf(maxf(head, tail), -EXECUTION_SWEEP_DEG, EXECUTION_SWEEP_DEG)
+		## 第二刀转 90°：两刀的切线在目标处互相垂直
+		var blade: Vector2 = _execution_direction.rotated(PI * 0.5 * float(stroke))
+		var bias: Vector2 = blade.orthogonal()
 		var saved_direction: Vector2 = _slash_direction
-		## 第二刀转 90° —— 两刀叠起来就是十字
-		_slash_direction = _execution_direction.rotated(PI * 0.5 * float(stroke))
-		_draw_slash_band(tail, head, radius - width_value, radius, Color(0.8, 0.04, 0.09, stroke_alpha * 0.9))
-		_draw_slash_band(tail + 2.0, head, radius - width_value * 0.6, radius - 1.0,
-			Color(1.0, 0.22, 0.28, stroke_alpha))
+		## 角向中心指回目标（从曲率中心看目标是 -bias 方向），弧带中段才压在目标上
+		_slash_direction = -bias
+		var stroke_shift: Vector2 = offset + bias * curvature
+		_draw_slash_band(band_from, band_to, radius - width_value, radius,
+			Color(0.8, 0.04, 0.09, stroke_alpha * 0.9), Vector2.ONE, stroke_shift)
+		_draw_slash_band(band_from + 2.0, band_to, radius - width_value * 0.6, radius - 1.0,
+			Color(1.0, 0.22, 0.28, stroke_alpha), Vector2.ONE, stroke_shift)
 		_slash_direction = saved_direction
+
+
+## 一刀刀光的世界中心（探针/测试用：应当落在目标身上）。
+func execution_center() -> Vector2:
+	return _execution_center
 
 
 ## 处决十字斩的配色（探针/测试用：应当等于强化态红色）

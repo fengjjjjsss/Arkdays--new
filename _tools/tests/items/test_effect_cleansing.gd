@@ -152,6 +152,18 @@ func _runtime_cases() -> void:
 	_check(bool(gs.call("cleanse_effect", "skull", "sk_bayonet")), "刺阵净化")
 	_check(not bool(skull._gun_locked()) and float(gs.call("get_role_series_stat", "skull", "bayonet", "stab_damage_bonus")) == 1.0, "刺阵解锁枪击但保留刺刀伤害")
 	skull._attack_elapsed = -1.0
+	_own("w", "w_sneak_shot", 1)
+	w.status.clear()
+	var plain_interval: float = w._get_effective_fire_interval()
+	w.apply_stealth(5.0)
+	_check(w.is_stealthed(), "奇袭进入隐匿")
+	_check(is_equal_approx(w._get_effective_fire_interval(), plain_interval / 0.85), "奇袭隐匿时攻速降到85%")
+	w.status.clear()
+	_check(is_equal_approx(w._get_effective_fire_interval(), plain_interval), "解除隐匿后奇袭不再降攻速")
+	_check(bool(gs.call("cleanse_effect", "w", "w_sneak_shot")), "奇袭净化")
+	w.apply_stealth(5.0)
+	_check(is_equal_approx(w._get_effective_fire_interval(), plain_interval), "净化奇袭后隐匿也不降攻速")
+	w.status.clear()
 
 ## 友伤、控制和装备损坏分别验证，避免只在参数层看似取消。
 func _behavior_cases() -> void:

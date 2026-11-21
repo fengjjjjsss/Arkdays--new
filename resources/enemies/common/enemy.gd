@@ -1375,7 +1375,7 @@ func apply_knockback(direction: Vector2, distance: float) -> void:
 # 状态 API（破防 / 晕眩 / 虚弱）—— 供效果与探针调用，未施加时对旧行为零影响
 # =============================================================================
 
-## 破防：等级 x → 防御 -x，持续 3x 秒；再次施加刷新，提高等级也刷新；无等级上限。
+## 破防：等级 x → 防御 -x，持续 5x 秒；再次施加刷新，提高等级也刷新；无等级上限。
 func apply_defense_break(level: int) -> void:
 	status.apply_break(level)
 
@@ -1393,6 +1393,11 @@ func defense_break_level() -> int:
 ## 是否处于破防（狼牙I "攻击破防状态的敌人" 的判定）。
 func has_defense_break() -> bool:
 	return status.has_break()
+
+
+## 清空破防：处决攻击消耗全部层数时调用；复活与换房沿用 status.clear_break()。
+func clear_defense_break() -> void:
+	status.clear_break()
 
 
 ## 晕眩：敌人无法行动；对 Boss 时长按 ActorStatus.BOSS_STUN_SCALE 衰减。

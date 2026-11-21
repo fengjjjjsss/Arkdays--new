@@ -772,6 +772,7 @@ func reset_member() -> void:
 	last_stand_used = false
 	last_stand_rescue_penalty = false
 	execution_crit_penalty_left = 0.0
+	execution_chain_running = false
 	intercept_bonus_left = 0.0
 	_relay_box_ref = null
 	_clear_temporary_blood_shield()
@@ -1621,7 +1622,7 @@ func _play_execution_visual(enemy: Enemy) -> void:
 	if _effects == null or not is_instance_valid(enemy) or not _effects.has_method("play_execution_cross"):
 		return
 	var direction: Vector2 = global_position.direction_to(enemy.global_position)
-	_effects.call("play_execution_cross", direction, get_attack_radius())
+	_effects.call("play_execution_cross", direction, get_attack_radius(), enemy.global_position)
 
 
 ## 瞬移残影：在当前位置留一帧 0.5 秒的姿势残影（不跟随角色）。
@@ -1630,35 +1631,80 @@ func _spawn_teleport_afterimage() -> void:
 		_effects.call("spawn_afterimage")
 
 
-## 狼牙IV：每跳继承上一跳原始伤害的75%，各目标独立结算防御或法抗。
+const EXECUTION_CHAIN_HOP_SECONDS: float = 0.2 ## 连锁处决每跳之间的间隔，让每一下十字斩都看得见
+var execution_chain_running: bool = false ## 连锁进行中：同一时间只跑一条链
+var execution_chain_hop_seconds: float = EXECUTION_CHAIN_HOP_SECONDS ## 每跳间隔；测试置0即回到同步结算
+
+
+## 狼牙IV：处决击杀后逐跳瞬移处决下一名敌人，每跳之间留 EXECUTION_CHAIN_HOP_SECONDS。
+## 每跳伤害 = 首跳处决伤害逐跳衰减（×75%）＋ 本跳目标被消耗的破防按处决算法折算的伤害；
+## 衰减基数只认首跳原始伤害，本跳新增的破防伤害不会滚进下一跳；各目标独立结算防御或法抗。
+## 逐跳途中倒地／晕眩／被位移／换房即中断，不留下未结算的伤害。
 func _chain_execution(origin: Enemy, raw_damage: float) -> void:
-	if _ks_stat("wolf_fang", "execution_chain") <= 0.0:
+	if _ks_stat("wolf_fang", "execution_chain") <= 0.0 or execution_chain_running:
 		return
+	if not is_instance_valid(origin):
+		return
+	execution_chain_running = true
 	var scale: float = _ks_stat("wolf_fang", "execution_chain_scale")
+	var crit_multiplier: float = CombatRules.crit_damage(effect_role(), GameState.get_crit_damage_bonus(effect_role()))
+	var carried: float = raw_damage ## 首跳原始伤害，只按它逐跳衰减
+	var scene: Node = get_tree().current_scene
+	## 逐跳是异步的：原目标可能在自己的死亡动画里被释放，只记实例ID与坐标，不持有节点引用。
+	var exclude_id: int = origin.get_instance_id()
 	var current: Vector2 = origin.global_position
 	## 当前敌人数为自然上限，保证每个死亡目标最多经过一次而不限制连跳玩法。
 	for step: int in range(get_tree().get_nodes_in_group(&"enemy").size()):
-		var next_target: Enemy = _nearest_enemy(current, origin)
+		## 先等一拍再落地：首跳的十字斩也要播完，否则四跳会挤在同一帧里。
+		if execution_chain_hop_seconds > 0.0:
+			await get_tree().create_timer(execution_chain_hop_seconds, false).timeout
+		if not _chain_can_continue(scene):
+			break
+		var next_target: Enemy = _nearest_enemy_excluding(current, exclude_id)
 		if next_target == null:
-			return
-		raw_damage *= scale
+			break
+		carried *= scale
+		## 这一跳要消耗目标全部破防，所以把它的层数按处决算法折算成伤害加进来，不然层数等于白烧。
+		var target_level: int = int(next_target.call("defense_break_level"))
+		var hop_damage: float = carried
+		if target_level > 0:
+			hop_damage += get_attack_damage() * float(target_level) * crit_multiplier
 		_spawn_teleport_afterimage()
 		global_position = next_target.global_position
-		_deal_melee_damage(next_target, raw_damage, true, true)
+		_deal_melee_damage(next_target, hop_damage, true, true)
 		_play_execution_visual(next_target)
 		if not next_target.is_dead:
-			return
+			break
 		_mark_crit_kill(next_target)
 		current = next_target.global_position
+	execution_chain_running = false
+
+
+## 逐跳期间的继续条件：还在场景、仍是同一房间、未倒地、未晕眩、未被位移。
+func _chain_can_continue(scene: Node) -> bool:
+	if not is_inside_tree() or get_tree().current_scene != scene:
+		return false
+	if is_downed:
+		return false
+	if status.is_stunned() or centurion_stun_left > 0.0:
+		return false
+	if is_being_displaced():
+		return false
+	return true
 
 
 ## 最近的、可打的敌人（排除自己刚处决掉的那个）。
 func _nearest_enemy(from: Vector2, exclude: Enemy) -> Enemy:
+	return _nearest_enemy_excluding(from, exclude.get_instance_id() if is_instance_valid(exclude) else 0)
+
+
+## 按实例ID排除的同一套就近选择：异步连跳期间原目标可能已被释放，不能拿节点引用做比较。
+func _nearest_enemy_excluding(from: Vector2, exclude_id: int) -> Enemy:
 	var best: Enemy = null
 	var best_distance: float = INF
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
-		if enemy == null or enemy.is_dead or enemy == exclude or not can_attack_enemy(enemy):
+		if enemy == null or enemy.is_dead or enemy.get_instance_id() == exclude_id or not can_attack_enemy(enemy):
 			continue
 		var distance: float = from.distance_squared_to(enemy.global_position)
 		if distance < best_distance:
@@ -1916,6 +1962,10 @@ func _deal_melee_damage(enemy: Enemy, amount: float, is_crit: bool, execution: b
 		stolen_defense_bonus += enemy.steal_defense(minf(remaining, _ks_stat("sharp_edge", "crit_defense_steal")))
 	if is_crit:
 		_on_critical_melee_hit(enemy, target_broken)
+	## 处决攻击消耗目标全部破防：结算（含暴击/背刺追加的层数）之后再清零，存活目标不留残余。
+	## 当刀击杀时保留破防，击杀回调仍要读"击杀的是破防敌人"（狼牙II 清自身破防、骨斩IV 连锁榴弹）。
+	if execution and not enemy.is_dead:
+		enemy.clear_defense_break()
 
 
 ## 普通暴击与每次处决共用命中效果；不从此处再触发处决，避免递归。
