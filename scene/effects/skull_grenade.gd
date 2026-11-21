@@ -8,6 +8,7 @@ const W_BOX_EFFECTS: Script = preload("res://scene/combat/w_box_effects.gd")
 var source: Player = null ## 实际发射者，用于击杀和输出归因。
 var damage: float = 3.0 ## 基础值由碎骨按 (7 + 加成) × 倍率 写入，不再自带倍率假设。
 var damage_kind: StringName = &"explosion" ## 熔弹改为法术。
+var repay_break_bonus: int = 0 ## 奉还II：发射时快照，仅这次主动技能额外破防。
 var magic_ignore: float = 0.0 ## 熔弹II忽略固定法抗。
 var defense_scale: float = 1.0 ## 只无视一部分防御：碎骨穿甲弹 = 0.5，其余 1.0（完全遵守防御）。
 var homing: bool = false ## 可选弹体追踪；仅发射方显式启用，地面强化保持关闭。
@@ -139,6 +140,10 @@ func _apply_explosion() -> void:
 				owner.call("record_field_repair_kill")
 		if not enemy.is_dead:
 			_apply_bone_slash_break(enemy, was_broken)
+			if repay_break_bonus > 0 and enemy.damage_receipt_serial != receipt:
+				enemy.add_defense_break(repay_break_bonus)
+				if is_instance_valid(source) and source.has_method("_on_defense_break_applied"):
+					source.call("_on_defense_break_applied")
 	W_BOX_EFFECTS.reward_explosion(owner, kills)
 	## 转进III：命中多人也只返1格；空炸/全部被无敌拒绝不返；发射者已释放则不补发。
 	if refund_on_hit and accepted:

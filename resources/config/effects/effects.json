@@ -34,13 +34,16 @@
       "levels",
       "min_chapter",
       "requires",
-      "excludes"
+      "excludes",
+      "min_attack"
     ],
     "stat_keys": [
       "ambush_dismount_stealth_seconds",
       "ambush_negate_damage",
       "ambush_stealth_seconds",
       "attached_damage_scale",
+      "backstab_break_up",
+      "backstab_crit_chance",
       "blade_attack_penalty",
       "blade_range_bonus",
       "blast_break_levels",
@@ -70,6 +73,7 @@
       "buff_roll_recharge_penalty",
       "burn_kill_field_seconds",
       "capacity",
+      "casting_dodge",
       "chain_grenade_on_break_death",
       "challenger_crit_chance",
       "challenger_damage",
@@ -140,6 +144,8 @@
       "fixation_hits",
       "fixation_other_damage_scale",
       "fixation_transfer",
+      "footwork_dodge",
+      "footwork_radius",
       "fuse_bullet_radius",
       "fuse_hits_required",
       "fuse_time_reduction",
@@ -168,6 +174,8 @@
       "kill_extend_seconds",
       "kill_speed_bonus",
       "kill_speed_seconds",
+      "kill_stack_bonus",
+      "kill_stack_cap",
       "landing_attack_scale",
       "landing_knockback",
       "last_stand_seconds",
@@ -215,7 +223,12 @@
       "relay_skull",
       "repair_kills",
       "repair_shield",
+      "repay_break_bonus",
+      "repay_charge",
+      "repay_recharge_penalty",
       "rescue_duration_scale",
+      "ricochet_count",
+      "ricochet_damage_penalty",
       "roll_distance_scale",
       "roll_knockback",
       "roll_speed_scale",
@@ -225,6 +238,8 @@
       "scavenge_radius_bonus",
       "scavenge_seconds",
       "self_break_up",
+      "shared_damage_threshold",
+      "shared_damage_unit",
       "shield_max",
       "shield_on_crit_kill",
       "shrapnel_count",
@@ -246,6 +261,7 @@
       "stealth_extend_seconds",
       "stealth_fire_rate_scale",
       "stealth_seconds",
+      "stealth_theft",
       "stun_end_chance",
       "stun_refresh_radius",
       "stun_seconds",
@@ -269,6 +285,9 @@
       "unscathed_dual_scale",
       "unscathed_seconds",
       "unscathed_shield_trigger",
+      "vigor_basic_damage",
+      "vigor_fire_bonus",
+      "vigor_seconds",
       "weaken_freezes_break",
       "weaken_seconds",
       "withdrawal_grenade_refund",
@@ -368,13 +387,13 @@
   },
   "series": [
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "w_attack",
       "character": "w",
       "name": "攻击",
@@ -468,13 +487,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "w_defense",
       "character": "w",
       "name": "防御",
@@ -566,13 +585,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "w_magic_resistance",
       "character": "w",
       "name": "法抗",
@@ -634,13 +653,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "w_capacity",
       "character": "w",
       "name": "扩容",
@@ -687,13 +706,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "w_recharge",
       "character": "w",
       "name": "充能",
@@ -740,13 +759,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "护盾"
       ],
-      "base_weight": 1.0,
       "series_id": "w_shield",
       "character": "w",
       "name": "厚盾",
@@ -790,14 +809,14 @@
       ]
     },
     {
-      "kind": "core",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "core",
       "tags": [
         "机制",
         "爆炸",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "w_surprise",
       "character": "w",
       "name": "惊喜",
@@ -890,14 +909,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "晕眩",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "w_shock",
       "character": "w",
       "name": "震荡",
@@ -967,13 +986,13 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "隐匿"
       ],
-      "base_weight": 1.0,
       "series_id": "w_support_alpha",
       "character": "w",
       "name": "支援阿尔法",
@@ -1008,13 +1027,13 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "隐匿"
       ],
-      "base_weight": 1.0,
       "series_id": "w_support_beta",
       "character": "w",
       "name": "支援贝塔",
@@ -1049,14 +1068,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "w_expert",
       "character": "w",
       "name": "专家",
@@ -1123,14 +1142,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "隐匿",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "w_sneak_shot",
       "character": "w",
       "name": "奇袭",
@@ -1183,14 +1202,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "经济",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "w_bounty",
       "character": "w",
       "name": "赏金",
@@ -1260,13 +1279,13 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "w_jackpot",
       "character": "w",
       "name": "大奖",
@@ -1301,14 +1320,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "控制",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "w_decoy",
       "character": "w",
       "name": "诱饵",
@@ -1367,17 +1386,17 @@
       ]
     },
     {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
       "excludes": [
         "w_shapeshift"
       ],
       "kind": "single",
-      "max_direct_drop_level": 1,
       "tags": [
         "机制",
         "召唤",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "w_recycle",
       "character": "w",
       "name": "回收",
@@ -1411,14 +1430,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "控制",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "w_aftermath",
       "character": "w",
       "name": "余波",
@@ -1472,13 +1491,13 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "w_lightfoot",
       "character": "w",
       "name": "轻装",
@@ -1511,14 +1530,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "w_fuse",
       "character": "w",
       "name": "引信",
@@ -1570,14 +1589,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "隐匿",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "w_smoke",
       "character": "w",
       "name": "烟尘",
@@ -1612,13 +1631,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "w_arts_infusion",
       "character": "w",
       "name": "技艺灌注",
@@ -1693,14 +1712,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "w_relay",
       "character": "w",
       "name": "接力",
@@ -1755,15 +1774,15 @@
       ]
     },
     {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
       "min_chapter": 4,
       "min_layer": 3,
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
       "tags": [
         "机制",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "w_compatriots",
       "character": "w",
       "name": "同胞",
@@ -1830,14 +1849,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "高台",
         "隐匿"
       ],
-      "base_weight": 1.0,
       "series_id": "w_rooftop",
       "character": "w",
       "name": "揭瓦",
@@ -1910,14 +1929,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "高台",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "w_handoff",
       "character": "w",
       "name": "交接",
@@ -1950,16 +1969,16 @@
       ]
     },
     {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
       "min_chapter": 4,
       "min_layer": 3,
       "kind": "single",
-      "max_direct_drop_level": 1,
       "tags": [
         "机制",
         "召唤",
         "经济"
       ],
-      "base_weight": 1.0,
       "series_id": "w_mercenary",
       "character": "w",
       "name": "佣兵",
@@ -1996,13 +2015,13 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "w_white_fuse",
       "character": "w",
       "name": "白色引线",
@@ -2035,13 +2054,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_attack",
       "character": "kingslayer",
       "name": "攻击",
@@ -2135,13 +2154,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_defense",
       "character": "kingslayer",
       "name": "防御",
@@ -2233,13 +2252,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_magic_resistance",
       "character": "kingslayer",
       "name": "法抗",
@@ -2301,13 +2320,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_capacity",
       "character": "kingslayer",
       "name": "扩容",
@@ -2351,13 +2370,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_recharge",
       "character": "kingslayer",
       "name": "充能",
@@ -2401,13 +2420,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "护盾"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_shield",
       "character": "kingslayer",
       "name": "厚盾",
@@ -2451,14 +2470,14 @@
       ]
     },
     {
-      "kind": "core",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "core",
       "tags": [
         "机制",
         "破防",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_wolf_fang",
       "character": "kingslayer",
       "name": "狼牙",
@@ -2553,14 +2572,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "翻滚",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_raid",
       "character": "kingslayer",
       "name": "绕袭",
@@ -2628,14 +2647,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "晕眩",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_exploit_alpha",
       "character": "kingslayer",
       "name": "乘危阿尔法",
@@ -2667,14 +2686,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "破防",
         "晕眩"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_exploit_beta",
       "character": "kingslayer",
       "name": "乘危贝塔",
@@ -2704,14 +2723,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "隐匿",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_assassin",
       "character": "kingslayer",
       "name": "暗杀",
@@ -2762,14 +2781,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "护盾",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_blood_shield",
       "character": "kingslayer",
       "name": "血盾",
@@ -2801,14 +2820,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "防御",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_counter",
       "character": "kingslayer",
       "name": "防反",
@@ -2872,14 +2891,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "隐匿",
         "翻滚"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_hunt",
       "character": "kingslayer",
       "name": "追猎",
@@ -2952,14 +2971,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "翻滚",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_last_stand",
       "character": "kingslayer",
       "name": "孤注",
@@ -3011,14 +3030,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "翻滚",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_grace",
       "character": "kingslayer",
       "name": "擦弹",
@@ -3048,13 +3067,13 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_sheath",
       "character": "kingslayer",
       "name": "收刀",
@@ -3085,14 +3104,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "控制",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_provoke",
       "character": "kingslayer",
       "name": "挑衅",
@@ -3123,14 +3142,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "翻滚",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_momentum",
       "character": "kingslayer",
       "name": "余势",
@@ -3161,14 +3180,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "翻滚",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_tread",
       "character": "kingslayer",
       "name": "踏敌",
@@ -3198,13 +3217,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_blood_blade",
       "character": "kingslayer",
       "name": "血刃",
@@ -3254,14 +3273,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "翻滚",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_intercept",
       "character": "kingslayer",
       "name": "截击",
@@ -3332,13 +3351,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_laceration",
       "character": "kingslayer",
       "name": "裂伤",
@@ -3410,15 +3429,15 @@
       ]
     },
     {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
       "min_chapter": 4,
       "min_layer": 3,
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
       "tags": [
         "机制",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_usurp",
       "character": "kingslayer",
       "name": "夺冕",
@@ -3485,13 +3504,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "纯数值",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_insight",
       "character": "kingslayer",
       "name": "看破",
@@ -3556,13 +3575,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "纯数值",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_overcrit",
       "character": "kingslayer",
       "name": "超会心",
@@ -3626,16 +3645,16 @@
       ]
     },
     {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
       "min_chapter": 4,
       "min_layer": 3,
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
       "tags": [
         "机制",
         "召唤",
         "隐匿"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_raiders",
       "character": "kingslayer",
       "name": "奇兵",
@@ -3688,14 +3707,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "暴击",
         "治疗"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_bloodthirst",
       "character": "kingslayer",
       "name": "噬血",
@@ -3744,14 +3763,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "翻滚",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_quickstep",
       "character": "kingslayer",
       "name": "闪身",
@@ -3799,14 +3818,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "攻击",
         "暴击"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_challenger",
       "character": "kingslayer",
       "name": "挑战者",
@@ -3837,15 +3856,15 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "暴击",
         "护盾",
         "攻击"
       ],
-      "base_weight": 1,
       "series_id": "ks_unscathed",
       "character": "kingslayer",
       "name": "无伤",
@@ -3916,13 +3935,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1,
       "series_id": "ks_charge",
       "character": "kingslayer",
       "name": "蓄力",
@@ -4011,14 +4030,14 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 4,
+      "kind": "numeric",
       "battle_max_direct_drop_level": 3,
       "tags": [
         "纯数值",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_attack",
       "character": "skull",
       "name": "攻击",
@@ -4117,14 +4136,14 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 5,
+      "kind": "numeric",
       "battle_max_direct_drop_level": 3,
       "tags": [
         "纯数值",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_defense",
       "character": "skull",
       "name": "防御",
@@ -4216,14 +4235,14 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "numeric",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "纯数值",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_magic_resistance",
       "character": "skull",
       "name": "法抗",
@@ -4285,14 +4304,14 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "numeric",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "纯数值",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_capacity",
       "character": "skull",
       "name": "扩容",
@@ -4336,14 +4355,14 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "numeric",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "纯数值",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_recharge",
       "character": "skull",
       "name": "充能",
@@ -4387,14 +4406,14 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "numeric",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "纯数值",
         "护盾"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_shield",
       "character": "skull",
       "name": "厚盾",
@@ -4438,15 +4457,15 @@
       ]
     },
     {
-      "kind": "core",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "core",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "破防",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_bone_slash",
       "character": "skull",
       "name": "骨斩",
@@ -4538,14 +4557,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "高台",
         "隐匿"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_ambush",
       "character": "skull",
       "name": "伏击",
@@ -4612,14 +4631,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "高台",
         "防御"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_camouflage",
       "character": "skull",
       "name": "迷彩",
@@ -4685,15 +4704,15 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "高台",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_withdrawal",
       "character": "skull",
       "name": "撤收",
@@ -4742,14 +4761,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "高台",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_mobility_alpha",
       "character": "skull",
       "name": "机动阿尔法",
@@ -4797,14 +4816,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "高台",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_mobility_beta",
       "character": "skull",
       "name": "机动贝塔",
@@ -4834,14 +4853,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "破防",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_mobility_gamma",
       "character": "skull",
       "name": "机动伽马",
@@ -4872,15 +4891,15 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 2,
       "tags": [
         "机制",
         "经济",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_wide",
       "character": "skull",
       "name": "广域",
@@ -4970,15 +4989,15 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "资源",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_hunting_ground",
       "character": "skull",
       "name": "猎场",
@@ -5033,15 +5052,15 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "高台",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_high_ground",
       "character": "skull",
       "name": "制高",
@@ -5096,14 +5115,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "经济",
         "资源"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_scavenge",
       "character": "skull",
       "name": "搜刮",
@@ -5134,12 +5153,12 @@
       ]
     },
     {
-      "kind": "core",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "core",
       "tags": [
         "机制"
       ],
-      "base_weight": 1.0,
       "series_id": "misha_bone",
       "character": "misha",
       "name": "骨肉",
@@ -5197,14 +5216,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "高台",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_landing",
       "character": "skull",
       "name": "落地",
@@ -5235,14 +5254,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "爆炸",
         "高台"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_ricochet",
       "character": "skull",
       "name": "抛物",
@@ -5273,14 +5292,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "高台",
         "经济"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_pilfer",
       "character": "skull",
       "name": "顺手牵羊",
@@ -5310,14 +5329,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 2,
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_bayonet",
       "character": "skull",
       "name": "刺阵",
@@ -5387,14 +5406,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_burning_blade",
       "character": "skull",
       "name": "灼刃",
@@ -5464,14 +5483,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_molten_grenade",
       "character": "skull",
       "name": "熔弹",
@@ -5521,13 +5540,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_mount_gun",
       "character": "skull",
       "name": "架枪",
@@ -5560,14 +5579,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_supply",
       "character": "skull",
       "name": "军需",
@@ -5616,15 +5635,15 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 2,
       "tags": [
         "机制",
         "高台",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_redeployment",
       "character": "skull",
       "name": "转进",
@@ -5695,16 +5714,16 @@
       ]
     },
     {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 2,
       "min_chapter": 4,
       "min_layer": 3,
       "kind": "mechanic",
-      "max_direct_drop_level": 2,
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_reunion",
       "character": "skull",
       "name": "余烬行军",
@@ -5771,8 +5790,9 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "battle_max_direct_drop_level": 1,
       "tags": [
         "机制",
@@ -5780,7 +5800,6 @@
         "爆炸",
         "护盾"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_field_repair",
       "character": "skull",
       "name": "经验修补",
@@ -5829,14 +5848,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 2,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "暴击",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_flashburst",
       "character": "skull",
       "name": "瞬爆",
@@ -5885,14 +5904,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "暴击",
         "爆炸"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_heavy_shell",
       "character": "skull",
       "name": "重炮",
@@ -5926,14 +5945,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "暴击",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_heavy_blade",
       "character": "skull",
       "name": "重刃",
@@ -5967,14 +5986,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "高台",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_vantage",
       "character": "skull",
       "name": "优势枪位",
@@ -6005,15 +6024,15 @@
       ]
     },
     {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
       "min_chapter": 4,
       "min_layer": 3,
       "kind": "mechanic",
-      "max_direct_drop_level": 1,
       "tags": [
         "机制",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_rally",
       "character": "skull",
       "name": "感召",
@@ -6064,13 +6083,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "攻击"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_long_blade",
       "character": "kingslayer",
       "name": "长刃",
@@ -6137,12 +6156,12 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制"
       ],
-      "base_weight": 1.0,
       "series_id": "w_substitute",
       "character": "w",
       "name": "替身",
@@ -6195,12 +6214,12 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制"
       ],
-      "base_weight": 1.0,
       "excludes": [
         "w_recycle"
       ],
@@ -6236,12 +6255,12 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制"
       ],
-      "base_weight": 1.0,
       "series_id": "w_shrapnel",
       "character": "w",
       "name": "破片",
@@ -6291,12 +6310,12 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制"
       ],
-      "base_weight": 1.0,
       "series_id": "w_shelter",
       "character": "w",
       "name": "荫蔽",
@@ -6329,14 +6348,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸",
         "治疗"
       ],
-      "base_weight": 1.0,
       "series_id": "w_demon_arts",
       "character": "w",
       "name": "魔族技艺",
@@ -6385,14 +6404,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "爆炸",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "w_magnetic_bomb",
       "character": "w",
       "name": "磁吸炸弹",
@@ -6425,15 +6444,15 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "攻击",
         "攻速",
         "标记"
       ],
-      "base_weight": 1.0,
       "series_id": "w_fixation",
       "character": "w",
       "name": "偏执",
@@ -6504,14 +6523,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸",
         "召唤"
       ],
-      "base_weight": 1.0,
       "series_id": "w_nested_box",
       "character": "w",
       "name": "套娃",
@@ -6582,14 +6601,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸",
         "控制"
       ],
-      "base_weight": 1.0,
       "series_id": "w_thermobaric",
       "character": "w",
       "name": "温压",
@@ -6640,14 +6659,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸",
         "穿甲"
       ],
-      "base_weight": 1.0,
       "series_id": "w_minds_eye",
       "character": "w",
       "name": "心眼",
@@ -6694,12 +6713,12 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制"
       ],
-      "base_weight": 1.0,
       "series_id": "w_wacky_gun",
       "character": "w",
       "name": "妙妙枪",
@@ -6730,13 +6749,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "w_sprint",
       "character": "w",
       "name": "疾走",
@@ -6798,13 +6817,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_sprint",
       "character": "kingslayer",
       "name": "疾走",
@@ -6866,13 +6885,13 @@
       ]
     },
     {
-      "kind": "numeric",
+      "base_weight": 1.0,
       "max_direct_drop_level": 3,
+      "kind": "numeric",
       "tags": [
         "纯数值",
         "位移"
       ],
-      "base_weight": 1.0,
       "series_id": "sk_sprint",
       "character": "skull",
       "name": "疾走",
@@ -6934,12 +6953,12 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制"
       ],
-      "base_weight": 1.0,
       "series_id": "ks_thorns",
       "character": "kingslayer",
       "name": "荆棘",
@@ -6988,14 +7007,14 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "暴击",
         "穿甲"
       ],
-      "base_weight": 1,
       "series_id": "ks_sharp_edge",
       "character": "kingslayer",
       "name": "尖锋",
@@ -7045,13 +7064,13 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "处决"
       ],
-      "base_weight": 1,
       "series_id": "ks_execution",
       "character": "kingslayer",
       "name": "行刑",
@@ -7084,13 +7103,13 @@
       ]
     },
     {
-      "kind": "mechanic",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "mechanic",
       "tags": [
         "机制",
         "爆炸"
       ],
-      "base_weight": 1,
       "series_id": "w_soul",
       "character": "w",
       "name": "魂灵",
@@ -7099,8 +7118,8 @@
           "level": 1,
           "rarity": 2,
           "display": "魂灵I",
-          "description": "W引发的每次爆炸附带1点真实伤害",
-          "short_description": "W引发的每次爆炸附带1点真实伤害",
+          "description": "W引发的每次爆炸对破防敌人附带1点真实伤害",
+          "short_description": "W引发的每次爆炸对破防敌人附带1点真实伤害",
           "min_stage": 1,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -7116,8 +7135,8 @@
           "level": 2,
           "rarity": 3,
           "display": "魂灵II",
-          "description": "W引发的每次爆炸附带2点真实伤害",
-          "short_description": "W引发的每次爆炸附带2点真实伤害",
+          "description": "W引发的每次爆炸对破防敌人附带2点真实伤害",
+          "short_description": "W引发的每次爆炸对破防敌人附带2点真实伤害",
           "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [
@@ -7137,14 +7156,14 @@
       ]
     },
     {
-      "kind": "single",
+      "base_weight": 1.0,
       "max_direct_drop_level": 1,
+      "kind": "single",
       "tags": [
         "机制",
         "破防",
         "攻击"
       ],
-      "base_weight": 1,
       "series_id": "sk_heartpiercer",
       "character": "skull",
       "name": "穿心",
@@ -7164,6 +7183,527 @@
           ],
           "stats": {
             "broken_magic_ignore": 1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "mechanic",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "w_vigor",
+      "character": "w",
+      "name": "精神抖擞",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 1,
+          "display": "精神抖擞I",
+          "description": "技能维持全满10秒后攻速+15%；使用技能失效",
+          "short_description": "技能维持全满10秒后攻速+15%",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "vigor_seconds": 10,
+            "vigor_fire_bonus": 0.15
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 2,
+          "display": "精神抖擞II",
+          "description": "技能维持全满10秒后攻速+30%；使用技能失效",
+          "short_description": "技能维持全满10秒后攻速+30%",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "vigor_seconds": 10,
+            "vigor_fire_bonus": 0.3
+          }
+        },
+        {
+          "level": 3,
+          "rarity": 4,
+          "display": "精神抖擞III",
+          "description": "技能维持全满10秒后攻速+50%，普攻伤害+1；使用技能失效",
+          "short_description": "技能维持全满10秒后攻速+50%，普攻伤害+1",
+          "min_stage": 5,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "vigor_seconds": 10,
+            "vigor_fire_bonus": 0.5,
+            "vigor_basic_damage": 1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "single",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "w_checklist",
+      "character": "w",
+      "name": "清单",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 3,
+          "display": "清单",
+          "description": "本房间每击杀1名敌人，攻速与移速+1%，最多15层",
+          "short_description": "本房间每击杀1名敌人，攻速与移速+1%，最多15层",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "kill_stack_bonus": 0.01,
+            "kill_stack_cap": 15
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "mechanic",
+      "tags": [
+        "机制"
+      ],
+      "min_attack": 2.0,
+      "series_id": "w_ricochet",
+      "character": "w",
+      "name": "弹射",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 2,
+          "display": "弹射I",
+          "description": "子弹弹射1次，基础伤害-1；W攻击力至少2才出现",
+          "short_description": "子弹弹射1次，基础伤害-1",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "ricochet_count": 1,
+            "ricochet_damage_penalty": 1
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 3,
+          "display": "弹射II",
+          "description": "子弹弹射2次，基础伤害-1；W攻击力至少2才出现",
+          "short_description": "子弹弹射2次，基础伤害-1",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "ricochet_count": 2,
+            "ricochet_damage_penalty": 1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "mechanic",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "ks_backstab",
+      "character": "kingslayer",
+      "name": "背刺",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 1,
+          "display": "背刺I",
+          "description": "攻击背对自己的敌人时暴击率+5%",
+          "short_description": "攻击背对自己的敌人时暴击率+5%",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "backstab_crit_chance": 0.05
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 2,
+          "display": "背刺II",
+          "description": "保留暴击加成；背刺已破防目标时额外使破防等级+1",
+          "short_description": "保留暴击加成",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "backstab_crit_chance": 0.05,
+            "backstab_break_up": 1
+          }
+        },
+        {
+          "level": 3,
+          "rarity": 3,
+          "display": "背刺III",
+          "description": "背刺暴击加成改为15%，保留破防升级",
+          "short_description": "背刺暴击加成改为15%，保留破防升级",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "backstab_crit_chance": 0.15,
+            "backstab_break_up": 1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "single",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "ks_blood_ledger",
+      "character": "kingslayer",
+      "name": "血账",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 3,
+          "display": "血账",
+          "description": "本房间每击杀1名敌人，攻速与攻击范围+1%，最多15层",
+          "short_description": "本房间每击杀1名敌人，攻速与攻击范围+1%，最多15层",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "kill_stack_bonus": 0.01,
+            "kill_stack_cap": 15
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "single",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "ks_nightfall",
+      "character": "kingslayer",
+      "name": "夜幕",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 3,
+          "display": "夜幕",
+          "description": "翻滚穿过任何隐匿单位时夺取其剩余隐匿；不累加时长",
+          "short_description": "翻滚穿过任何隐匿单位时夺取其剩余隐匿",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "stealth_theft": 1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "mechanic",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "sk_footwork",
+      "character": "skull",
+      "name": "身法",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 1,
+          "display": "身法I",
+          "description": "距高台边缘24像素内或在台上时闪避率10%",
+          "short_description": "距高台边缘24像素内或在台上时闪避率10%",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "footwork_dodge": 0.1,
+            "footwork_radius": 24
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 2,
+          "display": "身法II",
+          "description": "距高台边缘24像素内或在台上时闪避率15%",
+          "short_description": "距高台边缘24像素内或在台上时闪避率15%",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "footwork_dodge": 0.15,
+            "footwork_radius": 24
+          }
+        },
+        {
+          "level": 3,
+          "rarity": 3,
+          "display": "身法III",
+          "description": "距高台边缘24像素内或在台上时闪避率20%",
+          "short_description": "距高台边缘24像素内或在台上时闪避率20%",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "footwork_dodge": 0.2,
+            "footwork_radius": 24
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "mechanic",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "sk_repay",
+      "character": "skull",
+      "name": "奉还",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 2,
+          "display": "奉还I",
+          "description": "闪避成功立即充能1格技能，但每格充能时间+0.5秒",
+          "short_description": "闪避成功立即充能1格技能，但每格充能时间+0.5秒",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "repay_charge": 1,
+            "repay_recharge_penalty": 0.5
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 3,
+          "display": "奉还II",
+          "description": "保留闪避充能；由此获得的技能额外施加或升级1层破防",
+          "short_description": "保留闪避充能",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "repay_charge": 1,
+            "repay_recharge_penalty": 0.5,
+            "repay_break_bonus": 1
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "single",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "sk_shared_heart",
+      "character": "skull",
+      "name": "连心",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 3,
+          "display": "连心",
+          "description": "实际伤害大于2时与存活队员分担；按0.5倍数分配，余数由碎骨承担",
+          "short_description": "实际伤害大于2时与存活队员分担",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "shared_damage_threshold": 2,
+            "shared_damage_unit": 0.5
+          }
+        }
+      ],
+      "allowed_pool_types": [
+        "build",
+        "growth",
+        "high_build"
+      ]
+    },
+    {
+      "base_weight": 1.0,
+      "max_direct_drop_level": 1,
+      "kind": "mechanic",
+      "tags": [
+        "机制"
+      ],
+      "series_id": "sk_battle_mind",
+      "character": "skull",
+      "name": "战斗头脑",
+      "levels": [
+        {
+          "level": 1,
+          "rarity": 2,
+          "display": "战斗头脑I",
+          "description": "释放技能期间闪避率30%",
+          "short_description": "释放技能期间闪避率30%",
+          "min_stage": 1,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "casting_dodge": 0.3
+          }
+        },
+        {
+          "level": 2,
+          "rarity": 3,
+          "display": "战斗头脑II",
+          "description": "释放技能期间闪避率50%",
+          "short_description": "释放技能期间闪避率50%",
+          "min_stage": 4,
+          "pool_enabled": true,
+          "allowed_pool_types": [
+            "growth",
+            "build",
+            "high_build"
+          ],
+          "stats": {
+            "casting_dodge": 0.5
           }
         }
       ],

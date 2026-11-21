@@ -17,6 +17,10 @@ SUITES = {
         Case(name='operator_collectibles', script='tests/items/test_operator_collectibles.gd', timeout=300),
     ],
     'effects': [
+        Case(name='test_w_energy_ricochet', script='tests/actors/test_w_energy_ricochet.gd', timeout=120),
+        Case(name='test_kingslayer_backstab_night', script='tests/actors/test_kingslayer_backstab_night.gd', timeout=120),
+        Case(name='test_skull_dodge_share', script='tests/actors/test_skull_dodge_share.gd', timeout=120),
+        Case(name='test_party_damage_quantization', script='tests/combat/test_party_damage_quantization.gd', timeout=120),
         Case(name='test_effect_downsides', script='tests/actors/test_effect_downsides.gd', timeout=120),
         Case(name='test_bounty_lifetime', script='tests/items/test_bounty_lifetime.gd', timeout=120),
         Case(name='test_armor_effects', script='tests/combat/test_armor_effects.gd', timeout=120),

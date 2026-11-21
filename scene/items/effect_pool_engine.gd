@@ -231,6 +231,8 @@ static func _build_candidates(stage: String, pool_type: String, unlocked: Dictio
 		if not bool(unlocked.get(character, false)):
 			continue
 		var owned: Dictionary = role_effects.get(character, {}) as Dictionary
+		if float(series.get("min_attack", 0.0)) > 0.0 and float(series["min_attack"]) > _candidate_attack(character, owned):
+			continue
 		if _excluded(series, owned):
 			continue
 		var requirements_met: bool = _missing_requirement(series, owned).is_empty()
@@ -262,6 +264,26 @@ static func _build_candidates(stage: String, pool_type: String, unlocked: Dictio
 			result.append(annotated)
 	return result
 
+
+## 攻击门槛基于请求中的构筑，加入本局公共攻击、藏品与在场角色临时攻击；不扣候选自己的代价。
+static func _candidate_attack(character: String, owned: Dictionary) -> float:
+	var attack: float = 1.0
+	for series_key: Variant in owned:
+		attack += EffectCatalog.stat(str(series_key), int(owned[series_key]), "damage")
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var state: Node = tree.root.get_node_or_null("GameState") if tree != null else null
+	if state != null:
+		attack += float(state.get("damage_bonus"))
+	attack += CollectibleCatalog.stat("attack_bonus", character)
+	if tree != null:
+		for member: Node in tree.get_nodes_in_group(&"player"):
+			if member.has_method("effect_role") and str(member.call("effect_role")) == character:
+				var temporary: Variant = member.get("temp_damage_bonus")
+				attack += float(temporary) if temporary != null else 0.0
+				if member.has_method("w_vigor_basic_damage"):
+					attack += float(member.call("w_vigor_basic_damage"))
+				break
+	return attack
 
 ## 单个等级本身是否开放投放（不看持有状态）：永久解锁、危机门槛、稀有度上限、Lv4开关、阶段与池类型；不开放返回空表。
 static func _offered_row(series_id: String, level: int, rules: Dictionary) -> Dictionary:

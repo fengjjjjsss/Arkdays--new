@@ -41,9 +41,9 @@ func _scaling_case() -> void:
 	_check(CrisisLevel.scale_ingots(8) == 6 and CrisisLevel.scale_ingots(12) == 10, "4级源石锭×0.8四舍五入")
 	_level(5)
 	_check(CrisisLevel.enemy_hp(10) == 12 and CrisisLevel.enemy_hp(7) == 9, "5级生命×1.2向上取整")
-	var expected: Dictionary = {0.5: 1.0, 1.0: 1.5, 1.5: 2.0, 2.0: 2.5, 2.5: 3.0, 0.0: 0.0}
+	var expected: Dictionary = {0.5: 0.5, 1.0: 1.0, 1.5: 1.5, 2.0: 2.0, 2.5: 3.0, 0.0: 0.0}
 	for raw: Variant in expected:
-		_check(is_equal_approx(CrisisLevel.enemy_damage(float(raw)), float(expected[raw])), "5级攻击%.1f向上取0.5为%.1f" % [float(raw), float(expected[raw])])
+		_check(is_equal_approx(CrisisLevel.enemy_damage(float(raw)), float(expected[raw])), "5级攻击%.1f向下取0.5为%.1f" % [float(raw), float(expected[raw])])
 	_check(CrisisLevel.description_lines(0) == ["剧情模式：完整剧情与操作引导"], "0级描述为剧情模式")
 	_check(CrisisLevel.description_lines(3).size() == 4 and CrisisLevel.description_lines(3)[0].begins_with("战斗模式") and CrisisLevel.description_lines(3)[2] == "危机2：敌人变得更多", "1级起先注明战斗模式再逐档列出")
 	_check(CrisisLevel.description(1) == "敌人血量更高", "1级描述")
@@ -369,7 +369,7 @@ func _room_case() -> void:
 		w.set("current_hp", 10.0)
 		var defense: float = float(w.call("get_defense"))
 		w.call("receive_attack", 2.0, &"melee", null)
-		var expected: float = maxf(0.5, (2.0 if level == 2 else 2.5) - defense)
+		var expected: float = maxf(0.5, 2.0 - defense)
 		_check(is_equal_approx(10.0 - float(w.get("current_hp")), expected), "%d级真实受击扣血%.1f" % [level, expected])
 	w.set("current_hp", float(w.call("get_max_health")))
 	_level(2)
@@ -461,7 +461,7 @@ func _hannya_projectiles(ally: Node2D, enemy_scene: PackedScene) -> void:
 	_check(not bool(combat.call("reflects_weak_bullet", player, threshold)), "伤害等于防御不反弹")
 	_check(not bool(combat.call("reflects_weak_bullet", ally, 0.5)), "非主控队员不反弹")
 	_level(5)
-	_check(not bool(combat.call("reflects_weak_bullet", player, threshold - 0.25)), "危机倍率在反弹阈值判定前应用")
+	_check(bool(combat.call("reflects_weak_bullet", player, threshold - 0.25)), "危机倍率向下取半点后仍低于防御则可反弹")
 	_level(2)
 	parameters["reflection_chance"] = chance
 	var expected: int = 0

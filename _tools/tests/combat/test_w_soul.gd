@@ -19,6 +19,7 @@ func _enemy() -> Variant:
 	enemy.config.defense = 10
 	enemy.config.magic_resistance = 10.0
 	enemy.config.pickup_drop_chance = 0.0
+	enemy.add_defense_break(1)
 	enemy.current_hp = 1000.0
 	enemy.max_hp = 1000
 	return enemy
@@ -65,6 +66,10 @@ func _run() -> void:
 	effects.soul_hit(enemy, actor)
 	_check(enemy.current_hp == 1000.0, "未获得魂灵不附伤")
 	_check(gs.call("grant_effect", "w_soul_1"), "授予魂灵I")
+	enemy.status.clear()
+	effects.soul_hit(enemy, actor)
+	_check(enemy.current_hp == 1000.0, "未破防目标不触发魂灵")
+	enemy.add_defense_break(1)
 	effects.soul_hit(enemy, actor)
 	_check(enemy.current_hp == 999.0, "魂灵I无视高物防与法抗")
 	effects.soul_hit(enemy, actor)

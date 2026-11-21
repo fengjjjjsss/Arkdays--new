@@ -45,6 +45,7 @@ var damage: float = 1.0 ## Damage is assigned by the shooter before spawning.
 ## 只无视一部分防御（碎骨穿甲弹 = 0.5）；1.0 表示完全遵守防御，其他人保持默认。
 var defense_scale: float = 1.0
 ## 剩余可穿透敌人数（0 = 命中即销毁，等价旧行为）
+var ricochet_remaining: int = 0 ## 弹射跳数快照；与穿透分别结算。
 var pierce_remaining: int = 0
 ## 已结算过的敌人（穿透时防同一敌人反复扣血，射线与区域信号共用）
 var _pierced_enemies: Array[Enemy] = []
@@ -63,6 +64,12 @@ const OBSTACLE_PASS_LIMIT: int = 64 ## 单段最多连续穿过的障碍面数�
 ## 在这里设置初始存活时间，并连接碰撞信号
 func _ready() -> void:
 	remaining_lifetime = max_lifetime
+	var source: Player = _damage_source.get_ref() as Player if _damage_source != null else null
+	var state: Node = get_node_or_null("/root/GameState")
+	if is_instance_valid(source) and source.effect_role() == "w" and state != null:
+		ricochet_remaining = int(state.call("get_role_series_stat", "w", "ricochet", "ricochet_count"))
+		if ricochet_remaining > 0:
+			damage = maxf(0.0, damage - float(state.call("get_role_series_stat", "w", "ricochet", "ricochet_damage_penalty")))
 	# 当有其他 Area2D 进入子弹的碰撞区域时，自动调用 _on_area_entered
 	area_entered.connect(_on_area_entered)
 
@@ -173,7 +180,7 @@ func _sweep_segment(origin: Vector2, destination: Vector2) -> bool:
 		if collider is Area2D:
 			var enemy: Enemy = collider.get_parent() as Enemy
 			if enemy != null and not enemy.is_dead and not _pierced_enemies.has(enemy) and _blocks_bullet(enemy):
-				if pierce_remaining > 0:
+				if pierce_remaining > 0 and ricochet_remaining <= 0:
 					# 穿透：结算伤害后从命中点继续扫掠；子弹本帧照常前进（不改 global_position）
 					hit_enemy(enemy)
 					ignored.append(hit["rid"])
@@ -220,6 +227,8 @@ func hit_enemy(enemy: Enemy) -> bool:
 	if is_instance_valid(source) and source.has_method("on_bullet_hit_enemy"):
 		source.call("on_bullet_hit_enemy", enemy, enemy.global_position)
 	_pierced_enemies.append(enemy)
+	if ricochet_remaining > 0 and _ricochet_from(enemy):
+		return true
 	if pierce_remaining > 0:
 		pierce_remaining -= 1
 		return true
@@ -232,6 +241,28 @@ func hit_enemy(enemy: Enemy) -> bool:
 # =============================================================================
 # 初始化函数（由 Player 调用）
 # =============================================================================
+
+## 弹射从本次命中的位置转向最近的未命中敌人，后续飞行仍受墙壁与寿命限制。
+func _ricochet_from(origin: Enemy) -> bool:
+	var target: Enemy = null
+	var nearest: float = INF
+	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
+		var candidate: Enemy = node as Enemy
+		if candidate == null or candidate.is_dead or _pierced_enemies.has(candidate) or not _blocks_bullet(candidate):
+			continue
+		var team: Variant = candidate.get("team")
+		if team != null and str(team) != "enemy":
+			continue
+		var gap: float = origin.global_position.distance_squared_to(candidate.global_position)
+		if gap < nearest:
+			nearest = gap
+			target = candidate
+	if target == null:
+		return false
+	ricochet_remaining -= 1
+	global_position = origin.global_position
+	setup(global_position.direction_to(target.global_position))
+	return true
 
 ## setup() — 设置子弹的飞行方向
 ## 由 Player._spawn_bullet() 在生成子弹时调用

@@ -118,3 +118,5 @@ P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正�
 新增效果定向回归：`python _tools/testing/validation_runner.py effects test_armor_effects test_w_soul`，覆盖尖锋的归零阈值、实际防御转移与换房清零，行刑与血刃／连锁处决，穿心的破防条件及爆炸魂灵附伤。
 
 效果负面定向回归：`python _tools/testing/validation_runner.py effects test_effect_downsides test_bounty_lifetime`，核对套娃引爆延后、震荡盒子减伤、暗杀与裂伤条件减伤、重炮充能、优势枪位射速，以及赏金增量掉落寿命与III取消负面。
+
+新增构筑回归：`python _tools/testing/validation_runner.py effects test_w_energy_ricochet test_kingslayer_backstab_night test_skull_dodge_share test_party_damage_quantization test_w_soul`，覆盖满储计时与普攻、房间击杀叠层、弹射条件与弹道、背刺与隐匿夺取、技能闪避与奉还、连心分担及我方受伤半点取整。敌方精英原始伤害与我方受击取整分别核对。

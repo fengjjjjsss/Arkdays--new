@@ -148,6 +148,8 @@ static func blast_defense_scale(source: Player, enemy: Enemy, base_scale: float 
 static func soul_hit(enemy: Enemy, source: Player) -> void:
 	if not is_instance_valid(source) or source.effect_role() != "w" or not is_instance_valid(enemy) or enemy.is_dead:
 		return
+	if not enemy.has_defense_break():
+		return
 	var faction: Variant = enemy.get("team")
 	if faction != null and str(faction) != "enemy":
 		return

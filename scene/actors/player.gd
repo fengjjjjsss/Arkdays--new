@@ -154,6 +154,9 @@ var shield_cells: float = 0.0 ## 护盾池点数：1 格吸收 1 点伤害（防
 var dev_invincible: bool = false
 
 ## AI 托管输入源（ai_controller.gd 每帧写入；ai_enabled 时替代键盘/手柄）
+var w_vigor_elapsed: float = 0.0 ## 满技能连续计时，成功放置技能立即清零。
+var w_room_kills: int = 0 ## 清单仅当前房间累计，不进入跨房状态。
+var _w_counted_kills: Dictionary = {} ## 同一击杀回调只计一次。
 var bomb_cells: int = 2 ## Persistent equipment inventory.
 var bomb_recharge_left: float = 0.0 ## Next equipment cell recharge countdown.
 var _bomb_key_held: bool = false ## Edge-trigger E without repeat deployment.
@@ -547,7 +550,7 @@ func _spawn_bullet(shoot_direction: Vector2) -> bool:
 	if shoot_direction == Vector2.ZERO:
 		return false
 	if effect_role() == "w" and GameState.get_effect_level("w", "w_wacky_gun") > 0:
-		return preload("res://scene/combat/w_random_projectiles.gd").fire(self, shoot_direction, GameState.get_damage_bonus("w") + float(temp_damage_bonus), bullet_spawn_distance) != null
+		return preload("res://scene/combat/w_random_projectiles.gd").fire(self, shoot_direction, GameState.get_damage_bonus("w") + float(temp_damage_bonus) + w_vigor_basic_damage(), bullet_spawn_distance) != null
 	var bullet: Bullet = BULLET_SECNE.instantiate() as Bullet
 	if bullet == null:
 		return false
@@ -555,7 +558,7 @@ func _spawn_bullet(shoot_direction: Vector2) -> bool:
 	bullet.set_damage_source(self)
 	if effect_role() == "w":
 		bullet.set_meta(&"w_basic_projectile", true)
-	bullet.damage = 1.0 + GameState.get_damage_bonus("w") + float(temp_damage_bonus)
+	bullet.damage = 1.0 + GameState.get_damage_bonus("w") + float(temp_damage_bonus) + w_vigor_basic_damage()
 	bullet.pierce_remaining = bullet_pierce
 	bullet.setup(shoot_direction)
 	var spawn_parent: Node = get_tree().current_scene
@@ -585,7 +588,7 @@ func _try_auto_spiral_shoot() -> void:
 # =============================================================================
 
 ## 攻击来源作用域：同步转交虚拟受伤入口，保证荆棘只反击本次施害者。
-## 危机等级只放大这里进入的敌方攻击（乘后向上取0.5）；倍率为1时原样转交。
+## 危机等级只缩放这里进入的敌方攻击并向下取半点；最终扣血盾前另行取整。
 func receive_attack(amount: float, damage_kind: StringName, attacker: Node = null) -> void:
 	var previous: WeakRef = _incoming_attacker
 	_incoming_attacker = weakref(attacker) if is_instance_valid(attacker) else null
@@ -625,6 +628,9 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	amount = CollectibleCombat.reduce_first_blast(self, amount, damage_kind)
 	if amount <= 0.0:
 		_start_invincibility()
+		return
+	amount = CombatRules.floor_party_damage(amount)
+	if amount <= 0.0:
 		return
 	# 护盾是伤害池：1 格吸收 1 点（防御已先结算）；溢出部分才进生命值
 	var had_shield: bool = shield_cells > 0.0
@@ -1052,7 +1058,7 @@ func _update_pickup_effects(delta: float) -> void:
 func _get_effective_move_spped() -> float:
 	if is_being_displaced():
 		return 0.0
-	return move_speed * currrunt_move_speed_multiplier * air_current_multiplier * CollectibleCombat.forward_multiplier(self) * (1.0 + GameState.get_speed_bonus(effect_role())) * light_foot_multiplier() * CollectibleCatalog.normal_move_multiplier() * OPERATOR_FIELDS.move_multiplier(self)
+	return move_speed * currrunt_move_speed_multiplier * air_current_multiplier * CollectibleCombat.forward_multiplier(self) * (1.0 + GameState.get_speed_bonus(effect_role())) * light_foot_multiplier() * CollectibleCatalog.normal_move_multiplier() * OPERATOR_FIELDS.move_multiplier(self) * (1.0 + w_room_kill_bonus())
 
 
 ## 轻装：技能储存未满时移速小幅提高；未获得该效果时恒为 1.0（旧行为不变）。
@@ -1071,7 +1077,7 @@ func light_foot_multiplier() -> float:
 ## 有效射击间隔 = 基础间隔 ÷ 射速倍率（最小 0.01 防止除零）
 func _get_effective_fire_interval() -> float:
 	var fixation: float = GameState.get_role_series_stat("w", "fixation", "fixation_fire_bonus") if effect_role() == "w" and w_fixation_target() != null else 0.0
-	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * (1.0 + GameState.get_fire_bonus(effect_role()) + fixation + CollectibleCombat.full_shield_attack_speed(self)), 0.01)
+	return fire_interval / maxf(_get_effective_fire_rate_mutiplier() * (1.0 + GameState.get_fire_bonus(effect_role()) + fixation + w_vigor_fire_bonus() + w_room_kill_bonus() + CollectibleCombat.full_shield_attack_speed(self)), 0.01)
 
 
 ## 获取当前有效射速倍率（优先级：形态覆盖 > 速射 Buff）
@@ -1339,8 +1345,55 @@ func _apply_support_pickup(config: PickupConfig) -> bool:
 	_publish_pickup_notice(config, "；".join(effects))
 	return true
 
+## ===== W满储与房间击杀成长 =====
+## 只在角色存活且实际技能储存全满时累计，空储或失去效果立即取消。
+func _update_w_vigor(delta: float) -> void:
+	var hold: float = GameState.get_role_series_stat("w", "vigor", "vigor_seconds")
+	if effect_role() != "w" or current_hp <= 0.0 or get("is_downed") == true or hold <= 0.0 or bomb_cells < GameState.get_skill_capacity("w"):
+		w_vigor_elapsed = 0.0
+		return
+	w_vigor_elapsed = minf(hold, w_vigor_elapsed + maxf(delta, 0.0))
+
+## 阈值判定同时检查实时储存，避免扣储至下一帧之间仍保留增益。
+func w_vigor_active() -> bool:
+	var hold: float = GameState.get_role_series_stat("w", "vigor", "vigor_seconds")
+	return effect_role() == "w" and current_hp > 0.0 and get("is_downed") != true and hold > 0.0 and bomb_cells >= GameState.get_skill_capacity("w") and w_vigor_elapsed >= hold
+
+## 射速与面板可共用的满储攻速加成。
+func w_vigor_fire_bonus() -> float:
+	return GameState.get_role_series_stat("w", "vigor", "vigor_fire_bonus") if w_vigor_active() else 0.0
+
+## III只加普通攻击投射物，不提高盒子、破片与藏品追加伤害。
+func w_vigor_basic_damage() -> float:
+	return GameState.get_role_series_stat("w", "vigor", "vigor_basic_damage") if w_vigor_active() else 0.0
+
+## 队伍击杀总线向下转发；清单只认本人完成的击杀，同一敌人不重复入账。
+func record_w_room_kill(enemy: Node, killer: Node) -> void:
+	if effect_role() != "w" or killer != self or not is_instance_valid(enemy):
+		return
+	var limit: int = int(GameState.get_role_series_stat("w", "checklist", "kill_stack_cap"))
+	var identity: int = enemy.get_instance_id()
+	if limit <= 0 or _w_counted_kills.has(identity):
+		return
+	_w_counted_kills[identity] = true
+	w_room_kills = mini(limit, w_room_kills + 1)
+
+## 测试重置与新房间初始化共用，不把清单层数写入跨房设备记录。
+func reset_w_room_effects() -> void:
+	w_room_kills = 0
+	_w_counted_kills.clear()
+	w_vigor_elapsed = 0.0
+
+## 清单的攻速和移速共用百分比，离开房间时不携带层数。
+func w_room_kill_bonus() -> float:
+	if effect_role() != "w":
+		return 0.0
+	var limit: int = int(GameState.get_role_series_stat("w", "checklist", "kill_stack_cap"))
+	return float(clampi(w_room_kills, 0, limit)) * GameState.get_role_series_stat("w", "checklist", "kill_stack_bonus")
+
 ## Recharge equipment even while downed; human E is ignored by non-W roles and UI captures.
 func _update_time_bombs(delta: float) -> void:
+	_update_w_vigor(delta)
 	_box_swap_left = maxf(0.0, _box_swap_left - delta)
 	if get("role_id") != null and str(get("role_id")) != "w":
 		return
@@ -1522,6 +1575,7 @@ func try_place_time_bomb() -> bool:
 		return false
 	_spawn_clown_box(scene, drop_point, true)
 	bomb_cells -= 1
+	w_vigor_elapsed = 0.0
 	if bomb_recharge_left <= 0.0:
 		bomb_recharge_left = _bomb_recharge_duration()
 	GameState.w_equipment_state = capture_role_state()
@@ -1656,10 +1710,12 @@ func _spawn_jackpot(point: Vector2) -> void:
 
 ## Equipment carry is distinct from temporary pickup buffs.
 func capture_role_state() -> Dictionary:
-	return {"bomb_cells": bomb_cells, "bomb_recharge_left": bomb_recharge_left}
+	return {"bomb_cells": bomb_cells, "bomb_recharge_left": bomb_recharge_left, "w_vigor_elapsed": w_vigor_elapsed}
 
 ## Restore the exact recharge progress when entering or retrying a room.
 func restore_role_state(state: Dictionary) -> void:
+	reset_w_room_effects()
+	w_vigor_elapsed = clampf(float(state.get("w_vigor_elapsed", 0.0)), 0.0, GameState.get_role_series_stat("w", "vigor", "vigor_seconds"))
 	bomb_cells = clampi(int(state.get("bomb_cells", GameState.get_skill_capacity("w"))), 0, GameState.get_skill_capacity("w"))
 	bomb_recharge_left = clampf(float(state.get("bomb_recharge_left", _bomb_recharge_duration() if bomb_cells < GameState.get_skill_capacity("w") else 0.0)), 0.0, _bomb_recharge_duration())
 	_bomb_key_held = false

@@ -70,6 +70,9 @@ var redeploy_tokens_granted: int = 0 ## 转进II：累计获得换台机会次�
 var redeploy_refunds: int = 0 ## 转进III：累计实际返还的榴弹格数。
 var flashburst_crit_roll_source: Callable = Callable() ## 瞬爆：可注入的 [0,1) 掷骰来源（测试固定边界）；未设置时走 CombatRules 统一随机。
 var flashburst_crits: int = 0 ## 瞬爆：榴弹与刺刀累计暴击次数（测试读取）。
+var _repay_charges: int = 0 ## 奉还II实际补入且尚未用于主动技能的储能数。
+var _repay_cast_break: int = 0 ## 本次主动天降快照的额外破防。
+var _repay_slash_break: int = 0 ## 本次主动斩击快照的额外破防。
 var heavy_blade_triggers: int = 0 ## 重刃：累计实际触发击退晕眩次数（测试读取）。
 
 ## 与Boss共用正式身体帧和独立榴弹炮。
@@ -516,16 +519,90 @@ func _elevated_cost(stat_key: String) -> float:
 ## 迷彩：高台上对已结算为正的伤害掷一次，roll < 闪避率即成功（等于阈值失败）。
 ## 台上近战免疫、无敌、倒地、0伤害都在调用前被过滤，不会掷骰；Boss高台斩杀走 force_down()，不经此处。
 func _evade_resolved_hit(_amount: float, _damage_kind: StringName) -> bool:
-	if not is_elevated:
-		return false
-	var chance: float = _ks_stat("camouflage", "elevated_dodge_chance")
-	if chance <= 0.0:
-		return false
-	if not camouflage_roll(chance):
+	var chance: float = _ks_stat("camouflage", "elevated_dodge_chance") if is_elevated else 0.0
+	if _near_footwork_platform():
+		chance = maxf(chance, _ks_stat("footwork", "footwork_dodge"))
+	if _grenade_cast_left > 0.0 or _attack_elapsed >= 0.0:
+		chance = maxf(chance, _ks_stat("battle_mind", "casting_dodge"))
+	if chance <= 0.0 or not camouflage_roll(chance):
 		return false
 	camouflage_dodges += 1
 	_camouflage_flash_left = CAMOUFLAGE_FLASH
+	_award_repay_charge()
 	return true
+
+## 身法按到台体边缘的世界距离判定；摧毁的高台不再提供掩护。
+func _near_footwork_platform() -> bool:
+	if _ks_stat("footwork", "footwork_dodge") <= 0.0:
+		return false
+	if is_elevated:
+		return true
+	var radius: float = _ks_stat("footwork", "footwork_radius")
+	for node: Node in get_tree().get_nodes_in_group(&"tactical_platform"):
+		var stand: TacticalPlatform = node as TacticalPlatform
+		if stand == null or stand.destroyed:
+			continue
+		var local: Vector2 = stand.to_local(global_position)
+		var half: Vector2 = stand.platform_size * 0.5
+		var closest: Vector2 = Vector2(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y))
+		if global_position.distance_to(stand.to_global(closest)) <= radius:
+			return true
+	return false
+
+## 奉还只在真实缺格时补一格；II标记这格，使下一次主动技能额外破防。
+func _award_repay_charge() -> void:
+	if _ks_stat("repay", "repay_charge") <= 0.0:
+		return
+	_sync_grenade_mode()
+	if restore_one_skill_charge() and _ks_stat("repay", "repay_break_bonus") > 0.0:
+		_repay_charges = mini(maxi(0, grenade_charges), _repay_charges + 1)
+
+## 翻滚保护导致的成功闪避与概率闪避共用奉还，但一次攻击只补一次。
+func _on_dodge_success() -> void:
+	super._on_dodge_success()
+	_award_repay_charge()
+
+## 仅主动技能消费强化储能，普攻榴弹和无限自动炮击不消费。
+func _consume_repay_charge() -> int:
+	_repay_charges = mini(_repay_charges, maxi(0, grenade_charges))
+	if _repay_charges <= 0:
+		return 0
+	_repay_charges -= 1
+	return 1
+
+## 连心只处理防御与闪避后的本次伤害；分担份额直接扣队友血盾，不递归或再扣双抗。
+func _share_resolved_damage(amount: float, damage_kind: StringName) -> float:
+	var threshold: float = _ks_stat("shared_heart", "shared_damage_threshold")
+	if threshold <= 0.0 or amount <= threshold:
+		return amount
+	var allies: Array[Node] = []
+	for node: Node in get_tree().get_nodes_in_group(&"squad_member"):
+		if node == self or not node.has_method("receive_shared_damage") or not node.has_method("effect_role"):
+			continue
+		var role: String = str(node.call("effect_role"))
+		if role not in ["w", "kingslayer"] or node.get("is_downed") == true or float(node.get("current_hp")) <= 0.0:
+			continue
+		allies.append(node)
+	if allies.is_empty():
+		return amount
+	var parts: Array[float] = shared_damage_parts(amount, allies.size() + 1)
+	for index: int in range(allies.size()):
+		allies[index].call("receive_shared_damage", parts[index + 1], damage_kind)
+	return parts[0]
+
+## 半点为一份；余数全部由碎骨承担，其他存活队员获得相等份额。
+func shared_damage_parts(amount: float, members: int) -> Array[float]:
+	var count: int = maxi(1, members)
+	var unit: float = _ks_stat("shared_heart", "shared_damage_unit")
+	if unit <= 0.0:
+		unit = 0.5
+	var units: int = maxi(0, int(floor((amount + 0.000001) / unit)))
+	var each: int = floori(float(units) / float(count))
+	var result: Array[float] = []
+	result.append(float(units - each * (count - 1)) * unit)
+	for index: int in range(count - 1):
+		result.append(float(each) * unit)
+	return result
 
 ## 迷彩掷骰：优先读注入的 roll 来源（测试），否则用本角色独立随机源。
 func camouflage_roll(chance: float) -> bool:
@@ -633,7 +710,7 @@ func _update_grenade_recharge(delta: float) -> void:
 
 ## 每格榴弹补充时间：充能系列（碎骨 -1/-2 秒）按角色缩短，C012 倍率最后统一乘入。
 func _grenade_recharge_interval() -> float:
-	return maxf(0.5, (2.5 if form_buff_time_left > 0.0 else GRENADE_RECHARGE) - GameState.get_recharge_reduction(effect_role()) + _ks_stat("bone_slash", "grenade_recharge_penalty") + _ks_stat("heavy_shell", "grenade_recharge_penalty")) * GameState.skill_cooldown_multiplier(effect_role())
+	return maxf(0.5, (2.5 if form_buff_time_left > 0.0 else GRENADE_RECHARGE) - GameState.get_recharge_reduction(effect_role()) + _ks_stat("bone_slash", "grenade_recharge_penalty") + _ks_stat("heavy_shell", "grenade_recharge_penalty") + _ks_stat("repay", "repay_recharge_penalty")) * GameState.skill_cooldown_multiplier(effect_role())
 
 ## C021：为正在充能的榴弹格补上 seconds 秒（按当前充能速度换算，不超过本格所需）；无限榴弹或满格为 0。
 func reduce_skill_cooldown(seconds: float) -> float:
@@ -656,6 +733,7 @@ func request_grenade() -> bool:
 	if not _start_grenade_cast(1):
 		return false
 	_grenade_cast_active_e = true
+	_repay_cast_break = _consume_repay_charge()
 	grenade_charges -= 1
 	return true
 
@@ -711,6 +789,7 @@ func _start_grenade_cast(count: int) -> bool:
 					break
 		_grenade_cast_points.append(point)
 	_grenade_cast_damage = (GRENADE_BASE_DAMAGE + GameState.get_damage_bonus(effect_role()) + get_flat_damage_bonus() + temp_damage_bonus + _grenade_damage_bonus()) * get_damage_scale()
+	_repay_cast_break = 0
 	_grenade_cast_active_e = false ## 由 request_grenade 在成功起手后标记；自动五榴弹保持 false
 	_grenade_cast_left = GRENADE_WINDUP + GRENADE_FIRE
 	_burst_directions.clear()
@@ -731,11 +810,13 @@ func _update_grenade_cast(delta: float) -> void:
 		var radius_scale: float = _ks_stat("redeployment", "redeploy_grenade_radius_scale") if redeploy else 1.0
 		for point: Vector2 in _grenade_cast_points:
 			var grenade: SkullGrenade = _spawn_grenade(point, Vector2.ZERO, true, _grenade_cast_damage, _grenade_cast_points.size() == 1, false, maxf(radius_scale, 1.0))
+			grenade.repay_break_bonus = _repay_cast_break if _grenade_cast_active_e else 0
 			if redeploy and _ks_stat("redeployment", "redeploy_grenade_refund") > 0.0:
 				grenade.refund_on_hit = true
 		if redeploy:
 			redeploy_grenade_token = false
 		_grenade_cast_active_e = false
+		_repay_cast_break = 0
 		_grenade_cast_points.clear()
 
 ## 台上准心不再按身体距离收束，只限制在地图铺设范围内，镜头随准心移动。
@@ -975,6 +1056,7 @@ func request_ground_slash() -> bool:
 	_attack_elapsed = 0.0
 	_attack_hit = false
 	_attack_cooldown = _melee_cooldown()
+	_repay_slash_break = _consume_repay_charge()
 	grenade_charges -= 1
 	if _ks_stat("bayonet", "stab_damage_bonus") > 0.0:
 		_burst_directions.clear()
@@ -991,6 +1073,7 @@ func _update_skull_melee(delta: float) -> void:
 		_resolve_relay_box()
 	if _attack_elapsed >= 0.42:
 		_attack_elapsed = -1.0
+		_repay_slash_break = 0
 
 ## 台上扩大到96px拾取（广域/搜刮继续叠加），通过原领取锁避免抢拾重复结算。
 func _collect_elevated_pickups() -> void:
@@ -1138,6 +1221,9 @@ func force_down() -> void:
 
 ## 重置角色恢复初始盾与满储能，台体保留在地图。
 func reset_member() -> void:
+	_repay_charges = 0
+	_repay_cast_break = 0
+	_repay_slash_break = 0
 	_leave_platform()
 	super.reset_member()
 	shield_cells = 1.0
@@ -1218,12 +1304,15 @@ func capture_role_state() -> Dictionary:
 	if _infinite_grenades:
 		stock = clampi(_finite_charges, 0, capacity) if _finite_charges >= 0 else capacity
 		recharge = maxf(0.0, _finite_recharge) if _finite_charges >= 0 else 0.0
-	return {"field_repair_kills": _field_repair_kills, "grenade_charges": stock, "grenade_recharge": recharge, "mount_cooldown": mount_cooldown, "withdrawal_cooldown": withdrawal_cooldown_left, "withdrawal_cooldown_total": _withdrawal_cooldown_total, "finite_charges": _finite_charges, "finite_recharge": _finite_recharge}
+	return {"repay_charges": mini(_repay_charges, maxi(0, stock)), "field_repair_kills": _field_repair_kills, "grenade_charges": stock, "grenade_recharge": recharge, "mount_cooldown": mount_cooldown, "withdrawal_cooldown": withdrawal_cooldown_left, "withdrawal_cooldown_total": _withdrawal_cooldown_total, "finite_charges": _finite_charges, "finite_recharge": _finite_recharge}
 
 ## 重试恢复真实入场储能，不借重新实例化刷满榴弹或撤收CD。
 func restore_role_state(state: Dictionary) -> void:
 	_field_repair_kills = maxi(0, int(state.get("field_repair_kills", 0)))
 	grenade_charges = clampi(int(state.get("grenade_charges", GameState.get_skill_capacity(effect_role()))), 0, GameState.get_skill_capacity(effect_role()))
+	_repay_charges = clampi(int(state.get("repay_charges", 0)), 0, grenade_charges)
+	_repay_cast_break = 0
+	_repay_slash_break = 0
 	grenade_recharge = maxf(0.0, float(state.get("grenade_recharge", 0.0)))
 	mount_cooldown = maxf(0.0, float(state.get("mount_cooldown", 0.0)))
 	withdrawal_cooldown_left = maxf(0.0, float(state.get("withdrawal_cooldown", 0.0)))
@@ -1328,6 +1417,9 @@ func _attack_enemy(enemy: Enemy) -> void:
 		_apply_break_slow(enemy)
 		_on_defense_break_applied()
 	_apply_melee_initial_break(enemy, initial_break, receipt)
+	if _repay_slash_break > 0 and enemy.damage_receipt_serial != receipt and not enemy.is_dead:
+		enemy.add_defense_break(_repay_slash_break)
+		_on_defense_break_applied()
 
 ## 瞬爆：榴弹与刺刀的暴击资格；未持有时碎骨仍无暴击，普通枪弹从不调用。
 ## 最终暴击率 = 碎骨基础(0) + 瞬爆 + 通用合法加成，倍率同理，经 CombatRules 统一掷一次。

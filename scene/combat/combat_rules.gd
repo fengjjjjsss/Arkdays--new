@@ -114,3 +114,7 @@ static func expected_attack(role: String, base_damage: float, target_defense: fl
 	var chance: float = crit_chance(role, crit_chance_bonus)
 	var multiplier: float = 1.0 + chance * (crit_damage(role, crit_damage_bonus) - 1.0)
 	return damage_after_defense(base_damage * multiplier, target_defense)
+
+## 我方最终承受伤害按半点向下取整；浮点误差不吞掉精确半点。
+static func floor_party_damage(amount: float) -> float:
+	return floorf(maxf(amount, 0.0) * 2.0 + 0.000001) / 2.0

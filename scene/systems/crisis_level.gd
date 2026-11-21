@@ -86,12 +86,12 @@ static func enemy_hp_pool(base: float) -> float:
 		return base
 	return maxf(1.0, ceilf(base * factor))
 
-## 我方受到的敌方攻击：乘倍率后向上取0.5的倍数；倍率为1或非正伤害原样返回。
+## 我方受到的敌方攻击：乘倍率后向下取0.5的倍数，非正伤害保持零。
 static func enemy_damage(amount: float) -> float:
 	var factor: float = scale_of("enemy_damage_scale")
-	if amount <= 0.0 or is_equal_approx(factor, 1.0):
-		return amount
-	return ceilf(amount * factor * 2.0 - 0.0001) / 2.0
+	if amount <= 0.0:
+		return 0.0
+	return CombatRules.floor_party_damage(amount * factor)
 
 ## 普通敌人保留比例（1 = 不减）。
 static func enemy_count_scale() -> float:

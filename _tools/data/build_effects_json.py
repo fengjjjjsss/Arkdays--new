@@ -62,11 +62,14 @@ def compile_table(text):
     document = object_cell(match.group(1))
     if "series" in document:
         raise ValueError("metadata cannot contain series")
+    defaults = document.pop("series_defaults", {})
+    if not isinstance(defaults, dict):
+        raise ValueError("series_defaults must be a JSON object")
     series = {}
     for sid, role, name, requires, extra in table_rows(text, "## 系列表", 5):
         if sid in series:
             raise ValueError("duplicate series: " + sid)
-        item = object_cell(extra)
+        item = {**defaults, **object_cell(extra)}
         if set(item) & {"series_id", "character", "name", "requires", "levels", "allowed_pool_types"}:
             raise ValueError("reserved series fields: " + sid)
         item.update(series_id=sid, character=role, name=name, levels=[])

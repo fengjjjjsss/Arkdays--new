@@ -66,6 +66,9 @@ var blade_charge_elapsed: float = 0.0 ## 蓄力进度，以普通攻击间隔折
 var _attack_charge_multiplier: float = 1.0 ## 本刀起手消耗整层后固定的直接伤害倍率。
 var next_attack_crit_bonus: float = 0.0 ## 绕袭/暗杀：下一次攻击的额外暴击率
 var next_attack_crit_damage_bonus: float = 0.0 ## 绕袭II：下一次攻击的额外暴击伤害
+var _blood_ledger_kills: int = 0 ## 血账本房间本人击杀计数，不跨房保存。
+var _ledger_kill_ids: Dictionary = {} ## 同一敌人击杀事件只记一次。
+var _nightfall_through_ids: Dictionary = {} ## 同次翻滚不重复夺取同一单位隐匿。
 var _roll_through_ids: Dictionary = {} ## 本次翻滚已经触发过的敌人（同一次翻滚每人只算一次）
 var prey_id: int = 0 ## 追猎：当前「猎物」的实例 id（0 = 没有）
 var next_dodge_scale: float = 1.0 ## 余势：下一次翻滚的距离倍率
@@ -182,7 +185,7 @@ func _physics_process(delta: float) -> void:
 	if role_id == "w" and (is_elevated or _transition_left > 0.0):
 		_steer_w_box_aim(move_input, delta) ## 揭瓦：台上身体不动，WASD只移动盒子准心
 		move_input = Vector2.ZERO
-	var move_speed: float = _get_effective_move_spped() * (sprint_speed_multiplier if sprint_time_left > 0.0 else (normal_speed_multiplier if role_id == "kingslayer" else 1.0)) * kill_speed_multiplier()
+	var move_speed: float = _get_effective_move_spped() * (sprint_speed_multiplier if sprint_time_left > 0.0 else (normal_speed_multiplier if role_id == "kingslayer" else 1.0)) * kill_speed_multiplier() * (1.0 + w_room_kill_bonus() if role_id == "w" else 1.0)
 	var dodging: bool = dodge_time_left > 0.0
 	if dodging:
 		var travel_delta: float = minf(delta, dodge_time_left)
@@ -194,7 +197,10 @@ func _physics_process(delta: float) -> void:
 			next_dodge_scale = 1.0 ## 余势/孤注只作用于这一次翻滚
 	else:
 		velocity = move_input * move_speed
+	var movement_origin: Vector2 = global_position
 	move_and_slide()
+	if dodging:
+		_check_nightfall_through(movement_origin, global_position)
 	_update_footsteps(delta)
 	if role_id == "w":
 		if not status.is_stunned() and centurion_stun_left <= 0.0 and currunt_shot_pattern == PickupConfig.ShotPattern.SPIRAL:
@@ -268,6 +274,7 @@ func request_dodge(dir: Vector2) -> bool:
 	dodge_time_left = _dodge_duration
 	dodge_protection_left = 0.8 if sprint_time_left > 0.0 else 0.4
 	_roll_through_ids.clear()
+	_nightfall_through_ids.clear()
 	## 孤注：生命值 ≤1 时翻滚的无敌时间与位移距离大幅增加
 	if current_hp <= 1.0:
 		var stand_scale: float = _ks_stat("last_stand", "low_hp_dodge_scale")
@@ -424,6 +431,7 @@ func capture_role_state() -> Dictionary:
 
 ## Restore the true room-entry stock against the current shared capacity.
 func restore_role_state(state: Dictionary) -> void:
+	_reset_blood_ledger()
 	stolen_defense_bonus = 0.0
 	if role_id == "w":
 		super.restore_role_state(state)
@@ -573,6 +581,9 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 		return
 	## 安洁莉娜领域：防御/法抗结算后、回避与护盾前固定+0.5（倒地/无敌/翻滚保护已在上面返回）
 	amount += OPERATOR_FIELDS.damage_bonus(self)
+	amount = CombatRules.floor_party_damage(amount)
+	if amount <= 0.0:
+		return
 	## 子类回避钩子（碎骨迷彩）：到这里已过滤无敌/倒地/翻滚保护且伤害已结算为正，只判定一次；
 	## 回避成功时不扣血盾、不破隐匿、不报受伤事件、不进无敌帧，失败才继续伏击III与护盾流程。
 	if _evade_resolved_hit(amount, damage_kind):
@@ -588,6 +599,28 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	amount = CollectibleCombat.reduce_first_blast(self, amount, damage_kind)
 	if amount <= 0.0:
 		_start_invincibility()
+		return
+	amount = CombatRules.floor_party_damage(amount)
+	if amount <= 0.0:
+		return
+	amount = _share_resolved_damage(amount, damage_kind)
+	_apply_resolved_party_damage(amount, damage_kind)
+
+## 默认不分担；碎骨连心覆写，输入已经过防御、回避和本次免伤。
+func _share_resolved_damage(amount: float, _damage_kind: StringName) -> float:
+	return amount
+
+## 队友分担伤害直接扣血盾，避免再次判定防御、回避或连心递归。
+func receive_shared_damage(amount: float, damage_kind: StringName = &"direct") -> void:
+	amount = CombatRules.floor_party_damage(amount)
+	if is_downed or current_hp <= 0.0 or is_last_stand_active() or amount <= 0.0:
+		return
+	status.break_stealth()
+	_apply_resolved_party_damage(amount, damage_kind)
+
+## 已结算的实际伤害共用护盾、免死、倒地与受伤事件入口。
+func _apply_resolved_party_damage(amount: float, damage_kind: StringName) -> void:
+	if amount <= 0.0:
 		return
 	# 护盾是伤害池：1 格吸收 1 点（防御已先结算）；溢出部分才进生命值
 	var had_shield: bool = shield_cells > 0.0
@@ -718,6 +751,9 @@ func revive(hp: float = 1.0) -> void:
 
 ## 测试重置还原生命、闪避和形态。
 func reset_member() -> void:
+	_reset_blood_ledger()
+	if role_id == "w":
+		reset_w_room_effects()
 	stolen_defense_bonus = 0.0
 	_reset_blade_effects()
 	if role_id == "w":
@@ -803,7 +839,7 @@ func get_max_health() -> int:
 func get_attack_radius() -> float:
 	var radius: float = sprint_range if sprint_time_left > 0.0 else melee_range
 	if role_id == "kingslayer":
-		radius *= 1.0 + _ks_stat("long_blade", "blade_range_bonus")
+		radius *= 1.0 + _ks_stat("long_blade", "blade_range_bonus") + blood_ledger_bonus()
 	return radius * 2.0 if attack_override == AttackOverride.THRUST else radius
 
 ## 刀圈持续伤害节奏与普通起刀节奏统一供威胁估算使用。
@@ -813,7 +849,7 @@ func get_attack_interval() -> float:
 ## 蓄力每层使用当前普通攻击间隔，刀圈额外频率不加速蓄力。
 func get_normal_attack_interval() -> float:
 	if role_id == "kingslayer":
-		return melee_interval / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()) + CollectibleCombat.full_shield_attack_speed(self) - _ks_stat("long_blade", "blade_attack_penalty"))
+		return melee_interval / maxf(0.01, 1.0 + GameState.collectible_stat("attack_speed_bonus", effect_role()) + CollectibleCombat.full_shield_attack_speed(self) + blood_ledger_bonus() - _ks_stat("long_blade", "blade_attack_penalty"))
 	return melee_interval
 
 ## 当前每次近战伤害，突刺期间额外+1，供结算与AI共用。
@@ -1111,7 +1147,7 @@ func _attack_enemy(enemy: Enemy) -> void:
 	if enemy == null or enemy.is_dead:
 		return
 	var role: String = effect_role()
-	var chance_bonus: float = next_attack_crit_bonus + GameState.get_crit_chance_bonus(role) + get_unscathed_crit_bonus() ## 看破/挑战者：统一暴击读取链
+	var chance_bonus: float = next_attack_crit_bonus + GameState.get_crit_chance_bonus(role) + get_unscathed_crit_bonus() + backstab_crit_bonus(enemy) ## 看破/挑战者：统一暴击读取链
 	if execution_crit_penalty_left > 0.0:
 		chance_bonus -= _ks_stat("wolf_fang", "execution_crit_penalty")
 	var damage_bonus_flat: float = 0.0
@@ -1632,6 +1668,8 @@ func _mark_crit_kill(enemy: Enemy) -> void:
 
 ## 击杀事件总线回调（Enemy._die() 延迟调用）：收刀 / 追猎 / 乘危阿尔法 / 血盾 / 余势。
 func on_enemy_killed(enemy: Node, killer: Node) -> void:
+	record_w_room_kill(enemy, killer)
+	_record_blood_ledger_kill(enemy, killer)
 	if enemy == null or not is_instance_valid(enemy):
 		return
 	## 骨斩IV：任意破防敌人死亡（不分击杀者）→ 向其他破防敌人各射一枚榴弹。
@@ -1840,6 +1878,7 @@ func get_dodge_recharge_duration() -> float:
 ## 行刑优先走真伤；尖锋先判低伤归零，再按物理/法术入口结算。
 func _deal_melee_damage(enemy: Enemy, amount: float, is_crit: bool, execution: bool = false) -> void:
 	var target_broken: bool = enemy.has_defense_break()
+	var backstab: bool = is_backstab_target(enemy)
 	var true_execution: bool = execution and _ks_stat("execution", "execution_true_damage") > 0.0
 	var sharp: bool = is_crit and _ks_stat("sharp_edge", "crit_defense_gate") > 0.0
 	var defense: float = enemy.get_defense()
@@ -1860,6 +1899,8 @@ func _deal_melee_damage(enemy: Enemy, amount: float, is_crit: bool, execution: b
 	CollectibleCombat.end_basic_attack(previous_attack)
 	if enemy.damage_receipt_serial == receipt:
 		return
+	if backstab and target_broken and not enemy.is_dead:
+		enemy.add_defense_break(int(_ks_stat("backstab", "backstab_break_up")))
 	if sharp:
 		var remaining: float = maxf(0.0, _ks_stat("sharp_edge", "defense_steal_cap") - stolen_defense_bonus)
 		stolen_defense_bonus += enemy.steal_defense(minf(remaining, _ks_stat("sharp_edge", "crit_defense_steal")))
@@ -2027,3 +2068,79 @@ func _reset_blade_effects() -> void:
 	unscathed_shield_elapsed = 0.0
 	blade_charge_elapsed = 0.0
 	_attack_charge_multiplier = 1.0
+
+## ===== 背刺、血账与夜幕：朝向、房间构筑与隐匿转移 =====
+
+## 朝向优先使用敌人的正式朝向，门战兵种遵循自身美术左右约定。
+func _backstab_facing(enemy: Enemy) -> Vector2:
+	var explicit_facing: Variant = enemy.get("facing")
+	if explicit_facing is Vector2 and (explicit_facing as Vector2).length_squared() > 0.001:
+		return (explicit_facing as Vector2).normalized()
+	var animation: String = str(enemy.animated_sprite.animation)
+	if animation.ends_with("_back") or animation.ends_with("_up"):
+		return Vector2.UP
+	if animation.ends_with("_front") or animation.ends_with("_down"):
+		return Vector2.DOWN
+	if enemy.velocity.length_squared() > 0.01:
+		return enemy.velocity.normalized()
+	var native_left: bool = false
+	var data: Variant = enemy.get("actor_data")
+	if data != null:
+		native_left = bool(data.get("attack_faces_left"))
+	var faces_left: bool = not enemy.animated_sprite.flip_h if native_left else enemy.animated_sprite.flip_h
+	return Vector2.LEFT if faces_left else Vector2.RIGHT
+
+## 严格位于背后半平面才算背刺，重合和侧面不获得收益。
+func is_backstab_target(enemy: Enemy) -> bool:
+	if role_id != "kingslayer" or not is_instance_valid(enemy):
+		return false
+	var offset: Vector2 = global_position - enemy.global_position
+	return offset.length_squared() > 0.001 and _backstab_facing(enemy).dot(offset.normalized()) < -0.0001
+
+## 普通攻击暴击判定只追加当前背对目标的本级暴击概率。
+func backstab_crit_bonus(enemy: Enemy) -> float:
+	return _ks_stat("backstab", "backstab_crit_chance") if is_backstab_target(enemy) else 0.0
+
+## 血账倍率供攻击间隔与真实刀圈范围共用。
+func blood_ledger_bonus() -> float:
+	return float(_blood_ledger_kills) * _ks_stat("blood_ledger", "kill_stack_bonus") if role_id == "kingslayer" else 0.0
+
+## 房间计数不进入角色快照；重试与进入下一房都从零开始。
+func _reset_blood_ledger() -> void:
+	_blood_ledger_kills = 0
+	_ledger_kill_ids.clear()
+
+## 本人击杀的真实敌人每名只加一层；队友和我方援军不计。
+func _record_blood_ledger_kill(enemy: Node, killer: Node) -> void:
+	if role_id != "kingslayer" or killer != self or not is_instance_valid(enemy) or enemy.get("is_dead") != true:
+		return
+	var team: Variant = enemy.get("team")
+	if team != null and str(team) != "enemy":
+		return
+	if _ledger_kill_ids.has(enemy.get_instance_id()):
+		return
+	_ledger_kill_ids[enemy.get_instance_id()] = true
+	_blood_ledger_kills = mini(int(_ks_stat("blood_ledger", "kill_stack_cap")), _blood_ledger_kills + 1)
+
+## 同次翻滚按实际位移线段检查所有单位，包含友军与隐藏敌人。
+func _check_nightfall_through(origin: Vector2, destination: Vector2) -> void:
+	if role_id != "kingslayer" or _ks_stat("nightfall", "stealth_theft") <= 0.0:
+		return
+	var units: Array[Node] = get_tree().get_nodes_in_group(&"enemy")
+	units.append_array(get_tree().get_nodes_in_group(&"player"))
+	units.append_array(get_tree().get_nodes_in_group(&"squad_member"))
+	units.append_array(get_tree().get_nodes_in_group(&"chapter4_support"))
+	for node: Node in units:
+		var unit: Node2D = node as Node2D
+		if unit == null or unit == self or _nightfall_through_ids.has(unit.get_instance_id()) or unit.get("is_dead") == true or unit.get("is_downed") == true:
+			continue
+		var point: Vector2 = Geometry2D.get_closest_point_to_segment(unit.global_position, origin, destination)
+		if point.distance_to(unit.global_position) > _collision_reach():
+			continue
+		_nightfall_through_ids[unit.get_instance_id()] = true
+		var donor: ActorStatus = unit.get("status") as ActorStatus
+		if donor == null or not donor.is_stealthed():
+			continue
+		var duration: float = donor.stealth_time_left
+		donor.break_stealth()
+		apply_stealth(duration)
