@@ -416,6 +416,6 @@ series_defaults提供系列默认字段，各行扩展覆盖默认值；min_atta
 |sk_footwork|3|身法III|3|距高台边缘24像素内或在台上时闪避率20%|{"footwork_dodge":0.2,"footwork_radius":24}|true|{}|
 |sk_repay|1|奉还I|2|闪避成功立即充能1格技能，但每格充能时间+0.5秒|{"repay_charge":1,"repay_recharge_penalty":0.5}|true|{}|
 |sk_repay|2|奉还II|3|保留闪避充能；由此获得的技能额外施加或升级1层破防|{"repay_charge":1,"repay_recharge_penalty":0.5,"repay_break_bonus":1}|true|{}|
-|sk_shared_heart|1|连心|3|实际伤害大于2时与存活队员分担；按0.5倍数分配，余数由碎骨承担|{"shared_damage_threshold":2,"shared_damage_unit":0.5}|true|{}|
+|sk_shared_heart|1|连心|3|实际伤害大于2时分担：W或弑君者只与存活碎骨平分；碎骨与存活W、弑君者共同分担；每份为0.5倍数，余数归碎骨|{"shared_damage_threshold":2,"shared_damage_unit":0.5}|true|{}|
 |sk_battle_mind|1|战斗头脑I|2|释放技能期间闪避率30%|{"casting_dodge":0.3}|true|{}|
 |sk_battle_mind|2|战斗头脑II|3|释放技能期间闪避率50%|{"casting_dodge":0.5}|true|{}|

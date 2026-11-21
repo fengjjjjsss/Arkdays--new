@@ -119,4 +119,4 @@ P1–P5资源池阶段及12条新系列均已有实现，不再按旧计划正�
 
 效果负面定向回归：`python _tools/testing/validation_runner.py effects test_effect_downsides test_bounty_lifetime`，核对套娃引爆延后、震荡盒子减伤、暗杀与裂伤条件减伤、重炮充能、优势枪位射速，以及赏金增量掉落寿命与III取消负面。
 
-新增构筑回归：`python _tools/testing/validation_runner.py effects test_w_energy_ricochet test_kingslayer_backstab_night test_skull_dodge_share test_party_damage_quantization test_w_soul`，覆盖满储计时与普攻、房间击杀叠层、弹射条件与弹道、背刺与隐匿夺取、技能闪避与奉还、连心分担及我方受伤半点取整。敌方精英原始伤害与我方受击取整分别核对。
+新增构筑回归：`python _tools/testing/validation_runner.py effects test_w_energy_ricochet test_kingslayer_backstab_night test_skull_dodge_share test_party_damage_quantization test_w_soul`，覆盖满储计时与普攻、房间击杀叠层、弹射条件与弹道、背刺与隐匿夺取、技能闪避与奉还、连心双向分担（W／弑君者分别与存活碎骨分担，碎骨与存活队友共同分担）及我方受伤半点取整。敌方精英原始伤害与我方受击取整分别核对。

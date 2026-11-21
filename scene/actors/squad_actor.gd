@@ -606,8 +606,15 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	amount = _share_resolved_damage(amount, damage_kind)
 	_apply_resolved_party_damage(amount, damage_kind)
 
-## 默认不分担；碎骨连心覆写，输入已经过防御、回避和本次免伤。
-func _share_resolved_damage(amount: float, _damage_kind: StringName) -> float:
+## W与弑君者只向存活碎骨分担；碎骨自身受击由子类选择存活队友。
+func _share_resolved_damage(amount: float, damage_kind: StringName) -> float:
+	if effect_role() not in ["w", "kingslayer"]:
+		return amount
+	for member: Node in get_tree().get_nodes_in_group(&"squad_member"):
+		if member == self or member.is_queued_for_deletion() or not member.has_method("effect_role") or str(member.call("effect_role")) != "skull":
+			continue
+		if member.has_method("share_ally_damage"):
+			return float(member.call("share_ally_damage", self, amount, damage_kind))
 	return amount
 
 ## 队友分担伤害直接扣血盾，避免再次判定防御、回避或连心递归。

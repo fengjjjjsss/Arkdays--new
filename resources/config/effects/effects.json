@@ -7640,8 +7640,8 @@
           "level": 1,
           "rarity": 3,
           "display": "连心",
-          "description": "实际伤害大于2时与存活队员分担；按0.5倍数分配，余数由碎骨承担",
-          "short_description": "实际伤害大于2时与存活队员分担",
+          "description": "实际伤害大于2时分担：W或弑君者只与存活碎骨平分；碎骨与存活W、弑君者共同分担；每份为0.5倍数，余数归碎骨",
+          "short_description": "实际伤害大于2时分担：W或弑君者只与存活碎骨平分",
           "min_stage": 4,
           "pool_enabled": true,
           "allowed_pool_types": [

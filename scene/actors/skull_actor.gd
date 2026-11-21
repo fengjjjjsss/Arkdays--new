@@ -590,6 +590,19 @@ func _share_resolved_damage(amount: float, damage_kind: StringName) -> float:
 		allies[index].call("receive_shared_damage", parts[index + 1], damage_kind)
 	return parts[0]
 
+## W或弑君者受击时只与碎骨二人分担，另一名队友不参与，余数仍归碎骨。
+func share_ally_damage(ally: Node, amount: float, damage_kind: StringName) -> float:
+	var threshold: float = _ks_stat("shared_heart", "shared_damage_threshold")
+	if threshold <= 0.0 or amount <= threshold or is_downed or current_hp <= 0.0 or is_last_stand_active():
+		return amount
+	if not is_instance_valid(ally) or ally.get("is_downed") == true or float(ally.get("current_hp")) <= 0.0:
+		return amount
+	if not ally.has_method("effect_role") or str(ally.call("effect_role")) not in ["w", "kingslayer"]:
+		return amount
+	var parts: Array[float] = shared_damage_parts(amount, 2)
+	receive_shared_damage(parts[0], damage_kind)
+	return parts[1]
+
 ## 半点为一份；余数全部由碎骨承担，其他存活队员获得相等份额。
 func shared_damage_parts(amount: float, members: int) -> Array[float]:
 	var count: int = maxi(1, members)

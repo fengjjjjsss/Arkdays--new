@@ -44,6 +44,65 @@ func _enemy() -> Variant:
 	enemy.position = Vector2(1000.0, 1000.0)
 	return enemy
 
+## 复原三人的血盾与倒地状态，隔离每次双向分担。
+func _reset_share_party(w: Variant, ks: Variant) -> void:
+	for member: Variant in [skull, w, ks]:
+		member.current_hp = 50.0
+		member.shield_cells = 0.0
+		member.is_downed = false
+		member.is_invincible = false
+		member.invincible_time_left = 0.0
+		member.dodge_protection_left = 0.0
+
+## W与弑君者只分享给碎骨，且分担后的伤害不再回流。
+func _test_reverse_share(w: Variant, ks: Variant) -> void:
+	_reset_share_party(w, ks)
+	var dodges: int = skull.camouflage_dodges
+	w.take_damage(3.5, &"direct")
+	_check(is_equal_approx(w.current_hp, 48.5) and is_equal_approx(skull.current_hp, 48.0), "W与碎骨分1.5/2，碎骨不重复扣防")
+	_check(is_equal_approx(ks.current_hp, 50.0), "W受伤不让弑君者分担且不递归")
+	_check(skull.camouflage_dodges == dodges, "分担份额不额外判定碎骨闪避")
+	_reset_share_party(w, ks)
+	ks.take_damage(3.0, &"spell")
+	_check(is_equal_approx(ks.current_hp, 48.5) and is_equal_approx(skull.current_hp, 48.5) and is_equal_approx(w.current_hp, 50.0), "弑君者与碎骨平分，W不参与")
+	_reset_share_party(w, ks)
+	w.take_damage(2.0, &"spell")
+	_check(is_equal_approx(w.current_hp, 48.0) and is_equal_approx(skull.current_hp, 50.0), "反向分担同样要求实际伤害严格大于2")
+	_reset_share_party(w, ks)
+	skull.is_downed = true
+	w.take_damage(3.5, &"spell")
+	_check(is_equal_approx(w.current_hp, 46.5) and is_equal_approx(skull.current_hp, 50.0) and is_equal_approx(ks.current_hp, 50.0), "碎骨倒地时W承担全部，不转给弑君者")
+	_reset_share_party(w, ks)
+	skull.current_hp = 0.0
+	ks.take_damage(3.5, &"spell")
+	_check(is_equal_approx(ks.current_hp, 46.5) and is_equal_approx(w.current_hp, 50.0), "碎骨零血时弑君者不向W分担")
+	_reset_share_party(w, ks)
+	w.is_downed = true
+	ks.take_damage(3.5, &"spell")
+	_check(is_equal_approx(ks.current_hp, 48.5) and is_equal_approx(skull.current_hp, 48.0), "另一队友倒地不影响弑君者与碎骨分担")
+	_reset_share_party(w, ks)
+	w.shield_cells = 2.0
+	skull.shield_cells = 3.0
+	w.take_damage(3.5, &"spell")
+	_check(is_equal_approx(w.shield_cells, 0.5) and is_equal_approx(skull.shield_cells, 1.0), "双向分担各自先扣护盾")
+	_check(is_equal_approx(w.current_hp, 50.0) and is_equal_approx(skull.current_hp, 50.0) and is_equal_approx(ks.current_hp, 50.0), "分担由护盾吸收后不凭空伤及第三人")
+	_reset_share_party(w, ks)
+	skull.current_hp = 1.0
+	w.take_damage(3.5, &"spell")
+	_check(skull.is_downed and is_zero_approx(skull.current_hp), "碎骨可因代受份额倒地")
+	_check(is_equal_approx(w.current_hp, 48.5) and is_equal_approx(ks.current_hp, 50.0), "碎骨代受倒地不把同次伤害再次转发")
+	_reset_share_party(w, ks)
+	skull.remove_from_group(&"squad_member")
+	w.take_damage(3.5, &"spell")
+	_check(is_equal_approx(w.current_hp, 46.5) and is_equal_approx(skull.current_hp, 50.0), "碎骨离队时不分担")
+	skull.add_to_group(&"squad_member")
+	_reset_share_party(w, ks)
+	var levels: Dictionary = (gs.get("role_effect_levels") as Dictionary).duplicate(true)
+	(levels["skull"] as Dictionary).erase("sk_shared_heart")
+	gs.set("role_effect_levels", levels)
+	ks.take_damage(3.5, &"spell")
+	_check(is_equal_approx(ks.current_hp, 46.5) and is_equal_approx(skull.current_hp, 50.0), "未持有连心时不发生反向分担")
+
 ## 覆盖真实闪避、储能、主动技能破防和伤害份额。
 func _run() -> void:
 	await process_frame
@@ -186,6 +245,7 @@ func _run() -> void:
 	var hp: float = skull.current_hp
 	skull.take_damage(4.0)
 	_check(is_equal_approx(skull.current_hp, hp - 3.0), "独存时承担全部防御后伤害")
+	_test_reverse_share(w, ks)
 	await create_timer(1.0).timeout
 	current_scene = null
 	arena.queue_free()
