@@ -394,12 +394,13 @@ static func summary_of(series_id: String, level: int) -> String:
 ## UI 正负效果色，与稀有度标题颜色分别管理。
 const BENEFIT_COLOR: String = "79d591"
 const DRAWBACK_COLOR: String = "f08080"
+const INACTIVE_COLOR: String = "8f98a3" ## 数值系列中非当前等级的灰色。
 
 ## 明确列举现行效果的代价；不按「降低」或减号猜测，避免把减冷却、削弱敌人标红。
 const DRAWBACK_PARTS: Array[String] = [
 	"充能时间+1秒", "中心敌人获得2秒隐匿", "盒子存在时W无法发射子弹",
 	"但中心队友晕眩0.5秒", "但敌人的爆炸攻击更容易锁定W", "隐匿期间攻击速度降低",
-	"但可能被敌人拆除", "但引爆时间增加1秒", "自己", "之后普通暴击率短暂降低",
+	"但可能被敌人拆除", "但引爆时间增加1秒", "使自己", "之后普通暴击率短暂降低",
 	"或立即结束附近其他敌人的晕眩", "若周围不存在敌人，则向弑君者发射", "但猎物会狂暴",
 	"期间无法获得护盾和治疗，倒地后救援时长翻倍", "使攻击来源短时间内优先攻击弑君者",
 	"翻滚充能时间增加0.5秒", "充能代价", "其中敌人移动速度提高15%",
@@ -407,27 +408,147 @@ const DRAWBACK_PARTS: Array[String] = [
 	"攻速代价", "灼烧区存在时碎骨无法登上高台", "但爆炸范围缩小15%", "范围代价",
 	"榴弹充能速度降低15%", "对队友造成0.5法伤", "但敌人能更快地拆除盒子",
 	"但在高台上时防御-1、法抗-1",
+	"普通攻击对其他敌人伤害减半", "但每格充能时间+0.5秒",
+	"额外掉落物存在时间减半", "小丑盒子伤害-0.5", "子弹伤害-1",
+	"但敌方爆炸更易锁定W", "隐匿时攻速降低", "普攻对其他敌人伤害减半",
+	"但攻速降低15%", "对未流血敌人直接近战伤害-0.5", "非隐匿时攻击-0.5",
+	"对未流血敌人的直接近战伤害-0.5", "但引爆时间+1秒", "套娃生成的盒子引爆时间额外+1秒",
+	"伤害逐次×75%", "爆炸中心我方单位浮空2秒", "爆炸中心的我方单位浮空2秒",
+	"榴弹充能时间+0.5秒", "高台普通射击攻速-15%", "攻击速度略微降低", "基础伤害-1",
+	"该敌人在爆炸前死亡时，盒子消失", "吸附中的盒子无法用于换形", "并损坏",
 ]
 
 ## 转义 BBCode 起始符，防止普通说明文本被误作标签。
 static func escape_bbcode(text: String) -> String:
 	return text.replace("[", "[lb]")
 
-## 单段效果说明：默认正面为绿，明确的代价片段为红，原始注册表与玩法数值保持不变。
-static func description_bbcode(series_id: String, level: int) -> String:
-	var text: String = escape_bbcode(description_of(series_id, level))
-	for part: String in DRAWBACK_PARTS:
-		text = text.replace(part, "[/color][color=#%s]%s[/color][color=#%s]" % [DRAWBACK_COLOR, part, BENEFIT_COLOR])
-	return "[color=#%s]%s[/color]" % [BENEFIT_COLOR, text]
+## 纯数值系列共用数字模板，逐项展示全等级；固定不变的附加值只写一次。
+static func _numeric_description(series_id: String, level: int) -> String:
+	var series: Dictionary = series_row(series_id)
+	if str(series.get("kind", "")) != KIND_NUMERIC and not (series.get("tags", []) as Array).has("纯数值"):
+		return ""
+	var number: RegEx = RegEx.new()
+	number.compile("[0-9]+(?:\\.[0-9]+)?")
+	var levels: Array = levels_of(series_id)
+	var template: String = ""
+	var values: Array = []
+	for value: Variant in levels:
+		var description: String = description_of(series_id, int(value))
+		var own_template: String = number.sub(description, "{value}", true)
+		if not template.is_empty() and own_template != template:
+			return ""
+		template = own_template
+		values.append(number.search_all(description))
+	var text: String = description_of(series_id, level)
+	var matches: Array[RegExMatch] = number.search_all(text)
+	var result: String = ""
+	var cursor: int = 0
+	for index: int in range(matches.size()):
+		var current: RegExMatch = matches[index]
+		result += escape_bbcode(text.substr(cursor, current.get_start() - cursor))
+		var distinct: Dictionary = {}
+		for row: Array in values:
+			distinct[(row[index] as RegExMatch).get_string()] = true
+		if distinct.size() <= 1:
+			result += escape_bbcode(current.get_string())
+		else:
+			var ladder: PackedStringArray = PackedStringArray()
+			for offset: int in range(levels.size()):
+				var color: String = BENEFIT_COLOR if int(levels[offset]) == level else INACTIVE_COLOR
+				ladder.append("[color=#%s]%s[/color]" % [color, (values[offset][index] as RegExMatch).get_string()])
+			result += ("[color=#%s]/[/color]" % INACTIVE_COLOR).join(ladder)
+		cursor = current.get_end()
+	return result + escape_bbcode(text.substr(cursor))
 
-## 共享详情从注册说明识别效果；商店追加的删除警示等普通文案仍使用默认文字色。
-static func format_description_text(text: String) -> String:
+## 数字作为整体比较，避免1.5升级为2.5时只把其中一位标绿。
+static func _description_tokens(text: String) -> Array[RegExMatch]:
+	var tokenizer: RegEx = RegEx.new()
+	tokenizer.compile("[0-9]+(?:\\.[0-9]+)?%?|[\\s\\S]")
+	return tokenizer.search_all(text)
+
+## 与上一实际等级做最长公共子序列比较，只标记新增或变更的内容。
+static func _upgrade_colors(text: String, previous: String) -> PackedStringArray:
+	var colors: PackedStringArray = PackedStringArray()
+	colors.resize(text.length())
+	colors.fill("")
+	if previous.is_empty():
+		return colors
+	var current_tokens: Array[RegExMatch] = _description_tokens(text)
+	var old_tokens: Array[RegExMatch] = _description_tokens(previous)
+	var width: int = old_tokens.size() + 1
+	var lengths: PackedInt32Array = PackedInt32Array()
+	lengths.resize((current_tokens.size() + 1) * width)
+	for i: int in range(current_tokens.size() - 1, -1, -1):
+		for j: int in range(old_tokens.size() - 1, -1, -1):
+			if current_tokens[i].get_string() == old_tokens[j].get_string():
+				lengths[i * width + j] = lengths[(i + 1) * width + j + 1] + 1
+			else:
+				lengths[i * width + j] = maxi(lengths[(i + 1) * width + j], lengths[i * width + j + 1])
+	var i: int = 0
+	var j: int = 0
+	while i < current_tokens.size():
+		if j < old_tokens.size() and current_tokens[i].get_string() == old_tokens[j].get_string():
+			i += 1
+			j += 1
+		elif j < old_tokens.size() and lengths[i * width + j + 1] > lengths[(i + 1) * width + j]:
+			j += 1
+		else:
+			var token: RegExMatch = current_tokens[i]
+			for offset: int in range(token.get_start(), token.get_end()):
+				## 标点与空白保持普通色，避免升级片段边界出现绿色逗号。
+				if not "，。；：、 \n".contains(text[offset]):
+					colors[offset] = BENEFIT_COLOR
+			i += 1
+	return colors
+
+## 连续同色片段合并成独立标签，代价优先于升级色，不嵌套标签。
+static func _colored_description(text: String, colors: PackedStringArray) -> String:
+	for part: String in DRAWBACK_PARTS:
+		var start: int = text.find(part)
+		while start >= 0:
+			for offset: int in range(start, start + part.length()):
+				colors[offset] = DRAWBACK_COLOR
+			start = text.find(part, start + part.length())
+	var result: String = ""
+	var start: int = 0
+	while start < text.length():
+		var finish: int = start + 1
+		while finish < text.length() and colors[finish] == colors[start]:
+			finish += 1
+		var part: String = escape_bbcode(text.substr(start, finish - start))
+		result += part if colors[start].is_empty() else "[color=#%s]%s[/color]" % [colors[start], part]
+		start = finish
+	return result
+
+## 全量说明统一展示：数值等级梯度，或相对上一等级的升级片段；一级和独立效果不泛绿。
+static func description_bbcode(series_id: String, level: int) -> String:
+	var numeric: String = _numeric_description(series_id, level)
+	if not numeric.is_empty():
+		return numeric
+	var text: String = description_of(series_id, level)
+	var previous: String = ""
+	for value: Variant in levels_of(series_id):
+		if int(value) >= level:
+			break
+		previous = description_of(series_id, int(value))
+	return _colored_description(text, _upgrade_colors(text, previous))
+
+## 优先用标题识别同文案的不同角色系列；附加的商店警示保持普通文字色。
+static func format_description_text(text: String, effect_title: String = "") -> String:
 	var matched: Dictionary = {}
 	var matched_length: int = 0
 	for target_id: Variant in all_effect_ids():
 		var row: Dictionary = effect_row(str(target_id))
 		var description: String = str(row.get("description", ""))
-		if description.length() > matched_length and text.begins_with(description):
+		if description.is_empty() or not text.begins_with(description):
+			continue
+		if not effect_title.is_empty() and effect_title != effect_label(str(target_id)) and effect_title != str(row.get("display", "")):
+			continue
+		if effect_title == effect_label(str(target_id)):
+			matched = row
+			matched_length = description.length()
+			break
+		if description.length() > matched_length:
 			matched = row
 			matched_length = description.length()
 	if matched.is_empty():

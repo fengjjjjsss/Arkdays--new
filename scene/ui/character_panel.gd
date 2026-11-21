@@ -390,7 +390,7 @@ func _rebuild_effects(box: VBoxContainer, role: String) -> void:
 		MenuStyle.mark_paper_rarity(button, color)
 		button.pressed.connect(show_effect_detail.bind(series_id, level))
 		box.add_child(button)
-		detail_ui.call("attach", _panel, button, button.text, EffectCatalog.description_of(series_id, level), color)
+		detail_ui.call("attach", _panel, button, EffectCatalog.level_label(series_id, level), EffectCatalog.description_of(series_id, level), color)
 	if fallback_count > 0:
 		var fallback: Button = Button.new()
 		fallback.text = "微量成长 ×%d" % fallback_count

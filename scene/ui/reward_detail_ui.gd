@@ -80,7 +80,7 @@ static func _show(host: Control, target: Control, title: String, description: St
 		flavor_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		body.add_child(flavor_label)
 	var text: RichTextLabel = popup.get_node("Body/Text") as RichTextLabel
-	text.text = "[color=#%s]%s[/color]\n\n%s" % [color.to_html(false), EffectCatalog.escape_bbcode(title), EffectCatalog.format_description_text(description)]
+	text.text = "[color=#%s]%s[/color]\n\n%s" % [color.to_html(false), EffectCatalog.escape_bbcode(title), EffectCatalog.format_description_text(description, title)]
 	text.add_theme_color_override("default_color", MenuStyle.PAPER_FACE)
 	var flavor_node: Label = popup.get_node("Body/Flavor") as Label
 	flavor_node.text = flavor.strip_edges()
