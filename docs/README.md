@@ -2,6 +2,8 @@
 
 日常维护只保留十一份主文档（本索引与下表十份专题）；玩家入口是根目录[README](../README.md)，工作约定是[AGENTS](../AGENTS.md)，阶段变化见[更新记录](../CHANGELOG.md)。
 
+原创程序代码的 [Zlib 许可证全文](LICENSE)及其[适用范围](../README.md#开源协议与二次开发)供复用和分发时查阅。
+
 | 要改什么 | 唯一入口 | 如何生效 |
 |---|---|---|
 | 角色效果 | [效果表](effects.md) | 改表，再运行 `python _tools/data/build_effects_json.py` |
