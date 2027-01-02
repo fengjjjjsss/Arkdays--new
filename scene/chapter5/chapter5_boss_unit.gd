@@ -3,7 +3,8 @@ extends Chapter4Unit
 class_name Chapter5BossUnit
 
 var boss: Enemy = null ## 真实Boss实体，独立生命不与护卫共享。
-var orbit_angle: float = 0.0 ## 十二猎犬持续环绕德克萨斯的相位。
+var command: Node2D ## 集团技调度，不挂入单人空降编制。
+var orbit_angle: float = 0.0 ## 精英猎犬持续环绕德克萨斯的相位。
 var _hound_slots: Dictionary = {} ## 稳定猎犬槽位，不因伤亡重排。
 var _owned_effects: Array[Node2D] = [] ## 放在房间世界空间的来源技能。
 var _guard_base_speeds: Dictionary = {} ## 护卫实例ID -> 原始移速；配置已复制为实例独有，首领阵亡后恢复。
@@ -59,6 +60,16 @@ func _ready() -> void:
 			actor.config = data
 			actor.actor_data = data
 	_place_members_clear()
+	if RunMode.is_battle() and template_id.begins_with("c5_boss_"):
+		command = preload("res://scene/chapter5/group_command.gd").new()
+		add_child(command)
+		command.call("setup", self, boss_id.trim_prefix("enemy_"))
+
+## 只有真正参与齐射的成员暂缓普通武器。
+func attack_gate(actor: Enemy) -> int:
+	if actor.has_meta(&"group_cease"):
+		return 0
+	return super.attack_gate(actor)
 
 ## 外部检查阵型也不会解析Boss为Chapter4ActorConfig；Boss槽恒为编队中心。
 func formation_offsets() -> Array[Vector2]:
@@ -115,12 +126,14 @@ func _restore_guard_speed() -> void:
 
 ## 活着的德克萨斯身边猎犬使用独立移动目标，攻击仍保留原生近身自卫。
 func is_mission_actor(actor: Node) -> bool:
-	return _orbiting_hound(actor) or super.is_mission_actor(actor)
+	return actor.has_meta(&"group_slot") or _orbiting_hound(actor) or super.is_mission_actor(actor)
 
-## 十二个稳定旋转槽持续跟随Boss，靠原生导航与碰撞走过去，不瞬移。
+## 按编制实际猎犬数均分的稳定旋转槽持续跟随Boss，靠原生导航与碰撞走过去，不瞬移。
 func mission_goal(actor: Node) -> Vector2:
+	if actor.has_meta(&"group_slot"):
+		return actor.get_meta(&"group_slot")
 	if _orbiting_hound(actor):
-		var angle: float = orbit_angle + TAU * float(_hound_slots[actor.get_instance_id()]) / 12.0
+		var angle: float = orbit_angle + TAU * float(_hound_slots[actor.get_instance_id()]) / (float(_hound_slots.size()) if command != null else 12.0)
 		return boss.global_position + Vector2.from_angle(angle) * 64.0
 	return super.mission_goal(actor)
 

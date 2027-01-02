@@ -10,6 +10,7 @@ var duel_tier: int = 0 ## 当前主控直接挑战所选对手。
 var event_loot: Chapter4LootUI = null ## 复用现有搜刮面板。
 var key: String = "" ## 同一房间跨重试身份。
 var props: Array[Dictionary] = [] ## 实物、动作与关联效果。
+var _objective: Control ## 擂台计时和场上目标，仅在战斗中绘制。
 var prompt: Label = null ## 屏幕上方提示，不拦截移动或鼠标。
 var pending_action: String = "" ## 二次确认动作，走开即取消。
 var pending_left: float = 0.0 ## 保留提示计时，站在原处阅读不取消选择。
@@ -45,6 +46,12 @@ func setup(target: Node2D) -> void:
 	hints.layer = 12
 	add_child(hints)
 	hints.add_child(prompt)
+	_objective = Control.new()
+	_objective.name = "EventObjective"
+	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_objective.draw.connect(_draw_objective)
+	_objective.hide()
+	hints.add_child(_objective)
 	event_loot = room.get_node_or_null("Chapter4LootUI") as Chapter4LootUI
 	if event_loot == null:
 		event_loot = Chapter4LootUI.new()
@@ -65,6 +72,7 @@ func setup(target: Node2D) -> void:
 		_resume_combat.call_deferred()
 		return
 	_separate_exits()
+	preload("res://scene/events/field_stall_art.gd").stage(room, kind)
 	_build()
 	if bool(EVENTS.state(key)["resolved"]) or kind in ["workshop","lottery","exchange","duel"]:
 		room.call_deferred("_on_room_completed","event")
@@ -89,8 +97,8 @@ func _build() -> void:
 		_prop("npc",Vector2(212,67),"急躁的小兵","danger")
 		if str(EVENTS.state(key)["last_notice"]).is_empty():
 			EVENTS.state(key)["last_notice"] = "走近小兵，按 E / Enter 交互"
-		_prop("crate",Vector2(113,72),"物资箱","")
-		_prop("crate",Vector2(175,72),"战术地图","")
+		_prop("cargo",Vector2(113,72),"物资箱","")
+		_prop("plans",Vector2(175,72),"战术地图","")
 	elif kind == "workshop":
 		_prop("bench",Vector2(76,66),"工匠的工作台 · %d锭" % int(EVENTS.config()["workshop"]["wash_price"]),"wash_open")
 		_prop("machine",Vector2(212,66),"旧式校准仪","restructure")
@@ -113,6 +121,11 @@ func _prop(style: String, at: Vector2, text: String, action: String) -> void:
 	object.position = at
 	object.set("kind",style)
 	object.set("caption",text)
+	object.set("choice",action)
+	if style == "machine":
+		object.set("spent",bool(EVENTS.state(key)["restructured"]))
+	elif style in ["drink","wish"]:
+		object.set("spent",bool(EVENTS.state(key)["resolved"]))
 	add_child(object)
 	_decorate_choice(object,action)
 	props.append({"node":object,"action":action,"text":text})
@@ -140,12 +153,41 @@ func interaction_target() -> Dictionary:
 			result = entry
 	return result
 
+## 擂台表盘每五秒留刻度，最后五秒收紧变色。伏击和内讧按真实存活人数逐个熄灭准星。
+func _draw_objective() -> void:
+	var ink: Color = Color("#121b26ec")
+	var gold: Color = Color("#ffd685")
+	if str(combat.get("mode")) == "duel":
+		var limit: float = maxf(1.0, float(combat.get("time_limit")))
+		var left: float = float(combat.get("seconds_left"))
+		var hand: float = -PI * 0.5 + TAU * clampf(left / limit, 0.0, 1.0)
+		var tint: Color = Color("#ff7257") if left <= 5.0 else gold
+		_objective.draw_circle(Vector2.ZERO, 20.0, ink)
+		_objective.draw_arc(Vector2.ZERO, 15.0, -PI * 0.5, hand, 48, tint, 3.0)
+		for i: int in range(0, int(limit), 5):
+			var ray: Vector2 = Vector2.UP.rotated(TAU * i / limit)
+			_objective.draw_line(ray * 13.0, ray * 18.0, Color.WHITE, 2.0)
+		_objective.draw_line(Vector2.ZERO, Vector2.from_angle(hand) * 11.0, tint, 2.0)
+		_objective.draw_circle(Vector2.ZERO, 2.0, Color.WHITE)
+		return
+	var count: int = (combat.get("enemies") as Array).size()
+	for i: int in range(count):
+		var at: Vector2 = Vector2(18.0 * (i - (count - 1) * 0.5), 0)
+		var live: bool = i < int(combat.get("remaining"))
+		_objective.draw_circle(at, 9.0, ink)
+		_objective.draw_arc(at, 6.0, 0, TAU, 12, Color("#ff7755") if live else Color("#485463"), 2.0)
+		if live:
+			_objective.draw_circle(at, 2.0, gold)
+
 ## 时钟不暂停角色移动；抽奖动作短暂上锁，不吃长按输入。
 func _process(delta: float) -> void:
 	if room == null:
 		return
-	if combat_is_active():
-		prompt.text = "剩余 %.1f 秒" % float(combat.get("seconds_left")) if kind == "duel" else "击败场上的敌人"
+	_objective.visible = combat_is_active()
+	if _objective.visible:
+		prompt.text = ""
+		_objective.position = Vector2(roundf(get_viewport_rect().size.x * 0.5), 38)
+		_objective.queue_redraw()
 		return
 	prompt.size.x = maxf(300.0,get_viewport_rect().size.x-420.0)
 	notice_left = maxf(0.0,notice_left-delta)
@@ -160,7 +202,7 @@ func _process(delta: float) -> void:
 		object.set("active",not target.is_empty() and object == target["node"])
 		object.queue_redraw()
 	if busy_left > 0.0:
-		prompt.text = "齿轮转动……"
+		prompt.text = ""
 	elif notice_left > 0.0:
 		prompt.text = str(EVENTS.state(key)["last_notice"])
 	elif target.is_empty():
@@ -258,6 +300,10 @@ func _execute(action: String) -> void:
 		return
 	elif action == "restructure":
 		success = not (EVENTS.restructure(key) as Dictionary).is_empty()
+		if success:
+			for entry: Dictionary in props:
+				if entry["action"] == "restructure":
+					(entry["node"] as Node).set("spent",true)
 	elif action.begins_with("wash:"):
 		var parts: PackedStringArray = action.split(":")
 		success = EVENTS.wash(key,parts[1],parts[2])
@@ -375,13 +421,13 @@ func _build_expansion() -> bool:
 			_prop("crate",Vector2(82,127),"扶她起来","rescue")
 			_prop("crate",Vector2(207,127),"转身离开","decline")
 	elif kind == "drink":
-		_prop("machine",Vector2(144,60),"饮料机","")
+		_prop("drink",Vector2(144,60),"饮料机","")
 		if not resolved:
 			var drinks: Array[String] = ["加量特饮","温热汤罐","护盾气泡水"]
 			for index: int in range(3):
 				_prop("crate",Vector2(72+index*72,119),drinks[index],"drink:%d" % index)
 	elif kind == "scout":
-		_prop("bench",Vector2(144,62),"侦察路线图","")
+		_prop("map",Vector2(144,62),"侦察路线图","")
 		if not resolved:
 			var roles: Array[String] = _scout_roles()
 			var slots: float = float(roles.size()+1)
@@ -627,7 +673,7 @@ func _opponent_art(object: Node2D, enemy_key: String) -> void:
 	object.set("icon",atlas)
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = atlas
-	sprite.position = Vector2(0,-19)
+	sprite.position = Vector2(0,-21)
 	sprite.scale = Vector2.ONE * minf(38.0/maxf(1.0,float(used.size.x)),30.0/maxf(1.0,float(used.size.y)))
 	object.add_child(sprite)
 
@@ -670,20 +716,10 @@ func _decorate_choice(object: Node2D, action: String) -> void:
 	elif action in ["rescue","infight_leave"]:
 		var medical: PickupConfig = preload("res://resources/pickups/pickup_medkit.tres")
 		textures.append(medical.icon_texture)
-	elif action in ["draw","blood"]:
+	elif action == "blood":
 		textures.append(preload("res://resources/texture/rewards/originium_ingot.png"))
-	elif action in ["decline","infight_fight"]:
+	elif action == "infight_fight":
 		textures.append(preload("res://resources/texture/collectibles/c002.tres"))
-	elif action.begins_with("drink:"):
-		var index: int = int(action.get_slice(":",1))
-		var medical: PickupConfig = preload("res://resources/pickups/pickup_medkit.tres")
-		var shield: PickupConfig = preload("res://resources/pickups/pickup_shield.tres")
-		if index == 0:
-			textures.append(preload("res://resources/texture/heart.png"))
-		elif index == 1:
-			textures.append(medical.icon_texture)
-		else:
-			textures.append(shield.icon_texture)
 	elif action.begins_with("scout:"):
 		textures.append((preload("res://scene/ui/squad_portraits.gd") as Script).call("for_role",action.get_slice(":",1)) as Texture2D)
 	elif action == "centurion:pledge":

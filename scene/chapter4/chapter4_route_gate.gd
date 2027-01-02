@@ -7,12 +7,7 @@ var _title_label: Label = null ## 世界空间标签。
 ## 基础出口建立后添加地图选项标记。
 func _ready() -> void:
 	super._ready()
-	_title_label = Label.new()
-	_title_label.position = Vector2(-70, 22)
-	_title_label.size = Vector2(140, 20)
-	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_override(&"font", preload("res://resources/font/IPix.ttf"))
-	_title_label.add_theme_font_size_override(&"font_size", 10)
+	_title_label = RoomPresentation.route_label()
 	add_child(_title_label)
 	_title_label.text = _option_title
 	_title_label.hide()

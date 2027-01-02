@@ -669,26 +669,9 @@ def props(report):
 
 
 def platform_preview(report):
-    # Editor-only stand-in for TacticalPlatform._draw (32x32, empty): same body, face,
-    # warning ring and free corner marks; the node hides it at runtime and draws itself.
-    size = 32
-    image = np.zeros((size, size, 4), np.uint8)
-    image[:, :] = (0x4d, 0x53, 0x60, 255)
-    face = round(size / 3)
-    image[size - face:, :] = (0x30, 0x34, 0x40, 255)
-    image[1:3, 2:size - 2] = (0x92, 0x97, 0xa0, 255)
-    for y in range(size):
-        for x in range(size):
-            edge = min(x, y, size - 1 - x, size - 1 - y)
-            if edge == 0:
-                image[y, x] = (0x1a, 0x17, 0x12, 255)
-            elif edge <= 5:
-                image[y, x] = (0xe8, 0xc2, 0x5a, 255) if ((x + y) >> 2) % 2 == 0 else (0x2b, 0x24, 0x1d, 255)
-    for cx, cy in ((1, 1), (size - 3, 1), (1, size - 3), (size - 3, size - 3)):
-        image[max(cy - 1, 0):cy + 3, max(cx - 1, 0):cx + 3] = (0x1a, 0x17, 0x12, 255)
-        image[cy:cy + 2, cx:cx + 2] = (0x70, 0xd9, 0xcf, 255)
+    # Generated from the in-game deck by bake_platform_preview.gd.
     path = TEXTURE / 'platform_preview.png'
-    Image.fromarray(image).save(path, optimize=True)
+    size = 32
     report['platform_preview'] = {'path': rel(path), 'size_px': [size, size], 'sha256': sha(path),
                                   'use': 'HighPlatform/EditorPreview Sprite2D, hidden at runtime'}
 

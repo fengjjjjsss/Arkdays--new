@@ -9,6 +9,8 @@ var rules: Dictionary = {} ## 独立事件配置。
 var enemies: Array[Node2D] = [] ## 本次仅清除本场敌人。
 var active: bool = false ## 选择前陈列敌人不发动攻击。
 var mode: String = "" ## duel/infighting/ambush。
+var time_limit: float = 0.0 ## 与真实开战档位共用计时上限。
+var remaining: int = 0 ## 本场存活目标。
 var seconds_left: float = 0.0 ## 仅擂台计时。
 var fighter: Node2D = null ## 参赛角色。
 var party_snapshot: Array[Dictionary] = [] ## 擂台无惩罚恢复代价。
@@ -70,7 +72,8 @@ func start(kind: String, selected_tier: int = 0, role: String = "") -> bool:
 		for exit: Node in room.get("exits"):
 			exit.call("deactivate")
 	if mode == "duel":
-		seconds_left = float(rules["duel"]["tiers"][tier]["seconds"])
+		time_limit = float(rules["duel"]["tiers"][tier]["seconds"])
+		seconds_left = time_limit
 		_spawn(str(rules["duel"]["tiers"][tier]["enemy"]),Vector2(218,85))
 	elif mode == "infighting":
 		prepare_infighting()
@@ -90,6 +93,7 @@ func start(kind: String, selected_tier: int = 0, role: String = "") -> bool:
 			_spawn(str(roster[index]),Vector2(72+(index%4)*80,56+int(index/4)*48))
 	else:
 		return false
+	remaining = enemies.size()
 	active = true
 	return true
 
@@ -179,6 +183,7 @@ func _process(delta: float) -> void:
 	for enemy: Node2D in enemies:
 		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and enemy.get("is_dead") != true and float(enemy.get("current_hp")) > 0.0:
 			alive += 1
+	remaining = alive
 	if alive == 0:
 		finish(true)
 	elif mode == "duel":
@@ -191,6 +196,7 @@ func finish(won: bool) -> void:
 	if not active:
 		return
 	active = false
+	remaining = 0
 	for enemy: Node2D in enemies:
 		if is_instance_valid(enemy):
 			enemy.queue_free()

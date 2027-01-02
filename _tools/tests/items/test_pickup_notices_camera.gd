@@ -70,16 +70,35 @@ func _run() -> void:
 	var pierce: PickupConfig = load("res://resources/pickups/pickup_pierce.tres") as PickupConfig
 	_check(king.apply_pickup(rapid) and float(king.get("attack_override_left")) > 0.0 and _messages.back().contains("360°刀圈（%.1f秒）" % float(king.get("attack_override_left"))), "companion knife circle feedback")
 	_check(king.apply_pickup(pierce) and float(king.get("attack_override_left")) > 0.0 and _messages.back().contains("强化突刺，伤害+1（%.1f秒）" % float(king.get("attack_override_left"))), "companion thrust feedback")
+	var king_timers: Node = ui.get_node("HUD/PickupTimers_" + str(king.get_instance_id()))
+	var textures: Dictionary = king_timers.get("textures")
+	_check(textures.size() == 1 and textures.get(&"attack_override_left") == pierce.icon_texture, "new attack replaces previous timed icon")
 	_check(king.apply_pickup(spiral) and _messages.back().contains("黑雾冲刺＋360°刀圈（6.0秒）"), "companion sprint feedback")
 	_check(skull.apply_pickup(spiral) and _messages.back().contains("三连榴弹／台上自动五枚炮击（6.0秒）"), "skull grenade feedback")
+	_check(textures.size() == 1 and textures.get(&"sprint_time_left") == spiral.icon_texture, "sprint replaces thrust")
+	var w_timers: Control = ui.get_node("HUD/PickupTimers_" + str(w.get_instance_id())) as Control
+	var active: Dictionary = w_timers.get("textures")
+	_check(active.size() == 5 and active.has(&"_regen_time_left"), "only timed pickups remain visible")
+	w.speed_buff_time_left = 0.0
+	w_timers.call("_process", 0.0)
+	_check(active.size() == 4 and not active.has(&"speed_buff_time_left"), "expiry follows actor clock")
+	for clock: StringName in active.keys():
+		w.set(clock, 0.0)
+	w_timers.call("_process", 0.0)
+	_check(not w_timers.visible and not w_timers.is_processing(), "empty timer strip retires")
 	var notice: Label = ui.get("_notice") as Label
 	var queue: Array[String] = ui.get("_notice_queue")
-	_check(notice.text.contains("疾行注射") and queue.size() == 14, "all 15 pickups retained in shared UI")
+	var icons: Array = ui.get("_pickup_icons")
+	_check(notice.text.is_empty() and queue.is_empty(), "pickup effects do not enqueue text")
+	_check(icons.size() == 6 and icons.back().texture == spiral.icon_texture, "burst keeps latest six item icons")
 	ui.call("show_pickup_notice", _messages.back())
-	_check(queue.size() == 14, "same-frame duplicate relay ignored")
+	_check(notice.text.is_empty() and queue.is_empty(), "same-frame duplicate relay ignored")
+	ui.call("show_pickup_notice", "整备完成")
+	ui.call("show_pickup_notice", "萨卡兹们立起了战旗")
+	_check(notice.text == "整备完成" and queue.size() == 1, "story messages retain their own channel")
 	ui.call("_process", 3.1)
-	_check(notice.text.contains("扳机过载") and queue.size() == 13, "queued notice advances instead of overwriting")
-	_check(notice.get_rect().end.y <= (ui.get("_status") as Label).get_rect().position.y, "notice avoids RunStats")
+	_check(notice.text == "萨卡兹们立起了战旗" and queue.is_empty(), "broadcast advances")
+	_check(ui.get_node_or_null("HUD/RunStats") == null, "growth meters removed")
 	var platform: Node2D = get_first_node_in_group(&"tactical_platform") as Node2D
 	skull.global_position = platform.global_position + Vector2(0, 24)
 	_check(skull.request_platform_toggle() and (skull.collision_mask & 16) == 0, "mounted occupant clears tile platform mask")
@@ -101,6 +120,8 @@ func _run() -> void:
 	_check(drop.is_queued_for_deletion() and _messages.size() == before_block + 1, "blocked support becomes collectible")
 	drop.call("_on_body_entered", king)
 	_check(_messages.size() == before_block + 1, "shared pickup claim prevents repeat consumption")
+	await create_timer(0.8).timeout
+	_check(icons.is_empty(), "icon flights finish without waiting on text")
 	for index: int in range(5):
 		var map: Node2D = (load("res://scene/floor1/floor1_%d.tscn" % index) as PackedScene).instantiate() as Node2D
 		var ground: TileMapLayer = map.get_node("GroundTileMapLayer") as TileMapLayer

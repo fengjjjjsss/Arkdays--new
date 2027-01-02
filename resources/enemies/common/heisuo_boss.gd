@@ -22,6 +22,14 @@ const CLONE: Script = preload("res://resources/enemies/common/heisuo_clone.gd")
 @export var clone_wait_seconds: float = 1.0 ## 幻影结束后等待。
 @export var sprite_density: float = 0.65 ## 约36px原画本体缩到24px。
 const TEXTURE_DENSITY: float = 2.6 ## 黑蓑图集相对原160px格的纹素倍率（4纹素/世界像素）；显示时除回。
+var _hunt_left: float = 9.0 ## 与真假虚实错开首次起手。
+var _marked: Player
+var _cut_index: int = 0
+var _cut_hits: int = 0
+var _echoes: Array[Node2D] = []
+var _mirror_slot: int = 0
+var _ink_start: Vector2
+var _mirror_lanes: Array[Vector2] = []
 var battle_started: bool = false
 var action: StringName = &"dormant" ## 动作期间不允许普通隐身。
 var facing: Vector2 = Vector2.DOWN
@@ -61,6 +69,9 @@ func start_battle() -> void:
 	if battle_started or is_dead:
 		return
 	battle_started = true
+	if RunMode.is_battle():
+		_clone_left = 18.0
+		add_to_group(&"chapter3_hazard")
 	action = &"idle"
 	_hud = HUD.new() as CanvasLayer
 	add_child(_hud)
@@ -79,13 +90,17 @@ func _physics_process(delta: float) -> void:
 	status.update(delta)
 	_update_hit_blink(delta)
 	_attack_left = maxf(0.0, _attack_left - delta * get_attack_rate_scale())
-	_clone_left = maxf(0.0, _clone_left - delta * get_attack_rate_scale())
+	_clone_left = maxf(0.0, _clone_left - delta * (1.0 if RunMode.is_battle() else get_attack_rate_scale()))
+	_hunt_left = maxf(0.0, _hunt_left - delta)
 	if action not in [&"vanish", &"hidden", &"appear"]:
 		_stealth_left = maxf(0.0, _stealth_left - delta)
+	if (status.is_stunned() or is_attack_suppressed()) and action in [&"mirror", &"converge", &"hunt", &"fade"]:
+		_cancel_attacks()
+		_finish_attack()
 	if status.is_stunned():
 		animated_sprite.pause()
 		return
-	if not animated_sprite.is_playing() and action != &"hidden":
+	if not animated_sprite.is_playing() and action not in [&"hidden", &"mirror", &"hunt", &"recover"]:
 		animated_sprite.play(animated_sprite.animation, -1.0 if action == &"appear" else 1.0)
 	if is_attack_suppressed() and action in [&"slash", &"thrust", &"clones"]:
 		_cancel_attacks()
@@ -96,13 +111,32 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector2.ZERO
 	var target: Player = _find_player()
 	match action:
+		&"mirror":
+			if _clock >= 2.5:
+				for clone: Node2D in _clones:
+					if is_instance_valid(clone):
+						clone.set("hold", false)
+				action = &"converge"
+				_clock = 0.0
+				_dash_remaining = global_position.distance_to(_clone_center)
+				_pose(&"thrust")
+		&"converge":
+			if _dash_remaining > 0.0:
+				_dash_step(delta)
+			if _dash_remaining <= 0.0 and _clones_finished():
+				_recover(0.8)
+		&"hunt", &"fade":
+			_step_hunt()
+		&"recover":
+			if _clock >= _action_duration:
+				_finish_attack()
 		&"vanish":
 			if _clock >= _action_duration:
 				action = &"hidden"
 				_clock = 0.0
 				animated_sprite.visible = false
 		&"hidden":
-			if _clock >= stealth_seconds or (target != null and _clock >= stealth_early_after and global_position.distance_to(target.global_position) <= slash_radius):
+			if _clock >= (3.0 if _silent() else stealth_seconds) or (target != null and _clock >= stealth_early_after and global_position.distance_to(target.global_position) <= slash_radius):
 				_begin_appear(true)
 			else:
 				_move(target, delta, false)
@@ -124,6 +158,8 @@ func _physics_process(delta: float) -> void:
 				_finish_attack()
 		&"thrust":
 			if _clock >= windup_seconds and _dash_remaining > 0.0:
+				if not _hit_done:
+					_hit_done = true
 				_dash_step(delta)
 			if _clock >= _action_duration and _dash_remaining <= 0.0:
 				_finish_attack()
@@ -144,7 +180,12 @@ func _physics_process(delta: float) -> void:
 				return
 			facing = global_position.direction_to(target.global_position)
 			if not is_attack_suppressed() and _clone_left <= 0.0:
-				_begin_clones(target.global_position)
+				if RunMode.is_battle():
+					_begin_mirror(target)
+				else:
+					_begin_clones(target.global_position)
+			elif RunMode.is_battle() and not is_attack_suppressed() and _hunt_left <= 0.0:
+				_begin_hunt(target)
 			elif _stealth_left <= 0.0:
 				_begin_vanish(false)
 			elif not is_attack_suppressed() and _attack_left <= 0.0 and global_position.distance_to(target.global_position) <= thrust_length:
@@ -189,6 +230,8 @@ func _move(target: Player, delta: float, animate: bool) -> void:
 func _begin_vanish(force: bool = false) -> void:
 	if is_dead or action not in [&"idle", &"clone_wait"] or (not force and _stealth_left > 0.0):
 		return
+	if _silent():
+		_leave_echo()
 	action = &"vanish"
 	_clock = 0.0
 	velocity = Vector2.ZERO
@@ -207,7 +250,7 @@ func _begin_appear(attack_after: bool) -> void:
 
 ## 隐身转换期间也无敌；保留通用隐匿契约供队友AI判断。
 func is_stealthed() -> bool:
-	return action in [&"dormant", &"vanish", &"hidden", &"appear"] or super.is_stealthed()
+	return action in [&"dormant", &"vanish", &"hidden", &"appear", &"fade"] or super.is_stealthed()
 
 ## 黑蓑隐身由动作与 visible 控制；消散/出现动画期间保持原来的淡影，不随普通敌人完全隐形。
 func stealth_alpha() -> float:
@@ -222,6 +265,10 @@ func _take_damage(amount: float, source: Player = null, damage_kind: StringName 
 	if is_dead or is_stealthed():
 		return
 	super._take_damage(amount, source, damage_kind, ignore_defense, defense_scale)
+	if not is_dead and action == &"mirror" and amount > 0.0:
+		_cancel_attacks()
+		_finish_attack()
+		status.apply_stun(2.0 / ActorStatus.BOSS_STUN_SCALE if status.is_boss else 2.0)
 	if is_instance_valid(_hud):
 		_hud.call("refresh")
 
@@ -277,7 +324,7 @@ func _dash_step(delta: float) -> void:
 func _sweep_targets(start: Vector2, finish: Vector2, width: float, damage: float, hits: Dictionary) -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"player"):
 		var player: Player = node as Player
-		if player == null or player.current_hp <= 0.0 or hits.has(player.get_instance_id()):
+		if player == null or player.current_hp <= 0.0 or (RunMode.is_battle() and PLATFORM_WATCH.elevated(player)) or hits.has(player.get_instance_id()):
 			continue
 		var travel: Vector2 = finish - start
 		var along: float = (player.global_position - start).dot(travel.normalized())
@@ -336,13 +383,17 @@ func _pose(kind: StringName, reverse: bool = false) -> void:
 	var suffix: String = "side" if absf(facing.x) > absf(facing.y) else "back" if facing.y < 0.0 else "front"
 	var animation: StringName = StringName(str(kind) + "_" + suffix)
 	animated_sprite.flip_h = suffix == "side" and facing.x < 0.0
-	if kind == &"move" and animated_sprite.animation == animation and animated_sprite.is_playing():
-		return
-	animated_sprite.play(animation, -1.0 if reverse else 1.0, reverse)
+	if kind == &"move":
+		_play_directional_move(animation)
+	else:
+		animated_sprite.play(animation, -1.0 if reverse else 1.0, reverse)
 	_action_duration = float(animated_sprite.sprite_frames.get_frame_count(animation)) / animated_sprite.sprite_frames.get_animation_speed(animation)
 
 ## 实际提示跟起手锁定方向，分身显示四条中心汇聚带。
 func _draw() -> void:
+	if action in [&"mirror", &"hunt", &"fade", &"converge"]:
+		_draw_ambush()
+		return
 	if action not in [&"slash", &"thrust", &"clones"] or _clock >= windup_seconds:
 		return
 	var color: Color = Color(0.9, 0.2, 0.25, 0.25)
@@ -365,6 +416,11 @@ func _draw() -> void:
 
 ## 中断与死亡清除幻影，不能留下异步伤害队列。
 func _cancel_attacks() -> void:
+	_unmark()
+	for echo: Node2D in _echoes:
+		if is_instance_valid(echo):
+			echo.queue_free()
+	_echoes.clear()
 	_dash_remaining = 0.0
 	_hit_done = true
 	for clone: Node2D in _clones:
@@ -400,3 +456,186 @@ func _on_animation_finished() -> void:
 func _exit_tree() -> void:
 	_platform_watch.call("reset")
 	_cancel_attacks()
+
+## 低血量缩短完全隐身，只在进入隐身时留下有限幻影。
+func _silent() -> bool:
+	return RunMode.is_battle() and current_hp <= float(max_hp) * 0.3
+
+## 旧影在原地短暂停顿后按消失前的朝向直刺。
+func _leave_echo() -> void:
+	for index: int in range(_echoes.size() - 1, -1, -1):
+		if not is_instance_valid(_echoes[index]):
+			_echoes.remove_at(index)
+	if _echoes.size() >= 2:
+		var oldest: Node2D = _echoes.pop_front()
+		oldest.set("finished", true)
+		oldest.queue_free()
+	var direction: Vector2 = cardinal_direction(facing)
+	var end: Vector2 = global_position + direction * _clear_distance(global_position, direction, 96.0)
+	var echo: Node2D = CLONE.new()
+	get_parent().add_child(echo)
+	echo.call("setup", self, global_position, end, direction)
+	echo.set("damage_override", 1.0)
+	echo.set("wait_left", 0.55)
+	_echoes.append(echo)
+
+## 四个方位随机指定一位真身，所有假身和真身共用同一命中记录。
+func _begin_mirror(victim: Player) -> void:
+	_clone_left = 18.0
+	_clone_center = victim.global_position
+	_ink_start = global_position
+	_clock = 0.0
+	action = &"mirror"
+	_dash_hits.clear()
+	_clones.clear()
+	_mirror_lanes.clear()
+	_mirror_slot = CombatRules.rng().randi_range(0, 3)
+	for i: int in range(4):
+		var direction: Vector2 = Vector2.RIGHT.rotated(i * PI * 0.5).round()
+		var distance: float = _clear_distance(_clone_center, direction, thrust_length)
+		var point: Vector2 = _clone_center + direction * distance
+		_mirror_lanes.append(point)
+		if i == _mirror_slot:
+			global_position = point
+			facing = -direction
+			_pose(&"thrust")
+			animated_sprite.frame = 1
+			animated_sprite.pause()
+		else:
+			var clone: Node2D = CLONE.new()
+			get_parent().add_child(clone)
+			clone.call("setup", self, point, _clone_center, -direction)
+			clone.call("mirror", _dash_hits)
+			_clones.append(clone)
+	queue_redraw()
+
+## 同一队员连续被点名三段，失效不转移给另一人。
+func _begin_hunt(victim: Player) -> void:
+	_hunt_left = 18.0
+	_marked = victim
+	_cut_index = 0
+	_cut_hits = 0
+	set_meta(&"battle_mark_id", victim.get_instance_id())
+	add_to_group(&"battle_warning")
+	_hide_between_cuts()
+
+## 短暂消失后从下一方位重新显形，每一刀留满七成秒预警。
+func _hide_between_cuts() -> void:
+	if _silent():
+		_leave_echo()
+	action = &"fade"
+	collision_layer = 0
+	animated_sprite.visible = false
+	_clock = 0.0
+
+## 仅解除本招隐身，不能误清普通隐身的碰撞状态。
+func _unmark() -> void:
+	if is_in_group(&"battle_warning"):
+		remove_from_group(&"battle_warning")
+		remove_meta(&"battle_mark_id")
+	_marked = null
+	if action == &"fade":
+		animated_sprite.visible = true
+		collision_layer = _saved_layer
+
+## 正面、侧面与背面以每段刚显形时的朝向锁定。
+func _step_hunt() -> void:
+	if not is_instance_valid(_marked) or _marked.current_hp <= 0.0 or not _can_target(_marked):
+		_recover(0.7)
+		return
+	if action == &"fade":
+		if _clock < 0.3:
+			return
+		var front: Vector2 = {&"left":Vector2.LEFT, &"right":Vector2.RIGHT, &"up":Vector2.UP, &"down":Vector2.DOWN}.get(_marked.facing_suffix, Vector2.DOWN)
+		var side: Vector2 = -front if _cut_index == 0 else front.orthogonal() if _cut_index == 1 else front
+		var distance: float = _clear_distance(_marked.global_position, side, 40.0)
+		global_position = _marked.global_position + side * distance
+		facing = -side
+		animated_sprite.visible = true
+		collision_layer = _saved_layer
+		action = &"hunt"
+		_clock = 0.0
+		_pose(&"thrust" if _cut_index == 0 else &"slash")
+		animated_sprite.frame = 1
+		animated_sprite.pause()
+		return
+	if _clock < 0.7:
+		return
+	if _cut_index == 0:
+		SLASH_FX.spawn_thrust(self, facing, 80.0)
+	else:
+		SLASH_FX.spawn(self, facing, 64.0, SLASH_FX.SILVER)
+	var offset: Vector2 = _marked.global_position - global_position
+	if _cut_contains(offset) and _clear_distance(global_position, offset.normalized(), offset.length()) >= offset.length() - 1.0:
+		_marked.receive_attack(resolve_outgoing_damage(3.0 if _cut_index == 2 else 2.0), &"melee", self)
+		_cut_hits += 1
+	_cut_index += 1
+	if _cut_index == 3:
+		_recover(2.0 if _cut_hits == 0 else 0.8)
+	elif _cut_index == 2 and _cut_hits == 0:
+		_recover(2.0)
+	else:
+		_hide_between_cuts()
+
+## 背刺窄直线，侧斩和正劈为前半圆。
+func _cut_contains(offset: Vector2) -> bool:
+	var forward: float = facing.dot(offset)
+	if _cut_index == 0:
+		return forward >= 0.0 and forward <= 80.0 and absf(facing.cross(offset)) <= 18.0
+	return forward >= 0.0 and offset.length() <= 64.0
+
+## 收招期间正常受击，不能立刻隐身。
+func _recover(seconds: float) -> void:
+	_unmark()
+	action = &"recover"
+	_clock = 0.0
+	_pose(&"move")
+	animated_sprite.pause()
+	_action_duration = seconds
+	queue_redraw()
+
+## 只暴露实际会造成伤害的落点与通道。
+func ai_danger_at(point: Vector2, motion: Vector2, horizon: float) -> float:
+	if is_dead:
+		return 0.0
+	for probe: Vector2 in [point, point + motion * horizon]:
+		if action == &"hunt" and _cut_contains(probe - global_position):
+			return 1.0
+		if action in [&"mirror", &"converge"]:
+			for lane: Vector2 in _mirror_lanes:
+				if probe.distance_to(Geometry2D.get_closest_point_to_segment(probe, lane, _clone_center)) <= thrust_width * 0.5:
+					return 1.0
+	return 0.0
+
+## 真身有落墨、脚影与周期刀闪，假身只保留相同蓄力姿势。
+func _draw_ambush() -> void:
+	var warning: Color = Color(1.0, 0.2, 0.18, 0.24)
+	if action == &"mirror":
+		for lane: Vector2 in _mirror_lanes:
+			draw_line(to_local(lane), to_local(_clone_center), warning, thrust_width)
+			draw_line(to_local(lane), to_local(_clone_center), Color(1.0, 0.7, 0.45, 0.7), 1.0)
+		var ink: Color = Color(0.03, 0.05, 0.09, 0.82)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.32))
+		draw_circle(Vector2.ZERO, 15.0, ink)
+		draw_set_transform(Vector2.ZERO)
+		for i: int in range(1, 10):
+			var dot_position: Vector2 = to_local(_ink_start).limit_length(65.0) * i * 0.1
+			draw_circle(dot_position + facing.orthogonal() * sin(i * 3.7) * 4.0, 1.0 + i % 3, ink)
+		var glint: float = pow(maxf(0.0, cos(_clock * 9.0)), 6.0)
+		var edge: Vector2 = facing * 15.0 + Vector2.UP * 13.0
+		draw_line(edge - Vector2(7, 0) * glint, edge + Vector2(7, 0) * glint, Color.WHITE, 1.5)
+		draw_line(edge - Vector2(0, 5) * glint, edge + Vector2(0, 5) * glint, Color.WHITE, 1.5)
+	elif action == &"hunt":
+		if _cut_index == 0:
+			draw_line(Vector2.ZERO, facing * 80.0, warning, 36.0)
+		else:
+			var fan: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
+			for i: int in range(25):
+				fan.append(facing.rotated(PI * (i / 24.0 - 0.5)) * 64.0)
+			draw_colored_polygon(fan, warning)
+		draw_arc(Vector2.ZERO, 24.0, -PI * 0.5, TAU * _clock / 0.7 - PI * 0.5, 32, Color("#ffe4bb"), 2.0)
+	if is_instance_valid(_marked):
+		var mark: Vector2 = to_local(_marked.global_position) + Vector2.UP * 34.0
+		for i: int in range(3 - _cut_index):
+			var p: Vector2 = mark + Vector2(i * 5 - 5, 0)
+			draw_line(p, p + Vector2(3, -7), Color("#ff735c"), 2.0)

@@ -95,6 +95,7 @@ func configure_role(_role: String) -> void:
 		_skull_visual.call("set_phase", 1)
 	if _skull_slash == null:
 		_skull_slash = load("res://scene/effects/skull_slash_visual.gd").new() as Node2D
+		_skull_slash.set("weapon_visual", _skull_visual)
 		add_child(_skull_slash)
 		_skull_slash.call("set_slash", -1.0, Vector2.RIGHT, melee_range)
 	if _reticle == null:
@@ -904,7 +905,16 @@ func _fire_bullets(base_direction: Vector2) -> bool:
 	else:
 		for angle: float in [-8.0, 0.0, 8.0]:
 			_emit_gun_bullet(aim.rotated(deg_to_rad(angle)))
+	## 散射共用一个炮口，连射的后续弹在各自发射帧补闪。
+	_update_skull_pose(aim)
+	_show_gun_flash(aim)
 	return true
+
+
+## 使用本次瞄准姿势的真实炮口，台上偏移也由绘制节点一并换算。
+func _show_gun_flash(direction: Vector2) -> void:
+	var muzzle: Vector2 = _skull_visual.get("weapon_muzzle_point")
+	COMBAT_FEEDBACK.release(self, direction, 0, true, false, _skull_visual.to_global(muzzle), COMBAT_FEEDBACK.Weapon.CANNON)
 
 ## 五连发每0.04秒实际生成一枚，锁定本轮方向；不逐弹重新吸附。
 func _update_burst(delta: float) -> void:
@@ -915,7 +925,12 @@ func _update_burst(delta: float) -> void:
 		return
 	_burst_wait -= delta
 	while _burst_wait <= 0.0 and not _burst_directions.is_empty():
-		_emit_gun_bullet(_burst_directions.pop_front())
+		var burst_direction: Vector2 = _burst_directions.pop_front()
+		_emit_gun_bullet(burst_direction)
+		## 连射尚未结束时保持抬枪，最后一发之后再平滑收回。
+		_gun_pose_left = maxf(_gun_pose_left, 0.105)
+		_update_skull_pose(burst_direction)
+		_show_gun_flash(burst_direction)
 		_burst_wait += _burst_gap
 
 ## 发弹绕开父类再次八向吸附，保留±8度及小集束偏移。
@@ -1191,7 +1206,7 @@ func _update_skull_pose(shoot_input: Vector2 = Vector2.ZERO) -> void:
 	_skull_visual.position.y = -4.0 if is_elevated else 0.0
 	## 迷彩闪避与隐匿：半透明
 	_skull_visual.modulate.a = 0.45 if _camouflage_flash_left > 0.0 else (STEALTH_BODY_ALPHA if status.is_stealthed() and not is_downed else 1.0)
-	_skull_visual.set("melee_active", _attack_elapsed >= 0.0)
+	_skull_visual.set("melee_time", _attack_elapsed)
 	_skull_visual.call("set_action", action, progress, gun_direction)
 	var slash_progress: float = -1.0
 	if not is_downed and not is_elevated and _attack_elapsed >= 0.12 and _attack_elapsed <= 0.34:

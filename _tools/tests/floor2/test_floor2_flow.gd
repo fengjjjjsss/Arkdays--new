@@ -439,15 +439,12 @@ func _test_permanent_layer() -> void:
 func _check_room_theme() -> void:
 	var ui: Node = current_scene.get_node("UI")
 	var hud_font: Font = (ui.get("_wave_label") as Label).get_theme_font("font")
-	# 属性栏与拾取反馈已统一到 ui.gd 的 HUD 之下（不再是 UI CanvasLayer 的直挂子节点），
-	# 因此按名字递归查找。
-	var status: Label = ui.find_child("RunStats", true, false) as Label
+	var status: Control = ui.find_child("RunStats", true, false) as Control
 	var notice: Label = ui.find_child("PickupNotice", true, false) as Label
-	_expect(status != null, "shared HUD has RunStats label")
+	_expect(status == null, "shared HUD omits RunStats meters")
 	_expect(notice != null, "shared HUD has PickupNotice label")
-	if status == null or notice == null:
+	if notice == null:
 		return
-	_expect(status.get_theme_font("font") == hud_font and status.get_theme_font_size("font_size") == 16, "stats uses actual first-floor font and size")
 	_expect(notice.get_theme_font("font") == hud_font, "pickup text uses first-floor font")
 	_expect(hud_font.has_char("伤".unicode_at(0)) and hud_font.has_char("盾".unicode_at(0)), "pixel font supports displayed Chinese glyphs")
 	var panel: Control = ui.get_node_or_null("RewardChoices") as Control

@@ -47,7 +47,7 @@
     "packing": "_tools/assets/pack_squad_portrait.gd: copy exact approved PNG bytes; NO 24x24 resampling; scene/ui/squad_portraits.gd only trims transparent bounds and UI scales proportionally",
     "design": "W-like coarse pixels; more bangs, outer eye whites only, pupils widened inward, narrow eye distance and cheeks, mask raised one logical row; hood covers more upper hair",
     "previous_accepted_source": "art_source/references/squad/kingslayer_portrait_eye_edit.png",
-    "skull": "Upper 55% of skull_standing.png, derived from the supplied front standing reference",
+    "skull": "Upper 55% of skull_standing.png, from the five o’clock idle body in the shared Skullshatterer atlas",
     "approved_image": "exec-57a0608d-d047-4e8a-9c58-d89738e9acd3.png",
     "latest_edit": "exec-6ab2c614-b40c-45b0-a5c2-d681d201f8ae.png",
     "latest_adjustment": "User requested forehead hair parting lower by one logical pixel and right chin one additional logical pixel; baseline approved_image retained separately"

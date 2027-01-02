@@ -1,12 +1,12 @@
 ## ===== 视野外指示：敌人与已开启出口在屏幕边缘显示扁三角箭头 =====
 ## 挂在小队HUD画布下；每帧把世界坐标换算到屏幕，只指示画面外的目标。
-## 敌人按方向分桶、同方向只画最近一个，避免边缘堆成一排；出口单独绘制并带呼吸。
+## 敌人按方向分桶、同方向优先Boss、精英，再比较距离，避免边缘堆成一排；出口单独绘制并带呼吸。
 extends Control
 
 ## ===== 尺寸与配色 =====
 const EDGE_MARGIN: float = 10.0 ## 箭头中心距屏幕边缘的内缩距离。
 const ONSCREEN_MARGIN: float = 4.0 ## 目标进入画面内该距离即不再指示。
-const ENEMY_SIZE: Vector2 = Vector2(14.0, 6.0) ## 敌人箭头：底边宽 × 高（扁三角）。
+const ENEMY_SIZE: Vector2 = Vector2(11.0, 5.0) ## 敌人箭头：底边宽 × 高（扁三角）。
 const EXIT_SIZE: Vector2 = Vector2(20.0, 8.0) ## 出口箭头略大，清场后便于找路。
 const ENEMY_COLOR: Color = Color(1.0, 0.36, 0.3, 0.85) ## 敌人箭头填充色。
 const EXIT_COLOR: Color = Color(0.72, 1.0, 0.9, 0.95) ## 出口箭头填充色，与出口荧光同色系。
@@ -46,7 +46,7 @@ func refresh() -> void:
 	var nearest: Dictionary = {}
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Node2D = node as Node2D
-		if enemy == null or not enemy.is_visible_in_tree() or enemy.get("is_dead") == true or enemy.is_in_group(&"offscreen_alert"):
+		if enemy == null or not enemy.is_visible_in_tree() or enemy.get("is_dead") == true or enemy.is_in_group(&"offscreen_alert") or enemy.is_in_group(&"battle_warning"):
 			continue
 		if enemy.has_method("is_stealthed") and bool(enemy.call("is_stealthed")):
 			continue
@@ -56,13 +56,23 @@ func refresh() -> void:
 		var offset: Vector2 = point - center
 		var bucket: int = int(floorf(fposmod(offset.angle(), TAU) / TAU * float(ENEMY_BUCKETS))) % ENEMY_BUCKETS
 		var distance: float = offset.length_squared()
-		if not nearest.has(bucket) or distance < float((nearest[bucket] as Dictionary)["distance"]):
-			nearest[bucket] = {"distance": distance, "offset": offset}
-	for bucket: Variant in nearest:
-		marks.append(_mark(center, viewport_size, (nearest[bucket] as Dictionary)["offset"] as Vector2, false))
-	for node: Node in get_tree().get_nodes_in_group(&"offscreen_alert"):
+		var config: EnemyConfig = enemy.get("config") as EnemyConfig
+		var boss: bool = enemy.has_method("receive_boss_damage") or (config != null and config.enemy_type == EnemyConfig.EnemyType.BOSS)
+		var rank: int = 2 if boss else (1 if enemy.get("is_elite") == true else 0)
+		var prior: Dictionary = nearest.get(bucket, {})
+		if prior.is_empty() or rank > int(prior.rank) or (rank == int(prior.rank) and distance < float(prior.distance)):
+			nearest[bucket] = {"distance": distance, "offset": offset, "rank": rank}
+	for target: Dictionary in nearest.values():
+		var mark: Dictionary = _mark(center, viewport_size, target.offset, false)
+		mark["rank"] = target.rank
+		marks.append(mark)
+	var warned: Dictionary = {}
+	for node: Node in get_tree().get_nodes_in_group(&"offscreen_alert") + get_tree().get_nodes_in_group(&"battle_warning"):
+		if warned.has(node):
+			continue
+		warned[node] = true
 		var alert: Node2D = node as Node2D
-		if alert == null or alert.get("is_dead") == true:
+		if alert == null or alert.is_queued_for_deletion() or alert.get("is_dead") == true:
 			continue
 		var alert_point: Vector2 = to_screen * alert.global_position
 		if not screen.has_point(alert_point):
@@ -98,6 +108,9 @@ func _draw() -> void:
 		var is_exit: bool = bool(mark["exit"])
 		var is_alert: bool = bool(mark.get("alert", false))
 		var size: Vector2 = ALERT_SIZE if is_alert else EXIT_SIZE if is_exit else ENEMY_SIZE
+		var rank: int = int(mark.get("rank", 0))
+		if rank > 0:
+			size = Vector2(16, 7) if rank == 1 else Vector2(20, 9)
 		var direction: Vector2 = mark["direction"] as Vector2
 		var side: Vector2 = direction.orthogonal()
 		var center: Vector2 = mark["position"] as Vector2
@@ -108,6 +121,17 @@ func _draw() -> void:
 		outline.append(tip)
 		draw_polyline(outline, OUTLINE_COLOR, 2.0)
 		var fill: Color = ALERT_COLOR if is_alert else EXIT_COLOR if is_exit else ENEMY_COLOR
+		## 精英双折角，Boss 在主箭头内侧再带一颗菱形。
+		if rank > 0:
+			fill = Color("#ffb44e") if rank == 1 else Color("#ff4765")
+			var tail: Vector2 = base - direction * 4.0
+			var chevron: PackedVector2Array = PackedVector2Array([tail + side * 6, base, tail - side * 6])
+			draw_polyline(chevron, OUTLINE_COLOR, 4.0)
+			draw_polyline(chevron, fill, 2.0)
+			if rank == 2:
+				var gem: Vector2 = tail - direction * 3
+				draw_colored_polygon(PackedVector2Array([gem + direction * 4, gem + side * 4, gem - direction * 4, gem - side * 4]), OUTLINE_COLOR)
+				draw_colored_polygon(PackedVector2Array([gem + direction * 3, gem + side * 3, gem - direction * 3, gem - side * 3]), Color("#fff0cc"))
 		if is_exit:
 			fill.a *= pulse
 		if is_alert and fmod(_time, ALERT_FLASH_PERIOD) >= ALERT_FLASH_PERIOD * 0.5:

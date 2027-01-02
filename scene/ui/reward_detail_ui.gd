@@ -30,6 +30,7 @@ static func _show(host: Control, target: Control, title: String, description: St
 	if popup == null:
 		popup = PanelContainer.new()
 		popup.name = "RewardDetails"
+		popup.hide()
 		popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		popup.z_index = 100
 		var style: StyleBoxFlat = StyleBoxFlat.new()
@@ -86,9 +87,13 @@ static func _show(host: Control, target: Control, title: String, description: St
 	flavor_node.text = flavor.strip_edges()
 	flavor_node.visible = not flavor_node.text.is_empty()
 	(popup.get_theme_stylebox("panel") as StyleBoxFlat).border_color = color
+	var changed: bool = not popup.has_meta("target") or popup.get_meta("target") != target
 	popup.set_meta("target", target)
 	popup.reset_size()
-	popup.show()
+	if changed and MenuStyle.Motion.active(popup):
+		MenuStyle.Motion.swap(popup)
+	elif changed or not MenuStyle.Motion.active(popup):
+		MenuStyle.Motion.enter(popup)
 	_place.call_deferred(host.get_instance_id(), target.get_instance_id(), popup.get_instance_id())
 
 ## 布局完成后优先放在条目右侧，空间不足时放左侧。
@@ -104,6 +109,13 @@ static func _place(host_id: int, target_id: int, popup_id: int) -> void:
 		return
 	var bounds: Rect2 = host.get_viewport_rect()
 	var rect: Rect2 = target.get_global_rect()
+	## 用条目最终落点排版，防止滑入期间抢到焦点的说明停在半途。
+	var ancestor: Control = target
+	while ancestor != null:
+		rect.position.y -= MenuStyle.Motion.shift(ancestor)
+		if ancestor == host:
+			break
+		ancestor = ancestor.get_parent_control()
 	var point: Vector2 = Vector2(rect.end.x + 10, rect.position.y)
 	if point.x + popup.size.x > bounds.end.x - 8:
 		point.x = rect.position.x - popup.size.x - 10
@@ -115,19 +127,19 @@ static func _place(host_id: int, target_id: int, popup_id: int) -> void:
 			point.y = rect.position.y - popup.size.y - 6.0
 	point.x = clampf(point.x, 8, maxf(8, bounds.end.x - popup.size.x - 8))
 	point.y = clampf(point.y, 8, maxf(8, bounds.end.y - popup.size.y - 8))
-	popup.global_position = point
+	popup.global_position = point + Vector2.DOWN * (MenuStyle.Motion.shift(popup) + MenuStyle.Motion.shift(host))
 
 ## 条目退出时只关闭属于自己的说明。
 static func _hide(host: Control, target: Control) -> void:
 	var popup: Control = host.get_node_or_null("RewardDetailLayer/RewardDetails") as Control
 	if popup != null and popup.get_meta("target", null) == target:
-		popup.hide()
+		MenuStyle.Motion.leave(popup)
 
 ## 清页与关闭页面时主动隐藏说明。
 static func hide_details(host: Control) -> void:
 	var popup: Control = host.get_node_or_null("RewardDetailLayer/RewardDetails") as Control
 	if popup != null:
-		popup.hide()
+		MenuStyle.Motion.leave(popup)
 
 ## 根据几何方向选择最近可见条目；单列左右也能向前后移动。
 static func navigate(host: Control, event: InputEvent, controls: Array[Control]) -> bool:

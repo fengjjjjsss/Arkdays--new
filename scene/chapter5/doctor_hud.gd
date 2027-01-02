@@ -7,9 +7,29 @@ extends CanvasLayer
 const PIXEL_FONT: Font = preload("res://resources/font/IPix.ttf")
 const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres")
 const CARD_SIZE: Vector2 = Vector2(28, 28) ## 单张槽卡尺寸。
+## 下排每个青点为一费，上排每个金块为十费。上下两排分色，低分辨率下仍可比较相邻费用。
+class PriceRail extends Control:
+	var cost: int = -1
+	var marks: Vector2i ## 十位与个位的点亮格数。
+
+	## 只在结算后下次价格改变时重画。
+	func update_price(value: int) -> void:
+		if value != cost:
+			cost = value
+			marks = Vector2i(floori(cost / 10.0), cost % 10)
+			queue_redraw()
+
+	## 用同一把十进制刻尺表达所有费用，不按单卡宽度取整。
+	func _draw() -> void:
+		draw_rect(Rect2(0, 0, 28, 12), Color("#101925ed"))
+		for i: int in range(9):
+			var x: float = 1.0 + i * 3.0
+			draw_rect(Rect2(x, 1, 2, 5), Color("#ffcf6e") if i < marks.x else Color("#353d48"))
+			draw_rect(Rect2(x, 7, 2, 4), Color("#83f4ff") if i < marks.y else Color("#253443"))
+
 const BAR_WIDTH: float = 720.0 ## 血条与单行23槽名册共用宽度。
 const PORTRAIT_SCRIPT: Script = preload("res://scene/chapter5/doctor_portrait.gd")
-const REFRESH_SECONDS: float = 0.1 ## 卡片刷新间隔（冷却秒数低频更新）。
+const REFRESH_SECONDS: float = 0.1 ## 卡片刷新间隔（冷却遮罩低频更新）。
 const COOLDOWN_TINT: Color = Color(0.85, 0.08, 0.08, 0.55) ## 半透明红色冷却遮罩。
 const UNAFFORDABLE_TINT: Color = Color(0.0, 0.0, 0.0, 0.62) ## 费用不足时压暗头像的遮罩。
 const TIME_COLOR: Color = Color(0.25, 0.55, 0.95) ## 接管时间条的蓝色。
@@ -25,14 +45,17 @@ var _regen: ProgressBar = null ## 一点费用的回复进度。
 var _controller: Node = null ## 博士指挥。
 var _hp_bar: ProgressBar = null ## 博士生命条。
 var _hp_label: Label = null ## 生命标题。
-var _economy: Label = null ## 费用/额度/回复速度。
+var _economy: Control = null ## 额度格，分组显示可用与已占。
+var _quota: Vector2i = Vector2i.ZERO
 var _grid: GridContainer = null ## 固定单行头像，不滚动。
-var _cards: Dictionary = {} ## 槽ID -> {root, portrait, mask, timer, badge, state}。
+var _cards: Dictionary = {} ## 槽ID -> 头像、冷却及费用遮罩。
 var _portraits: Dictionary = {} ## 演员ID -> 头像纹理缓存（编制卡片取队长，部署虚影取每名成员）。
 var _refresh_left: float = 0.0 ## 刷新节流。
 var _intel_shown: int = -1 ## 已应用的情报等级。
 var _text_cache: Dictionary = {} ## 控件 -> 上次文本，避免无变化重设。
-var _flash: Label = null ## 门伤害提示。
+var _loss: ColorRect = null ## 生命条上被攻陷门组扣除的区间。
+var _loss_tween: Tween = null
+var _income_tween: Tween = null
 var _finished: bool = false ## 战斗已结束，HUD 冻结。
 var _debug: Label = null ## 开发构建 F9 调试视图：候选得分、当前目标、不部署原因与账本。
 
@@ -63,8 +86,12 @@ func setup(controller: Node, dialogue: Node) -> void:
 	_grid.add_theme_constant_override("v_separation", 2)
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.add_child(_grid)
-	_economy = _label(12, Color(0.85, 0.92, 1.0))
-	_economy.position = Vector2(738, 100)
+	_economy = Control.new()
+	_economy.name = "DeploymentSlots"
+	_economy.size = Vector2(148, 12)
+	_economy.position = Vector2(738, 98)
+	_economy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_economy.draw.connect(_draw_quota)
 	_top.add_child(_economy)
 	_cost_box = Control.new()
 	_cost_box.name = "DoctorDeploymentCost"
@@ -75,11 +102,10 @@ func setup(controller: Node, dialogue: Node) -> void:
 	icon.polygon = PackedVector2Array([Vector2(13, 0), Vector2(26, 13), Vector2(13, 26), Vector2(0, 13)])
 	icon.color = Color(0.34, 0.72, 0.76)
 	_cost_box.add_child(icon)
-	var symbol: Label = _label(16, Color(0.08, 0.12, 0.16))
-	symbol.text = "C"
-	symbol.position = Vector2(7, 1)
-	symbol.add_theme_constant_override("outline_size", 0)
-	_cost_box.add_child(symbol)
+	var inset: Polygon2D = Polygon2D.new()
+	inset.polygon = PackedVector2Array([Vector2(13, 5), Vector2(21, 13), Vector2(13, 21), Vector2(5, 13)])
+	inset.color = Color("#18303c")
+	icon.add_child(inset)
 	_cost_label = _label(25, Color(0.93, 0.98, 1.0))
 	_cost_label.position = Vector2(38, -4)
 	_cost_box.add_child(_cost_label)
@@ -102,12 +128,12 @@ func setup(controller: Node, dialogue: Node) -> void:
 	_speech.add_theme_stylebox_override("panel", MenuStyle.comm_panel())
 	_speech.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_top.add_child(_speech)
-	_flash = _label(12, Color(1.0, 0.55, 0.4))
-	_flash.position = Vector2(0, 153)
-	_flash.size.x = BAR_WIDTH
-	_flash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_flash.modulate.a = 0.0
-	_top.add_child(_flash)
+	_loss = ColorRect.new()
+	_loss.name = "DamageTrail"
+	_loss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loss.color = Color("#ffe9ae")
+	_loss.hide()
+	_hp_bar.add_child(_loss)
 	if dialogue != null:
 		dialogue.call("attach", _speech)
 	_speech.visible = false
@@ -129,7 +155,7 @@ func _arrange_takeover() -> void:
 	_hp_bar.name = "DoctorTakeoverTime"
 	_hp_bar.max_value = maxf(1.0, float(_controller.get("takeover_total")))
 	_hp_bar.value = _hp_bar.max_value
-	for control: Control in [_hp_bar, _hp_label, _grid, _cost_box, _flash]:
+	for control: Control in [_hp_bar, _hp_label, _grid, _cost_box]:
 		control.position.y -= TAKEOVER_LIFT
 	_speech.position = TAKEOVER_SPEECH
 
@@ -141,15 +167,22 @@ func _process(delta: float) -> void:
 	if _takeover():
 		_hp_bar.value = maxf(0.0, float(_controller.get("takeover_left")))
 		_hp_bar.visible = not _finished
-		_set_text(_hp_label, "博士接管  %ds" % ceili(maxf(0.0, float(_controller.get("takeover_left")))) if not _finished else "博士接管结束")
+		_hp_label.visible = false
 	else:
 		_hp_bar.value = float(ledger.hp)
-		_set_text(_hp_label, "博士  %d%%" % ledger.hp)
+		var directive: Node = _controller.get("directives") as Node
+		var title: String = "博士"
+		if is_instance_valid(directive):
+			var left: float = float(directive.get("orders_end")) - ledger.time
+			if left > 0:
+				title += "   总攻 %02d" % ceili(left)
+			elif left > -10:
+				title += "   整备 %02d" % ceili(left + 10)
+			_hp_label.modulate = Color("ffaf65") if left > 0 else Color("81dcff") if left > -10 else Color.WHITE
+		_set_text(_hp_label, title)
 	var strategy: DoctorStrategy = _controller.get("strategy") as DoctorStrategy
 	if strategy != null:
 		_body.call("set_posture", strategy.posture)
-	var line: Label = _speech.find_child("DoctorLine", true, false) as Label
-	_speech.visible = line != null and not line.text.is_empty()
 	_regen.value = 1.0 if ledger.cost >= ledger.cost_cap() else fposmod(ledger.cost, 1.0)
 	if _finished:
 		return
@@ -271,21 +304,41 @@ func _build_cards(ledger: DoctorLedger) -> void:
 		mask.visible = false
 		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(mask)
-		var timer: Label = _label(12, Color.WHITE)
-		timer.position = portrait.position
-		timer.size = portrait.size
-		timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		timer.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		root.add_child(timer)
+		var deployed: ColorRect = ColorRect.new()
+		deployed.position = Vector2(2, 0)
+		deployed.size = Vector2(CARD_SIZE.x - 4, 2)
+		var point: Polygon2D = Polygon2D.new()
+		point.polygon = PackedVector2Array([Vector2(7, 2), Vector2(17, 2), Vector2(12, 7)])
+		deployed.add_child(point)
+		deployed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		deployed.hide()
+		root.add_child(deployed)
+		var price: PriceRail = PriceRail.new()
+		price.name = "PriceRail"
+		price.position = Vector2(0, CARD_SIZE.y)
+		price.size = Vector2(CARD_SIZE.x, 12)
+		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		price.hide()
+		root.add_child(price)
 		_grid.add_child(root)
-		_cards[str(entry["slot_id"])] = {"root": root, "mask": mask, "dim": dim, "timer": timer,
-			"definition_id": definition_id}
+		_cards[str(entry["slot_id"])] = {"root": root, "mask": mask, "dim": dim,
+			"definition_id": definition_id, "deployed": deployed, "price": price}
 
-## 刷新卡片：下次部署费用不足的卡片变暗；冷却遮罩只在情报2起出现；价格角标情报3起；当前费用情报4起。
+## 额度随预留即时扣空，每五格留一道间隙。
+func _draw_quota() -> void:
+	_economy.draw_rect(Rect2(Vector2.ZERO, _economy.size), Color("#111b28df"))
+	for i: int in range(_quota.y):
+		var x: float = 3.0 + i * 6.0 + floorf(i / 5.0) * 6.0
+		_economy.draw_rect(Rect2(x, 2, 5, 8), Color("#a2e6e7") if i < _quota.x else Color("#3c5162"))
+
+## 刷新卡片：下次部署费用不足的卡片变暗；冷却遮罩只在情报2起出现；双排费用刻度情报3起；当前费用情报4起。
 func _refresh_cards(ledger: DoctorLedger) -> void:
 	var level: int = _intel_shown
 	if level >= 2:
-		_set_text(_economy, "部署额度：%d/%d" % [ledger.available_quota(), ledger.quota_cap()])
+		var next: Vector2i = Vector2i(ledger.available_quota(), ledger.quota_cap())
+		if _quota != next:
+			_quota = next
+			_economy.queue_redraw()
 	if level >= 4:
 		_set_text(_cost_label, str(floori(ledger.available_cost())))
 	for slot_id: Variant in _cards:
@@ -293,11 +346,23 @@ func _refresh_cards(ledger: DoctorLedger) -> void:
 		var entry: Dictionary = ledger.slot(str(slot_id))
 		var state: String = str(entry["state"])
 		var mask: ColorRect = card["mask"] as ColorRect
-		var timer: Label = card["timer"] as Label
 		var cooling: bool = level >= 2 and state == DoctorLedger.COOLDOWN
-		(card["dim"] as ColorRect).visible = float(ledger.price_of(str(slot_id))) > ledger.available_cost() + DoctorLedger.EPSILON
+		var cost: float = float(ledger.price_of(str(slot_id)))
+		(card["dim"] as ColorRect).visible = cost > ledger.available_cost() + DoctorLedger.EPSILON
+		var deployed: ColorRect = card["deployed"] as ColorRect
+		deployed.visible = level >= 2 and state in [DoctorLedger.RESERVED, DoctorLedger.DESCENDING, DoctorLedger.ACTIVE]
+		deployed.modulate = Color("#ffb25d") if state == DoctorLedger.ACTIVE else Color("#fff3b0")
+		(deployed.get_child(0) as Polygon2D).visible = state == DoctorLedger.ACTIVE
+		var price: PriceRail = card["price"] as PriceRail
+		price.visible = level >= 3
+		if price.visible:
+			price.update_price(int(cost))
 		mask.visible = cooling
-		_set_text(timer, "%d" % ceili(float(entry["cooldown_left"])) if cooling else "")
+		if cooling:
+			var duration: float = float(ledger.roster.definition(str(card["definition_id"])).get("cooldown", 30.0))
+			var ratio: float = clampf(float(entry["cooldown_left"]) / maxf(duration, 0.01), 0.0, 1.0)
+			mask.size.y = ceilf((CARD_SIZE.y - 4.0) * ratio)
+			mask.position.y = CARD_SIZE.y - 2.0 - mask.size.y
 
 ## 部署虚影起点：该槽头像卡在屏幕上的中心；卡片未建（情报0）或已收起时取槽栏位置的顶部中央。
 func card_screen_point(slot_id: String) -> Vector2:
@@ -333,25 +398,33 @@ func actor_texture(actor_id: String) -> Texture2D:
 	_portraits[actor_id] = texture
 	return texture
 
-## 门首次攻陷的伤害提示。
-func flash_damage(gate_id: String, damage: int) -> void:
-	if _flash == null or damage <= 0:
+## 直接从账本读扣血后的位置，连续失守时从上一段残条的右端接续。
+func flash_damage(_gate_id: String, damage: int) -> void:
+	if _loss == null or damage <= 0 or _takeover():
 		return
-	_flash.text = "%s 攻陷 · 博士 -%d%%" % [gate_id, damage]
-	_flash.modulate.a = 1.0
-	var tween: Tween = _flash.create_tween()
-	tween.tween_interval(1.6)
-	tween.tween_property(_flash, "modulate:a", 0.0, 0.8)
+	var ledger: DoctorLedger = _controller.get("ledger") as DoctorLedger
+	_hp_bar.value = ledger.hp
+	var left: float = BAR_WIDTH * _hp_bar.ratio
+	var right: float = minf(BAR_WIDTH, left + BAR_WIDTH * float(damage) / _hp_bar.max_value)
+	if _loss_tween != null and _loss_tween.is_valid():
+		right = maxf(right, _loss.position.x + _loss.size.x)
+		_loss_tween.kill()
+	_loss.position = Vector2(left, 1)
+	_loss.size = Vector2(right - left, 12)
+	_loss.show()
+	_loss_tween = _loss.create_tween()
+	_loss_tween.tween_property(_loss, "size:x", 0.0, 0.42).set_delay(0.085).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_loss_tween.tween_callback(_loss.hide)
 
-## 回费提示：情报4前不显示数额，避免泄露费用。
-func note_income(source: String, amount: float) -> void:
-	if _flash == null or _intel_shown < 4:
+## 费用区独立亮起再回落，避免覆盖同一时刻的失守反馈。
+func note_income(_source: String, amount: float) -> void:
+	if _cost_box == null or _intel_shown < 4 or amount <= 0.0:
 		return
-	_flash.text = "%s · 博士费用 +%d" % [source, roundi(amount)]
-	_flash.modulate.a = 1.0
-	var tween: Tween = _flash.create_tween()
-	tween.tween_interval(1.0)
-	tween.tween_property(_flash, "modulate:a", 0.0, 0.6)
+	if _income_tween != null:
+		_income_tween.kill()
+	_cost_box.modulate = Color(1.1, 1.8, 1.6)
+	_income_tween = _cost_box.create_tween()
+	_income_tween.tween_property(_cost_box, "modulate", Color.WHITE, 0.45)
 
 ## 接管插曲：直接展示费用与冷却，不显示博士本人、生命与额度。
 func _takeover() -> bool:

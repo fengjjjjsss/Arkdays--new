@@ -113,6 +113,14 @@ func _run() -> void:
 	hoshi._resolve_swing()
 	check(front.current_hp == 93.5 and front.received[2][0] == 2.5 and front.received[2][1] == &"direct", "phase2 Hoshi shield remains2 plus aura with one mitigation")
 	for boss: Node in [chen, hoshi]:
+		var walk: AnimatedSprite2D = boss.get("animated_sprite") as AnimatedSprite2D
+		boss.set("facing", Vector2.UP)
+		boss.call("_pose", &"move")
+		walk.set_frame_and_progress(2, 0.5)
+		var phase: float = 2.5 / walk.sprite_frames.get_frame_count(walk.animation)
+		boss.set("facing", Vector2.RIGHT)
+		boss.call("_pose", &"move")
+		check(is_equal_approx((walk.frame + walk.frame_progress) / walk.sprite_frames.get_frame_count(walk.animation), phase), "turn preserves stride")
 		for direction: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			boss.set("facing", direction)
 			boss.call("_pose", &"attack")

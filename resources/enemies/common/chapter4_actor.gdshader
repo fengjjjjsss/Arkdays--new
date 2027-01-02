@@ -20,6 +20,8 @@ uniform float idle_sway_phase = 0.0;
 
 // ===== 原有：受击 / 无敌闪烁 =====
 uniform bool blink_enabled = false;
+// 负数保留非敌人材质的无敌闪烁；受击时只提亮，避免轮廓丢失。
+uniform float hit_strength = -1.0;
 uniform bool bright_hit = false;
 uniform float blink_speed : hint_range(1.0, 30.0) = 12.0;
 uniform float hidden_radio : hint_range(0.0, 1.0) = 0.5;
@@ -91,7 +93,9 @@ void fragment() {
 	}
 
 	// ---------- 原有闪烁：放最后 → 描边一起闪 ----------
-	if (blink_enabled && color.a > 0.0) {
+	if (blink_enabled && hit_strength >= 0.0) {
+		color.rgb = mix(color.rgb, vec3(1.0, 0.94, 0.83), hit_strength * 0.78);
+	} else if (blink_enabled && color.a > 0.0) {
 		float blink_phase = fract(TIME * blink_speed);
 		if (bright_hit) {
 			color.rgb = mix(color.rgb, vec3(1.0, 0.9, 0.72), 0.58 + 0.36 * blink_phase);

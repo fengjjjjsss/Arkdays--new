@@ -10,7 +10,9 @@ var phase: String = "waiting" ## waiting/intro/combat/outro/gate/fade/misha/floo
 var _room: Node2D = null ## 仅挂在第四层最终Boss房。
 var _gate: Chapter4Door = null ## 实际中央八叶蓝门。
 var _entrance: Area2D = null ## 仅战后开放，实际主控进入触发。
-var _guide: CanvasLayer = null ## 战后简短引导。
+var _guide: CanvasLayer = null ## 战后入口信标。
+var _pointer: Node2D = null
+var _pulse: float = 0.0
 var _overlay: CanvasLayer = null ## 黑幕与未完待续结尾。
 var _black: ColorRect = null ## 两秒缓慢渐黑。
 var _fade_started: int = 0 ## 真实时钟不受开发加速影响。
@@ -73,7 +75,8 @@ func _open_central_gate(gate_id: String = "") -> void:
 		push_error("Finale central gate missing")
 		return
 	_gate.restore_enemy_control()
-	_gate.get("_label").text = "进入中央蓝门"
+	_gate.exit_open = true
+	_gate.queue_redraw()
 	for projectile: Node in get_tree().get_nodes_in_group("enemy_bullet"):
 		if _room.is_ancestor_of(projectile):
 			projectile.queue_free()
@@ -96,19 +99,28 @@ func _open_central_gate(gate_id: String = "") -> void:
 	_guide = CanvasLayer.new()
 	_guide.layer = 96
 	add_child(_guide)
-	var label: Label = Label.new()
-	label.text = "进入中央蓝门"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", preload("res://resources/font/IPix.ttf"))
-	label.add_theme_font_size_override("font_size", 22)
-	label.add_theme_color_override("font_color", Color("71dce8"))
-	_guide.add_child(label)
-	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	label.offset_left = -240
-	label.offset_right = 240
-	label.offset_top = -72
-	label.offset_bottom = -36
+	_pointer = Node2D.new()
+	_pointer.name = "EntranceBeacon"
+	_pointer.draw.connect(_draw_pointer)
+	_guide.add_child(_pointer)
+	_update_pointer()
 	phase = "gate"
+
+## 入口离屏时指向屏外，入屏后双箭头悬停在实际可碰撞入口上方。
+func _update_pointer() -> void:
+	var screen: Rect2 = get_viewport().get_visible_rect().grow(-32.0)
+	var point: Vector2 = _entrance.get_global_transform_with_canvas().origin
+	var anchor: Vector2 = point.clamp(screen.position, screen.end)
+	var heading: Vector2 = Vector2.DOWN if screen.has_point(point) else anchor.direction_to(point)
+	_pointer.rotation = heading.angle()
+	_pointer.position = (anchor + heading * (sin(_pulse * 5.0) * 3.0 - (26.0 if screen.has_point(point) else 0.0))).round()
+
+## 暗边保证浅色场地也能辨别方向。
+func _draw_pointer() -> void:
+	for x: float in [-10.0, 0.0]:
+		var points: PackedVector2Array = PackedVector2Array([Vector2(x - 7, -9), Vector2(x, 0), Vector2(x - 7, 9)])
+		_pointer.draw_polyline(points, Color("#162e48"), 7.0)
+		_pointer.draw_polyline(points, Color("#88efff"), 3.0)
 
 ## 队友、支援和战斗期间误触均不能提前进入结尾。
 func _on_entered(body: Node) -> void:
@@ -142,6 +154,10 @@ func _start_fade() -> void:
 
 ## 真时间两秒渐黑，黑幕后再播放米莎，不与战后引导抢镜。
 func _process(_delta: float) -> void:
+	if phase == "gate" and is_instance_valid(_entrance):
+		_pulse += _delta
+		_update_pointer()
+		return
 	if phase != "fade" or _black == null:
 		return
 	var progress: float = clampf(float(Time.get_ticks_msec() - _fade_started) / (FADE_SECONDS * 1000.0), 0.0, 1.0)

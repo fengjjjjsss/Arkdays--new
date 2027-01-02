@@ -40,6 +40,7 @@ const STATION_MAX_DEPTH: int = 12 ## 站位只在当前连通区12格步程内�
 const CORPSE_HOLD: float = 0.8 ## 倒地动作播完后停留秒数。
 const CORPSE_FADE: float = 0.6 ## 倒地身体淡出秒数，结束后释放。
 
+var tactics: Node2D = null ## 战斗模式个人技能，剧情不改共享资源。
 var data: OperatorBossConfig = null ## config 的强类型视图。
 var active: bool = true ## 试炼场暂停用：false 时不行动、时钟停走。
 var combat_time: float = 0.0 ## 本Boss战斗时钟（未暂停、存活期间推进）。
@@ -98,6 +99,19 @@ var dive_casts: int = 0 ## 累计俯冲次数（测试读取）。
 func _ready() -> void:
 	super._ready()
 	data = config as OperatorBossConfig
+	if RunMode.is_battle():
+		data = config.duplicate() as OperatorBossConfig
+		config = data
+		match data.boss_id:
+			"eyjafjalla":
+				data.skill_duration = 5.0
+			"angelina":
+				data.field_move_multiplier = 1.0 - (1.0 - data.field_move_multiplier) * 0.8
+			"texas":
+				if data.rain_cooldown > 0.0:
+					data.rain_cooldown = 16.0
+		tactics = (load("res://scene/chapter5/operator_battle_skills.gd") as Script).new() as Node2D
+		add_child(tactics)
 	rng.randomize()
 	add_to_group(&"operator_boss")
 	collision_layer = 4 | 256
@@ -140,6 +154,8 @@ func _physics_process(delta: float) -> void:
 			var picked: Node2D = _pick_target()
 			_target_ref = weakref(picked) if picked != null else null
 			_scan_left = SCAN_INTERVAL
+	if tactics != null:
+		tactics.call("advance", delta, stunned)
 	_tick_skill_clock(delta)
 	_tick_secondary_clocks(delta)
 	if field != null:
@@ -147,10 +163,15 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector2.ZERO
 	if stunned:
 		_cancel_actions()
+		if tactics != null:
+			set_meta(&"battle_busy", _personal_busy())
 		animated_sprite.pause()
 		return
 	_attack_left = maxf(0.0, _attack_left - delta * BOSS_AURAS.attack_rate_scale(self))
 	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	if tactics != null and bool(tactics.call("occupied")):
+		_sync_pose(delta)
+		return
 	_process_shots()
 	if data.rain_cooldown > 0.0:
 		_step_sword_rain(delta)
@@ -159,6 +180,32 @@ func _physics_process(delta: float) -> void:
 	else:
 		_step_ranged(delta)
 	_sync_pose(delta)
+	if tactics != null:
+		set_meta(&"battle_busy", _personal_busy())
+
+## 新技能、大招、瞄准、小剑雨与俯冲共同占用施法窗口。
+func _personal_busy() -> bool:
+	_prune_markers()
+	return skill_phase in [&"active", &"windup"] or _rain_busy_left > 0.0 or _dive_phase != &"" or not _markers.is_empty() or (tactics != null and (bool(tactics.call("occupied")) or _has_singularity()))
+
+## 奇点持续期间允许普攻，但暂缓个人和集团施法。
+func _has_singularity() -> bool:
+	var field_node: Variant = tactics.get("gravity") if tactics != null else null
+	return is_instance_valid(field_node) and not field_node.is_queued_for_deletion()
+
+## 集团施法期间普通攻击照常，暂缓所有个人技能起手。
+func _reserved() -> bool:
+	return tactics != null and bool(get_meta(&"battle_formation", false))
+
+## 空中集团调用：世界坐标落点，不消耗个人奇点冷却。
+func formation_singularity(point: Vector2) -> bool:
+	return _reserved() and not is_dead and data.boss_id == "angelina" and bool(tactics.call("singularity", point))
+
+## 过载只放大实际结算伤害；无敌和拒绝伤害由基类处理。
+func _apply_resolved_damage(reduced: float, source: Player = null, damage_kind: StringName = &"direct") -> void:
+	if tactics != null and tactics.get("action") == &"reload":
+		reduced *= 1.25
+	super._apply_resolved_damage(reduced, source, damage_kind)
 
 # ---------------------------------------------------------------------------
 # 技能时钟
@@ -186,7 +233,7 @@ func _tick_skill_clock(delta: float) -> void:
 			if skill_left <= 0.0:
 				skill_phase = &"ready"
 		&"ready":
-			if not status.is_stunned() and _alive(current_target()) and _rain_volleys_left <= 0 and _rain_busy_left <= 0.0 and _dive_phase == &"":
+			if not _reserved() and (tactics == null or not _personal_busy()) and not status.is_stunned() and _alive(current_target()) and _rain_volleys_left <= 0 and _rain_busy_left <= 0.0 and _dive_phase == &"":
 				_begin_windup()
 		&"windup":
 			skill_left -= delta
@@ -240,6 +287,9 @@ func _end_skill() -> void:
 	_shutdown_skill_state()
 	skill_phase = &"cooldown"
 	skill_left = data.skill_cooldown
+	if tactics != null and data.boss_id == "exusiai":
+		_shots.clear()
+		tactics.call("reload")
 	_log("skill_end")
 	skill_ended.emit(self)
 
@@ -285,6 +335,7 @@ func _fire_windmill(at: float) -> void:
 		origin = global_position + Vector2(0.0, -3.0) ## 头顶贴墙时从脚边出弹，弹幕不被墙瓦吞掉。
 	for way: int in range(data.windmill_ways):
 		_emit(Vector2.from_angle(base + TAU * float(way) / float(data.windmill_ways)), data.skill_projectile_damage, data.skill_projectile_kind, origin)
+	_show_release(Vector2.from_angle(base), false, origin)
 	OperatorBossFx.burst(self, &"muzzle_fire", origin, Vector2.from_angle(base), 0.08)
 	_log("round", data.windmill_ways)
 
@@ -309,13 +360,13 @@ func _step_ranged(delta: float) -> void:
 
 ## 一轮普通攻击：能天使远距离改为瞄准射击（间隔更长），艾雅法拉每第N轮改为大火球，其余照常排队发射。
 func _fire_normal_round(target: Node2D, distance: float) -> void:
-	if data.far_mode_distance > 0.0 and distance > data.far_mode_distance:
+	if not _reserved() and data.far_mode_distance > 0.0 and distance > data.far_mode_distance:
 		_attack_left = data.far_attack_interval
 		_begin_far_volley(target)
 		return
 	_attack_left = data.attack_interval
 	_normal_rounds += 1
-	if data.big_fireball_every > 0 and _normal_rounds % data.big_fireball_every == 0:
+	if not _reserved() and data.big_fireball_every > 0 and _normal_rounds % data.big_fireball_every == 0:
 		_fire_big_fireball(target)
 		return
 	_queue_round(data.attack_count, data.attack_shot_gap, data.attack_fan_degrees, data.attack_spread_degrees, data.projectile_damage, data.projectile_kind, target)
@@ -523,7 +574,7 @@ func _step_melee(delta: float) -> void:
 	if distance <= data.melee_reach and _attack_left <= 0.0 and can_see:
 		_begin_swing()
 		return
-	if data.dash_distance > 0.0 and _dash_cooldown <= 0.0 and distance >= data.dash_min_range and distance <= data.dash_max_range and can_see and _line_clear(global_position, target.global_position):
+	if not _reserved() and data.dash_distance > 0.0 and _dash_cooldown <= 0.0 and distance >= data.dash_min_range and distance <= data.dash_max_range and can_see and _line_clear(global_position, target.global_position):
 		_dash_direction = facing
 		_dash_left = data.dash_seconds
 		_log("dash")
@@ -632,6 +683,8 @@ func _emit(direction: Vector2, damage: float, kind: StringName, origin: Vector2)
 	parent.add_child(bullet)
 	bullet.global_position = origin
 	shots_fired += 1
+	if data.windmill_ways <= 0 or skill_phase != &"active":
+		_show_release(direction, false, origin)
 	if data.projectile_style == &"sniper":
 		OperatorBossFx.burst(self, &"muzzle_sniper", origin, direction, 0.06)
 	elif data.projectile_style == &"fire" and data.windmill_ways <= 0:
@@ -779,10 +832,10 @@ func _sync_pose(delta: float) -> void:
 		base = &"skill" ## 火焰旋风期间循环播放技能动作（移动中也保持施法姿态）。
 	elif _swing_elapsed >= 0.0:
 		base = &"attack"
-	elif velocity.length() > 1.0:
-		base = &"move"
 	elif _pose_lock > 0.0:
 		base = _pose_name
+	elif velocity.length() > 1.0:
+		base = &"move"
 	animated_sprite.speed_scale = 2.0 if _dash_left > 0.0 else (BOSS_AURAS.attack_rate_scale(self) if base == &"attack" else 1.0)
 	_set_anim(base, false)
 
@@ -818,6 +871,8 @@ func _anim_seconds(base: StringName) -> float:
 func _die() -> void:
 	if is_dead:
 		return
+	if tactics != null:
+		tactics.call("shutdown")
 	BOSS_DROPS.settle(self, data.boss_id)
 	_cancel_actions()
 	_shutdown_skill_state()
@@ -922,11 +977,13 @@ func _step_sword_rain(delta: float) -> void:
 		if _rain_next_left <= 0.0:
 			_cast_rain_volley()
 		return
-	if _rain_left > 0.0 or skill_phase == &"windup" or skill_phase == &"active":
+	if _reserved() or _rain_left > 0.0 or skill_phase == &"windup" or skill_phase == &"active":
 		return
 	if _rain_targets().is_empty():
 		return
 	_rain_volleys_left = maxi(1, data.rain_volleys)
+	if tactics != null:
+		tactics.call("new_rain")
 	rain_casts += 1
 	_log("rain_start")
 	_cast_rain_volley()
@@ -1000,6 +1057,7 @@ func _fire_big_fireball(target: Node2D) -> void:
 	ball.position = (parent as Node2D).to_local(origin) if parent is Node2D else origin
 	ball.z_index = 4
 	parent.add_child(ball)
+	_show_release(aim, false, origin)
 	big_fireballs += 1
 	_log("big_fireball")
 	_play_once(&"attack", RANGED_POSE_SECONDS)
@@ -1008,7 +1066,7 @@ func _fire_big_fireball(target: Node2D) -> void:
 ## 安洁莉娜俯冲：只沿上下左右；领域起手/生效期间与普攻冷却未好时不用。目标须落在该方向
 ## 俯冲带内（距离不超过俯冲长度、横向不超过半宽）且脚下连线无墙，起手锁定方向并显示预警带。
 func _try_begin_dive(target: Node2D) -> bool:
-	if data.dive_cooldown <= 0.0 or _dive_left > 0.0 or not _alive(target) or _elevated(target):
+	if _reserved() or data.dive_cooldown <= 0.0 or _has_singularity() or _dive_left > 0.0 or not _alive(target) or _elevated(target):
 		return false
 	if skill_phase == &"windup" or skill_phase == &"active" or _attack_left > 0.0:
 		return false ## 俯冲占用一次普通攻击的出手时机，结束后重新计普攻间隔。
@@ -1045,6 +1103,7 @@ func _step_dive(delta: float) -> void:
 		if _dive_clock < data.dive_windup:
 			return
 		_dive_phase = &"dash"
+		_show_release(_dive_dir, true)
 		_free_dive_warning()
 		collision_mask = DIVE_MASK
 	var previous: Vector2 = global_position

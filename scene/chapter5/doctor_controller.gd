@@ -65,6 +65,7 @@ var _formation_spawn_seq: Dictionary = {} ## 编队实例ID -> 落地时的倒�
 var _fallback_offset: int = 0 ## 次选轮转游标：每轮只测有限个昂贵落点，但后排候选不会被固定前缀饿死。
 var _last_block: String = "" ## 本候选最近一次被拒的原因（cost/quota/inflight/budget/cooldown/busy/no_landing/no_target/stale）。
 var _member_formation: Dictionary = {} ## 博士成员实例ID -> 编队实例ID（阵亡归因用）。
+var directives: Node2D = null ## 战斗模式关底的限时指令，与接管分离。
 var _profile_said: String = "" ## 已宣告过的主打法维度，变化时才再发话。
 var _rear: Vector2 = Vector2(INF, INF) ## 本轮快照的博士后方点（后排落点在目标与锚点重合时朝这里退）。
 var landing_probe: Callable = Callable() ## 测试注入：生成后、成员校验前调用一次（模拟局部创建失败）。
@@ -110,6 +111,10 @@ func begin(duration: float = 0.0) -> void:
 	hud.name = "DoctorHud"
 	add_child(hud)
 	hud.call("setup", self, dialogue)
+	if mode == "boss" and RunMode.is_battle():
+		directives = preload("res://scene/chapter5/doctor_directives.gd").new()
+		_room.add_child(directives)
+		directives.call("setup", self)
 	if mode == "takeover":
 		var story: Dictionary = ledger.roster.dialogue.get("story", {}) as Dictionary
 		_play_story.call_deferred(str(story.get("takeover_speaker", "")), str(story.get("takeover", "")))
@@ -135,6 +140,9 @@ func stop(reason: String) -> void:
 	if not active:
 		return
 	active = false
+	if is_instance_valid(directives):
+		directives.call("finish")
+		directives = null
 	for job: Dictionary in jobs.duplicate():
 		_cancel_job(job, reason)
 	jobs.clear()
@@ -171,6 +179,8 @@ func step(delta: float) -> void:
 	for event: Dictionary in ledger.advance(delta, stunned):
 		_flag_pulse(int(event["formation_id"]), float(event["applied"]))
 	_advance_jobs(delta)
+	if is_instance_valid(directives) and autonomous and bool(directives.call("advance", delta)):
+		return
 	_decide_left -= delta
 	if autonomous and (_decide_left <= 0.0 or (_dirty and _since_decision >= MIN_DECISION_GAP)):
 		_decide_left = float(ledger.roster.deployment.get("decision_interval", 1.0))
@@ -209,6 +219,8 @@ func on_gate_changed(gate_id: String, captured: bool) -> void:
 		var intel_before: int = ledger.intel_level()
 		var result: Dictionary = ledger.gate_captured(gate_id)
 		strategy.record("gate_lost", -0.1, ledger.time)
+		if ledger.hp > 0 and autonomous and is_instance_valid(directives):
+			directives.call("gate_lost", gate_id)
 		if bool(result["first"]):
 			if hud != null:
 				hud.call("flash_damage", gate_id, int(result["damage"]))
@@ -300,7 +312,7 @@ func _leader(formation_id: int) -> Node:
 
 ## 预留 -> 发话与部署虚影（从HUD头像卡飞向落点）-> 飞行结束再校验 -> 完整编队落地 -> 渐显 -> 提交；失败回滚。
 ## 返回是否成功开始；失败原因写进 _last_block（供决策降级区分“执行不了”与“主动攒费”）。
-func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vector2) -> bool:
+func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vector2, held: int = 0) -> bool:
 	if not _job_gate():
 		_last_block = "inflight"
 		return false
@@ -320,12 +332,18 @@ func _start_job(slot_id: String, current: Dictionary, point: Vector2, goal: Vect
 	if not bool(_battle.call("doctor_budget_fits", members.size(), int(others["actors"]), int(others["formations"]))):
 		_last_block = "budget"
 		return false
-	var reservation: int = ledger.reserve(slot_id, int(current.get("id", 0)), point, float(ledger.roster.deployment.get("commit_timeout", 6.0)) + 4.0)
+	var reservation: int = held if held > 0 else ledger.reserve(slot_id, int(current.get("id", 0)), point, float(ledger.roster.deployment.get("commit_timeout", 6.0)) + 4.0)
 	if reservation == 0:
 		_last_block = ledger.reserve_block(slot_id)
 		if _last_block.is_empty():
 			_last_block = "busy"
 		return false
+	if held > 0:
+		var entry: Dictionary = ledger.reservations.get(held, {})
+		if str(entry.get("slot_id", "")) != slot_id or str(entry.get("state", "")) != DoctorLedger.RESERVED:
+			return false
+		entry["point"] = point
+		entry["expiry"] = ledger.time + float(ledger.roster.deployment.get("commit_timeout", 6.0)) + 4.0
 	ledger.mark_descending(reservation)
 	var warn: float = float(ledger.roster.deployment.get("warn_seconds", 2.4))
 	## 落地种子在开工时就定下：虚影按同一种子算全队站位，落地时沿用，保证虚影与实体站位一致。
@@ -549,15 +567,18 @@ func _attach_flag(leader: Enemy) -> void:
 	leader.add_child(flag)
 	_flag_marks[leader.get_instance_id()] = weakref(flag)
 
-## 执旗手一次回费：旗面闪光与 +1 飘字。
+## 执旗手一次回费：旗面闪光与费用菱形。
 func _flag_pulse(formation_id: int, applied: float) -> void:
 	var leader: Node = _leader(formation_id)
 	if leader == null:
 		return
 	var ref: WeakRef = _flag_marks.get(leader.get_instance_id()) as WeakRef
 	var flag: FlagMark = ref.get_ref() as FlagMark if ref != null else null
-	if flag != null:
-		flag.pulse(applied)
+	if applied > 0.0:
+		if flag != null:
+			flag.pulse(applied)
+		if hud != null:
+			hud.call("note_income", "执旗手", applied)
 
 ## 德克萨斯真实技能开始即 +12；同一实例只连接一次。
 func _link_texas(boss: Node, formation_id: int) -> void:
@@ -591,10 +612,14 @@ func _decide() -> void:
 	_rear = snapshot.get("rear", Vector2(INF, INF)) as Vector2
 	if mode == "boss":
 		_announce_profile(profile.update(ledger.hp))
+	if is_instance_valid(directives):
+		directives.call("assess", snapshot)
 	var previous: String = strategy.posture
 	if strategy.update(snapshot, ledger):
 		_on_posture_changed(previous)
 	var plans: Array[Dictionary] = tactics.evaluate(snapshot, ledger, Callable(placement, "region_of"), strategy)
+	if is_instance_valid(directives):
+		directives.call("prioritize", plans)
 	if mode != "boss":
 		plans = tactics.restrict_roles(plans, ["boss"]) ## 接管只去掉Boss角色；中央救援等仍可用普通编制。
 	var chosen: Dictionary = tactics.choose(plans, plan, ledger.time, rng)
@@ -1249,6 +1274,13 @@ func _exit_tree() -> void:
 	_units.clear()
 	_formation_spawn_seq.clear()
 
+## 紧急调度沿用头像虚影，起点是原编队中心，不制造新编制。
+func relocation_marker(figures: Array[Dictionary], origin: Vector2, target: Vector2) -> Node2D:
+	var ghost: DeployGhost = DeployGhost.new()
+	ghost.setup(figures, target, 2.4, func() -> Vector2: return origin)
+	_room.add_child(ghost)
+	return ghost
+
 ## ===== 表现节点 =====
 
 ## 部署虚影：从HUD待部署区对应头像卡拖出的半透明全队虚影，每名成员按落地后的编队偏移排开，
@@ -1346,4 +1378,8 @@ class FlagMark extends Node2D:
 		draw_colored_polygon(PackedVector2Array([top, top + Vector2(10, wave), top + Vector2(10, 8 + wave), top + Vector2(0, 8)]), face)
 		draw_line(top + Vector2(0, 4), top + Vector2(10, 4 + wave), face.lightened(0.45), 1.0)
 		if _glow > 0.0:
-			draw_string(ThemeDB.fallback_font, top + Vector2(6, -2), "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 1, 0.6, _glow * 2.0))
+			var center: Vector2 = top + Vector2(6, -5.0 - 16.0 * (0.5 - _glow))
+			var gem: PackedVector2Array = PackedVector2Array([center + Vector2.UP * 4, center + Vector2.RIGHT * 4,
+				center + Vector2.DOWN * 4, center + Vector2.LEFT * 4])
+			draw_colored_polygon(gem, Color(0.38, 0.95, 1.0, _glow * 2.0))
+			draw_rect(Rect2(center - Vector2.ONE, Vector2(2, 2)), Color(0.04, 0.18, 0.25, _glow * 2.0))

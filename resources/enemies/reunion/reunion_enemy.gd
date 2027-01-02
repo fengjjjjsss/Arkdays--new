@@ -7,6 +7,8 @@ const PROJECTILE: PackedScene = preload("res://scene/ranged_bullet.tscn")
 const HOUND_BITE_INTERVAL: float = 1.2 ## 猎狗贴身咬击间隔，长于玩家1秒受击无敌。
 var _cooldown: float = 1.6 ## 出生后保留反应时间
 var _windup: float = 0.0 ## 攻击蓄力期间停止移动
+## 此批兵种没有独立攻击图集，以实际蓄力比例驱动提亮。
+var _windup_duration: float = 0.0
 var _aim: Vector2 = Vector2.RIGHT ## 施法开始锁定方向
 var _hazards: Array[Node2D] = [] ## 死亡取消尚未结算的攻击
 
@@ -23,18 +25,30 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if is_dead:
 		return
-	if is_attack_suppressed():
+	var suppressed: bool = is_attack_suppressed()
+	if suppressed:
 		_windup = 0.0
 		animated_sprite.self_modulate = Color.WHITE
+	if _windup <= 0.0:
+		if absf(velocity.x) > 1.0:
+			animated_sprite.flip_h = velocity.x < 0.0
+		if velocity.length_squared() <= 1.0:
+			animated_sprite.pause()
+		elif not animated_sprite.is_playing():
+			animated_sprite.play(config.move_animation_name)
+	if suppressed:
 		return
-	animated_sprite.flip_h = velocity.x < -1.0
 	if _windup > 0.0:
 		_windup = maxf(0.0, _windup - delta)
-		animated_sprite.self_modulate = Color(1.2, 0.7, 0.6) if role == Role.RIOTER else Color(0.7, 1.1, 1.4)
+		var tint: Color = Color(1.2, 0.7, 0.6) if role == Role.RIOTER else Color(0.7, 1.1, 1.4)
+		var progress: float = 1.0 - clampf(_windup / maxf(_windup_duration, 0.001), 0.0, 1.0)
+		animated_sprite.self_modulate = Color.WHITE.lerp(tint, 0.35 + 0.65 * progress)
 		if _windup <= 0.0:
 			animated_sprite.self_modulate = Color.WHITE
 			if role == Role.CASTER:
 				_fire_spell()
+			elif role == Role.RIOTER:
+				_show_release(_aim, true, Vector2.INF, 24.0, COMBAT_FEEDBACK.Weapon.CONTACT)
 		return
 	_cooldown = maxf(0.0, _cooldown - delta * get_attack_rate_scale())
 	if role == Role.HOUND:
@@ -51,9 +65,13 @@ func _physics_process(delta: float) -> void:
 	if role == Role.RIOTER and distance < 33.0:
 		_begin_smash()
 	elif role == Role.CASTER and distance < 185.0:
-		_aim = global_position.direction_to(player.global_position)
 		_windup = 0.65 + consume_windup_delay()
 		_cooldown = 3.2
+	if _windup > 0.0:
+		_aim = global_position.direction_to(player.global_position)
+		_windup_duration = _windup
+		animated_sprite.flip_h = _aim.x < 0.0
+		animated_sprite.pause()
 
 ## 蓄力固定位置；术士有视野时保持距离，无视野继续寻路。
 func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
@@ -89,6 +107,12 @@ func _bite_overlapping_player() -> void:
 			_on_touch_body_entered(body)
 			return
 
+## 咬击两排齿尖合拢，持刀单位才显示挥刀。
+func _contact_weapon() -> int:
+	if role == Role.HOUND:
+		return COMBAT_FEEDBACK.Weapon.BITE
+	return COMBAT_FEEDBACK.Weapon.STANDARD if role in [Role.SOLDIER, Role.SCAVENGER] else super._contact_weapon()
+
 ## 猎狗每次咬击都重置间隔，入区与持续咬击不在同一时刻叠加。
 func _on_touch_body_entered(body: Node2D) -> void:
 	super._on_touch_body_entered(body)
@@ -116,6 +140,7 @@ func _begin_smash() -> void:
 
 ## 固定蓄力开始的瞄准方向，三发慢速可躲扇形法术。精英术士弹丸伤害更高。
 func _fire_spell() -> void:
+	_show_release(_aim, false, Vector2.INF, 0.0, COMBAT_FEEDBACK.Weapon.CASTER)
 	var spell_damage: float = (1.0 if is_elite else 0.5) + (1.0 if _prey_enraged and _prey_suppressed <= 0.0 else 0.0)
 	for angle: float in [-12.0, 0.0, 12.0]:
 		var bullet: RangedBullet = PROJECTILE.instantiate() as RangedBullet

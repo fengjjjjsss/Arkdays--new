@@ -103,13 +103,12 @@ func _update_attack(delta: float) -> void:
 	_begin_volley()
 
 
-## 开始一组连射：重置冷却与连射状态，下一物理帧即射出第 1 颗，并播放施法音效
+## 开始一组连射：重置冷却与连射状态，下一物理帧实际出膛时再播放施法音效
 func _begin_volley() -> void:
 	_attack_cooldown = ATTACK_CD
 	_volley_remaining = VOLLEY_SIZE
 	_volley_shots_fired = 0
 	_volley_timer = 0.0
-	_play_sfx(AudioManager.SFX_SHOOT, -12.0)
 
 
 ## 发射本组下一颗子弹：朝玩家方向 ±8° 交替偏移；还有余弹则排定 0.25s 后的下一颗
@@ -127,7 +126,6 @@ func _fire_next_bullet() -> void:
 	_volley_remaining -= 1
 	if _volley_remaining > 0:
 		_volley_timer = VOLLEY_INTERVAL
-	_cast_flash_timer = CAST_FLASH_TIME
 
 
 ## 实例化一颗慢速子弹到当前场景，初始化方向与伤害
@@ -143,13 +141,18 @@ func _spawn_bullet(shoot_dir: Vector2) -> void:
 	bullet.global_position = global_position
 	bullet.speed = BULLET_SPEED
 	bullet.setup(shoot_dir, resolve_outgoing_damage(BULLET_DAMAGE))
+	_show_release(shoot_dir)
+	if _volley_shots_fired == 0:
+		_play_sfx(AudioManager.SFX_SHOOT, -12.0)
+	_cast_flash_timer = CAST_FLASH_TIME
+	_update_cast_flash(0.0)
 
 
 # =============================================================================
 # 视觉：施法闪光
 # =============================================================================
 
-## 施法增亮：开火瞬间把精灵整体调亮偏青，随后按剩余时间线性回落到白色
+## 施法增亮：开火瞬间把精灵整体调亮偏青，随后先快后慢回落到白色
 func _update_cast_flash(delta: float) -> void:
 	if _cast_flash_timer <= 0.0:
 		return
@@ -158,8 +161,7 @@ func _update_cast_flash(delta: float) -> void:
 		animated_sprite.self_modulate = Color.WHITE
 		return
 	var t: float = _cast_flash_timer / CAST_FLASH_TIME
-	var boost: float = 1.0 + 0.7 * t
-	animated_sprite.self_modulate = Color(boost, boost * 1.04, boost * 1.12)
+	animated_sprite.self_modulate = Color.WHITE.lerp(Color(1.7, 1.77, 1.9), t * t)
 
 
 ## 一组连射与施法闪光尚未结束时不换队员。

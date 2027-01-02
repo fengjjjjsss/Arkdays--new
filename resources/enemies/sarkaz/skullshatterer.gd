@@ -103,6 +103,7 @@ func _physics_process(delta: float) -> void:
 		_pose("grenade_windup" if _shoot_kind == 0 else "shoot_windup", 1.0 - _shoot_warning / 0.35, global_position.direction_to(_shoot_target))
 		if _shoot_warning <= 0.0:
 			if _shoot_kind == 0:
+				## 竖射已在独立炮身上绘制枪口闪光和榴弹。
 				_fire_grenades(_shoot_target)
 			else:
 				_fire_fan(_shoot_target)
@@ -446,9 +447,18 @@ func _spawn_grenade(target: Vector2) -> void:
 	marker.global_position = target
 	_hazards.append(marker)
 
+## 活动时炮手由独立节点整身绘制，原始Sprite只在倒地时出现。
+func _release_visible() -> bool:
+	return is_instance_valid(_visual) and _visual.is_visible_in_tree() and _visual.modulate.a > 0.0
+
+## 锁定出膛瞬间的炮口位置，后坐力与收枪不拖拽这次火光。
+func _cannon_tip() -> Vector2:
+	return _visual.to_global(_visual.get("weapon_muzzle_point")) if is_instance_valid(_visual) else Vector2.INF
+
 ## 三阶段枪弹扇形3/5/7发，保留既有速度和墙阻挡。
 func _fire_fan(target: Vector2) -> void:
 	var aim: Vector2 = global_position.direction_to(target)
+	_show_release(aim, false, _cannon_tip(), 0.0, COMBAT_FEEDBACK.Weapon.CANNON)
 	var count: int = 3 + _boss_phase * 2
 	for index: int in range(count):
 		var bullet: RangedBullet = PROJECTILE.instantiate() as RangedBullet

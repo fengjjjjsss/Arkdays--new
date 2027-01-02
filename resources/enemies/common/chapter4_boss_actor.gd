@@ -2,6 +2,11 @@
 extends Enemy
 signal defeated(boss: Node)
 @export var boss_role: String = "chen" ## 共用脚本由场景声明身份。
+var strike: Node2D = null ## 双人技共用一个时钟，由陈推进。
+var _tech_left: float = 5.0
+var _return_left: float = 0.0
+var _ranged_window: float = 0.0
+var _reflect_cd: Dictionary = {}
 var controller: Node = null ## 房间负责门、技能特效与唯一HUD。
 var shared_pool: bool = false ## 最终战仅由房间扣共享生命。
 var phase: int = 1 ## 二阶段不回血。
@@ -183,6 +188,14 @@ func _physics_process(delta: float) -> void:
 		return
 	transition_left = maxf(0.0, transition_left - delta)
 	thorns_left = maxf(0.0, thorns_left - delta)
+	if RunMode.is_battle():
+		_tech_left = maxf(0.0, _tech_left - delta)
+		_return_left = maxf(0.0, _return_left - delta)
+		_ranged_window = maxf(0.0, _ranged_window - delta)
+		for id: int in _reflect_cd.keys():
+			_reflect_cd[id] -= delta
+			if _reflect_cd[id] <= 0.0:
+				_reflect_cd.erase(id)
 	_tick_joint_focus(delta)
 	queue_redraw()
 	velocity = Vector2.ZERO
@@ -192,9 +205,32 @@ func _physics_process(delta: float) -> void:
 		_cancel_swing()
 		animated_sprite.pause()
 		return
+	if is_instance_valid(strike):
+		if strike.get("leader") == self:
+			strike.call("advance", delta)
+		return
+	if RunMode.is_battle() and _tech_left <= 0.0 and (phase == 2 or boss_role == "hoshiguma") and can_begin_tech():
+		var victim: Node2D = _pick_boss_target()
+		if phase == 1 and boss_role == "hoshiguma" and victim == null:
+			var nearest: float = 280.0
+			for candidate: Node2D in get_tree().get_nodes_in_group(&"player"):
+				if _target_alive(candidate) and not _target_on_platform(candidate) and global_position.distance_to(candidate.global_position) <= nearest and _visible_target(candidate):
+					nearest = global_position.distance_to(candidate.global_position)
+					victim = candidate
+		if victim != null and global_position.distance_to(victim.global_position) <= 280.0:
+			_tech_left = 14.0 if boss_role == "chen" else 18.0
+			_begin_tech("combo" if boss_role == "chen" else "shield", victim)
+			return
 	var attack_rate: float = get_attack_rate_scale()
 	_attack_left = maxf(0.0, _attack_left - delta * attack_rate)
 	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	if has_meta(&"group_wall") and action != &"attack":
+		_tick_skills(delta)
+		facing = get_meta(&"group_wall")
+		velocity = facing * minf(25.0, _get_speed())
+		move_and_slide()
+		_pose(&"move")
+		return
 	if action == &"dash":
 		_step_dash(delta)
 		return
@@ -221,7 +257,7 @@ func _physics_process(delta: float) -> void:
 				facing = offset.normalized()
 			_begin_swing()
 			return
-	if _try_begin_dash(target):
+	if not get_meta(&"battle_formation", false) and _try_begin_dash(target):
 		return
 	var goal: Vector2 = global_position
 	if (phase == 2 or _central_guard_active()) and target != null:
@@ -567,7 +603,7 @@ func _tick_skills(delta: float) -> void:
 		if boss_role == "chen":
 			success = _call_bool("boss_execute_support", [self, 160.0]) if phase == 2 else _call_bool("boss_reinforce_gate", [self])
 		elif phase == 2 and not _effect_active("shield"):
-			thorns_left = _rule_duration(&"thorns_seconds", Chapter4BossRules.THORNS_SECONDS)
+			thorns_left = 4.0 if RunMode.is_battle() else _rule_duration(&"thorns_seconds", Chapter4BossRules.THORNS_SECONDS)
 			queue_redraw()
 			success = true
 			_effect("thorns")
@@ -647,6 +683,14 @@ func receive_boss_damage(amount: float, source: Node = null, kind: StringName = 
 		return
 	var reflect: bool = boss_role == "hoshiguma" and thorns_left > 0.0 and _target_alive(source)
 	var reduced: float = resolve_received_damage(amount, kind, ignore_defense, defense_scale, source)
+	if RunMode.is_battle():
+		if is_instance_valid(strike):
+			reduced *= float(strike.call("damage_scale", self, source))
+		elif boss_role == "chen" and phase == 2 and _return_left <= 0.0 and kind not in [&"melee", BLEED_DAMAGE_KIND] and _target_alive(source) and global_position.distance_to((source as Node2D).global_position) > 48.0:
+			if _ranged_window > 0.0 and can_begin_tech():
+				_return_left = 10.0
+				_begin_tech("return", source as Node2D)
+			_ranged_window = 1.0
 	if reduced > 0.0:
 		if shared_pool:
 			if is_instance_valid(controller) and controller.has_method("damage_shared_pool"):
@@ -657,7 +701,7 @@ func receive_boss_damage(amount: float, source: Node = null, kind: StringName = 
 					dealt *= CollectibleCombat.vulnerability_multiplier(self) ## 裂伤固定0.5，与普通扣血口径一致不吃易伤
 				damage_receipt_serial += 1
 				controller.call("damage_shared_pool", dealt, source)
-				_trigger_hit_blink()
+				_trigger_hit_blink(source as Node2D, kind)
 				if not party_role.is_empty():
 					CollectibleCombat.after_hit(self, source)
 		else:
@@ -665,6 +709,10 @@ func receive_boss_damage(amount: float, source: Node = null, kind: StringName = 
 			if not is_dead and phase == 1 and current_hp <= float(max_hp) * 0.5:
 				force_phase_two()
 	if reflect and not is_dead and _target_alive(source):
+		if RunMode.is_battle() and is_in_group(&"chapter4_dual_boss"):
+			if _reflect_cd.has(source.get_instance_id()):
+				return
+			_reflect_cd[source.get_instance_id()] = 0.5
 		var hit_positions: Array[Vector2] = [(source as Node2D).global_position]
 		preload("res://scene/chapter4/chapter4_skill_flash.gd").spawn(self, &"thorns", hit_positions)
 		_hit_target(source, _thorns_damage(), &"spell")
@@ -702,6 +750,8 @@ func die_from_shared_pool() -> void:
 
 ## 清除单个挥砍槽，不连接延迟伤害信号。
 func _cancel_swing() -> void:
+	if is_instance_valid(strike):
+		strike.call("cancel")
 	if action == &"dash":
 		_dash_cooldown = maxf(0.0, dash_cooldown_seconds)
 	_dash_left = 0.0
@@ -725,6 +775,8 @@ func _cancel_source_skills() -> void:
 
 ## 外部释放同样清理来源，房间可能已先退出。
 func _exit_tree() -> void:
+	if is_instance_valid(strike):
+		strike.call("cancel")
 	_cancel_source_skills()
 
 ## 使用原生上下左右动作，保持实际朝向与视觉一致。
@@ -735,9 +787,10 @@ func _pose(kind: StringName) -> void:
 		return
 	animated_sprite.speed_scale = get_attack_rate_scale() if kind == &"attack" else 1.0
 	animated_sprite.flip_h = false
-	if kind == &"move" and animated_sprite.animation == animation and animated_sprite.is_playing():
-		return
-	animated_sprite.play(animation)
+	if kind == &"move":
+		_play_directional_move(animation)
+	else:
+		animated_sprite.play(animation)
 
 ## 荆棘为脚下椭圆黑刺环，随技能周期轻微转动，不覆盖人物或改变防御。
 func _draw() -> void:
@@ -760,3 +813,23 @@ func _draw() -> void:
 		var tip: Vector2 = root_point + outward * 5.0
 		draw_colored_polygon(PackedVector2Array([root_point + side * 2.0, tip, root_point - side * 2.0]), dark)
 		draw_line(root_point, tip, rim, 1.0, false)
+
+## 阵型指令与场上大招优先，普攻可在合击前收尾。
+func can_begin_tech() -> bool:
+	return active and not is_dead and not arrival_active and transition_left <= 0.0 and not status.is_stunned() and not is_attack_suppressed() and not is_instance_valid(strike) and not get_meta(&"battle_formation", false) and not _dragon_pending and thorns_left <= 0.0 and not _effect_active("dragon" if boss_role == "chen" else "shield")
+
+## 第四层共享池与第五层编队复用，发起者固定为陈。
+func try_pair_strike(hoshi: Node2D) -> bool:
+	if not RunMode.is_battle() or boss_role != "chen" or not can_begin_tech() or not is_instance_valid(hoshi) or hoshi.get("boss_role") != "hoshiguma" or not hoshi.call("can_begin_tech"):
+		return false
+	var target: Node2D = _pick_boss_target()
+	if target == null:
+		return false
+	_begin_tech("pair", target, hoshi)
+	return true
+
+## 单人技与合击使用同一种可中断节点。
+func _begin_tech(kind: String, target: Node2D, partner: Node2D = null) -> void:
+	var skill: Node2D = preload("res://scene/chapter4/lungmen_strike.gd").new()
+	add_child(skill)
+	skill.call("begin", self, kind, target, partner)

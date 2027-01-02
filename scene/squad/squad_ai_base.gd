@@ -976,6 +976,8 @@ func _enemy_priority(enemy: Enemy, partner: SquadActor = null) -> float:
 		weight *= 1.35 if enemy.config.is_elite else 1.0
 	if partner != null and enemy.global_position.distance_to(partner.global_position) < 45.0:
 		weight *= 1.65
+	if enemy.get_meta(&"battle_priority", false):
+		weight *= 2.4
 	var stalled_penalty: float = 1000.0 if _blocked_left > 0.0 and enemy.get_instance_id() == _blocked_enemy_id else 0.0
 	## 隔墙敌人降低优先级：有可见敌人时不再盯着墙后的敌人来回找路。
 	if not _point_line_clear(_target.global_position, enemy.global_position):

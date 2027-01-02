@@ -40,26 +40,12 @@ func _build() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bar: HBoxContainer = HBoxContainer.new()
-	bar.alignment = BoxContainer.ALIGNMENT_END
-	hud.add_child(bar)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	bar.offset_left = -156
-	bar.offset_right = -16
-	bar.offset_top = 12
-	bar.offset_bottom = 44
-	var icon: TextureRect = TextureRect.new()
-	icon.texture = INGOT_ICON
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(30, 30)
-	bar.add_child(icon)
-	_money = Label.new()
-	_money.add_theme_font_size_override("font_size", 16)
-	bar.add_child(_money)
+	_money = Chapter4LootUI.build_ingot_counter(hud)
 	_interaction_hint = Label.new()
 	_interaction_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_interaction_hint.add_theme_font_size_override("font_size", 16)
+	_interaction_hint.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.04))
+	_interaction_hint.add_theme_constant_override("outline_size", 3)
 	hud.add_child(_interaction_hint)
 	_interaction_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_interaction_hint.offset_left = -180
@@ -269,6 +255,7 @@ func _choose_effect(effect_id: String) -> void:
 ## 固定服务仅列出尚有负面的已持有系列。
 func show_wash() -> void:
 	phase = "wash"
+	MenuStyle.Motion.swap(_panel)
 	_clear()
 	_title.text = "移除一个效果系列的负面"
 	_subtitle.text = "每次 %d 源石锭" % int(_shop().wash_price())
@@ -362,7 +349,11 @@ func _sync_party() -> void:
 
 ## 建立自身暂停，保留其他菜单的暂停所有权。
 func _open() -> void:
-	_overlay.show()
+	if MenuStyle.Motion.active(_overlay):
+		MenuStyle.Motion.swap(_panel)
+	else:
+		MenuStyle.Motion.enter(_overlay)
+		MenuStyle.Motion.enter(_panel)
 	if not get_tree().paused:
 		get_tree().paused = true
 		_owns_pause = true
@@ -371,7 +362,7 @@ func _open() -> void:
 func close_shop() -> void:
 	phase = "closed"
 	DETAILS.hide_details(_overlay)
-	_overlay.hide()
+	MenuStyle.Motion.leave(_overlay)
 	if _owns_pause:
 		get_tree().paused = false
 		_owns_pause = false

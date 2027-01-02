@@ -194,7 +194,7 @@ func _room_case() -> void:
 		check(banner.get_node_or_null("BannerSprite") != null, "the planted banner uses the authored banner strip")
 		check(await _wait_until(func() -> bool: return banner.modulate.a < 0.05, 1.0), "the planted banner fades while a holder carries it")
 
-## 强化：只给在场敌方萨卡兹单位，攻速与移速各+10%并回10%生命；站立时叠满10层后既不加速也不回血。
+## 强化：只给在场敌方萨卡兹单位，攻速与移速各+10%并回10%生命；站立时叠满8层后既不加速也不回血。
 func _standard_case() -> void:
 	var blade: Variant = (load("res://resources/enemies/sarkaz/enemy_sarkaz_blade_elite.tscn") as PackedScene).instantiate()
 	room.add_child(blade)
@@ -211,8 +211,8 @@ func _standard_case() -> void:
 	check(is_equal_approx(blade.current_hp, 1.0 + float(blade.max_hp) * 0.10), "heals 10% of max health")
 	for index: int in range(12):
 		room.call("pulse")
-	check((blade.get_meta(&"sentinel_standard_stacks", []) as Array).size() == 10, "living holders cap at ten stacks")
-	check(is_equal_approx(blade.get_attack_rate_scale(), base_rate * 2.0), "ten stacks give +100% attack speed")
+	check((blade.get_meta(&"sentinel_standard_stacks", []) as Array).size() == 8, "living holders cap at eight stacks")
+	check(is_equal_approx(blade.get_attack_rate_scale(), base_rate * 1.8), "eight stacks give +80% attack speed")
 	var capped_hp: float = 1.0
 	blade.current_hp = capped_hp
 	room.call("pulse")
@@ -296,7 +296,7 @@ func _rotation_case() -> void:
 	stacked.set_physics_process(false)
 	for index: int in range(10):
 		room.call("apply_standard", stacked, 0.10 if index < 4 else 0.15, 0.0, 1.0)
-	check((stacked.get_meta(&"sentinel_standard_stacks") as Array).size() == 10, "can enter the transition with ten mixed stacks")
+	check((stacked.get_meta(&"sentinel_standard_stacks") as Array).size() == 8, "can enter the transition with eight mixed stacks")
 	last._take_damage(9999.0, null, &"direct", true)
 	check((stacked.get_meta(&"sentinel_standard_stacks") as Array).size() == 6, "falling immediately clamps existing stacks to six")
 	check(is_equal_approx(float(stacked.call("_effect_speed_scale", false)), 1.7), "the first six stacks keep their original bonuses")

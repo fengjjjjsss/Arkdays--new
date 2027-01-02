@@ -1,3 +1,4 @@
+## ===== 弑君者的刀光逐帧贴图，保持攻击时钟和世界坐标残影 =====
 extends Node2D
 
 ## ===== 弑君者黑雾与世界坐标残影 =====
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_slash_layer.name = "SlashOverlay"
 	_slash_layer.z_as_relative = false
 	_slash_layer.z_index = 8
+	_slash_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_slash_layer.draw.connect(_draw_slash)
 	add_child(_slash_layer)
 
@@ -95,10 +97,10 @@ func _draw_slash() -> void:
 	if actor != null and not actor.is_downed and actor.attack_override == SquadActor.AttackOverride.SPIN:
 		_slash_radius = actor.get_attack_radius()
 		_slash_direction = Vector2.from_angle(_time * TAU * 3.0)
-		var tint: Color = Color(1.0, 0.12, 0.18, 0.85) if actor.sprint_time_left > 0.0 else Color(1.0, 0.8, 0.4, 0.85)
-		_draw_slash_band(0, 360, _slash_radius - 2.0, _slash_radius, Color(tint, 0.25))
+		var style: int = StrikeArt.Blade.FRENZY if actor.sprint_time_left > 0.0 else StrikeArt.Blade.ALLY
 		for index: int in range(3):
-			_draw_slash_band(float(index) * 120.0, float(index) * 120.0 + 85.0, _slash_radius * 0.76, _slash_radius, tint)
+			var facing: float = _slash_direction.angle() + deg_to_rad(42.5 + 120.0 * index)
+			StrikeArt.blade(_slash_layer, style, 3, _slash_radius, facing, Vector2.ZERO, Color(Color.WHITE, 0.85))
 		return
 	if actor != null and actor.attack_override == SquadActor.AttackOverride.THRUST and _slash_elapsed >= 0.0:
 		_draw_thrust()
@@ -109,47 +111,14 @@ func _draw_slash() -> void:
 	var head: float = lerpf(-50.0, 50.0, sweep)
 	var tail: float = maxf(-50.0, head - lerpf(20.0, 100.0, sweep))
 	var alpha: float = clampf((0.30 - _slash_elapsed) / 0.10, 0.0, 1.0) * minf(sweep * 5.0, 1.0)
-	var width_value: float = _slash_radius * 0.18
 	var boosted: bool = actor != null and actor.sprint_time_left > 0.0
-	var edge: Color = Color(BOOSTED_EDGE_COLOR, alpha * 0.85) if boosted else Color(NORMAL_EDGE_COLOR, alpha * 0.85)
-	var core: Color = Color(BOOSTED_CORE_COLOR, alpha) if boosted else Color(NORMAL_CORE_COLOR, alpha)
-	_draw_slash_band(tail, head, _slash_radius - width_value, _slash_radius, edge)
-	_draw_slash_band(tail + 2.0, head, _slash_radius - width_value * 0.65, _slash_radius - 1.0, core)
-
-## 弧带直接穿墙栅格化，所有刀光只绘制整齐的2px像素块。
-func _draw_slash_band(start: float, finish: float, inner: float, outer: float, color: Color, stretch: Vector2 = Vector2.ONE, shift: Vector2 = Vector2.ZERO) -> void:
-	if finish <= start or color.a <= 0.0:
-		return
-	var points: PackedVector2Array = PackedVector2Array()
-	var inside: PackedVector2Array = PackedVector2Array()
-	var steps: int = maxi(16, int(ceil((finish - start) / 6.0)))
-	for index: int in range(steps + 1):
-		var fraction: float = float(index) / float(steps)
-		var direction: Vector2 = Vector2.from_angle(deg_to_rad(lerpf(start, finish, fraction)))
-		var inner_radius: float = outer - (outer - inner) * sin(fraction * PI)
-		var outer_point: Vector2 = (direction * outer * stretch).rotated(_slash_direction.angle()) + shift
-		var inner_point: Vector2 = (direction * inner_radius * stretch).rotated(_slash_direction.angle()) + shift
-		points.append(_slash_point(outer_point.normalized(), outer_point.length()))
-		inside.append(_slash_point(inner_point.normalized(), inner_point.length()))
-	inside.reverse()
-	points.append_array(inside)
-	_draw_pixel_polygon(points, color)
-
-## 将轮廓采样到固定像素网格，不使用平滑多边形或抗锯齿线条。
-func _draw_pixel_polygon(points: PackedVector2Array, color: Color) -> void:
-	if points.size() < 3 or color.a <= 0.0:
-		return
-	var bounds: Rect2 = Rect2(points[0], Vector2.ZERO)
-	for point: Vector2 in points:
-		bounds = bounds.expand(point)
-	var cell: int = 2
-	var left: int = int(floor(bounds.position.x / float(cell))) * cell
-	var top: int = int(floor(bounds.position.y / float(cell))) * cell
-	for y: int in range(top, int(ceil(bounds.end.y)), cell):
-		for x: int in range(left, int(ceil(bounds.end.x)), cell):
-			var center: Vector2 = Vector2(x + 1, y + 1)
-			if Geometry2D.is_point_in_polygon(center, points):
-				_slash_layer.draw_rect(Rect2(Vector2(x, y), Vector2(cell, cell)), color)
+	var blade: int = StrikeArt.Blade.FRENZY if boosted else StrikeArt.Blade.KNIFE
+	var tip: Vector2 = _slash_point(_slash_direction, _slash_radius)
+	var angle: float = tip.angle() + deg_to_rad((head + tail) * 0.5)
+	var phase: int = StrikeArt.blade_pose(deg_to_rad(head - tail))
+	if _slash_elapsed > 0.25:
+		phase = 7
+	StrikeArt.blade(_slash_layer, blade, phase, tip.length(), angle, Vector2.ZERO, Color(Color.WHITE, alpha))
 
 ## 刀缘使用实际攻击长度，World墙体不再截断视觉。
 func _slash_point(direction: Vector2, radius: float) -> Vector2:
@@ -201,9 +170,7 @@ func execution_stroke_count() -> int:
 	return 2 if _execution_elapsed >= EXECUTION_SECOND_DELAY else 1
 
 
-## 十字斩：两刀仍是普通挥砍的月牙（`_draw_slash_band`），红色、先后扫出。
-## 同心弧带只会互相重叠一段、永远交不到中心，所以每刀把自己的曲率中心沿刀向法线挪开将近一个半径：
-## 弧带中段正好从目标身上穿过，两刀垂直 → 交点落在目标中心，也就是两条刀光各自的中段。
+## 十字斩的两个曲率中心错开，交点固定在目标身上，第二刀沿反向扫入。
 func _draw_execution_cross() -> void:
 	var radius: float = _execution_radius
 	var offset: Vector2 = to_local(_execution_center)
@@ -227,16 +194,13 @@ func _draw_execution_cross() -> void:
 		## 第二刀转 90°：两刀的切线在目标处互相垂直
 		var blade: Vector2 = _execution_direction.rotated(PI * 0.5 * float(stroke))
 		var bias: Vector2 = blade.orthogonal()
-		var saved_direction: Vector2 = _slash_direction
-		## 角向中心指回目标（从曲率中心看目标是 -bias 方向），弧带中段才压在目标上
-		_slash_direction = -bias
-		var stroke_shift: Vector2 = offset + bias * curvature
-		_draw_slash_band(band_from, band_to, radius - width_value, radius,
-			Color(0.8, 0.04, 0.09, stroke_alpha * 0.9), Vector2.ONE, stroke_shift)
-		_draw_slash_band(band_from + 2.0, band_to, radius - width_value * 0.6, radius - 1.0,
-			Color(1.0, 0.22, 0.28, stroke_alpha), Vector2.ONE, stroke_shift)
-		_slash_direction = saved_direction
-
+		var arc_width: float = deg_to_rad(band_to - band_from)
+		if arc_width <= 0.0:
+			continue
+		var facing: float = (-bias).angle() + deg_to_rad((band_to + band_from) * 0.5)
+		var pivot: Vector2 = offset + bias * curvature
+		StrikeArt.blade(_slash_layer, StrikeArt.Blade.FRENZY, StrikeArt.blade_pose(arc_width),
+			radius, facing, pivot, Color(Color.WHITE, stroke_alpha), stroke == 1)
 
 ## 一刀刀光的世界中心（探针/测试用：应当落在目标身上）。
 func execution_center() -> Vector2:
@@ -247,19 +211,14 @@ func execution_center() -> Vector2:
 func execution_palette() -> Dictionary:
 	return {"edge": BOOSTED_EDGE_COLOR, "core": BOOSTED_CORE_COLOR}
 
-## 直接拉长普通挥砍的月牙轮廓，起手收短、向前伸展，无箭头或直线拖尾。
+## 双尾月牙从原来的身后24像素伸向前方，刀尖与命中采样共用尺寸。
 func _draw_thrust() -> void:
 	var progress: float = clampf((_slash_elapsed - SquadActor.THRUST_START) / (SquadActor.THRUST_HIT - SquadActor.THRUST_START), 0.0, 1.0)
 	var recovery: float = clampf((_slash_elapsed - SquadActor.THRUST_HIT) / 0.12, 0.0, 1.0)
 	var alpha: float = (1.0 - recovery) * clampf(progress * 8.0, 0.0, 1.0)
 	var boosted: bool = actor.sprint_time_left > 0.0
-	var edge: Color = Color(BOOSTED_EDGE_COLOR, alpha * 0.85) if boosted else Color(NORMAL_EDGE_COLOR, alpha * 0.85)
-	var core: Color = Color(BOOSTED_CORE_COLOR, alpha) if boosted else Color(NORMAL_CORE_COLOR, alpha)
-	var edge_points: PackedVector2Array = actor.get_thrust_blade_polygon(_slash_elapsed)
-	var core_points: PackedVector2Array = actor.get_thrust_blade_polygon(_slash_elapsed, 0.92, 0.99, 48.0)
-	for index: int in range(edge_points.size()):
-		edge_points[index] = edge_points[index].rotated(_slash_direction.angle())
-	for index: int in range(core_points.size()):
-		core_points[index] = core_points[index].rotated(_slash_direction.angle())
-	_draw_pixel_polygon(edge_points, edge)
-	_draw_pixel_polygon(core_points, core)
+	var d: Vector3 = actor.thrust_dimensions(_slash_elapsed)
+	var frame: int = 0 if progress < 0.33 else (1 if progress < 0.7 else (2 if recovery < 0.5 else 3))
+	var style: int = StrikeArt.Thrust.BOOSTED if boosted else StrikeArt.Thrust.NORMAL
+	StrikeArt.thrust(_slash_layer, style, frame, _slash_direction * d.x,
+		Vector2(d.y, d.z * 2.0), _slash_direction.angle(), alpha)

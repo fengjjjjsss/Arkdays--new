@@ -55,7 +55,7 @@ func _thorns_damage() -> float:
 func _tick_skills(delta: float) -> void:
 	for key: String in _skill_left:
 		_skill_left[key] = maxf(0.0, float(_skill_left[key]) - delta)
-	if phase != 2:
+	if phase != 2 or get_meta(&"battle_formation", false):
 		return
 	if boss_role == "hoshiguma" and float(_skill_left.get("secondary", 1.0)) <= 0.0 and not _effect_active("shield"):
 		thorns_left = Chapter4BossRules.THORNS_SECONDS

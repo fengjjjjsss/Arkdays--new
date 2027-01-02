@@ -1,19 +1,5 @@
 ## =============================================================================
-## boss_hud.gd — Boss 顶部血条（碎骨与庞贝共用同一实现）
-## =============================================================================
-## 为什么抽出来：两个 Boss 各写一套血条时，"统一 UI"必然逐次漂移（字体、字号、
-## 配色、尺寸、位置、阶段名格式）。这里把规格固化一次：
-##   CanvasLayer(layer 8) → VBoxContainer(锚居中, ±160, top 12~46, separation 4)
-##   → Label(IPix 16px, #FFFF59) + ProgressBar(320×8, 不显示百分比)
-## 全部 mouse_filter = IGNORE，不抢输入。
-##
-## 【阶段名不能用 _boss_phase】庞贝把 `_try_switch_boss_phase()` 覆写成 `pass`
-## （它的移动是评分制），所以 `_boss_phase` 恒为 0，`phase_hp_thresholds` 在它身上
-## 是"死数据"。因此本脚本自己按阈值算阶段下标，两个 Boss 都能正确显示阶段名。
-##
-## 【循环 Tween 的坑】低血闪红是一个 `set_loops()` 的 Tween，目标是自己创建的
-## ProgressBar。目标随本节点释放时 Godot 会自动 kill 绑定在创建者上的 Tween，
-## 但显式 `kill()` 更稳（release 包对"目标已释放的循环 Tween"没有保护）。
+## Boss 顶部血条，单人和共享血池共用。专名保留，生命变化和技能时钟用图形表达。
 ## =============================================================================
 extends CanvasLayer
 class_name BossHud
@@ -35,12 +21,41 @@ const LOW_HP_COLOR: Color = Color(1.0, 0.45, 0.35, 1.0)
 var _title: Label = null
 var _bar: ProgressBar = null
 var _enemy: Enemy = null
+## 受击残条只覆盖刚刚扣除的区间，与真实生命分开。
+var _trail: ColorRect = null
+var _hold_left: float = 0.0
 var _low_hp_tween: Tween = null
 var _ultimate_panel: VBoxContainer = null ## 只在接入技能时钟的战斗中显示。
 var _ultimate_bars: Array[ProgressBar] = []
-var _ultimate_labels: Array[Label] = []
+var _ultimate_icons: Array[SkillIcon] = []
 var _ultimate_charge_style: StyleBoxFlat = null
 var _ultimate_active_style: StyleBoxFlat = null
+
+
+## 剑刃和盾面按角色选择，双人出场顺序不影响识别。
+class SkillIcon extends Control:
+	var role: StringName = &""
+
+	## 角色没变时保留已绘制的图形。
+	func set_role(value: StringName) -> void:
+		if value == role:
+			return
+		role = value
+		visible = not role.is_empty()
+		queue_redraw()
+
+	## 斜剑配横挡，盾牌配中脊。轮廓与配色分别对应两人的挥击。
+	func _draw() -> void:
+		if role == &"chen":
+			draw_line(Vector2(3, 10), Vector2(11, 2), Color("1b3041"), 5.0)
+			draw_line(Vector2(2, 11), Vector2(11, 2), Color("a8ddff"), 2.0)
+			draw_line(Vector2(2, 7), Vector2(6, 11), Color("ffe0a0"), 2.0)
+		elif role == &"hoshiguma":
+			var edge: PackedVector2Array = PackedVector2Array([Vector2(2, 2), Vector2(12, 2), Vector2(11, 8), Vector2(7, 12), Vector2(3, 8)])
+			draw_colored_polygon(edge, Color("19433d"))
+			edge.append(edge[0])
+			draw_polyline(edge, Color("96efbb"), 2.0)
+			draw_line(Vector2(7, 3), Vector2(7, 10), Color("96efbb"), 2.0)
 
 
 ## 建立 HUD 并绑定到一个敌人。标题只显示 Boss 名字（不显示阶段名）。
@@ -73,9 +88,21 @@ func setup(enemy: Enemy, hud_name: String) -> void:
 	_bar = ProgressBar.new()
 	_bar.name = "Bar"
 	_bar.custom_minimum_size = BAR_SIZE
+	_bar.step = 0.0
 	_bar.show_percentage = false
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(_bar)
+
+	_trail = ColorRect.new()
+	_trail.name = "DamageTrail"
+	_trail.color = Color("ffe9ae")
+	_trail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(_trail)
+	_trail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_trail.offset_top = 1.0
+	_trail.offset_bottom = -1.0
+	_trail.hide()
+	set_process(false)
 
 	refresh()
 
@@ -88,34 +115,64 @@ func set_top_offset(top: float) -> void:
 		panel.position.y += shift
 
 
-## 按当前血量刷新名字与血条（只在初始化与受击时调用，别放 _physics_process）
+## 从绑定的单位刷新专名、血量和技能时钟。
 func refresh() -> void:
 	if _bar == null or _title == null or _enemy == null or not is_instance_valid(_enemy):
 		return
 	if _enemy.config == null:
 		return
-	var maximum: int = maxi(_enemy.max_hp, 1)
-	_bar.max_value = float(maximum)
-	_bar.value = float(_enemy.current_hp)
-	# 只显示名字 + 整数数值（向上取整，内部仍按浮点结算），不显示阶段名
-	var shown: int = ceili(float(_enemy.current_hp))
-	_title.text = "%s   %d / %d" % [_enemy.config.display_name, shown, maximum]
-	if float(_enemy.current_hp) / float(maximum) <= LOW_HP_RATIO:
-		_start_low_hp_tween()
+	show_health(_enemy.config.display_name, _enemy.current_hp, _enemy.max_hp)
 	if _enemy.has_method("ultimate_meter"):
 		set_ultimate_meter(0, _enemy.call("ultimate_meter") as Vector2)
 
 
+## 真实血条立即更新。连击只延伸残条，不反复重置停留时间。
+func show_health(title: String, health: float, maximum: float) -> void:
+	maximum = maxf(maximum, 1.0)
+	var new_pool: bool = _title.text != title or _bar.max_value != maximum
+	var previous: float = _bar.ratio
+	_title.text = title
+	_bar.max_value = maximum
+	_bar.value = health
+	var current: float = _bar.ratio
+	if new_pool or current > previous:
+		_trail.hide()
+		set_process(false)
+	elif current < previous:
+		if not _trail.visible:
+			_trail.set_anchor(SIDE_RIGHT, previous, true)
+			_hold_left = 0.085
+			_trail.show()
+			set_process(true)
+		_trail.set_anchor(SIDE_LEFT, current, true)
+	if current <= LOW_HP_RATIO:
+		_start_low_hp_tween()
+	elif _low_hp_tween != null:
+		stop_low_hp_tween()
+
+
+## 短暂停留后缓出收拢，使用最小回收速度让小额伤害也能完整结束。
+func _process(delta: float) -> void:
+	if _hold_left > 0.0:
+		_hold_left = maxf(0.0, _hold_left - delta)
+		return
+	var gap: float = _trail.anchor_right - _trail.anchor_left
+	var edge: float = move_toward(_trail.anchor_right, _trail.anchor_left, maxf(0.24 * delta, gap * (1.0 - exp(-10.0 * delta))))
+	_trail.set_anchor(SIDE_RIGHT, edge, true)
+	if is_equal_approx(edge, _trail.anchor_left):
+		_trail.hide()
+		set_process(false)
+
+
 ## 大招条以真实剩余时间为基准，释放后先快后慢回缩，结束时归零。
-func set_ultimate_meter(index: int, meter: Vector2, caption: String = "") -> void:
+func set_ultimate_meter(index: int, meter: Vector2, role: StringName = &"") -> void:
 	if meter.x < 0.0 and index >= _ultimate_bars.size():
 		return
 	while index >= _ultimate_bars.size():
 		_add_ultimate_row()
 	var bar: ProgressBar = _ultimate_bars[index]
 	(bar.get_parent() as HBoxContainer).visible = meter.x >= 0.0
-	_ultimate_labels[index].text = caption
-	_ultimate_labels[index].visible = not caption.is_empty()
+	_ultimate_icons[index].set_role(role)
 	var ratio: float = clampf(meter.x, 0.0, 1.0)
 	var running: bool = meter.y > 0.0
 	bar.value = ratio * ratio if running else ratio
@@ -139,13 +196,12 @@ func _add_ultimate_row() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ultimate_panel.add_child(row)
-	var label: Label = Label.new()
-	label.custom_minimum_size.x = 28.0
-	label.add_theme_font_override("font", PIXEL_FONT)
-	label.add_theme_font_size_override("font_size", 12)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(label)
-	_ultimate_labels.append(label)
+	var icon: SkillIcon = SkillIcon.new()
+	icon.custom_minimum_size = Vector2(14, 14)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.hide()
+	row.add_child(icon)
+	_ultimate_icons.append(icon)
 	var bar: ProgressBar = ProgressBar.new()
 	bar.custom_minimum_size.y = 5.0
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -159,6 +215,7 @@ func _add_ultimate_row() -> void:
 	_ultimate_bars.append(bar)
 
 
+## 只在跨入低血区时启动一次呼吸效果。
 func _start_low_hp_tween() -> void:
 	if _low_hp_tween != null or _bar == null:
 		return
@@ -167,10 +224,13 @@ func _start_low_hp_tween() -> void:
 	_low_hp_tween.tween_property(_bar, "modulate", Color.WHITE, 0.35)
 
 
+## 治疗或换人时取消低血色调。
 func stop_low_hp_tween() -> void:
 	if _low_hp_tween != null:
 		_low_hp_tween.kill()
 		_low_hp_tween = null
+		if is_instance_valid(_bar):
+			_bar.modulate = Color.WHITE
 
 
 ## 与 Boss 同生命周期：退出时收干净循环 Tween

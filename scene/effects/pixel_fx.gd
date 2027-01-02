@@ -1,5 +1,5 @@
 ## =============================================================================
-## pixel_fx.gd — 程序化像素特效的统一入口（静态 API）
+## pixel_fx.gd — 战斗像素特效的统一入口（静态 API）
 ## =============================================================================
 ## 用法：
 ##   PixelFx.explosion(get_parent(), global_position, blast_radius)
@@ -69,14 +69,14 @@ static func explosion(context: Node, world_position: Vector2, radius: float) -> 
 		effect.add_to_group(&"pixel_fx_explosion")
 	return effect
 
-## 源石法术命中：菱形星芒 + 暗色源石碎晶，朝来袭反方向迸散。
+## 源石法术命中：结晶亮芯与碎晶，朝来袭反方向迸散。
 static func originium_burst(context: Node, world_position: Vector2, incoming: Vector2 = Vector2.ZERO, size: float = -1.0) -> PixelFxEffect:
 	var angle: float = 0.0
 	if incoming.length_squared() > 0.0001:
 		angle = (-incoming).angle() + PI * 0.5 ## 预设方向是 UP，转到来袭反方向。
 	return spawn(context, ORIGINIUM_BURST, world_position, size, angle)
 
-## 冲击波：空心噪声环 + 地面尘屑。
+## 冲击波：逐帧冲击波与地面尘屑。
 static func shockwave(context: Node, world_position: Vector2, radius: float) -> PixelFxEffect:
 	return spawn(context, SHOCKWAVE, world_position, radius)
 
@@ -114,7 +114,7 @@ static func _play_sound(context: Node, preset: PixelFxPreset) -> void:
 	if audio != null and audio.has_method("play_sfx"):
 		audio.call("play_sfx", preset.sound, preset.sound_db)
 
-## 让任意纯视觉节点画进低分辨率层（例如保留原几何逻辑的刀光）。
+## 让任意纯视觉节点画进低分辨率层（例如跟随出手时钟的刀光）。
 ## 返回代理节点；没有层时返回 null，调用方继续在自身绘制。
 static func proxy_for(owner: Node2D, palette: PackedColorArray = PackedColorArray(), layer_variant: StringName = &"") -> Node2D:
 	var layer: PixelFxLayer = PixelFxLayer.for_context(owner, layer_variant)

@@ -75,7 +75,8 @@ func _waves() -> void:
 		var bar: ProgressBar = battle._boss_bar as ProgressBar
 		var label: Label = battle._boss_label as Label
 		_check(bar.custom_minimum_size == Vector2(320, 8) and label.get_theme_font_size(&"font_size") == 16, "shared previous Boss HUD dimensions and font")
-		_check(label.get_theme_color(&"font_color") == Color(1.0, 1.0, 0.35) and not label.text.contains("阶段"), "name and HP only with original Boss title color")
+		var expected_name: String = "陈" if wave_index < 3 else "星熊" if wave_index < 6 else "陈 & 星熊"
+		_check(label.get_theme_color(&"font_color") == Color(1.0, 1.0, 0.35) and label.text == expected_name, "only the Boss name uses the original title color")
 		if wave_index in [2,5]:
 			_check(int(battle.bosses[0].get("phase")) == 2, "third/sixth wave forces phase2")
 		if wave_index == 3:
@@ -136,6 +137,15 @@ func _waves() -> void:
 			var hoshi: Node2D = _boss(battle,"hoshiguma")
 			chen.call("receive_boss_damage", 10.0, null, &"direct", true)
 			_check(battle.shared_hp == 310.0 and chen.current_hp == 310.0 and hoshi.current_hp == 310.0, "one shared pool hit and both displayed HP sync")
+			var hud: CanvasLayer = battle.get("_boss_hud") as CanvasLayer
+			var icons: Array = hud.get("_ultimate_icons") as Array
+			_check(icons.size() == 2 and icons[0].role == &"chen" and icons[1].role == &"hoshiguma" and hud.find_children("*", "Label", true, false).size() == 1, "sword and shield replace duplicate names on skill meters")
+			var trail: ColorRect = bar.get_node("DamageTrail") as ColorRect
+			_check(bar.value == 310.0 and trail.visible and is_equal_approx(trail.anchor_left, bar.ratio) and is_equal_approx(trail.anchor_right, 1.0), "damage trail spans only lost HP without delaying the real bar")
+			for frame: int in range(40):
+				if trail.visible:
+					hud.call("_process", 1.0 / 60.0)
+			_check(not trail.visible and bar.value == 310.0, "damage trail settles without changing HP")
 			battle._spawn_unit("weak_squad_police4", "enemy", Vector2(576, 400))
 			hoshi.call("receive_boss_damage", 10000.0, null, &"spell", true)
 			_check(chen.is_dead and hoshi.is_dead and battle.final_defeated, "shared zero kills both in same frame")

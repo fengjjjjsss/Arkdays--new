@@ -27,6 +27,10 @@ func _run() -> void:
 	check(change_scene_to_file("res://scene/chapter4/chapter4_shop_floor1.tscn") == OK, "single shop loads")
 	await scene_changed
 	await settle()
+	var stall: Node = current_scene.get_node("StockShelf/FieldStall")
+	for piece: String in ["Awning","SpareRadio","FieldLamp","ShopMat"]:
+		check(stall.has_node(piece), "merchant decoration " + piece)
+	check(stall.find_children("*","CollisionObject2D",true,false).is_empty(), "stall decorations do not block the shop")
 	var flow: Node = current_scene.get_node("EarlyFloorFlow")
 	var ui: Node = flow.get("shop_ui")
 	var actor: Node2D = current_scene.get_node("Player") as Node2D
@@ -81,22 +85,31 @@ func _run() -> void:
 	var backend: Script = load("res://scene/chapter4/chapter4_rewards.gd")
 	backend.call("ensure_loot", "campaign-ui", "extreme", 0, 0, 42)
 	check(not loot.has_method("show_collection"), "collection only in B panel")
+	# 自动加载可能恢复全屏偏好，仅让这个测试进程回到窗口模式，不写玩家设置。
+	if DisplayServer.get_name() != "headless":
+		print("UI_WINDOW initial_mode=", root.mode, " initial_size=", DisplayServer.window_get_size())
+		root.mode = Window.MODE_WINDOWED
+		await settle()
 	for dimensions: Vector2i in [Vector2i(1152, 648), Vector2i(960, 540)]:
 		if DisplayServer.get_name() != "headless":
-			DisplayServer.window_set_size(dimensions)
+			root.size = dimensions
 			await create_timer(0.15, true, false, true).timeout
 		else:
 			root.size = dimensions
 		loot.call("show_loot")
 		await settle()
 		var money: Control = loot.get("_money")
+		var plate: PanelContainer = money.get_parent().get_parent() as PanelContainer
+		var backing: StyleBoxFlat = plate.get_theme_stylebox("panel") as StyleBoxFlat
+		check(backing.bg_color.a >= 0.8 and backing.bg_color.get_luminance() < 0.15, "currency readable on sand")
+		check(plate.get_global_rect().encloses(money.get_global_rect()), "currency backing encloses full amount")
 		var rect: Rect2 = money.get_global_rect()
 		var viewport_size: Vector2 = root.get_visible_rect().size
 		if DisplayServer.get_name() != "headless":
 			check(DisplayServer.window_get_size() == dimensions, "native window size actually changed")
 			check(viewport_size == Vector2(1152, 648), "fixed logical canvas retained")
 
-		print("UI_BOUNDS requested=%s actual=%s money=%s" % [dimensions, viewport_size, rect])
+		print("UI_BOUNDS requested=%s native=%s canvas=%s money=%s" % [dimensions, DisplayServer.window_get_size(), viewport_size, rect])
 		check(rect.position.x > viewport_size.x * 0.75 and rect.end.x <= viewport_size.x, "currency at top right")
 		check(rect.position.y < 45, "currency at top edge")
 		var panel: Control = loot.get("_panel")
@@ -111,12 +124,14 @@ func _run() -> void:
 	(load("res://scene/ui/completion_banner.gd") as Script).call("play_once", current_scene)
 	await process_frame
 	var banner: Node = current_scene.get_node_or_null("MissionComplete")
-	check(banner != null and current_scene.process_mode == Node.PROCESS_MODE_DISABLED, "banner freezes room")
-	await banner_at(banner, 0.30)
-	check(banner != null and is_zero_approx(float(banner.get("_label").position.x)), "banner rests at center")
-
-	await banner_at(banner, 0.65)
-	check(banner != null and is_zero_approx(float(banner.get("_label").position.x)), "center hold continues")
+	check(banner != null and current_scene.process_mode == previous_mode, "clear feedback keeps the room running")
+	check(banner.has_node("ClearSeal") and banner.find_children("*", "Label", true, false).is_empty(), "clear seal is graphical")
+	paused = true
+	var elapsed: float = float(banner.get("_elapsed"))
+	await process_frame
+	await process_frame
+	check(is_equal_approx(elapsed, float(banner.get("_elapsed"))), "pause menu delays loot presentation")
+	paused = false
 	var deadline: int = Time.get_ticks_msec() + 2000
 	while current_scene.get_node_or_null("MissionComplete") != null and Time.get_ticks_msec() < deadline:
 		await process_frame
@@ -144,22 +159,9 @@ func _run() -> void:
 	transient.queue_free()
 	await settle()
 	check(_banner_cancelled and not paused, "changing room cancels banner without a dangling wait or pause")
-	for voice: Node in root.get_node("AudioManager").get_children():
-		if voice is AudioStreamPlayer:
-			(voice as AudioStreamPlayer).stop()
-			(voice as AudioStreamPlayer).stream = null
-	await create_timer(0.1).timeout
+	await release_test_audio(self)
 	print("CAMPAIGN_UI checks=%d failures=%d" % [checks, failures])
 	quit(1 if failures > 0 else 0)
-
-## 以完成条自身真实时钟取样，避免引擎Timer在低帧率下累积帧误差。
-func banner_at(banner: Node, seconds: float) -> void:
-	var deadline: int = int(banner.get("_started_ms")) + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
-		await process_frame
-	if is_instance_valid(banner):
-		banner.call("_process", 0.0)
-		print("BANNER_SAMPLE elapsed=", banner.get("_elapsed"))
 
 ## 换房时完成条退出信号也能结束原等待协程。
 func cancel_banner(room: Node) -> void:

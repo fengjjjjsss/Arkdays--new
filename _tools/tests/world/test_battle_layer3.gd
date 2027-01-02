@@ -237,7 +237,7 @@ func _combat_case() -> void:
 		var bar: ProgressBar = boss_hud.get_node("Panel/Bar") as ProgressBar
 		var title: Label = boss_hud.get_node("Panel/Title") as Label
 		var maximum: float = float(boss.get("max_hp"))
-		check(is_equal_approx(bar.max_value, maximum) and title.text.begins_with(str(expected[0]) + " "), "Boss HUD reads the landed operator name and max HP")
+		check(is_equal_approx(bar.max_value, maximum) and title.text == str(expected[0]) and not bar.show_percentage, "Boss HUD retains only the operator name and shows HP graphically")
 		boss.set("current_hp", maximum * 0.25)
 		await process_frame
 		await process_frame

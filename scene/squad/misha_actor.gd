@@ -46,6 +46,7 @@ const WALL_PROBE: float = 5.0 ## 让位时与墙保持的余量。
 const SHOVE_TURNS: Array[float] = [0.0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75] ## 正后方被墙挡住时依次改试的方向（半圈倍数）。
 const PICKUP_SCENE: PackedScene = preload("res://scene/pickup.tscn")
 const FRAMES: SpriteFrames = preload("res://resources/animation/squad/misha_frames.tres")
+const COMBAT_FEEDBACK = preload("res://scene/effects/combat_feedback.gd")
 const SKULL_VISUAL = preload("res://scene/actors/skullshatterer_visual.gd")
 
 var squad_manager: Node = null ## 所属小队。
@@ -59,7 +60,8 @@ var _pickup_target: Pickup = null ## 正要去捡的道具。
 var _pickup_scan_left: float = 0.0 ## 距下次搜索道具的秒数。
 var carried_config: PickupConfig = null ## 手上的道具，一次一个。
 var _fire_left: float = 0.0 ## 距下一发榴弹的秒数。
-var _shot_flash: float = 0.0 ## 炮口闪光剩余秒数。
+## 开炮后的炮身复位时间，闪光独立于身体绘制。
+var _recoil_left: float = 0.0
 var _aim_elapsed: float = -1.0 ## 举炮已过秒数，负数表示没在举炮。
 var _aim_direction: Vector2 = Vector2.RIGHT ## 举炮时锁定的方向。
 var _carrier: WeakRef = null ## 掳走她的队长。
@@ -88,7 +90,7 @@ func _ready() -> void:
 
 ## 每帧按优先级行动：被掳＞救援＞交付／拾取＞跟随，举炮时短暂站定。
 func _physics_process(delta: float) -> void:
-	_shot_flash = maxf(0.0, _shot_flash - delta)
+	_recoil_left = maxf(0.0, _recoil_left - delta)
 	_moving = false
 	if is_carried():
 		_follow_carrier()
@@ -350,8 +352,10 @@ func _advance_aim(skull: Node2D, delta: float) -> void:
 	var before: float = _aim_elapsed
 	_aim_elapsed += delta
 	if before < FIRE_AT and _aim_elapsed >= FIRE_AT and skull.get("is_downed") != true:
-		skull.call("fire_misha_grenade", global_position + _gun_point(SKULL_VISUAL.LAUNCHER_MUZZLE, LAUNCHER_RECOIL), _aim_direction)
-		_shot_flash = 0.15
+		var muzzle: Vector2 = global_position + _gun_point(SKULL_VISUAL.LAUNCHER_MUZZLE, LAUNCHER_RECOIL)
+		skull.call("fire_misha_grenade", muzzle, _aim_direction)
+		COMBAT_FEEDBACK.release(self, _aim_direction, 0, true, false, muzzle, COMBAT_FEEDBACK.Weapon.SUPPORT)
+		_recoil_left = RECOIL_SECONDS
 	if _aim_elapsed >= AIM_SECONDS:
 		_aim_elapsed = -1.0
 
@@ -434,7 +438,13 @@ func _update_pose() -> void:
 		_sprite.pause()
 		_sprite.frame = 0 if _aim_elapsed < FIRE_AT else (1 if _aim_elapsed < FIRE_AT + RECOIL_SECONDS else 2)
 	elif _sprite.animation != action or not _sprite.is_playing():
+		## 四向走路均为八帧，转弯时沿用脚步，避免绕行时反复迈同一条腿。
+		var keep_step: bool = str(action).begins_with("walk_") and str(_sprite.animation).begins_with("walk_")
+		var previous_frame: int = _sprite.frame
+		var previous_progress: float = _sprite.frame_progress
 		_sprite.play(action)
+		if keep_step:
+			_sprite.set_frame_and_progress(previous_frame, previous_progress)
 	_update_breath(str(action).begins_with("idle"))
 
 ## 原地轻微伸缩呼吸，脚底不动；与三人组同周期同幅度。
@@ -460,23 +470,19 @@ func _gun_point(texture_point: Vector2, recoil: float = 0.0) -> Vector2:
 	local = Vector2(local.x + recoil, local.y * _facing)
 	return (_gun_hand() + local.rotated(_aim_direction.angle())).round()
 
-## 头顶的道具图标，举炮时的炮和炮口闪光；身体在这些之下。
+## 头顶道具图标和举炮动作，后坐在收招帧前平滑落回握点。
 func _draw() -> void:
 	if carried_config != null:
 		_draw_held()
 	if not _aiming():
 		return
-	var recoil: float = LAUNCHER_RECOIL if _shot_flash > 0.0 else 0.0
+	var recoil: float = LAUNCHER_RECOIL * smoothstep(0.0, RECOIL_SECONDS, _recoil_left)
 	var angle: float = _aim_direction.angle()
 	var origin: Vector2 = _gun_hand() + Vector2(recoil, 0.0).rotated(angle)
 	draw_set_transform(origin, angle, Vector2(1.0, _facing))
 	draw_texture_rect(SKULL_VISUAL.LAUNCHER, SKULL_VISUAL.launcher_rect(LAUNCHER_SIZE_FACTOR), false)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(_gun_hand() - Vector2.ONE, Vector2(2.0, 2.0)), Color("4b434d"))
-	if _shot_flash > 0.0:
-		var muzzle: Vector2 = _gun_point(SKULL_VISUAL.LAUNCHER_MUZZLE, recoil)
-		draw_rect(Rect2(muzzle - Vector2(2.0, 1.0), Vector2(4.0, 2.0)), Color("b56535"))
-		draw_rect(Rect2(muzzle - Vector2(1.0, 2.0), Vector2(2.0, 4.0)), Color("e1ab6b"))
 
 ## 手上的道具顶在头上，比画在手边更容易看清。
 func _draw_held() -> void:

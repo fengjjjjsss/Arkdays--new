@@ -22,6 +22,8 @@ var _recovery: float = 0.25 ## 出生后短暂缓冲，避免贴身刷出时立�
 var _pounce_cooldown_left: float = 0.0 ## 从前扑起手计时，撕咬和后跳期间也递减。
 var _hit_targets: Dictionary = {}
 var _pounce_origin: Vector2 = Vector2.ZERO ## 计算实际前扑位移。
+## 扑咬有效窗口跨多帧，每段动作只在首次挥出时播放一次。
+var _released: bool = false
 var _pounce_stopped: bool = false ## 碰墙或命中且达到最短距离后收势。
 var _hud: BossHud
 
@@ -68,6 +70,7 @@ func _start_action(action: StringName, direction: Vector2) -> void:
 		_pounce_origin = global_position
 	_hit_targets.clear()
 	_pounce_stopped = false
+	_released = false
 	velocity = Vector2.ZERO
 	_face(direction)
 	animated_sprite.play(action)
@@ -98,6 +101,9 @@ func _advance_action(delta: float) -> void:
 func _hit_sweep(start: Vector2, finish: Vector2) -> void:
 	if is_attack_suppressed():
 		return
+	if not _released:
+		_released = true
+		_show_release(_heading, true, global_position, BITE_RANGE, COMBAT_FEEDBACK.Weapon.BITE)
 	var reach: float = BITE_RANGE - HIT_RADIUS
 	var near_muzzle: Vector2 = start + _heading * reach
 	var far_muzzle: Vector2 = finish + _heading * reach

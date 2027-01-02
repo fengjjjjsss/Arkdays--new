@@ -24,12 +24,11 @@ var _entered_support: Dictionary = {} ## 同一士兵不能被重复计数。
 var _capture_locks: Array[Dictionary] = [] ## 来源独立，重复施放仅延长。
 var _boss_warnings: Array[Dictionary] = [] ## 延迟夺门可见倒计时。
 var _sprite: AnimatedSprite2D = null ## 沿用原红门四帧，着色器只交换红蓝。
-var _label: Label = null ## 局部人数和夺回进度。
+var exit_open: bool = false ## 终局开启时只保留入口信标。
 var _gate_fx: Node2D = null ## 技能标记独立叠在门叶上方。
 const GATE_FX: Script = preload("res://scene/chapter4/chapter4_gate_fx.gd")
 const ATLAS: Texture2D = preload("res://resources/texture/tiles_dynamic.png")
 const DOOR_SHADER: Shader = preload("res://scene/effects/shaders/chapter4_door.gdshader")
-const FONT: Font = preload("res://resources/font/IPix.ttf")
 
 ## 为门组绘制配置数量的原样动态门，所有门叶共用占领状态。
 func _ready() -> void:
@@ -60,13 +59,6 @@ func _ready() -> void:
 		sprite.play(&"door")
 		if leaf_index == floori(float(door_columns * door_rows) * 0.5):
 			_sprite = sprite
-	_label = Label.new()
-	_label.position = Vector2(-40, -40)
-	_label.size = Vector2(80, 18)
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_override(&"font", FONT)
-	_label.add_theme_font_size_override(&"font_size", 9)
-	add_child(_label)
 	_gate_fx = GATE_FX.new() as Node2D
 	_gate_fx.name = "BossGateFX"
 	add_child(_gate_fx)
@@ -194,21 +186,32 @@ func refresh_visual() -> void:
 		if child is AnimatedSprite2D:
 			var sprite: AnimatedSprite2D = child as AnimatedSprite2D
 			(sprite.material as ShaderMaterial).set_shader_parameter(&"blue", initial_blue and not captured)
-	if _label == null:
-		return
-	_label.text = progress_text() if initial_blue and not captured else "支援"
-	if capture_is_locked():
-		_label.text = "封锁 · " + progress_text()
-	if not _boss_warnings.is_empty():
-		_label.text = "夺门 %.1fs" % float(_boss_warnings[0]["left"])
-	if captured and recapture_progress > 0.0:
-		_label.text = "夺回 %d%%" % int(recapture_progress / recapture_seconds * 100.0)
 
-## 占领进度文本：整数进度按原样显示人数，C031 的小数进度保留两位。
-func progress_text() -> String:
-	if is_equal_approx(support_progress, roundf(support_progress)):
-		return "%d/%d" % [roundi(support_progress), capture_required]
-	return "%.2f/%d" % [support_progress, capture_required]
+## 支援入门按实际占领量显示，保留小数进度；夺回则反向侵蚀红条。
+func control_ratio() -> float:
+	if captured:
+		return 1.0 - clampf(recapture_progress / maxf(0.1, recapture_seconds), 0.0, 1.0)
+	return clampf(support_progress / float(maxi(capture_required, 1)), 0.0, 1.0)
+
+## 蓝门分格表示占领，红门双箭头指示支援。封锁和夺门由上层护盾与倒计时弧表示。
+func _draw() -> void:
+	if exit_open:
+		return
+	var y: float = -32.0 - 8.0 * (door_rows - 1)
+	if not initial_blue or (captured and recapture_progress <= 0.0):
+		for x: float in [-4.0, 4.0]:
+			var tip: Vector2 = Vector2(x, y + 3)
+			draw_polyline(PackedVector2Array([tip + Vector2(-3, -3), tip, tip + Vector2(3, -3)]), Color("#ffad8a"), 2.0)
+		return
+	var width: float = clampf(door_columns * 16.0, 32.0, 80.0)
+	var corner: Vector2 = Vector2(-width * 0.5, y)
+	var edge: Color = Color("#18202c")
+	draw_rect(Rect2(corner - Vector2.ONE, Vector2(width + 2, 5)), edge)
+	draw_rect(Rect2(corner, Vector2(width, 3)), Color("#689fd5") if captured else Color("#355177"))
+	draw_rect(Rect2(corner, Vector2(width * control_ratio(), 3)), Color("#ff9070"))
+	if not captured and capture_required <= width / 3.0:
+		for index: int in range(1, capture_required):
+			draw_rect(Rect2(corner + Vector2(roundf(width * index / capture_required), 0), Vector2(1, 3)), edge)
 
 ## 星熊锁门保留占领进度，重复同来源只延长持续时间。
 func lock_capture(source: Node, duration: float) -> void:

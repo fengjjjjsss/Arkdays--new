@@ -12,6 +12,9 @@ var _laser: Node2D = null ## Active warning/sweep holds the attack pose.
 var _sweep_side: float = 1.0 ## Alternate the initial aim offset.
 const SHELL: Script = preload("res://scene/chapter3/chapter3_mortar_shell.gd")
 const MORTAR_ATTACK_INTERVAL: float = 7.2 ## 炮手起手间隔：3.6→7.2 秒（用户要求削弱炮手 100%）。
+var _order_wait: bool = false ## 末哨号令前摇期间暂停本单位的普通动作。
+var _order_goal: Vector2 = Vector2.ZERO
+var _rush_left: float = 0.0
 var sentinel_flag: Node2D = null ## 第二层不灭旗帜派给本单位的扶旗目标。
 var sentinel_flag_radius: float = 0.0 ## 进入旗圈后驻足，继续对附近队员作战。
 var _cooldown: float = 1.4 ## Spawn reaction window.
@@ -37,8 +40,16 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		_cancel_laser()
 		return
-	if velocity.x != 0.0:
-		animated_sprite.flip_h = velocity.x < 0.0
+	if _order_wait or _rush_left > 0.0:
+		_step_order(delta)
+		return
+	if animated_sprite.animation == config.move_animation_name:
+		if absf(velocity.x) > 1.0:
+			animated_sprite.flip_h = velocity.x < 0.0
+		if velocity.length_squared() <= 1.0:
+			animated_sprite.pause()
+		elif not animated_sprite.is_playing():
+			animated_sprite.play(config.move_animation_name)
 	var attack_delta: float = delta * get_centurion_attack_multiplier() * get_attack_rate_scale()
 	_cooldown = maxf(0.0, _cooldown - attack_delta)
 	if is_attack_suppressed():
@@ -49,6 +60,10 @@ func _physics_process(delta: float) -> void:
 		_restore_move_animation()
 		queue_redraw()
 		return
+	## 激光有独立计时，攻速变化时也以光束开始扫射的时刻切到施法帧。
+	if role == Role.CASTER and is_instance_valid(_laser) and not _laser.is_queued_for_deletion() and bool(_laser.call("is_released")):
+		if animated_sprite.animation == &"attack" and animated_sprite.frame == 0:
+			animated_sprite.frame = 1
 	if _burst_left > 0:
 		_advance_burst(attack_delta)
 		return
@@ -62,7 +77,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _attacking:
 		_attacking = false
-		_restore_move_animation()
+		if animated_sprite.animation == &"attack":
+			animated_sprite.play(&"attack", 1.5)
+			animated_sprite.set_frame_and_progress(2, 0.0)
 	var player: Player = _find_player()
 	if not _valid_target(player) or _cooldown > 0.0:
 		return
@@ -85,7 +102,10 @@ func _physics_process(delta: float) -> void:
 	_attacking = true
 	animated_sprite.flip_h = _aim.x < 0.0
 	if animated_sprite.sprite_frames.has_animation(&"attack"):
+		## 三帧依次是起手、刀光或弹焰、收势。蓄力时不让弹焰提前闪过。
 		animated_sprite.play(&"attack")
+		animated_sprite.set_frame_and_progress(0, 0.0)
+		animated_sprite.pause()
 	if role == Role.CASTER:
 		_start_laser(player, delay)
 	queue_redraw()
@@ -123,6 +143,7 @@ func _advance_burst(attack_delta: float) -> void:
 	var target: Player = _burst_target.get_ref() as Player if _burst_target != null else null
 	if not _valid_target(target):
 		_cancel_burst()
+		_restore_move_animation()
 		return
 	_burst_timer -= attack_delta
 	if _burst_timer > 0.0:
@@ -186,6 +207,8 @@ func _get_nav_target_position() -> Vector2:
 
 ## Preparation and occupied platforms hold position; ranged units keep standoff.
 func _compute_move_direction(delta: float, target_pos: Vector2) -> Vector2:
+	if _order_wait or _rush_left > 0.0:
+		return Vector2.ZERO
 	if on_platform or bool(get_meta(&"on_platform", false)) or _windup > 0.0 or _burst_left > 0 or (is_instance_valid(_laser) and not _laser.is_queued_for_deletion()):
 		return Vector2.ZERO
 	if is_instance_valid(sentinel_flag) and not _lure_active():
@@ -215,12 +238,14 @@ func _finish_attack() -> void:
 			_start_laser(_find_player())
 		return
 	_attacking = false
-	_restore_move_animation()
 	if is_dead or is_attack_suppressed():
+		_restore_move_animation()
 		return
 	if _is_melee():
+		_release_weapon(_aim, true)
 		_swing()
 	elif role == Role.MORTAR:
+		_release_weapon(global_position.direction_to(_aim_position), false)
 		_launch_shell(_aim_position)
 	else:
 		_fire_bullet(_aim)
@@ -246,6 +271,7 @@ func _swing() -> void:
 
 ## Reuse proven straight projectile collision for the ordinary archer.
 func _fire_bullet(direction: Vector2) -> void:
+	_release_weapon(direction, false)
 	var bullet: RangedBullet = PROJECTILE.instantiate() as RangedBullet
 	bullet.hostile_source_ref = weakref(self)
 	bullet.speed = 132.0
@@ -269,6 +295,21 @@ func _launch_shell(landing: Vector2) -> void:
 func _on_touch_body_entered(_body: Node2D) -> void:
 	pass
 
+## 出手才播放刀光或弹焰。急射每一发从同一帧开始，保持射击朝向。
+func _release_weapon(direction: Vector2, melee: bool) -> void:
+	if animated_sprite.sprite_frames.has_animation(&"attack"):
+		animated_sprite.play(&"attack", 1.5)
+		animated_sprite.set_frame_and_progress(1, 0.0)
+	_show_release(direction, melee, Vector2.INF, _attack_range() if melee else 0.0)
+
+## 实际移动与伤害不等收招，视觉播完后再交还行走动画。
+func _on_animation_finished() -> void:
+	if not is_dead and animated_sprite.animation == &"attack":
+		if _burst_left <= 0:
+			_restore_move_animation()
+		return
+	super._on_animation_finished()
+
 ## Resume locomotion animation after attacks or cancellation.
 func _restore_move_animation() -> void:
 	if not is_dead and animated_sprite.animation != config.move_animation_name:
@@ -277,14 +318,19 @@ func _restore_move_animation() -> void:
 ## Display an understated directional sword warning during the windup.
 ## 急射弓手准备期额外画一条琥珀色瞄准线，比普通弓手的准备更显眼。
 func _draw() -> void:
+	if _order_wait:
+		draw_dashed_line(Vector2.ZERO, to_local(_order_goal), Color("ff784690"), 1.0, 5.0)
+		draw_arc(Vector2.ZERO, 12.0, 0, TAU, 20, Color.GOLD, 2.0)
 	if _bursting_archer() and _windup > 0.0 and not is_dead:
 		draw_line(Vector2(0, -6), Vector2(0, -6) + _aim * 22.0, Color(1.0, 0.72, 0.25, 0.85), 1.0)
 		draw_rect(Rect2(Vector2(-1, -14), Vector2(2, 3)), Color(1.0, 0.85, 0.35, 1.0))
 		return
 	if not _attacking or not _is_melee() or is_dead:
 		return
-	var angle: float = _aim.angle()
-	draw_arc(Vector2.ZERO, _attack_range(), angle - 0.9, angle + 0.9, 16, Color(0.96, 0.49, 0.34, 0.65), 1.0)
+	## 预备时只亮出靠近刀尖的一截冷钢，出手后切到完整刀光。
+	var reach: float = _attack_range()
+	StrikeArt.cel(self, StrikeArt.IMPACTS, Vector2(48, 48), 0, StrikeArt.Impact.STEEL, Vector2.ZERO,
+		Vector2(reach, reach * 1.7), _aim.angle(), Vector2(0, 0.5), Color(1, 0.62, 0.4, 0.75), _aim.x < 0.0)
 
 ## Attack windups retain their locked target.
 func _target_action_locked() -> bool:
@@ -314,8 +360,66 @@ func _cancel_laser() -> void:
 
 ## Death cancels a pending caster attack before normal death feedback.
 func _die() -> void:
+	if has_meta(&"pact_holder"):
+		var holder: Object = (get_meta(&"pact_holder") as WeakRef).get_ref()
+		if is_instance_valid(holder):
+			holder.call("guard_fell", self)
 	_cancel_laser()
 	_cancel_burst()
 	_windup = 0.0
 	_attacking = false
 	super._die()
+
+## ===== 不灭旗帜：最后号令 =====
+
+## 冻结普攻蓄势，记录指令位置。由房间统一下发与解除。
+func prepare_order(goal: Vector2) -> void:
+	_cancel_laser()
+	_cancel_burst()
+	_attacking = false
+	_windup = 0.0
+	_order_wait = true
+	_order_goal = goal
+	_aim = global_position.direction_to(goal)
+	if _aim.is_zero_approx():
+		_aim = Vector2.DOWN
+	animated_sprite.flip_h = _aim.x < 0.0
+	if animated_sprite.sprite_frames.has_animation(&"attack"):
+		animated_sprite.play(&"attack")
+		animated_sprite.pause()
+	queue_redraw()
+
+## 远程朝旧点齐射，近战沿固定方向突进，不再读取主控位置。
+func release_order(cancelled: bool) -> void:
+	_order_wait = false
+	_cooldown = 1.5
+	_restore_move_animation()
+	queue_redraw()
+	if cancelled or is_dead or is_attack_suppressed():
+		return
+	if _is_melee() and not on_platform:
+		_rush_left = minf(0.8, global_position.distance_to(_order_goal) / 220.0)
+		_release_weapon(_aim, true)
+	elif role == Role.MORTAR:
+		_launch_shell(_order_goal)
+	else:
+		_fire_bullet(_aim)
+
+## 冲锋碰墙或接触目标后立即结束，仅触发一次原有近战结算。
+func _step_order(delta: float) -> void:
+	if _order_wait:
+		return
+	if is_attack_suppressed():
+		_rush_left = 0.0
+		return
+	var hit: KinematicCollision2D = move_and_collide(_aim * 220.0 * minf(delta, _rush_left))
+	_rush_left = maxf(0.0, _rush_left - delta)
+	for node: Node in get_tree().get_nodes_in_group(&"player"):
+		var player: Player = node as Player
+		if _valid_target(player) and not _player_elevated(player) and global_position.distance_to(player.global_position) <= 18.0:
+			_rush_left = 0.0
+			break
+	if hit != null or _rush_left <= 0.0:
+		_rush_left = 0.0
+		_swing()
+		PixelFx.shockwave(self, global_position, 18.0)

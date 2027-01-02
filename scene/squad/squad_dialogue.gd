@@ -65,7 +65,7 @@ func _ready() -> void:
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_name_label)
 	_link_label = Label.new()
-	_link_label.text = "● COMM LINK"
+	_link_label.text = ""
 	_link_label.add_theme_color_override("font_color", MenuStyle.DIM)
 	header.add_child(_link_label)
 	_text_label = Label.new()
@@ -82,7 +82,7 @@ func _ready() -> void:
 func _update_layout() -> void:
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	var panel_size: Vector2 = Vector2(viewport_size.x * 0.8, viewport_size.y * 5.0 / 24.0)
-	_panel.position = Vector2(viewport_size.x * 0.1, viewport_size.y * 0.22)
+	_panel.position = Vector2(viewport_size.x * 0.1, viewport_size.y * 0.22 + MenuStyle.Motion.shift(_panel))
 	_panel.size = panel_size
 	_portrait_slot.custom_minimum_size = Vector2(panel_size.y * 0.67, 0.0)
 	var font_size: int = clampi(int(viewport_size.y / 30.0), 14, 24)
@@ -154,7 +154,7 @@ func play_exchange(lines: Array[Dictionary]) -> void:
 	_skip_held = 0.0
 	if hold_to_skip:
 		_link_label.text = SKIP_HINT
-	_panel.show()
+	MenuStyle.Motion.enter(_panel)
 	_show_current_line()
 
 ## 单句播放完成后的停留时间可供验收与教学复用。
@@ -188,13 +188,19 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	var text: String = _lines[_line_index]
 	_text_label.visible_characters = mini(text.length(), int(_elapsed / CHARACTER_INTERVAL))
-	if _elapsed < float(text.length()) * CHARACTER_INTERVAL + line_hold_seconds(text):
+	var left: float = float(text.length()) * CHARACTER_INTERVAL + line_hold_seconds(text) - _elapsed
+	if left > 0.0:
+		## 在最后一句的既有停留时间内淡出，跳过、取消、换房仍立即结束。
+		if _line_index == _lines.size() - 1 and left <= 0.085:
+			_panel.modulate.a = left / 0.085
 		return
 	_line_index += 1
 	if _line_index >= _lines.size():
 		cancel()
 		finished.emit()
 	else:
+		if _speakers[_line_index].get("name") != _speakers[_line_index - 1].get("name"):
+			MenuStyle.Motion.swap(_panel)
 		_show_current_line()
 
 ## Enter 加速：打字中按下立即显示整句；整句已显示则立即结束这一句、进入下一句。

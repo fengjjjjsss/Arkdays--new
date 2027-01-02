@@ -66,10 +66,4 @@ func _render() -> void:
 		return
 	var direction: Vector2 = Vector2.from_angle(_time * 18.0)
 	var reach: float = 48.0 if phase == 3 else 32.0
-	for index: int in range(20):
-		var point: Vector2 = Vector2.from_angle(direction.angle() - float(index) * 0.06) * reach
-		_cv.draw_rect(Rect2(_pixel(point) - Vector2.ONE, Vector2(3, 3)), Color(0.6, 0.02, 0.08, 1.0 - float(index) / 22.0))
-	# 真正的弧形剑带：绕当前方向 ±40° 画弧，避免径向直线横穿身体（会被读成调试轴心十字）。
-	var half: float = deg_to_rad(40.0)
-	_cv.draw_arc(Vector2.ZERO, reach, direction.angle() - half, direction.angle() + half, 16, Color(0.22, 0.16, 0.19), 6.0)
-	_cv.draw_arc(Vector2.ZERO, maxf(2.0, reach - 2.0), direction.angle() - half * 0.94, direction.angle() + half * 0.94, 16, Color(0.8, 0.13, 0.15), 2.0)
+	StrikeArt.blade(_cv, StrikeArt.Blade.CENTURION, 3, reach, direction.angle())

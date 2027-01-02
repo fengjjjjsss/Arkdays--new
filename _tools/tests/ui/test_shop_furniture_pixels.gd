@@ -2,7 +2,7 @@
 ## 覆盖五件事：
 ##   1. 材质契约：merchant / counter / bank / shelf 均挂 shop_furniture.gdshader；
 ##      运行时切 visual_kind 能正确挂上/摘掉；uniform 与 AtlasTexture 的 region 对得上。
-##   2. 绘制几何：四种陈设的矩形与脚底锚点、柜台与存钱罐的碰撞、商店交互点保持原值。
+##   2. 绘制几何：四种陈设按目标尺寸绘制，脚底锚点、柜台与存钱罐的碰撞、商店交互点保持原值。
 ##   3. AtlasTexture 实测：合成图谱（region 之外全是洋红）证明采样 0 漏色，并与 CPU
 ##      参考实现逐像素一致；顺带量出引擎内置 UV / TEXTURE_PIXEL_SIZE / 颜色空间口径，
 ##      以及 fix_alpha_border 在透明区留下的渗色（这正是采样要按 alpha 加权的原因）。
@@ -16,21 +16,25 @@ extends SceneTree
 const MERCHANT_SCRIPT: String = "res://scene/ui/big_bob_merchant.gd"
 const FURNITURE_SHADER: String = "res://scene/effects/shaders/shop_furniture.gdshader"
 const SHOP_TEXTURE_DIR: String = "res://resources/texture/shop/"
-const SHOP_ROOM: String = "res://scene/chapter4/chapter4_shop_floor2.tscn"
 const ROOM_SCENES: Array[String] = [
 	"res://scene/chapter4/chapter4_shop_floor1.tscn",
 	"res://scene/chapter4/chapter4_shop_floor2.tscn",
 	"res://scene/chapter4/chapter4_shop_floor3.tscn",
 	"res://scene/chapter4/chapter4_shop_floor4.tscn",
+	"res://scene/battle/layer3/layer3_shop_1.tscn",
+	"res://scene/chapter5/chapter5_shop_1.tscn",
+	"res://scene/chapter5/chapter5_shop_2.tscn",
 ]
 const PREVIEW_FONT: String = "res://resources/font/IPix.ttf"
 const FURNITURE_KINDS: Array[String] = ["counter", "bank", "shelf", "merchant"]
 const ALL_KINDS: Array[String] = ["merchant", "counter", "bank", "shelf"]
-## 本次改造不得改动的绘制矩形（本地空间，脚底锚点 y = 0）。
+## 存钱罐半格，商人和其余家具整格。放大视口时按世界坐标验收，避免只取半格中的一角。
+const EXPECTED_GRID: Dictionary = {"merchant": 1.0, "bank": 0.5, "counter": 1.0, "shelf": 1.0}
+## 商人保留44×47并下移8像素，存钱罐保持原下沿。
 const EXPECTED_RECTS: Dictionary = {
-	"merchant": Rect2(-29, -62, 58, 62),
+	"merchant": Rect2(-22, -39, 44, 47),
 	"counter": Rect2(-58, -25, 116, 33),
-	"bank": Rect2(-16, -28, 32, 30),
+	"bank": Rect2(-14, -24, 28, 26),
 	"shelf": Rect2(-72, -37, 144, 37),
 }
 ## 贴图文件名与 .tres 里登记的 region、原图页尺寸（家具贴图仅裁掉透明留白）。
@@ -43,7 +47,7 @@ const EXPECTED_ATLAS: Dictionary = {
 ## 着色器必须暴露的 uniform（名字写错会静默失效，所以逐个点名核对）。
 const EXPECTED_UNIFORMS: Array[String] = [
 	"source_tex", "atlas_size", "region_uv", "draw_rect",
-	"pixel_size", "sample_taps", "alpha_cutoff", "palette_size",
+	"pixel_size", "sample_taps", "alpha_cutoff", "palette_size", "bank_coin", "armor",
 ]
 const PALETTE_MIN: int = 24
 const PALETTE_MAX: int = 32
@@ -144,7 +148,7 @@ func _script_constant(name: String, fallback: float) -> float:
 
 ## CPU 参考实现：与 shop_furniture.gdshader 的 fragment() 逐步对应。
 func _reference_pixel(source: Image, region: Rect2, draw_rect: Rect2, node_position: Vector2,
-		pixel: Vector2i, grid: float, taps: int, cutoff: float) -> Color:
+		pixel: Vector2i, grid: float, taps: int, cutoff: float, kind: String) -> Color:
 	var world: Vector2 = Vector2(float(pixel.x) + 0.5, float(pixel.y) + 0.5)
 	var local: Vector2 = world - node_position
 	var cell: Vector2 = (Vector2(floor(world.x / grid), floor(world.y / grid)) + Vector2(0.5, 0.5)) * grid
@@ -169,7 +173,12 @@ func _reference_pixel(source: Image, region: Rect2, draw_rect: Rect2, node_posit
 	var divisor: float = maxf(alpha_sum, 0.0001)
 	var rgb: Color = Color(accum.x / divisor, accum.y / divisor, accum.z / divisor, 1.0)
 	if center_sample.a >= cutoff:
-		rgb = center_sample
+		var coverage: float = 0.65 if kind == "merchant" else (0.38 if kind == "bank" else 0.0)
+		rgb = center_sample.lerp(rgb, coverage)
+	if kind == "bank":
+		var coin: Vector2 = center_texel - region.position - Vector2(375, 0)
+		if coin.x > 0.0 and coin.x < 193.0 and coin.y < 115.0 + coin.x * 0.31 and rgb.g > 0.30:
+			rgb = Color(rgb.g * 1.45, rgb.g * 1.12, rgb.g * 0.36)
 	if alpha_sum / float(total) < cutoff:
 		return Color(0.0, 0.0, 0.0, 0.0)
 	return _palette_snap(rgb)
@@ -253,14 +262,14 @@ func _analyse(image: Image, label: String) -> Dictionary:
 
 ## 逐像素比对 GPU 结果与 CPU 参考实现，只比 area 覆盖的输出像素。
 func _compare_reference(image: Image, source: Image, region: Rect2, draw_rect: Rect2,
-		node_position: Vector2, grid: float, taps: int, cutoff: float, area: Rect2i) -> int:
+		node_position: Vector2, grid: float, taps: int, cutoff: float, area: Rect2i, kind: String = "") -> int:
 	var mismatches: int = 0
 	for y: int in range(area.position.y, area.position.y + area.size.y):
 		for x: int in range(area.position.x, area.position.x + area.size.x):
 			if x < 0 or y < 0 or x >= image.get_width() or y >= image.get_height():
 				continue
 			var expected: Color = _reference_pixel(source, region, draw_rect, node_position,
-				Vector2i(x, y), grid, taps, cutoff)
+				Vector2i(x, y), grid, taps, cutoff, kind)
 			var actual: Color = image.get_pixel(x, y)
 			if _byte(expected.a) != _byte(actual.a):
 				mismatches += 1
@@ -318,7 +327,7 @@ func _static_checks() -> void:
 		_check(rects.has(kind), "DRAW_RECTS 登记了 %s" % kind)
 		if rects.has(kind):
 			_check(rects[kind] == EXPECTED_RECTS[kind],
-				"%s 绘制矩形保持原值（期望 %s，实际 %s）" % [kind, EXPECTED_RECTS[kind], rects[kind]])
+				"%s 绘制矩形符合目标尺寸（期望 %s，实际 %s）" % [kind, EXPECTED_RECTS[kind], rects[kind]])
 	_check(int(constants.get("PALETTE_SIZE", 0)) == _palette.size(),
 		"脚本 PALETTE_SIZE(%d) 与着色器色板条目(%d)一致" % [int(constants.get("PALETTE_SIZE", 0)), _palette.size()])
 	_check(_palette.size() >= PALETTE_MIN and _palette.size() <= PALETTE_MAX,
@@ -364,8 +373,12 @@ func _static_checks() -> void:
 		var expected_rect: Rect2 = EXPECTED_RECTS[kind]
 		_check(draw_rect == Vector4(expected_rect.position.x, expected_rect.position.y,
 			expected_rect.size.x, expected_rect.size.y), "%s 的 draw_rect uniform 等于绘制矩形" % kind)
-		_check(float(material_value.get_shader_parameter("pixel_size")) == float(constants.get("PIXEL_SIZE", 0.0)),
-			"%s 的 pixel_size 用脚本常量" % kind)
+		_check(float(material_value.get_shader_parameter("pixel_size")) == float(EXPECTED_GRID[kind]),
+			"%s 的像素格应为 %s 世界单位" % [kind, EXPECTED_GRID[kind]])
+		_check(bool(material_value.get_shader_parameter("armor")) == (kind == "merchant"),
+			"%s 仅商人启用重甲取色" % kind)
+		_check(bool(material_value.get_shader_parameter("bank_coin")) == (kind == "bank"),
+			"%s 仅存钱罐启用硬币着色" % kind)
 		_check(int(material_value.get_shader_parameter("sample_taps")) == int(constants.get("SAMPLE_TAPS", 0)),
 			"%s 的 sample_taps 用脚本常量" % kind)
 		_check(absf(float(material_value.get_shader_parameter("alpha_cutoff"))
@@ -387,7 +400,7 @@ func _static_checks() -> void:
 	_check(ready_holder.material != null, "进入场景树时 _ready() 会重新挂材质（编辑器打开场景走的就是这条路径）")
 	ready_holder.free()
 
-## 第二段：四个商店场景的家具节点、碰撞与交互点回归。
+## 第二段：七个商店场景的家具节点、碰撞与交互点回归。
 func _scene_checks() -> void:
 	var target_script: Script = load(MERCHANT_SCRIPT) as Script
 	var furniture_shader: Shader = load(FURNITURE_SHADER) as Shader
@@ -425,6 +438,9 @@ func _scene_checks() -> void:
 			var counter_visual: Node = counter_body.get_node_or_null("Visual")
 			_check(counter_visual != null and str(counter_visual.get("visual_kind")) == "counter",
 				"%s 柜台视觉节点仍是 counter" % path.get_file())
+			var merchant: Node2D = room.get_node("Merchant") as Node2D
+			_check(merchant.get_index() < counter_body.get_index() and counter_visual.has_node("CounterLip"),
+				"%s 柜台及后沿绘制在商人前方" % path.get_file())
 		var bank_body: Node = room.find_child("PiggyBank", true, false)
 		_check(bank_body != null, "%s 有存钱罐碰撞体" % path.get_file())
 		if bank_body != null:
@@ -434,13 +450,13 @@ func _scene_checks() -> void:
 				"%s 存钱罐碰撞半径保持 12" % path.get_file())
 			_check(bank_shape != null and bank_shape.position == Vector2(0, -6),
 				"%s 存钱罐碰撞体位置保持 (0,-6)" % path.get_file())
-		if path == SHOP_ROOM:
-			var marker: Node = room.find_child("counter", true, false)
-			var bank_marker: Node = room.find_child("bank", true, false)
-			_check(marker is Marker2D and (marker as Marker2D).position == Vector2(160, 120),
-				"柜台交互点保持 (160,120)")
-			_check(bank_marker is Marker2D and (bank_marker as Marker2D).position == Vector2(232, 136),
-				"存钱罐交互点保持 (232,136)")
+		var center: int = 160 if path.get_file() in ["chapter4_shop_floor1.tscn", "chapter4_shop_floor2.tscn"] else 176
+		var marker: Node = room.find_child("counter", true, false)
+		var bank_marker: Node = room.find_child("bank", true, false)
+		_check(marker is Marker2D and (marker as Marker2D).position == Vector2(center, 120),
+			"%s 柜台交互点不动" % path.get_file())
+		_check(bank_marker is Marker2D and (bank_marker as Marker2D).position == Vector2(center + 72, 136),
+			"%s 存钱罐交互点不动" % path.get_file())
 		room.free()
 
 ## 第三段：诊断探针——量出引擎内置 UV / TEXTURE_PIXEL_SIZE / 颜色空间 / 透明渗色口径。
@@ -638,20 +654,32 @@ func _real_texture_checks() -> void:
 		_check(page != null and not page.is_empty(), "%s 能取到原图页像素" % kind)
 		if page == null or page.is_empty():
 			continue
-		var viewport: SubViewport = _make_viewport(Vector2i(int(draw_rect.size.x), int(draw_rect.size.y)))
+		var grid: float = EXPECTED_GRID[kind]
+		var zoom: float = 1.0 / grid
+		var viewport: SubViewport = _make_viewport(Vector2i(draw_rect.size * zoom))
+		viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * zoom)
 		var prop: Node2D = _spawn_prop(viewport, kind)
 		var image: Image = await _capture(viewport)
 		var stats: Dictionary = _analyse(image, "真实家具 %s" % kind)
-		var area: Rect2i = Rect2i(Vector2i.ZERO, Vector2i(int(draw_rect.size.x), int(draw_rect.size.y)))
-		var mismatch: int = _compare_reference(image, page, region, draw_rect, prop.position,
-			_script_constant("PIXEL_SIZE", 1.0), int(_script_constant("SAMPLE_TAPS", 4.0)),
-			_script_constant("ALPHA_CUTOFF", 0.5), area)
+		if kind == "bank":
+			var gold: int = 0
+			for y: int in range(ceili(image.get_height() * 0.17)):
+				for x: int in range(floori(image.get_width() * 0.33), ceili(image.get_width() * 0.52)):
+					var coin: Color = image.get_pixel(x, y)
+					if coin.a > 0.5 and coin.r > 0.80 and coin.b < 0.5:
+						gold += 1
+			_check(gold >= 12, "投币口有可辨认的暖金色币面，实测 %d 像素" % gold)
+		var area: Rect2i = Rect2i(Vector2i.ZERO, viewport.size)
+		var screen_rect: Rect2 = Rect2(draw_rect.position * zoom, draw_rect.size * zoom)
+		var mismatch: int = _compare_reference(image, page, region, screen_rect, prop.position * zoom,
+			grid * zoom, int(_script_constant("SAMPLE_TAPS", 4.0)),
+			_script_constant("ALPHA_CUTOFF", 0.5), area, kind)
 		var ratio: float = float(mismatch) / float(maxi(int(stats["opaque"]), 1))
 		_check(ratio <= REFERENCE_MISMATCH_LIMIT,
 			"%s 与 CPU 参考实现一致（不一致 %d/%d = %.4f，上限 %.2f）"
 			% [kind, mismatch, int(stats["opaque"]), ratio, REFERENCE_MISMATCH_LIMIT])
 		var source_bounds: Rect2i = _opaque_bounds(page, region)
-		var scale: Vector2 = draw_rect.size / region.size
+		var scale: Vector2 = screen_rect.size / region.size
 		var expected_size: Vector2 = Vector2(float(source_bounds.size.x), float(source_bounds.size.y)) * scale
 		var expected_origin: Vector2 = Vector2(float(source_bounds.position.x), float(source_bounds.position.y)) * scale
 		var bounds: Rect2i = stats["bounds"]
@@ -666,7 +694,7 @@ func _real_texture_checks() -> void:
 			"%s 颜色数 %d 不超过色板 %d" % [kind, int(stats["distinct"]), _palette.size()])
 		prop.material.set_shader_parameter("pixel_size", 3.0)
 		var coarse_image: Image = await _capture(viewport)
-		var splits: int = _count_cell_splits(coarse_image, 3)
+		var splits: int = _count_cell_splits(coarse_image, int(3.0 * zoom))
 		_check(splits == 0, "%s pixel_size=3 时同一世界像素格同色（分裂 %d）" % [kind, splits])
 		var coarse_stats: Dictionary = _analyse(coarse_image, "%s(pixel_size=3)" % kind)
 		_check(int(coarse_stats["distinct"]) <= int(stats["distinct"]),
@@ -695,6 +723,7 @@ func _run() -> void:
 	_bleed_measurements()
 	await _synthetic_checks()
 	await _real_texture_checks()
+	await _counter_occlusion()
 	print("SHOP_FURNITURE_PIXELS_PASS: checks=%d failures=%d gpu=1" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
 
@@ -706,3 +735,43 @@ func _source_texture(kind: String) -> Texture2D:
 		return load(filename + ".png") as Texture2D
 	var cropped: AtlasTexture = load(filename + ".tres") as AtlasTexture
 	return cropped.atlas
+
+## 读取真实商店的三个画面，核对面罩未被遮挡，柜沿以下锯刃末端和双脚都在柜台后。
+func _counter_occlusion() -> void:
+	var room: Node = (load(ROOM_SCENES[0]) as PackedScene).instantiate()
+	var merchant: Node2D = room.get_node("Merchant") as Node2D
+	var counter: Node2D = room.get_node("Counter") as Node2D
+	var viewport: SubViewport = _make_viewport(Vector2i(128, 80))
+	var offset: Vector2 = Vector2(64, 58) - counter.position
+	for prop: Node2D in [merchant, counter]:
+		for child: Node in prop.get_children():
+			child.owner = null
+		prop.owner = null
+		room.remove_child(prop)
+		prop.position += offset
+		viewport.add_child(prop)
+	room.free()
+	var together: Image = await _capture(viewport)
+	merchant.hide()
+	var desk: Image = await _capture(viewport)
+	merchant.show()
+	counter.hide()
+	var bob: Image = await _capture(viewport)
+	var covered: int = 0
+	var exposed: int = 0
+	var leaked: int = 0
+	for y: int in range(together.get_height()):
+		for x: int in range(together.get_width()):
+			var body: Color = bob.get_pixel(x, y)
+			if body.a < 0.5:
+				continue
+			if y < 31:
+				if _same_bytes(together.get_pixel(x, y), body):
+					exposed += 1
+			elif desk.get_pixel(x, y).a > 0.5 and _same_bytes(together.get_pixel(x, y), desk.get_pixel(x, y)):
+				covered += 1
+			else:
+				leaked += 1
+	_check(exposed > 300, "商人头肩清晰可见")
+	_check(covered > 180 and leaked == 0, "柜沿下完整遮挡商人下半身，遮挡 %d，漏出 %d" % [covered, leaked])
+	viewport.queue_free()

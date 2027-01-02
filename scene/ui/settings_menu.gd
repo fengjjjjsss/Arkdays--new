@@ -55,10 +55,16 @@ func _build() -> void:
 	_tabs.add_child(_build_keys())
 	_tabs.set_tab_title(0, "通用")
 	_tabs.set_tab_title(1, "键位")
+	_tabs.tab_changed.connect(_on_tab_changed)
 	var back: Button = MenuStyle.paper_button("返回", 22)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_close)
 	column.add_child(back)
+
+
+## 同步切换可交互页，再展开新内容。
+func _on_tab_changed(index: int) -> void:
+	MenuStyle.Motion.swap(_tabs.get_tab_control(index))
 
 
 func _build_general() -> Control:
@@ -208,7 +214,7 @@ func _listen(action: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or not MenuStyle.Motion.active(self):
 		return
 	if not _listening_action.is_empty():
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -240,5 +246,5 @@ func _input(event: InputEvent) -> void:
 
 func _close() -> void:
 	_listening_action = ""
-	hide()
+	MenuStyle.Motion.leave(self)
 	closed.emit()

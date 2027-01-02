@@ -139,6 +139,15 @@ func hud_cases(doctor: Node, hud: Node) -> void:
 	var cheap: bool = not ((cards["P#1"] as Dictionary)["dim"] as ColorRect).visible
 	var dear: bool = ((cards["R#1"] as Dictionary)["dim"] as ColorRect).visible
 	check(cheap and dear, "only cards the cost cannot pay for stay dim")
+	check(grid.find_children("*", "Label", true, false).is_empty(), "roster uses no text overlays")
+	var first: Control = cards["P#1"]["price"] as Control
+	var second: Control = cards["R#1"]["price"] as Control
+	check(first.visible and second.visible and int(first.get("cost")) == 8 and int(second.get("cost")) == 12, "two rows encode the exact next costs")
+	for value: int in [30, 31, 32, 33, 99]:
+		first.call("update_price", value)
+		var marks: Vector2i = first.get("marks")
+		check(marks.x * 10 + marks.y == value and marks.y < 10, "distinct prices have distinct lit segments")
+	first.call("update_price", 8)
 
 ## 真实接管：只用小编制、无Boss、不显示生命；到时停止新增并撤销未落地；已落地单位仍计入清场；提前结束同样收尾。
 func live_cases() -> void:
@@ -209,10 +218,6 @@ func _run() -> void:
 	for index: int in range(6):
 		await process_frame
 	gs.call("reset_run")
-	for audio: Node in root.get_node("AudioManager").get_children():
-		if audio is AudioStreamPlayer:
-			(audio as AudioStreamPlayer).stop()
-			(audio as AudioStreamPlayer).stream = null
-	await create_timer(0.2, true, false, true).timeout
+	await release_test_audio(self)
 	print("CHAPTER5_DOCTOR_TAKEOVER_RESULT checks=%d failures=%d" % [checks, failures])
 	quit(0 if failures == 0 else 1)

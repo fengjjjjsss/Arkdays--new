@@ -45,7 +45,7 @@ class_name PixelFxShape
 @export var height: float = 0.0
 ## 冷却曲线指数：越大越快熄灭。
 @export var cool_power: float = 1.4
-## 动画步进帧率（像素动画常用 12~15fps 的“一拍二”）。0 = 每帧平滑。
+## 纹理细节步进帧率（0 为连续更新），形状的扩张和衰减独立推进。
 @export var frame_rate: float = 15.0
 ## 同一特效内的绘制先后（大的盖在上面）。
 @export var z_offset: int = 0

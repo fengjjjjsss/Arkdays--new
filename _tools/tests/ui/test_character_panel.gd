@@ -125,7 +125,9 @@ func _run() -> void:
 		panel.call("_process", 0.01)
 	_check(bool(panel.call("is_open")) and body.visible, "按住不放 30 帧后面板依然可见")
 	await _hold(false)
-	_check(not bool(panel.call("is_open")) and not body.visible, "松开 B 关闭面板")
+	_check(not bool(panel.call("is_open")) and body.get_mouse_filter_with_override() == Control.MOUSE_FILTER_IGNORE, "松开 B 立即交还输入")
+	await create_timer(0.15, true, false, true).timeout
+	_check(not body.visible, "淡出后隐藏面板")
 
 	## 4. 换到三人房：三列都显示，效果名一行一个且不带括号
 	gs.set("kingslayer_unlocked", true)

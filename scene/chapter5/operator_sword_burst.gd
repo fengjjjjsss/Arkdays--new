@@ -65,6 +65,8 @@ func _physics_process(delta: float) -> void:
 ## 单剑：落点半径内每名我方单位法伤+眩晕，同一单位受锁定间隔限制。
 func _resolve_sword(point: Vector2) -> void:
 	var source: Node = source_ref.get_ref() as Node if source_ref != null else null
+	if is_instance_valid(source) and source.get("tactics") != null and source.get("is_dead") != true:
+		source.get("tactics").call("leave_sword", point)
 	var bonus: float = BOSS_AURAS.damage_bonus(source, &"spell") if is_instance_valid(source) and source.get("is_dead") != true else 0.0
 	for node: Node in get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(&"chapter4_support"):
 		if not FIELD_SCRIPT.can_strike(node) or (node as Node2D).global_position.distance_to(point) > hit_radius:

@@ -1,6 +1,7 @@
 extends Node
 
 ## ===== 正式主线双人：剧情、主控、队形、救援、HUD与跨房状态 =====
+const COMBAT_FEEDBACK: Script = preload("res://scene/effects/combat_feedback.gd")
 const MAINLINE_CAMERA_ZOOM: Vector2 = Vector2(2.25, 2.25) ## 从1-1起统一拉近，镜头跟随当前主控。
 const RESCUE_DURATION: float = 3.5
 const RESCUE_DECAY_DELAY: float = 2.0
@@ -76,7 +77,9 @@ var _heart_rows: Array = []
 var _shield_rows: Array = []
 var _shield_full_texture: Texture2D = null ## 满格盾图（护盾是伤害池，HUD 需要满/半两种）
 var _shield_half_atlas: AtlasTexture = null ## 半格盾图（同图左半，懒建一次）
-var _state_label: Label = null
+var _orders: Control = null
+var _order_pulse: Tween
+var _order_key: String = "" ## 阵型与行军状态变化时重绘。
 var _rescue_states: Dictionary = {}
 var _downed_bounds: Dictionary = {}
 var rescue_progress: float = 0.0
@@ -146,6 +149,9 @@ func _ready() -> void:
 
 ## 初始化实际角色与导航；出生位置只选择真实可走地板。
 func _initialize() -> void:
+	## 换房时旧房可能在延迟初始化前就已离树，不能再创建队员或连接HUD。
+	if not is_inside_tree() or not is_instance_valid(_room) or _room.is_queued_for_deletion():
+		return
 	var w: Node2D = _room.get_node("Player") as Node2D
 	members.append(w)
 	## 庞贝前的备战房：**弑君者还没登场**——她是在庞贝（map4）那场才遇到 W 的，
@@ -220,6 +226,8 @@ func _initialize() -> void:
 	_select_member(controlled_index)
 	for index: int in range(2):
 		await get_tree().physics_frame
+		if not is_inside_tree() or _room.is_queued_for_deletion():
+			return
 	w.global_position = _safe_spawn(w.global_position)
 	var desired: Vector2 = w.global_position + Vector2(32, 0)
 	if _map_name == "floor1_4":
@@ -809,7 +817,6 @@ func cycle_formation() -> void:
 		return
 	formation = "spread" if formation == "compact" else "compact"
 	GameState.squad_formation = formation
-	_show_notice("散开阵型：保持更大间距，小兵自行行动" if formation == "spread" else "紧密阵型：靠近互相支援，小兵跟随最近的队员")
 
 ## 长按F切换小兵进攻/防守号令（第四层起门战援军执行，见 Chapter4Tactics.command_goal）。
 func cycle_support_order() -> void:
@@ -817,7 +824,6 @@ func cycle_support_order() -> void:
 		return
 	support_order = "defend" if support_order == "attack" else "attack"
 	GameState.squad_support_order = support_order
-	_show_notice("防守号令：小兵守住已占据点与队员身边" if support_order == "defend" else "进攻号令：小兵主动出击夺门")
 
 ## 阵型与号令共用的可操作条件：剧情、失败、决斗与双人教学前都不响应。
 func _can_command() -> bool:
@@ -892,7 +898,6 @@ func _on_member_downed(member: Node) -> void:
 			var next: int = (controlled_index + step) % members.size()
 			if not members[next].get("is_downed"):
 				_select_member(next)
-				_show_notice("%s 倒地，已切换到 %s" % [member.get("display_name"), members[next].get("display_name")])
 				break
 
 ## C058：正式全员倒地结束本局之前结算一次全队复起；只复活本队成员，1血并获得无敌，不补护盾与技能储能。
@@ -905,7 +910,6 @@ func _try_team_revive() -> bool:
 		member.call("revive", hp)
 		member.set("invincible_time_left", maxf(float(member.get("invincible_time_left")), seconds))
 	_rescue_states.clear()
-	_show_notice("集合哨响起，全员重新站起")
 	return true
 
 ## 复活角色恢复队友AI，当前主控保持不变。
@@ -913,8 +917,7 @@ func _on_member_revived(member: Node) -> void:
 	_sync_effect_suspension()
 	_rescue_states.erase(member.get_instance_id())
 	_update_ai_control()
-	var hp: float = float(member.get("current_hp"))
-	_show_notice("%s 已以一滴血站起" % member.get("display_name") if hp <= 1.0 else "%s 已以%s生命站起" % [member.get("display_name"), String.num(hp)])
+	COMBAT_FEEDBACK.restore(member as Node2D)
 
 ## 倒地队员的效果暂时失效、救起恢复（强化支援轮次随之暂停，救起后从下一轮恢复）；逐帧同步覆盖恢复、重置等不发信号的路径。
 func _sync_effect_suspension() -> void:
@@ -1107,15 +1110,15 @@ func _build_hud() -> void:
 	panel.add_theme_stylebox_override("panel", _make_borderless_panel())
 	_hud.add_child(panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
+	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 	for member: Node2D in members:
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
+		row.add_theme_constant_override("separation", 5)
 		box.add_child(row)
 		var marker: TextureRect = TextureRect.new()
 		marker.texture = _marker_texture
-		marker.custom_minimum_size = Vector2(14, 26)
+		marker.custom_minimum_size = HUD_ICONS.MARKER_SIZE
 		marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER ## 不被行高拉伸，保持贴图原尺寸
 		marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		marker.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED ## 1:1 像素，不做小数缩放
@@ -1135,6 +1138,11 @@ func _build_hud() -> void:
 		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		portrait.size = Vector2(PORTRAITS.HUD_PORTRAIT_SIZE, PORTRAITS.HUD_PORTRAIT_SIZE)
 		portrait_box.add_child(portrait)
+		if RunMode.is_battle():
+			var lock_mark: Control = preload("res://scene/ui/battle_lock_mark.gd").new()
+			lock_mark.set("member_id", member.get_instance_id())
+			portrait_box.add_child(lock_mark)
+			lock_mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var downed_overlay: ColorRect = ColorRect.new()
 		downed_overlay.color = Color(0.85, 0.1, 0.08, 0.5)
 		downed_overlay.size = Vector2(PORTRAITS.HUD_PORTRAIT_SIZE, PORTRAITS.HUD_PORTRAIT_SIZE)
@@ -1145,29 +1153,24 @@ func _build_hud() -> void:
 		var stats: VBoxContainer = VBoxContainer.new()
 		stats.name = "MemberStats_" + str(member.get("role_id"))
 		stats.add_theme_constant_override("separation", 3)
+		stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(stats)
 		var vitals: HBoxContainer = HBoxContainer.new()
 		vitals.name = "HealthAndShield"
 		vitals.custom_minimum_size.y = 18
 		vitals.add_theme_constant_override("separation", 4)
 		stats.add_child(vitals)
-		var heart_parent: Control = vitals
-		var shield_parent: Control = vitals
-		if _map_name.begins_with("chapter3_"):
-			var health: VBoxContainer = VBoxContainer.new()
-			health.custom_minimum_size = Vector2(88, 40)
-			health.add_theme_constant_override("separation", 2)
-			vitals.add_child(health)
-			var heart_line: HBoxContainer = HBoxContainer.new()
-			heart_line.custom_minimum_size.y = 18
-			heart_line.add_theme_constant_override("separation", 4)
-			health.add_child(heart_line)
-			var shield_line: HBoxContainer = HBoxContainer.new()
-			shield_line.custom_minimum_size.y = 18
-			shield_line.add_theme_constant_override("separation", 4)
-			health.add_child(shield_line)
-			heart_parent = heart_line
-			shield_parent = shield_line
+		var health: BoxContainer = VBoxContainer.new() if _map_name.begins_with("chapter3_") else HBoxContainer.new()
+		health.add_theme_constant_override("separation", 2 if health is VBoxContainer else 8)
+		vitals.add_child(health)
+		var heart_parent: HBoxContainer = HBoxContainer.new()
+		var shield_parent: HBoxContainer = HBoxContainer.new()
+		for line: HBoxContainer in [heart_parent, shield_parent]:
+			line.custom_minimum_size.y = 18
+			line.add_theme_constant_override("separation", 2)
+			health.add_child(line)
+		heart_parent.name = "Health"
+		shield_parent.name = "Shield"
 		var hearts: Array[TextureRect] = []
 		var shields: Array[TextureRect] = []
 		for index: int in range(int(member.call("get_max_health"))):
@@ -1177,9 +1180,13 @@ func _build_hud() -> void:
 		_heart_rows.append(hearts)
 		_shield_rows.append(shields)
 		_skill_cells.append(_build_skill_cells(stats))
-	_state_label = Label.new()
-	_state_label.add_theme_font_size_override("font_size", 12)
-	box.add_child(_state_label)
+	_orders = Control.new()
+	_orders.name = "FormationOrders"
+	_orders.custom_minimum_size = Vector2(68, 22)
+	_orders.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_orders.draw.connect(_draw_orders)
+	_orders.item_rect_changed.connect(_layout_party_hud)
+	box.add_child(_orders)
 	if _map_name.begins_with("chapter3_") and _ui != null:
 		var wave_label: Label = _ui.get("_wave_label") as Label
 		if wave_label != null:
@@ -1261,6 +1268,9 @@ func _build_skill_cells(parent: Control) -> Array[TextureRect]:
 func _update_hud() -> void:
 	if _markers.size() != members.size():
 		return
+	var health_width: float = 0.0
+	for actor: Node2D in members:
+		health_width = maxf(health_width, float(actor.call("get_max_health")) * 20.0 - 2.0)
 	var blink: float = 0.28 + 0.42 * (0.5 + 0.5 * sin(_hud_time * TAU / 0.7))
 	for index: int in range(members.size()):
 		var member: Node2D = members[index]
@@ -1271,6 +1281,8 @@ func _update_hud() -> void:
 		var max_shield: int = GameState.get_max_shield_cells(GameState.role_of(member))
 		_expand_health_row(_heart_rows[index], max_health, load("res://resources/texture/heart.png") as Texture2D)
 		_expand_health_row(_shield_rows[index], max_shield, _ensure_shield_texture())
+		var health_line: Control = _heart_rows[index][0].get_parent() as Control
+		health_line.custom_minimum_size.x = health_width
 		for cell: int in range(_heart_rows[index].size()):
 			var heart: TextureRect = _heart_rows[index][cell] as TextureRect
 			heart.visible = cell < max_health
@@ -1287,15 +1299,43 @@ func _update_hud() -> void:
 		overlay.visible = downed
 		overlay.color = Color(0.85, 0.1, 0.08, blink)
 		_update_skill_cells(index, capacity)
-	_state_label.text = "紧密阵型" if formation == "compact" else "散开阵型"
-	if _shows_march_order():
-		_state_label.text += "\n" + ("防守行军" if support_order == "defend" else "进攻行军")
-
+	var key: String = formation + ":" + support_order
+	if _order_key != key:
+		if not _order_key.is_empty():
+			if _order_pulse != null and _order_pulse.is_valid():
+				_order_pulse.kill()
+			_orders.modulate = Color(1.7, 1.7, 1.7)
+			_order_pulse = _orders.create_tween()
+			_order_pulse.tween_property(_orders, "modulate", Color.WHITE, 0.24)
+		_order_key = key
+		_orders.queue_redraw()
 	_layout_party_hud()
 
-## 行军形态只指挥我方小兵，小兵从第四层起才参战；前三层借用第四层目录的商店已归回 floor 名。
+## 三枚队员标记以实际间距区分紧密与散开，援军指令分别用盾牌和前进箭头。
+func _draw_orders() -> void:
+	_orders.draw_rect(Rect2(0, 0, 68 if _shows_march_order() else 39, 22), Color("#111b28bd"))
+	var gap: float = 7.0 if formation == "compact" else 15.0
+	_orders.draw_polyline(PackedVector2Array([Vector2(19 - gap, 14), Vector2(19, 6), Vector2(19 + gap, 14)]), Color("#739eac"), 1.0)
+	for index: int in range(-1, 2):
+		var at: Vector2 = Vector2(19 + index * gap, 6 if index == 0 else 14)
+		_orders.draw_rect(Rect2(at - Vector2(4, 4), Vector2(8, 8)), Color("#17242f"))
+		_orders.draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), Color("#f9da86") if index == 0 else Color("#aff2ff"))
+	if not _shows_march_order():
+		return
+	if support_order == "defend":
+		var shield: PackedVector2Array = PackedVector2Array([Vector2(46, 3), Vector2(62, 3), Vector2(61, 14), Vector2(54, 20), Vector2(47, 14)])
+		_orders.draw_colored_polygon(shield, Color("#153541"))
+		shield.append(shield[0])
+		_orders.draw_polyline(shield, Color("#91eccc"), 2.0)
+	else:
+		for x: float in [46.0, 54.0]:
+			var points: PackedVector2Array = PackedVector2Array([Vector2(x, 4), Vector2(x + 7, 11), Vector2(x, 18)])
+			_orders.draw_polyline(points, Color("#422520"), 5.0)
+			_orders.draw_polyline(points, Color("#ffba71"), 2.0)
+
+## 战斗模式第三层已有门战援军，剧情从第四章起显示号令。
 func _shows_march_order() -> bool:
-	return _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_")
+	return _map_name.begins_with("layer3_") or _map_name.begins_with("chapter4_") or _map_name.begins_with("chapter5_")
 
 ## 队伍尺寸随生命、护盾与储能变化；波次始终排在阵型说明下方。
 func _layout_party_hud() -> void:
@@ -1303,12 +1343,27 @@ func _layout_party_hud() -> void:
 		return
 	var wave: Label = _ui.get("_wave_label") as Label
 	if wave != null:
-		wave.position.y = maxf(150.0 if members.size() > 2 else 110.0, party_hud_rect().end.y + 8.0)
+		if _orders.size.y > 0.0:
+			wave.position = Vector2(_orders.global_position.x + 3.0, _orders.get_global_rect().end.y + 6.0)
 
 ## 其他常驻HUD读取实际队伍面板边界，扩容后也不侵入队伍信息。
 func party_hud_rect() -> Rect2:
 	var panel: Control = _hud.get_node_or_null("PartyHUD") as Control if _hud != null else null
 	return panel.get_global_rect() if panel != null else Rect2()
+
+## 返回当前队员的实际控件，扩容、退队或重建后无须缓存屏幕坐标。
+func pickup_target(member: Node2D, kind: int) -> Control:
+	var index: int = members.find(member)
+	if index < 0 or index >= _downed_overlays.size():
+		return null
+	match kind:
+		PickupConfig.PickupType.MEDKIT, PickupConfig.PickupType.ALLY_HEAL:
+			return _heart_rows[index][0].get_parent() as Control
+		PickupConfig.PickupType.SHIELD, PickupConfig.PickupType.ALLY_SHIELD:
+			return _shield_rows[index][0].get_parent() as Control
+		PickupConfig.PickupType.TACTICAL_BATTERY:
+			return _skill_infinity[index].get_parent() as Control
+	return _downed_overlays[index].get_parent() as Control
 
 ## 获得容量藏品后补足HUD格子，插在同类格子之后，不挤入技能图标。
 func _expand_health_row(icons: Array, required: int, texture: Texture2D) -> void:

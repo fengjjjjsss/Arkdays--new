@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-## UI manager: HUD (hearts + wave) and start/pause/victory/game-over screens.
+## ===== 战斗仪表、开始、暂停与结算画面 =====
 ## Inherited maps may ready the UI before Player; defer entry-state capture.
 
 signal level_intro_finished ## 标题完整淡出后开始剧情。
@@ -17,7 +17,7 @@ const HEART_TEXTURE: Texture2D = preload("res://resources/texture/heart.png")
 const SHIELD_TEXTURE: Texture2D = preload("res://resources/texture/def.png")
 ## 第一层与第二层共用同一套 UI 主题（字体/配色/面板），避免两章 HUD 逐次漂移
 const SHARED_THEME: Theme = preload("res://resources/ui/floor2_shared_theme.tres")
-## 属性栏与拾取提示的停留时长（秒）
+## 剧情广播、奖励和整备提示保留阅读时间。
 const NOTICE_DURATION: float = 3.0
 const PORTRAITS: Script = preload("res://scene/ui/squad_portraits.gd")
 const HUD_ICONS: Script = preload("res://scene/ui/squad_hud_icons.gd")
@@ -35,12 +35,14 @@ var _hearts: Array[TextureRect] = []
 var _shield_blocks: Array[TextureRect] = []
 var _shield_half_atlas: AtlasTexture = null ## 半格盾图（护盾池残余可能只有 0.5 点）
 var _wave_label: Label = null
-## 本局属性栏（与第二层奖励房同一位置/配色：底部左侧）
-var _status: Label = null
-## 拾取反馈（与第二层同一位置/配色）
+var _wave_counts: Vector2i = Vector2i.ZERO ## 当前波、总波数。安全房仍复用原节点放教学说明。
+var _wave_pulse: Tween = null
+## 掉落回到受益者的信息区，广播独立排队。
+var _pickup_icons: Array[TextureRect] = []
+const MAX_PICKUP_ICONS: int = 6
 var _notice: Label = null
 var _notice_left: float = 0.0
-var _notice_queue: Array[String] = [] ## 同时拾取按顺序显示，不互相覆盖。
+var _notice_queue: Array[String] = [] ## 只承载剧情、整备等文字广播。
 var _notice_frame: int = -1
 var _notice_seen: Array[String] = [] ## 同帧W信号与队伍转发去重。
 
@@ -231,6 +233,8 @@ func _build_hud() -> void:
 	_wave_label.name = "WaveLabel"
 	_wave_label.position = Vector2(12.0, 48.0)
 	_wave_label.text = ""
+	_wave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wave_label.draw.connect(_draw_waves)
 	_hud.add_child(_wave_label)
 	var font: Font = _load_pixel_font()
 	if font != null:
@@ -238,17 +242,6 @@ func _build_hud() -> void:
 	_wave_label.add_theme_font_size_override("font_size", 16)
 	# 出口不再用文字强引导：清波后由 LevelGate 的世界特效（荧光闪烁）接手。
 	# 见 scene/world/level_gate.gd 的荧光信标。
-
-	# 属性栏与拾取反馈：统一放在 HUD 里，第一层与第二层共用同一节点与位置
-	_status = Label.new()
-	_status.name = "RunStats"
-	_status.anchor_top = 1.0
-	_status.anchor_bottom = 1.0
-	_status.position = Vector2(12, -28)
-	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status.add_theme_font_size_override("font_size", 16)
-	_status.add_theme_color_override("font_color", Color.WHITE)
-	_hud.add_child(_status)
 
 	_notice = Label.new()
 	_notice.name = "PickupNotice"
@@ -321,7 +314,7 @@ func _sync_solo_status() -> void:
 		icon.texture = _solo_cell_on if index < charges else _solo_cell_off
 
 
-## 刷新本局属性栏与拾取提示倒计时（与第二层同一文案格式）
+## 刷新单人队伍栏与广播倒计时。
 func _process(delta: float) -> void:
 	var intro: CanvasLayer = get_node_or_null("LevelIntro") as CanvasLayer
 	if intro != null:
@@ -329,18 +322,9 @@ func _process(delta: float) -> void:
 		var panel_open: bool = character != null and bool(character.call("is_open"))
 		var presentation: bool = get_parent().has_node("MissionComplete") or get_parent().has_node("CampaignDialogue")
 		intro.visible = not get_tree().paused and not panel_open and not presentation
-	if not is_instance_valid(_status):
+	if not is_instance_valid(_hud):
 		return
 	_sync_solo_status()
-	var gs: Node = get_node_or_null("/root/GameState")
-	if gs != null:
-		# 属性栏显示当前主控角色的每角色成长（无队伍时 = W；未授予效果时与旧值逐位一致）
-		var role: String = str(gs.get("squad_controlled_role"))
-		_status.text = "伤害 %d  |  移速 +%d%%  |  射速 +%d%%" % [
-			int(round(float(gs.call("get_damage_bonus", role)))) + 1,
-			roundi(float(gs.call("get_speed_bonus", role)) * 100.0),
-			roundi(float(gs.call("get_fire_bonus", role)) * 100.0),
-		]
 	if _notice_left > 0.0:
 		_notice_left = maxf(0.0, _notice_left - delta)
 		if _notice_left <= 0.0 and is_instance_valid(_notice):
@@ -350,17 +334,166 @@ func _process(delta: float) -> void:
 				_notice_left = NOTICE_DURATION
 
 
-## 拾取/整备反馈（floor2_room 也复用这一条，不再各建一套标签）
-func show_pickup_notice(text: String) -> void:
-	if not is_instance_valid(_notice):
-		return
+## 同帧转发去重，已用图标呈现的掉落也会由剧情监听器收到完整信号。
+func _first_notice(text: String) -> bool:
 	var frame: int = Engine.get_process_frames()
 	if frame != _notice_frame:
 		_notice_frame = frame
 		_notice_seen.clear()
 	if text in _notice_seen:
-		return
+		return false
 	_notice_seen.append(text)
+	return true
+
+
+## ===== 限时拾取：按角色实际计时绘制，不创建第二套倒计时 =====
+class PickupTimers extends Control:
+	const CLOCKS: Dictionary = {
+		PickupConfig.PickupType.SPEED: &"speed_buff_time_left",
+		PickupConfig.PickupType.RAPID: &"rapid_buff_time_left",
+		PickupConfig.PickupType.SPIRAL: &"form_buff_time_left",
+		PickupConfig.PickupType.MEDKIT: &"_regen_time_left",
+		PickupConfig.PickupType.DAMAGE: &"damage_buff_time_left",
+		PickupConfig.PickupType.PIERCE: &"pierce_buff_time_left",
+	}
+	var actor: Player
+	var solo_cells: Control
+	var textures: Dictionary[StringName, Texture2D] = {}
+	var durations: Dictionary[StringName, float] = {}
+
+	## 弑君者的速射和穿透共用一个攻击槽，冲刺也会覆盖该槽。
+	static func clock_for(member: Player, kind: int) -> StringName:
+		if member is SquadActor and (member as SquadActor).role_id == "kingslayer":
+			if kind in [PickupConfig.PickupType.RAPID, PickupConfig.PickupType.PIERCE]:
+				return &"attack_override_left"
+			if kind == PickupConfig.PickupType.SPIRAL:
+				return &"sprint_time_left"
+		return CLOCKS.get(kind, &"")
+
+	## 重复拾取刷新同一个槽位。技能格扩容时图标跟随容器移动。
+	func track(clock: StringName, texture: Texture2D, duration: float) -> void:
+		if clock == &"sprint_time_left":
+			textures.erase(&"attack_override_left")
+			durations.erase(&"attack_override_left")
+		textures[clock] = texture
+		durations[clock] = duration
+		set_process(true)
+		show()
+		_process(0.0)
+
+	## 暂停、倒地和提前结算都直接反映在角色的计时器上。
+	func _process(_delta: float) -> void:
+		if not is_instance_valid(actor):
+			queue_free()
+			return
+		for clock: StringName in textures.keys():
+			if float(actor.get(clock)) <= 0.0:
+				textures.erase(clock)
+				durations.erase(clock)
+		if textures.is_empty():
+			hide()
+			set_process(false)
+			return
+		if solo_cells != null:
+			position = solo_cells.position + Vector2(solo_cells.get_combined_minimum_size().x + 5.0 if solo_cells.visible else 0.0, 0)
+		queue_redraw()
+
+	## 图标下缘从右往左收短，末段转暖，保持世界像素采样。
+	func _draw() -> void:
+		var x: float = 2.0
+		for clock: StringName in textures:
+			var left: float = float(actor.get(clock))
+			var ratio: float = clampf(left / durations[clock], 0.0, 1.0)
+			draw_rect(Rect2(x - 1, -1, 14, 15), Color("#0b1726df"))
+			draw_texture_rect(textures[clock], Rect2(x, -1, 12, 12), false)
+			draw_rect(Rect2(x, 11, ceilf(12.0 * ratio), 2), Color("#ffaf62") if left < 1.0 else Color("#7fe7d2"))
+			x += 16.0
+
+
+## 单人房跟随储能格，队伍房直接排在该成员的技能行末尾。
+func _track_pickup(actor: Player, config: PickupConfig, squad: Node) -> void:
+	var clock: StringName = PickupTimers.clock_for(actor, config.pickup_type)
+	if clock == &"":
+		return
+	var remaining: float = float(actor.get(clock))
+	if remaining <= 0.0:
+		return
+	var host: Control = _hud
+	if squad != null and squad.has_method("pickup_target"):
+		host = squad.call("pickup_target", actor, PickupConfig.PickupType.TACTICAL_BATTERY) as Control
+		if host == null:
+			return
+	var key: String = "PickupTimers_" + str(actor.get_instance_id())
+	var strip: PickupTimers = host.get_node_or_null(key) as PickupTimers
+	if strip == null:
+		strip = PickupTimers.new()
+		strip.name = key
+		strip.actor = actor
+		strip.solo_cells = _solo_cells if host == _hud else null
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		strip.custom_minimum_size = Vector2(0, 10)
+		host.add_child(strip)
+	strip.track(clock, config.icon_texture, remaining)
+
+
+## 使用掉落自身贴图，按实际受益者回到血盾、技能行或头像。
+func show_pickup_icons(config: PickupConfig, recipients: Array[Player], message: String) -> void:
+	_first_notice(message)
+	for actor: Player in recipients:
+		var target: Control = _solo_portrait
+		var squad: Node = get_parent().get_node_or_null("MainlineSquad")
+		_track_pickup(actor, config, squad)
+		var kind: int = config.pickup_type
+		if squad != null and squad.has_method("pickup_target"):
+			target = squad.call("pickup_target", actor, kind) as Control
+		elif kind in [PickupConfig.PickupType.MEDKIT, PickupConfig.PickupType.ALLY_HEAL]:
+			target = _hud.get_node("Hearts") as Control
+		elif kind in [PickupConfig.PickupType.SHIELD, PickupConfig.PickupType.ALLY_SHIELD]:
+			target = _hud.get_node("Shields") as Control
+		elif kind == PickupConfig.PickupType.TACTICAL_BATTERY:
+			target = _solo_cells
+		var start: Vector2 = actor.get_global_transform_with_canvas().origin - Vector2(0, 24)
+		var end: Vector2 = target.get_global_rect().get_center() if target != null and target.is_visible_in_tree() else start - Vector2(0, 20)
+		_fly_pickup(config, start, end)
+
+
+## 短暂上浮后加速归位，密集拾取最多保留六个图标，无文字积压。
+func _fly_pickup(config: PickupConfig, start: Vector2, end: Vector2) -> void:
+	if _pickup_icons.size() >= MAX_PICKUP_ICONS:
+		var oldest: TextureRect = _pickup_icons.pop_front()
+		oldest.hide()
+		oldest.queue_free()
+	var icon: TextureRect = TextureRect.new()
+	icon.texture = config.icon_texture
+	icon.accessibility_name = config.display_name
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.size = Vector2(20, 20)
+	icon.pivot_offset = icon.size * 0.5
+	icon.position = start - icon.pivot_offset
+	_hud.add_child(icon)
+	_pickup_icons.append(icon)
+	var motion: Tween = icon.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	motion.tween_property(icon, "position:y", icon.position.y - 10.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	motion.tween_property(icon, "position", end - icon.pivot_offset, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	motion.parallel().tween_property(icon, "scale", Vector2(0.65, 0.65), 0.32)
+	motion.tween_property(icon, "modulate:a", 0.0, 0.12)
+	motion.tween_callback(_finish_pickup.bind(icon))
+
+
+## 房间退出后绑定图标的动画会自行停止。
+func _finish_pickup(icon: TextureRect) -> void:
+	_pickup_icons.erase(icon)
+	icon.queue_free()
+
+
+## 剧情与整备反馈仍使用共享广播。
+func show_pickup_notice(text: String) -> void:
+	if not is_instance_valid(_notice) or not _first_notice(text):
+		return
 	if _notice_left > 0.0:
 		_notice_queue.append(text)
 		return
@@ -603,13 +736,47 @@ func _show_current_wave() -> void:
 
 func _set_wave_label(wave_index: int) -> void:
 	var total: int = _wave_spawner.level_config.waves.size() if _wave_spawner != null and _wave_spawner.level_config != null else 0
-	_wave_label.text = "Wave %d / %d" % [wave_index + 1, total]
-	_wave_label.modulate.a = 0.0
-	var tween: Tween = create_tween()
-	tween.tween_property(_wave_label, "modulate:a", 1.0, 0.3)
-	tween.tween_property(_wave_label, "modulate:a", 0.6, 2.0)
+	_display_waves(wave_index + 1, total)
+	_pulse_wave()
 
 
+## 门战与普通战斗共用波次显示，状态相同的目标刷新不重复播放。
+func _display_waves(current: int, total: int) -> void:
+	var next: Vector2i = Vector2i(clampi(current, 1, maxi(1, total)), total)
+	if next == _wave_counts:
+		return
+	_wave_counts = next
+	_wave_label.queue_redraw()
+
+
+## 新波开始提亮已有标记，连续跳波也只保留一条动画。
+func _pulse_wave() -> void:
+	if _wave_pulse != null:
+		_wave_pulse.kill()
+	_wave_label.modulate = Color(1.65, 1.65, 1.4)
+	_wave_pulse = _wave_label.create_tween()
+	_wave_pulse.tween_property(_wave_label, "modulate", Color.WHITE, 0.48)
+
+
+## 已过波次实心，当前波抬高并加亮，后续留空。长波次缩小间距。
+func _draw_waves() -> void:
+	if _wave_counts.y <= 0 or not _wave_label.text.is_empty():
+		return
+	var step: float = clampf(floorf(168.0 / _wave_counts.y), 4.0, 13.0)
+	_wave_label.draw_rect(Rect2(-3, 0, step * _wave_counts.y + 20, 19), Color("#111b28bf"))
+	## 旗帜标识波次，与阵型连线和技能菱形区分。
+	_wave_label.draw_line(Vector2(2, 3), Vector2(2, 16), Color("#ecdbac"), 2.0)
+	_wave_label.draw_colored_polygon(PackedVector2Array([Vector2(3, 3), Vector2(13, 6), Vector2(3, 10)]), Color("#ffe48a"))
+	for i: int in range(_wave_counts.y):
+		var current: bool = i + 1 == _wave_counts.x
+		var height: float = 13.0 if current else 9.0
+		var rect: Rect2 = Rect2(16 + i * step, 16 - height, step - 2, height)
+		_wave_label.draw_rect(rect, Color("#152431"))
+		var tint: Color = Color("#ffe48a") if current else Color("#87cfd9")
+		_wave_label.draw_rect(rect.grow(-1.0), tint, i < _wave_counts.x)
+
+
+## 按真实生命刷新心形格。
 func _update_hearts(hp: float) -> void:
 	for i in _hearts.size():
 		set_heart_fill(_hearts[i], clampf(hp - float(i), 0.0, 1.0))

@@ -1,7 +1,7 @@
 ## =============================================================================
 ## pixel_fx_effect.gd — 按 PixelFxPreset 组装的一次性特效实例
 ## =============================================================================
-## 形状层 → 一个画矩形的 Node2D + pixel_fx_shape.gdshader（每层一份材质）
+## 形状层按预设选择逐帧图集或专属热度场，每层一份材质。
 ## 粒子层 → 一次性 CPUParticles2D（整数像素贴图、恒定色阶、步进 fixed_fps）
 ## 所有层都按自己的 delay 启动，到 preset.total_duration() 后整体释放。
 ## 本节点只负责画面，不做任何伤害或物理查询。
@@ -11,7 +11,14 @@ class_name PixelFxEffect
 
 const SHAPE_SHADER: Shader = preload("res://scene/effects/shaders/pixel_fx_shape.gdshader")
 
-## 单个形状层的绘制面：一块覆盖热度场的矩形。
+const SHEET_SHADER: Shader = preload("res://scene/effects/shaders/pixel_fx_sheet.gdshader")
+## 只在通用预设中替换对应层，角色专属预设即使使用相同模式也不改动。
+const SHEET_MODES: Dictionary = {
+	&"explosion_small": [0], &"explosion_large": [0, 2], &"originium_burst": [1, 2],
+	&"shockwave_ring": [2], &"sword_qi": [5]
+}
+
+## 单个形状层的绘制面，范围含烟焰抬升和震波外缘。
 class ShapeCanvas:
 	extends Node2D
 	var rect: Rect2 = Rect2() ## 局部坐标下的绘制范围（含 2px 余量）。
@@ -70,7 +77,20 @@ func _build_shape(spec: PixelFxShape) -> void:
 			var lift: float = ceilf(radius * spec.rise) if spec.mode == 0 else 0.0
 			node.rect = Rect2(-extent, -extent - lift, extent * 2.0, extent * 2.0 + lift)
 	var shape_material: ShaderMaterial = ShaderMaterial.new()
-	shape_material.shader = SHAPE_SHADER
+	if SHEET_MODES.has(preset.id) and spec.mode in SHEET_MODES[preset.id]:
+		shape_material.shader = SHEET_SHADER
+		shape_material.set_shader_parameter("sheet", StrikeArt.BLADES if spec.mode == 5 else StrikeArt.SHARED)
+	else:
+		shape_material.shader = SHAPE_SHADER
+		shape_material.set_shader_parameter("length_px", beam_length)
+		shape_material.set_shader_parameter("seed", _seed + float(_shape_nodes.size()) * 13.1)
+		shape_material.set_shader_parameter("cool_power", spec.cool_power)
+		shape_material.set_shader_parameter("height_px", spec.height * size_scale)
+		shape_material.set_shader_parameter("ring_width", spec.ring_width * size_scale)
+		shape_material.set_shader_parameter("spikes", spec.spikes)
+		shape_material.set_shader_parameter("noise_speed", spec.noise_speed)
+		shape_material.set_shader_parameter("noise_amount", spec.noise_amount)
+		shape_material.set_shader_parameter("noise_scale", spec.noise_scale * sqrt(size_scale))
 	var ramp_texture: GradientTexture1D = GradientTexture1D.new()
 	ramp_texture.gradient = spec.ramp
 	ramp_texture.width = 256
@@ -78,18 +98,9 @@ func _build_shape(spec: PixelFxShape) -> void:
 	shape_material.set_shader_parameter("mode", spec.mode)
 	shape_material.set_shader_parameter("radius", radius)
 	shape_material.set_shader_parameter("grow", spec.grow)
-	shape_material.set_shader_parameter("noise_scale", spec.noise_scale * sqrt(size_scale))
-	shape_material.set_shader_parameter("noise_amount", spec.noise_amount)
-	shape_material.set_shader_parameter("noise_speed", spec.noise_speed)
 	shape_material.set_shader_parameter("rise", spec.rise)
-	shape_material.set_shader_parameter("spikes", spec.spikes)
-	shape_material.set_shader_parameter("ring_width", spec.ring_width * size_scale)
 	shape_material.set_shader_parameter("arc_degrees", spec.arc_degrees)
 	shape_material.set_shader_parameter("ring_power", spec.ring_power)
-	shape_material.set_shader_parameter("height_px", spec.height * size_scale)
-	shape_material.set_shader_parameter("cool_power", spec.cool_power)
-	shape_material.set_shader_parameter("seed", _seed + float(_shape_nodes.size()) * 13.1)
-	shape_material.set_shader_parameter("length_px", beam_length)
 	node.material = shape_material
 	node.z_index = spec.z_offset
 	node.visible = false
@@ -212,12 +223,8 @@ func drive_progress(progress: float) -> void:
 	var t: float = clampf(progress, 0.0, 1.0)
 	for index: int in range(_shape_nodes.size()):
 		var spec: PixelFxShape = _shape_specs[index]
-		var local: float = t * spec.duration
-		if spec.frame_rate > 0.0:
-			local = floorf(local * spec.frame_rate) / spec.frame_rate
 		var shape_material: ShaderMaterial = _shape_nodes[index].material as ShaderMaterial
-		shape_material.set_shader_parameter("progress", local / maxf(spec.duration, 0.001))
-		shape_material.set_shader_parameter("clock", local)
+		_sample_shape(shape_material, spec, t * spec.duration)
 		shape_material.set_shader_parameter("radius", spec.radius * size_scale)
 		_shape_nodes[index].visible = t < 1.0
 	for particles: CPUParticles2D in _emitter_nodes:
@@ -226,7 +233,16 @@ func drive_progress(progress: float) -> void:
 			particles.restart()
 			particles.emitting = true
 
-## 根据时钟刷新每层：形状层按步进帧率量化进度，粒子层到点开始发射。
+## 位移与明暗连续过渡，贴图帧和噪声按素材帧率更新。延迟层从自身起点计时。
+func _sample_shape(mat: ShaderMaterial, spec: PixelFxShape, local: float) -> void:
+	var duration: float = maxf(spec.duration, 0.001)
+	var detail: float = floorf(local * spec.frame_rate) / spec.frame_rate if spec.frame_rate > 0.0 else local
+	mat.set_shader_parameter("progress", local / duration)
+	mat.set_shader_parameter("detail_progress", detail / duration)
+	if mat.shader == SHAPE_SHADER:
+		mat.set_shader_parameter("clock", detail)
+
+## 根据时钟刷新每层，粒子层到点开始发射。
 func _apply(clock: float) -> void:
 	for index: int in range(_shape_nodes.size()):
 		var spec: PixelFxShape = _shape_specs[index]
@@ -235,11 +251,7 @@ func _apply(clock: float) -> void:
 		if local < 0.0 or local >= spec.duration:
 			node.visible = false
 			continue
-		if spec.frame_rate > 0.0:
-			local = floorf(local * spec.frame_rate) / spec.frame_rate
-		var shape_material: ShaderMaterial = node.material as ShaderMaterial
-		shape_material.set_shader_parameter("progress", local / maxf(spec.duration, 0.001))
-		shape_material.set_shader_parameter("clock", clock)
+		_sample_shape(node.material as ShaderMaterial, spec, local)
 		node.visible = true
 	for index: int in range(_emitter_nodes.size()):
 		var particles: CPUParticles2D = _emitter_nodes[index]

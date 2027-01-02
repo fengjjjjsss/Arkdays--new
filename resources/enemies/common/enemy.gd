@@ -20,6 +20,8 @@ class_name Enemy
 ## =============================================================================
 
 # ---------- 着色器参数 ----------
+const COMBAT_FEEDBACK: Script = preload("res://scene/effects/combat_feedback.gd")
+const HIT_DURATION: float = 0.12
 const BLINK_ENABLED_SHADER_PARAMETER := &"blink_enabled"
 const PLAYER_GROUP_NAME := &"player"
 ## 精英描边/脉冲参数（blink.gdshader 新增，默认关闭）
@@ -88,6 +90,9 @@ const DEATH_RELEASE_FALLBACK := 1.6
 var nav_map_override: RID = RID()
 var is_exploding: bool = false
 var hit_blink_time_left: float = 0.0
+var _crawl_sprite: bool = false ## 首层侧视图原始朝左，静止时停步，出手时按瞄准转身。
+var _face_lock: float = 0.0
+var _crash_flash: bool = false ## 小型机械死亡期间仍会推进受击时钟。
 var status: ActorStatus = ActorStatus.new() ## 破防/晕眩/隐匿/虚弱（docs/reward_pool_design.md 附录 A5）
 
 # ---------- 导航状态 ----------
@@ -151,6 +156,10 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 	_update_centurion_inspiration(delta)
+	if _crawl_sprite:
+		_face_lock = maxf(0.0, _face_lock - delta)
+		if status.is_stunned():
+			animated_sprite.pause()
 	_update_targeting(delta)
 	_update_external_slow(delta)
 	status.update(delta)
@@ -171,6 +180,15 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_repath_if_needed(delta, target_pos)
 	_advance_patrol_if_reached()
+	if _crawl_sprite and animated_sprite.animation == config.move_animation_name:
+		var motion: Vector2 = get_real_velocity()
+		if _face_lock <= 0.0 and absf(motion.x) > 1.0:
+			animated_sprite.flip_h = motion.x > 0.0
+		if motion.length_squared() < 1.0:
+			animated_sprite.pause()
+		elif not animated_sprite.is_playing():
+			animated_sprite.play(config.move_animation_name)
+		_sync_elite_outline()
 
 
 # =============================================================================
@@ -259,7 +277,8 @@ func _apply_elite_visual() -> void:
 	_elite_outline.z_index = -1
 	add_child(_elite_outline)
 	move_child(_elite_outline, 0)
-	_elite_outline.play(animated_sprite.animation)
+	animated_sprite.frame_changed.connect(_sync_elite_outline)
+	_sync_elite_outline()
 	_apply_elite_outline_shader()
 
 
@@ -278,8 +297,9 @@ func _sync_elite_outline() -> void:
 	if _elite_outline == null or not is_instance_valid(_elite_outline):
 		return
 	if _elite_outline.animation != animated_sprite.animation:
-		_elite_outline.play(animated_sprite.animation)
-	_elite_outline.frame = animated_sprite.frame
+		_elite_outline.animation = animated_sprite.animation
+	_elite_outline.set_frame_and_progress(animated_sprite.frame, animated_sprite.frame_progress)
+	_elite_outline.offset = animated_sprite.offset
 	_elite_outline.flip_h = animated_sprite.flip_h
 
 
@@ -627,6 +647,8 @@ func _update_hit_blink(delta: float) -> void:
 	hit_blink_time_left = maxf(hit_blink_time_left - delta, 0.0)
 	if hit_blink_time_left <= 0.0:
 		_set_blink_enabled(false)
+	else:
+		_set_hit_strength(hit_blink_time_left / HIT_DURATION)
 
 
 ## 目标选择独立于巡逻路线：未走完路线仍可瞄准，但导航仍使用检查点。
@@ -758,6 +780,10 @@ func resolve_outgoing_damage(amount: float) -> float:
 	return amount
 
 
+## 普通碰撞在接触面迸出碎屑，近战兵种可指定自己的武器。
+func _contact_weapon() -> int:
+	return COMBAT_FEEDBACK.Weapon.CONTACT
+
 ## 身体接触按配置与精英倍率结算，不把半点伤害取整。
 func _on_touch_body_entered(body: Node2D) -> void:
 	if is_dead:
@@ -766,6 +792,8 @@ func _on_touch_body_entered(body: Node2D) -> void:
 		var dmg: float = 1.0
 		if config != null:
 			dmg = boss_aura_damage(resolve_outgoing_damage(config.touch_damage * damage_multiplier), &"direct")
+		if dmg > 0.0:
+			_show_release(global_position.direction_to(body.global_position), true, Vector2.INF, 0.0, _contact_weapon())
 		body.receive_attack(dmg, &"melee", self)
 
 
@@ -821,6 +849,10 @@ func resolve_received_damage(amount: float, damage_kind: StringName = &"direct",
 	## 真伤在弱点与转法术之前结算，避免被法抗重新扣减。
 	if damage_kind == &"true":
 		return amount
+	if has_meta(&"group_wall") and source is Node2D and damage_kind == &"direct" and not ignore_defense:
+		var offset: Vector2 = (source as Node2D).global_position - global_position
+		if offset.length_squared() > 40.0 * 40.0 and offset.normalized().dot(get_meta(&"group_wall")) >= 0.5:
+			amount *= 0.6
 	var state: Node = _bounty_state()
 	var pierces_magic: bool = is_instance_valid(source) and source.has_method("effect_role") and str(source.call("effect_role")) == "skull" and has_defense_break() and state != null and float(state.call("get_role_series_stat", "skull", "heartpiercer", "broken_magic_ignore")) > 0.0
 	var resistance: float = 0.0 if pierces_magic else get_magic_resistance()
@@ -856,13 +888,17 @@ func _apply_resolved_damage(reduced: float, source: Player = null, damage_kind: 
 	if actual <= 0:
 		return
 	damage_receipt_serial += 1
+	if is_inside_tree() and is_in_group(&"chapter4_hostile"):
+		var observer: Node = get_tree().get_first_node_in_group(&"doctor_damage_watch")
+		if observer != null:
+			observer.call("record_hit", actual, source, damage_kind, has_meta(&"ally_hit"))
 	status.break_stealth()
 	last_damage_source = weakref(source) if is_instance_valid(source) else null
 	last_damage_kind = damage_kind
 	if is_instance_valid(source):
 		_threat_events.append({"source": weakref(source), "amount": actual, "left": THREAT_WINDOW})
 	current_hp = maxf(current_hp - reduced, 0.0)
-	_trigger_hit_blink()
+	_trigger_hit_blink(source, damage_kind)
 	_play_sfx(AudioManager.SFX_HIT, -8.0)
 	_try_switch_boss_phase()
 	if current_hp <= 0:
@@ -915,11 +951,59 @@ func _apply_boss_phase(phase: int) -> void:
 	_play_sfx(AudioManager.SFX_SECRET, -6.0)
 
 
-func _trigger_hit_blink() -> void:
-	hit_blink_time_left = 0.12
+## 四向移动换图时按步态周期衔接。攻击、倒地等一次性动作不继承步相。
+func _play_directional_move(animation: StringName) -> void:
+	if animated_sprite.animation == animation:
+		if not animated_sprite.is_playing():
+			animated_sprite.play(animation)
+		return
+	var phase: float = 0.0
+	var frames: SpriteFrames = animated_sprite.sprite_frames
+	if String(animated_sprite.animation).begins_with("move_"):
+		var count: int = frames.get_frame_count(animated_sprite.animation)
+		phase = (animated_sprite.frame + animated_sprite.frame_progress) / maxf(float(count), 1.0)
+	animated_sprite.play(animation)
+	var cursor: float = fposmod(phase, 1.0) * frames.get_frame_count(animation)
+	animated_sprite.set_frame_and_progress(int(cursor), fmod(cursor, 1.0))
+
+
+## 独立绘制身体的敌人可改用实际显示节点判断。
+func _release_visible() -> bool:
+	return animated_sprite.is_visible_in_tree() and animated_sprite.modulate.a > 0.0
+
+## 每次发射或实挥读取当前配置，Boss优先于精英。移动和准备阶段不触发。
+func _show_release(direction: Vector2, melee: bool = false, muzzle: Vector2 = Vector2.INF,
+		reach: float = 0.0, weapon: int = COMBAT_FEEDBACK.Weapon.STANDARD) -> void:
+	if is_dead or not is_inside_tree() or not _release_visible():
+		return
+	if _crawl_sprite and absf(direction.x) > 0.01:
+		_face_lock = 0.24
+		animated_sprite.flip_h = direction.x > 0.0
+		_sync_elite_outline()
+	var rank: int = 2 if config != null and config.enemy_type == EnemyConfig.EnemyType.BOSS else (1 if is_elite else 0)
+	COMBAT_FEEDBACK.release(self, direction, rank, is_in_group(&"chapter4_support"), melee, muzzle, weapon, reach)
+
+
+## 确认实际扣血后再播，连击从亮帧重新衰减，不与全局闪烁相位同步。
+func _trigger_hit_blink(source: Node2D = null, kind: StringName = &"direct") -> void:
+	hit_blink_time_left = HIT_DURATION
+	_set_hit_strength(1.0)
 	_set_blink_enabled(true)
+	var incoming: Vector2 = global_position.direction_to(source.global_position) if is_instance_valid(source) else Vector2.ZERO
+	var armor: bool = config != null and (config.enemy_type == EnemyConfig.EnemyType.SHELLED or config.defense >= 1.0)
+	var hull: bool = has_meta(&"damage_volume_center") and not has_method("receive_boss_damage")
+	COMBAT_FEEDBACK.hit(self, incoming, is_in_group(&"chapter4_support"), false, false,
+		current_hp <= 0.0, (hull or armor) and kind != BLEED_DAMAGE_KIND, kind == &"explosion")
 
 
+## 只改亮度，不覆盖蓄力、隐匿或精英的调色。
+func _set_hit_strength(ratio: float) -> void:
+	var material: ShaderMaterial = animated_sprite.material as ShaderMaterial
+	if material != null:
+		material.set_shader_parameter(&"hit_strength", ratio * ratio)
+
+
+## 受击结束恢复材质，保留无敌帧使用的独立闪烁逻辑。
 func _set_blink_enabled(enabled: bool) -> void:
 	var material: ShaderMaterial = animated_sprite.material as ShaderMaterial
 	if material != null:
@@ -942,9 +1026,10 @@ func kill_credit() -> Player:
 ## queue_free（短死亡动画/被冻结的测试体），那样会把整条击杀通知吞掉，所有击杀触发效果随机失效。
 ## 延迟调用本身对已释放对象是安全的（引擎会跳过无效实例）。
 func _notify_kill_listeners() -> void:
-	var tree: SceneTree = get_tree()
-	if tree == null:
+	## 切房后离树的旧敌人不能通知新房间，仍在树内等待释放的敌人照常结算。
+	if not is_inside_tree():
 		return
+	var tree: SceneTree = get_tree()
 	var nodes: Array[Node] = tree.get_nodes_in_group(&"kill_listener")
 	if nodes.is_empty():
 		return
@@ -955,6 +1040,7 @@ func _notify_kill_listeners() -> void:
 
 ## 小型机械受击时使用亮色闪烁材质，保留精英与既有受击参数。
 func _enable_bright_hit() -> void:
+	_crash_flash = true
 	var material: ShaderMaterial = animated_sprite.material as ShaderMaterial
 	if material != null:
 		material.shader = preload("res://resources/enemies/common/chapter4_actor.gdshader")
@@ -976,6 +1062,12 @@ func _die() -> void:
 	_collectible_hits.clear()
 	_collectible_mark.clear()
 	is_dead = true
+	## 普通死亡会停止推进受击时钟；下坠小车和无人机在死亡中仍有独立亮闪。
+	if hit_blink_time_left > 0.0 and not _crash_flash:
+		hit_blink_time_left = 0.0
+		_set_blink_enabled(false)
+	if _elite_outline != null:
+		_elite_outline.hide()
 	if has_meta(&"w_fixation_marker"):
 		var marker: Node = get_meta(&"w_fixation_marker") as Node
 		if is_instance_valid(marker):
@@ -1798,6 +1890,7 @@ func _apply_sprite_density() -> void:
 		density = maxf(1.0, frame.region.size.x / 32.0)
 	elif not atlas_path.begins_with("res://resources/texture/floor1/"):
 		return
+	_crawl_sprite = atlas_path.begins_with("res://resources/texture/floor1/")
 	animated_sprite.scale = Vector2.ONE * config.body_sprite_scale * (config.elite_scale if is_elite else 1.0) / density
 	if _elite_outline != null:
 		_elite_outline.scale = animated_sprite.scale * 1.16

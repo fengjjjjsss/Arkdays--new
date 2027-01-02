@@ -118,6 +118,7 @@ func _divider() -> ColorRect:
 func show_unlock_page(unlock_visible: bool) -> void:
 	_record_page.visible = not unlock_visible
 	_unlock_page.visible = unlock_visible
+	MenuStyle.Motion.swap(_unlock_page if unlock_visible else _record_page)
 	if _stamp != null:
 		_stamp.visible = not unlock_visible
 	if _page_button != null:

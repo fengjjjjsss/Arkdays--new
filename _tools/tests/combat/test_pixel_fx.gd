@@ -23,6 +23,11 @@ func effect_count(layer: PixelFxLayer) -> int:
 
 ## 全部回归。
 func _run() -> void:
+	## 固定帧率测试可跑得比混音器更快，不在画面回归里启动声音通道。
+	var audio: Node = root.get_node("AudioManager")
+	var pool: Array[AudioStreamPlayer] = audio.get("_sfx_pool")
+	var silent: Array[AudioStreamPlayer] = []
+	audio.set("_sfx_pool", silent)
 	var room: Node2D = Node2D.new()
 	room.name = "Room"
 	root.add_child(room)
@@ -76,13 +81,19 @@ func _run() -> void:
 		if probe.preset.shapes[index].mode == 0:
 			fireball_index = index
 	var fire_node: CanvasItem = probe.get_child(fireball_index) as CanvasItem
+	var fire_mat: ShaderMaterial = fire_node.material as ShaderMaterial
+	check(fire_mat.shader == PixelFxEffect.SHEET_SHADER and fire_mat.get_shader_parameter("sheet") == StrikeArt.SHARED, "common fireball samples its painted frames")
+	var detail_a: float = float((fire_node.material as ShaderMaterial).get_shader_parameter("detail_progress"))
 	var progress_a: float = float((fire_node.material as ShaderMaterial).get_shader_parameter("progress"))
 	probe.step(0.005)
 	var progress_b: float = float((fire_node.material as ShaderMaterial).get_shader_parameter("progress"))
-	check(is_equal_approx(progress_a, progress_b), "shape animation holds within one 15fps step")
+	var detail_b: float = float((fire_node.material as ShaderMaterial).get_shader_parameter("detail_progress"))
+	check(is_equal_approx(detail_a, detail_b), "pixel texture holds within one 15fps step")
+	check(progress_b > progress_a, "shape and fade continue within the texture step")
 	probe.step(0.07)
 	var progress_c: float = float((fire_node.material as ShaderMaterial).get_shader_parameter("progress"))
-	check(progress_c > progress_b, "shape animation advances on the next step")
+	var detail_c: float = float((fire_node.material as ShaderMaterial).get_shader_parameter("detail_progress"))
+	check(progress_c > progress_b and detail_c > detail_b, "shape and texture advance at the next step")
 	probe.step(0.2)
 	check(probe.fired_emitter_count() == 2, "smoke emitter fires after delay")
 
@@ -115,6 +126,19 @@ func _run() -> void:
 	for preset: PixelFxPreset in presets:
 		check(preset.total_duration() > 0.05 and preset.total_duration() < 2.5, "finite duration: %s" % preset.id)
 		check(not preset.palette_colors().is_empty(), "palette colors: %s" % preset.id)
+
+	## —— 通用图集与专属预设隔离，不能只按形状编号覆盖整套技能 ——
+	for preset: PixelFxPreset in presets:
+		var sample: PixelFxEffect = PixelFxEffect.new()
+		sample.setup(preset, 1.0)
+		for index: int in range(preset.shapes.size()):
+			var mat: ShaderMaterial = (sample.get_child(index) as CanvasItem).material as ShaderMaterial
+			if String(preset.id).begins_with("centurion_") or preset == PixelFx.LASER:
+				check(mat.shader == PixelFxEffect.SHAPE_SHADER, "retained preset %s layer %d" % [preset.id, index])
+			elif preset.shapes[index].mode != 3:
+				var sheet: Texture2D = StrikeArt.BLADES if preset == PixelFx.SWORD_QI else StrikeArt.SHARED
+				check(mat.get_shader_parameter("sheet") == sheet, "painted preset %s layer %d" % [preset.id, index])
+		sample.free()
 
 	## —— 刀光代理 ——
 	var actor: Node2D = Node2D.new()
@@ -166,6 +190,8 @@ func _run() -> void:
 	wave_host.global_position = Vector2(200.0, 120.0)
 	var wave_preset: PixelFxPreset = load("res://resources/fx/pixel/centurion_wave.tres") as PixelFxPreset
 	var ring: PixelFxEffect = PixelFx.attach(wave_host, wave_preset, 96.0)
+	var wave_mat: ShaderMaterial = (ring.get_child(0) as CanvasItem).material as ShaderMaterial
+	check(wave_mat.shader == PixelFxEffect.SHAPE_SHADER, "boss wave keeps the original hazard shader")
 	var synced: bool = ring != null
 	for step_index: int in range(0, 11):
 		var t: float = float(step_index) / 10.0
@@ -181,7 +207,6 @@ func _run() -> void:
 
 	room.queue_free()
 	await process_frame
-	## 爆炸音效约 1.45 秒，等混音器放完再退出，避免退出时误报资源泄漏。
-	await create_timer(1.6).timeout
+	audio.set("_sfx_pool", pool)
 	print("PIXEL_FX_RESULT checks=%d failures=%d" % [checks, failures])
 	quit(1 if failures else 0)

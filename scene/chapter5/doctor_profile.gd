@@ -84,6 +84,7 @@ const ROLE_BIAS: Dictionary = {
 }
 const BLAST_CROWD: float = 0.08 ## 爆破维度下编队每多于5人的扣分（大团最怕范围伤害）。
 
+var counter_weights: Dictionary = {} ## 最近30秒实伤带来的编制分数，随战场重建。
 var prior: Dictionary = {} ## 先验维度值（开局构筑）。
 var observed: Dictionary = {} ## 后验维度值（由击杀与猎杀结果换算）。
 var values: Dictionary = {} ## 实际使用的维度值：后验启用前等于先验。

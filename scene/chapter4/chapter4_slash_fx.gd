@@ -1,7 +1,5 @@
-## ===== 共用月牙斩光：角向展开与擦除 =====
-## 几何与时序不变；绘制通过 PixelFx.proxy_for() 画进房间的低分辨率特效层，
-## 刀缘按世界像素栅格化，淡出层改为 Bayer 抖动（见 docs/assets.md）。
-## 没有特效层（测试夹具）时仍画在自身。
+## ===== 共用月牙斩光，按原来的进度逐帧展开与擦除 =====
+## 由房间低分辨率层按世界像素绘制，没有特效层时在自身绘制。
 extends Node2D
 const SILVER: Color = Color(0.76, 0.81, 0.86, 0.88) ## 黑蓑银灰。
 const BLUE_WHITE: Color = Color(0.60, 0.86, 1.0, 0.90) ## 陈蓝白。
@@ -91,7 +89,7 @@ func angular_span(progress: float) -> Vector2:
 	var tail: float = clampf((progress - 0.30) / 0.70, 0.0, 1.0)
 	return Vector2(tail, head)
 
-## 冲刺锁定真实方向，细长剑锋与三层尾迹逐渐展开消散。
+## 冲刺锁定真实方向，银白剑锋与碎尾共用四帧画稿。
 static func spawn_thrust(actor: Node2D, direction: Vector2, length: float) -> Node2D:
 	var effect: Node2D = spawn(actor, direction, 32.0, SILVER, 0.24)
 	if effect != null:
@@ -106,63 +104,28 @@ func _draw() -> void:
 		return
 	_render()
 
-## 分层月牙分别落后主刃，刃缘展开、尾迹擦除而非整个半圆瞬闪。
+## 按原有刃首与刃尾时钟定向，根部的缺口和飞白均画在帧内。
 func _render() -> void:
 	var progress: float = clampf(_elapsed / _duration, 0.0, 1.0)
 	if _thrust_length > 0.0:
 		_draw_thrust(progress)
 		return
-	for layer: int in range(3, -1, -1):
-		var delay: float = float(layer) * 0.045
-		var span: Vector2 = angular_span(clampf(progress - delay, 0.0, 1.0))
-		span.x = maxf(span.x, clampf((progress - 0.25) / 0.75, 0.0, 1.0))
-		_draw_ribbon(span, _radius - float(layer) * _radius * 0.065, layer)
-
-## 尖端渐细，暗外缘、饱和刀身与近白刃口形成有厚度的刀光。
-func _draw_ribbon(span: Vector2, radius: float, layer: int) -> void:
-	if span.y - span.x <= 0.003:
+	var span: Vector2 = angular_span(progress)
+	span.x = maxf(span.x, clampf((progress - 0.25) / 0.75, 0.0, 1.0))
+	var width: float = (span.y - span.x) * PI
+	if width < 0.01:
 		return
-	var count: int = maxi(3, ceili((span.y - span.x) * 64.0))
-	var edge: PackedVector2Array = PackedVector2Array()
-	var inner: PackedVector2Array = PackedVector2Array()
-	var seam: PackedVector2Array = PackedVector2Array()
-	for index: int in range(count + 1):
-		var along: float = lerpf(span.x, span.y, float(index) / float(count))
-		var radial: Vector2 = Vector2.from_angle(_direction.angle() - PI * 0.5 + PI * along)
-		var taper: float = pow(maxf(0.0, sin(PI * along)), 0.65)
-		var width: float = maxf(3.0, radius * (0.14 if layer == 0 else 0.05)) * taper
-		edge.append(radial * radius)
-		inner.append(radial * (radius - width))
-		seam.append(radial * (radius - width * 0.35))
-	var blade: PackedVector2Array = edge.duplicate()
-	for index: int in range(inner.size() - 1, -1, -1):
-		blade.append(inner[index])
-	var body: Color = _tint.darkened(0.15 + float(layer) * 0.12)
-	body.a = _tint.a * (1.0 if layer == 0 else 0.30 / float(layer))
-	var canvas: CanvasItem = _canvas()
-	if Geometry2D.triangulate_polygon(blade).size() >= 3:
-		canvas.draw_colored_polygon(blade, body)
-	if layer == 0:
-		var dark: Color = _tint.darkened(0.75)
-		dark.a = 0.80
-		canvas.draw_polyline(inner, dark, 2.0, false)
-		var rim: Color = _tint.lerp(Color.WHITE, 0.85)
-		rim.a = 0.98
-		canvas.draw_polyline(edge, rim, 1.5, false)
-		canvas.draw_polyline(seam, _tint.lightened(0.30), 1.0, false)
+	var facing: float = _direction.angle() + PI * (0.5 * (span.x + span.y) - 0.5)
+	StrikeArt.blade(_canvas(), StrikeArt.Blade.STEEL, StrikeArt.blade_pose(width),
+		_radius, facing, Vector2.ZERO, _tint)
 
 ## 冲刺剑锋沿真实朝向，后方碎尾逐层缩短，不创建任何碰撞体。
 func _draw_thrust(progress: float) -> void:
-	var side: Vector2 = _direction.orthogonal()
 	var head: float = _thrust_length * clampf(progress / 0.25, 0.0, 1.0)
 	var tail: float = lerpf(-24.0, _thrust_length, clampf((progress - 0.25) / 0.75, 0.0, 1.0))
 	if head - tail < 0.1:
 		return
-	for layer: int in range(2, -1, -1):
-		var width: float = (4.0 + float(layer) * 2.5) * (1.0 - progress * 0.70)
-		var blade: PackedVector2Array = PackedVector2Array([
-			_direction * tail, _direction * lerpf(tail, head, 0.35) + side * width,
-			_direction * head, _direction * lerpf(tail, head, 0.35) - side * width])
-		var color: Color = SILVER.lerp(Color.WHITE, 0.7 if layer == 0 else 0.0)
-		color.a = (1.0 - progress) * (0.90 if layer == 0 else 0.18)
-		_canvas().draw_colored_polygon(blade, color)
+	var frame: int = 0 if progress < 0.15 else (1 if progress < 0.4 else (2 if progress < 0.7 else 3))
+	var width: float = 18.0 * (1.0 - progress * 0.70)
+	StrikeArt.thrust(_canvas(), StrikeArt.Thrust.SILVER, frame, _direction * tail,
+		Vector2(head - tail, width), _direction.angle(), (1.0 - progress) * 0.9)

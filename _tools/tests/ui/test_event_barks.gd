@@ -60,11 +60,51 @@ func _run() -> void:
 	barks_script = load("res://scene/events/event_barks.gd") as Script
 	event_script = load("res://scene/chapter4/chapter4_event.gd") as Script
 	await check_props()
+	await check_field_art()
 	await check_dispute(state)
 	await check_ambient()
 	print("EVENT_BARKS checks=%d failures=%d" % [checks, failures])
 	await create_timer(0.1).timeout
 	quit(1 if failures > 0 else 0)
+
+## 两页图集分区不得串色；机器按各自状态响应，陈列和角色不共用脚部阻挡。
+func check_field_art() -> void:
+	var art: Script = load("res://scene/events/field_stall_art.gd") as Script
+	for key: String in ["REGIONS", "DISPLAY_REGIONS"]:
+		var regions: Dictionary = art.get_script_constant_map()[key]
+		var page: Texture2D = art.get_script_constant_map()["SHEET" if key == "REGIONS" else "DISPLAYS"]
+		var bounds: Rect2 = Rect2(Vector2.ZERO, page.get_size())
+		var seen: Array[Rect2] = []
+		for id: String in regions:
+			var region: Rect2 = regions[id]
+			check(bounds.encloses(region) and region.has_area(), id + " atlas bounds")
+			for other: Rect2 in seen:
+				check(not region.intersects(other), id + " atlas gutter")
+			seen.append(region)
+	var room: Node2D = Node2D.new()
+	root.add_child(room)
+	var floor_art: Node2D = Node2D.new()
+	floor_art.name = "GroundTileMapLayer"
+	room.add_child(floor_art)
+	for repeat: int in range(2):
+		art.call("stage", room, "workshop")
+	check(floor_art.get_child_count() == 1 and floor_art.has_node("EventDressing/Tarp"), "workshop rebuild keeps one floor layer")
+	check(floor_art.find_children("*", "CollisionObject2D", true, false).is_empty(), "floor art adds no collision")
+	var variants: Dictionary = {"drink":"VendingMachine", "machine":"ReconstructionTerminal", "lottery":"LotteryTerminal", "bench":"Workbench", "map":"RouteMap", "wish":"AbandonedSupplies"}
+	var used: Array[Rect2] = []
+	for style: String in variants:
+		var prop: Node2D = make_prop(room, style, Vector2.ZERO, style)
+		var part: Node2D = prop.get_node(variants[style]) as Node2D
+		var texture: AtlasTexture = part.get("source_texture") as AtlasTexture
+		check(texture != null and not used.has(texture.region), style + " distinct sprite")
+		used.append(texture.region)
+		check(prop.call("_foot_size") == (Vector2(16,10) if style == "wish" else Vector2(18,10)), style + " unchanged feet")
+		if style in ["machine", "drink", "wish"]:
+			prop.set("spent", true)
+			prop.call("_process", 0.1)
+			check(not (prop.get("_light") as Sprite2D).visible and part.modulate.r < 0.7, style + " spent light off")
+	room.queue_free()
+	await process_frame
 
 ## 所有实物都能建出脚部碰撞、保留接口并完成绘制帧。
 func check_props() -> void:
@@ -163,6 +203,9 @@ func check_ambient() -> void:
 	(parts["squad"] as Node).set("cinematic", false)
 	var controller: Node2D = parts["controller"]
 	var merchant: Node2D = make_prop(controller, "merchant", Vector2(144,64), "藏品交换商")
+	var cloak: ShaderMaterial = merchant.get_node("Trader").material as ShaderMaterial
+	check(cloak.get_shader_parameter("concealed_cloak") and float(cloak.get_shader_parameter("pixel_size")) == 0.5,
+		"exchange merchant keeps a covered face on the finer foreground grid")
 	var props: Array[Dictionary] = [{"node": merchant, "action": "talk", "text": ""}]
 	for slot: int in range(3):
 		props.append({"node": make_prop(controller, "crate", Vector2(88 + slot * 56, 119), "选项"), "action": "swap:%d" % slot, "text": ""})

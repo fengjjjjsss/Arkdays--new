@@ -52,6 +52,7 @@ func _physics_process(delta: float) -> void:
 	if not _flight.can_hover(self, global_position):
 		_windup = 0.0
 		animated_sprite.self_modulate = Color.WHITE
+		animated_sprite.play(config.move_animation_name)
 		_fly_toward(player.global_position, delta)
 		queue_redraw()
 		return
@@ -80,6 +81,10 @@ func _physics_process(delta: float) -> void:
 				_cooldown = 2.8 if role == Role.WEILONG else 2.0
 				if animated_sprite.sprite_frames.has_animation(&"attack"):
 					animated_sprite.play(&"attack")
+					## 威龙第二帧自带枪焰，蓄力和发射分别由武器时钟驱动。
+					if role == Role.WEILONG:
+						animated_sprite.set_frame_and_progress(0, 0.0)
+						animated_sprite.pause()
 	queue_redraw()
 
 ## Fly through cover without overshooting the clear destination or stopping inside a wall.
@@ -98,10 +103,17 @@ func _has_sight(target: Vector2) -> bool:
 
 ## Silence cancels self-destruction, shots and bomb launch at the release boundary.
 func _release_attack() -> void:
-	animated_sprite.self_modulate = Color.WHITE
-	animated_sprite.play(config.move_animation_name)
-	if is_dead or is_attack_suppressed() or role == Role.YAOGUAI:
+	if is_dead:
 		return
+	animated_sprite.self_modulate = Color.WHITE
+	if is_attack_suppressed() or role == Role.YAOGUAI:
+		animated_sprite.play(config.move_animation_name)
+		return
+	if role == Role.WEILONG:
+		if animated_sprite.sprite_frames.has_animation(&"attack"):
+			animated_sprite.play(&"attack", 1.5)
+			animated_sprite.set_frame_and_progress(1, 0.0)
+		_show_release(_aim)
 	if role == Role.BAOLING:
 		BLAST_FX.spawn(get_parent(), global_position, 36.0)
 		for candidate: Node in get_tree().get_nodes_in_group(&"player"):
@@ -128,6 +140,13 @@ func _release_attack() -> void:
 			get_parent().add_child(bullet)
 			bullet.global_position = global_position
 		_bomb_next = role == Role.WEILONG
+
+## 枪焰和后坐播完后重新接回飞行；自爆和坠毁仍由各自流程收尾。
+func _on_animation_finished() -> void:
+	if not is_dead and role == Role.WEILONG and animated_sprite.animation == &"attack":
+		animated_sprite.play(config.move_animation_name)
+		return
+	super._on_animation_finished()
 
 ## 妖怪被击落时与门战编队使用同一坠毁表现。
 func _play_death_animation() -> void:

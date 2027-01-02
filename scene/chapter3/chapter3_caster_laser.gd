@@ -48,6 +48,8 @@ func _physics_process(delta: float) -> void:
 	if _elapsed >= warning_duration + sweep_duration:
 		queue_free()
 		return
+	if previous < warning_duration and _elapsed >= warning_duration:
+		source._show_release(direction, false, source.global_position + source_offset)
 	var active_delta: float = maxf(0.0, _elapsed - maxf(previous, warning_duration))
 	if active_delta > 0.0 and is_instance_valid(target) and target.current_hp > 0.0 and target.get("is_downed") != true:
 		var desired: float = (source.global_position + source_offset).direction_to(target.global_position).angle()

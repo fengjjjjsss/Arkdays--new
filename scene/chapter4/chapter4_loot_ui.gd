@@ -38,20 +38,7 @@ func _build_hud() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bar: HBoxContainer = HBoxContainer.new()
-	bar.alignment = BoxContainer.ALIGNMENT_END
-	bar.add_theme_constant_override("separation", 6)
-	hud.add_child(bar)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	bar.offset_left = -156
-	bar.offset_right = -16
-	bar.offset_top = 12
-	bar.offset_bottom = 44
-	bar.add_child(_icon(INGOT_ICON))
-	_money = Label.new()
-	_money.name = "OriginiumIngots"
-	_money.add_theme_font_size_override("font_size", 16)
-	bar.add_child(_money)
+	_money = build_ingot_counter(hud)
 	_reopen = Button.new()
 	_reopen.text = "Tab  搜刮"
 	_reopen.add_theme_font_size_override("font_size", 12)
@@ -123,8 +110,40 @@ func _build_overlay() -> void:
 	body.add_child(_footer)
 	_overlay.hide()
 
+## 战斗和商店共用右对齐的余额底板，按位数向左扩展，避免浅色地面淹没图标与数字。
+static func build_ingot_counter(hud: Control) -> Label:
+	var plate: PanelContainer = PanelContainer.new()
+	plate.name = "IngotCounter"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var background: StyleBoxFlat = StyleBoxFlat.new()
+	background.bg_color = Color(0.05, 0.08, 0.12, 0.88)
+	background.expand_margin_left = 6
+	background.expand_margin_right = 6
+	plate.add_theme_stylebox_override("panel", background)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_END
+	hud.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.offset_left = -156
+	row.offset_right = -16
+	row.offset_top = 12
+	row.offset_bottom = 44
+	row.add_child(plate)
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_constant_override("separation", 6)
+	plate.add_child(bar)
+	bar.add_child(_icon(INGOT_ICON))
+	var amount: Label = Label.new()
+	amount.name = "OriginiumIngots"
+	amount.add_theme_font_size_override("font_size", 16)
+	bar.add_child(amount)
+	return amount
+
 ## 图标只作为展示，保持原图比例和最近邻过滤。
-func _icon(texture: Texture2D) -> TextureRect:
+static func _icon(texture: Texture2D) -> TextureRect:
 	var icon: TextureRect = TextureRect.new()
 	icon.texture = texture
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -276,7 +295,7 @@ func claim_item(item_id: String) -> void:
 func close_loot() -> void:
 	phase = "closed"
 	DETAILS.hide_details(_overlay)
-	_overlay.hide()
+	MenuStyle.Motion.leave(_overlay)
 	if _owns_pause:
 		get_tree().paused = false
 		_owns_pause = false
@@ -325,7 +344,11 @@ func _exit_tree() -> void:
 
 ## 展示背景并停止战场计时。
 func _open() -> void:
-	_overlay.show()
+	if MenuStyle.Motion.active(_overlay):
+		MenuStyle.Motion.swap(_panel)
+	else:
+		MenuStyle.Motion.enter(_overlay)
+		MenuStyle.Motion.enter(_panel)
 	if not get_tree().paused:
 		_owns_pause = true
 		get_tree().paused = true

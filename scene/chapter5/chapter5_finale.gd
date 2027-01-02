@@ -103,8 +103,8 @@ class SlashArc extends Node2D:
 
 	## 朝左下的半月形。
 	func _draw() -> void:
-		draw_arc(Vector2.ZERO, 26.0, PI * 0.45, PI * 1.25, 18, Color(1, 1, 1, alpha), 3.0)
-		draw_arc(Vector2.ZERO, 22.0, PI * 0.55, PI * 1.15, 14, Color(0.75, 0.2, 0.25, alpha), 1.5)
+		StrikeArt.blade(self, StrikeArt.Blade.FRENZY, 5, 22.0, PI * 0.85, Vector2.ZERO, Color(Color.WHITE, alpha))
+		StrikeArt.blade(self, StrikeArt.Blade.STEEL, 6, 26.0, PI * 0.85, Vector2.ZERO, Color(Color.WHITE, alpha))
 
 @export var map_size: Vector2i = Vector2i(64, 22) ## 房间格数，决定镜头边界。
 @export var room_title: String = "中央蓝门之后" ## 结算页的抵达终点。

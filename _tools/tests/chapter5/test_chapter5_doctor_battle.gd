@@ -811,10 +811,23 @@ func intel_story_cases() -> void:
 	quiet()
 	var said: Array[String] = []
 	var speakers: Array[String] = []
+	var hud: Node = doctor.get("hud")
+	check((hud.get("_cards") as Dictionary).is_empty(), "hidden roster contains no initial price markers")
 	for door: Node in battle.get("doors") as Array:
 		if not bool(door.get("initial_blue")) or str(door.get("gate_id")) == "Blue6":
 			continue
 		capture(door)
+		hud.call("_apply_intel", false)
+		hud.call("_refresh_cards", ledger())
+		var level: int = ledger().intel_level()
+		var cards: Dictionary = hud.get("_cards")
+		check(cards.size() == 23 and (hud.get("_grid") as Control).visible, "full roster unlocked by first gate")
+		check((hud.get("_economy") as Control).visible == (level >= 2) and (hud.get("_cost_box") as Control).visible == (level >= 4), "quota and balance stay gated")
+		var correct: bool = true
+		for slot_id: String in cards:
+			var price: Control = cards[slot_id]["price"] as Control
+			correct = correct and price.visible == (level >= 3) and int(price.get("cost")) == (ledger().price_of(slot_id) if level >= 3 else -1)
+		check(correct, "every visible decimal rail matches the ledger and stays hidden before intel three")
 		var host: Node = null
 		for frame: int in range(6):
 			await process_frame
@@ -888,10 +901,6 @@ func _run() -> void:
 	for index: int in range(6):
 		await process_frame
 	gs.call("reset_run")
-	for audio: Node in root.get_node("AudioManager").get_children():
-		if audio is AudioStreamPlayer:
-			(audio as AudioStreamPlayer).stop()
-			(audio as AudioStreamPlayer).stream = null
-	await create_timer(0.2, true, false, true).timeout
+	await release_test_audio(self)
 	print("CHAPTER5_DOCTOR_BATTLE_RESULT checks=%d failures=%d" % [checks, failures])
 	quit(0 if failures == 0 else 1)

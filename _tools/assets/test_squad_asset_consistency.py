@@ -9,9 +9,7 @@ import json
 import numpy as np
 from PIL import Image, ImageDraw
 from pack_skull_walk import (
-    ATLAS, BACK_ORDER, CELL as SKULL_CELL, COLUMNS, FOOT,
-    FRONT_ORDER, GEN, LAUNCHER_SIZE, TEXTURES, WALK, load_art, place,
-    walk_cell, walk_pose,
+    ATLAS, CELL as SKULL_CELL, COLUMNS, FOOT, LAUNCHER_SIZE, TEXTURES, clips,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,29 +83,32 @@ def main():
                 views.append(view)
             views[0].save(args.output/f'{name}_comparison.gif',save_all=True,
                           append_images=views[1:],duration=74,loop=0)
-    with Image.open(ATLAS) as skull, Image.open(WALK) as source:
-        assert set(np.unique(np.asarray(skull)[:, :, 3])) == {0, 255}, 'skull alpha'
-        native_frames = 0
-        front_height = max(walk_cell(source, 0, n).height for n in FRONT_ORDER if n != 'together')
-        for row, order in enumerate((FRONT_ORDER, BACK_ORDER)):
-            for col, original in enumerate(order):
-                if original == 'together':
-                    together = load_art(GEN / 'skullshatterer_walk_together.png')
-                    together = together.crop(together.getbbox())
-                    base = place(together, front_height / together.height)
-                else:
-                    base = place(walk_cell(source, row, original))
-                    native_frames += 1
-                index = 8 * row + col
+    with Image.open(ATLAS) as atlas:
+        skull = np.asarray(atlas.convert('RGBA'))
+        assert set(np.unique(skull[:, :, 3])) == {0, 255}, 'skull alpha'
+        assert len(np.unique(skull[skull[:, :, 3] != 0, :3], axis=0)) <= 96, 'skull palette'
+        cells = {}
+        for ids, _, _ in clips().values():
+            for index in ids:
                 x, y = index % COLUMNS * SKULL_CELL, index // COLUMNS * SKULL_CELL
-                tile_image = skull.crop((x, y, x + SKULL_CELL, y + SKULL_CELL))
-                reference = walk_pose(base, back=row == 1)
-                assert tile_image.getbbox()[3] == FOOT[1], 'skull feet shifted during proportion changes'
-                assert np.array_equal(np.asarray(tile_image), np.asarray(reference)), (
-                    f'skull frame {row + 1}:{original} differs from the registered head and body layers')
-        downed = skull.crop((5 * SKULL_CELL, 2 * SKULL_CELL, 6 * SKULL_CELL, 3 * SKULL_CELL))
-        assert downed.getbbox()[3] == FOOT[1], 'skull downed pose shifted off the ground'
-        report['skull_native_frames'] = native_frames
+                frame = skull[y:y + SKULL_CELL, x:x + SKULL_CELL]
+                bounds = Image.fromarray(frame).getbbox()
+                assert bounds and bounds[3] == FOOT[1], f'skull feet {index}'
+                assert bounds[0] > 0 and bounds[2] < SKULL_CELL, f'skull clipped {index}'
+                cells[index] = frame
+        for start in (0, 5, 10, 15, 20):
+            walk = [cells[start + i] for i in range(1, 5)]
+            assert all(np.array_equal(f[:200], cells[start][:200]) for f in walk), 'skull drift'
+            assert len({f[255:].tobytes() for f in walk}) == 4, 'skull stride'
+        for i in range(10):
+            assert np.array_equal(cells[i][:176], cells[i+15][:176]), 'skull swap head'
+            assert np.array_equal(cells[i][253:], cells[i+15][253:]), 'skull swap legs'
+            assert not np.array_equal(cells[i], cells[i+15]), 'missing carried launcher'
+        assert not np.array_equal(cells[0][:176], cells[5][:176]), 'skull directions'
+        assert len({cells[i].tobytes() for i in range(25, 29)}) == 4, 'collapse'
+        with Image.open(TEXTURES / 'skull_standing.png') as portrait:
+            assert np.array_equal(np.asarray(portrait.convert('RGBA')), cells[5]), 'skull portrait'
+        report['skull_frames'] = len(cells)
     with Image.open(TEXTURES / 'skull_launcher.png') as launcher:
         assert launcher.size == LAUNCHER_SIZE and launcher.getbbox(), 'skull launcher packing'
     (args.output/'metrics.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

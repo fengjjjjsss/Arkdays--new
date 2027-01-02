@@ -8,8 +8,7 @@
 ## 【尺寸】platform_size 默认 24x24（训练场两座，碎骨专项测试依赖该默认值）；章三烘焙节点
 ## 显式传 32x32。绘制与找落点的几何全部从 platform_size 推导，不留 24 的硬编码。
 ##
-## 【警戒线】像素规则与 _tools/assets/floor3_assets.py 的 RING_BAND / draw_warning_ring /
-## draw_occupancy（该文件 850-896 行）同源同值；改带宽或配色必须两处同改，否则预览与实机会漂。
+## 【外观】编辑器预览与实机共用 deck_image。警戒线沿用 floor3_assets.py 的 5px 带宽和 8px 周期。
 extends StaticBody2D
 class_name TacticalPlatform
 
@@ -21,13 +20,8 @@ const MARK_FREE: Color = Color(0.439216, 0.850980, 0.811765, 1.0) ## #70d9cf 空
 const MARK_BUSY: Color = Color(1.0, 0.360784, 0.227451, 1.0) ## #ff5c3a 被占用四角与中央实心块
 const RING_BAND: int = 5 ## 斜纹带宽（px），对齐 floor3_assets.RING_BAND
 const RING_STRIPE: int = 4 ## 单色斜纹长度（px）；黄 4 + 暗 4 = 周期 8px
-const RING_CLEAR: Color = Color(0.0, 0.0, 0.0, 0.0) ## 台体内部不画警戒线
-## ===== 台体本体配色（沿用旧 24 台面观感，只把常量换成比例）=====
-const BODY_FILL: Color = Color(0.301961, 0.325490, 0.376471, 1.0) ## #4d5360 顶面
-const BODY_FACE: Color = Color(0.188235, 0.203922, 0.250980, 1.0) ## #303440 正面立面
-const BODY_TOP_LINE: Color = Color(0.572549, 0.592157, 0.627451, 1.0) ## #9297a0 顶面亮线
-const FACE_RATIO: float = 1.0 / 3.0 ## 立面高度占台体高度的比例（24 台面 = 8px，与旧常量一致）
-const EDGE_STEP: float = 2.0 ## 顶面亮线的内缩与粗细（px）
+const BODY_TOP_LINE: Color = Color("#9297a0")
+static var _decks: Dictionary[Vector2i, Texture2D] = {} ## 每种尺寸共享底图，占用灯另画。
 
 @export var platform_size: Vector2 = Vector2(24, 24) ## 地图中的固定障碍尺寸；章三烘焙节点显式传 32x32。
 @export var interaction_radius: float = 38.0 ## 靠近平台边缘可按空格；32 台面半宽 16 + 一格站位余量。
@@ -201,69 +195,73 @@ func _draw() -> void:
 			var point: Vector2 = Vector2((index % 3 - 1) * 9, (index / 3 - 1) * 8)
 			draw_rect(Rect2(point, Vector2(5, 3)), BODY_TOP_LINE.darkened(0.2))
 		return
+	var size: Vector2i = Vector2i(platform_size.round())
 	var origin: Vector2 = -platform_size * 0.5
-	var rect: Rect2 = Rect2(origin, platform_size)
-	draw_rect(rect, BODY_FILL)
-	var face_height: float = roundf(platform_size.y * FACE_RATIO)
-	draw_rect(Rect2(origin + Vector2(0.0, platform_size.y - face_height),
-			Vector2(platform_size.x, face_height)), BODY_FACE)
-	draw_line(origin + Vector2(EDGE_STEP, EDGE_STEP),
-			origin + Vector2(platform_size.x - EDGE_STEP, EDGE_STEP), BODY_TOP_LINE, EDGE_STEP)
-	_draw_warning_ring(origin)
-	_draw_occupancy(origin)
+	if not _decks.has(size):
+		_decks[size] = ImageTexture.create_from_image(deck_image(size))
+	# 随台体一起消失的两级落影，训练场非整格的 24 像素高台也贴合实际边缘。
+	draw_rect(Rect2(origin + Vector2(3, 5), platform_size), Color(0.04, 0.05, 0.08, 0.16))
+	draw_rect(Rect2(origin + Vector2(1, 2), platform_size), Color(0.04, 0.05, 0.08, 0.29))
+	draw_texture(_decks[size], origin)
+	if occupant != null and is_instance_valid(occupant.get_ref()):
+		for point: Vector2i in _lamps(size):
+			draw_rect(Rect2(origin + Vector2(point), Vector2(2, 2)), MARK_BUSY)
+		draw_rect(Rect2(Vector2(-3, -3), Vector2(6, 6)), MARK_BUSY)
 
-## 台体顶面外沿一圈警戒线：最外 1px 深描边 + 内缩 1px 起 5px 宽 45° 斜纹（黄 4px + 暗 4px）。
-## 逐行按单色块合并 draw_rect，结果与 floor3_assets.py 的逐像素写法逐位一致；
-## 只画在 platform_size 覆盖范围内，不外扩到地面格（外扩会把占地变成 48x48）。
-func _draw_warning_ring(origin: Vector2) -> void:
-	var width: int = int(roundf(platform_size.x))
-	var height: int = int(roundf(platform_size.y))
-	for row: int in range(height):
-		var near_edge: int = mini(row, height - 1 - row)
-		if near_edge > RING_BAND:
-			_draw_ring_span(origin, row, width, height, 0, RING_BAND)
-			_draw_ring_span(origin, row, width, height, width - 1 - RING_BAND, width - 1)
-		else:
-			_draw_ring_span(origin, row, width, height, 0, width - 1)
+## 前后两对灯都装在台面护角内，立面不随占位变色。
+static func _lamps(size: Vector2i) -> Array[Vector2i]:
+	var front: int = _deck_height(size) - 3
+	return [Vector2i(1, 1), Vector2i(size.x - 3, 1), Vector2i(1, front), Vector2i(size.x - 3, front)]
 
-## 同一行内的一段警戒线：连续同色像素合成一次 draw_rect，内圈（透明）跳过不画。
-func _draw_ring_span(origin: Vector2, row: int, width: int, height: int, from_column: int, to_column: int) -> void:
-	var run_start: int = -1
-	var run_color: Color = RING_CLEAR
-	for column: int in range(maxi(from_column, 0), to_column + 1):
-		var color: Color = _ring_color(column, row, width, height)
-		if run_start >= 0 and (color != run_color or color == RING_CLEAR):
-			draw_rect(Rect2(origin + Vector2(run_start, row), Vector2(column - run_start, 1)), run_color)
-			run_start = -1
-		if run_start < 0 and color != RING_CLEAR:
-			run_start = column
-			run_color = color
-	if run_start >= 0:
-		draw_rect(Rect2(origin + Vector2(run_start, row), Vector2(to_column + 1 - run_start, 1)), run_color)
+## 24 与 32 像素的台体分别留出 6 与 8 像素的正面。
+static func _deck_height(size: Vector2i) -> int:
+	return size.y - roundi(size.y * 0.25)
 
-## 单像素警戒线颜色：边距 0 = 深描边，1~5 = 45° 斜纹（周期 8px），其余透明。
-func _ring_color(column: int, row: int, width: int, height: int) -> Color:
-	var edge: int = mini(mini(column, row), mini(width - 1 - column, height - 1 - row))
-	if edge == 0:
-		return RING_INK
-	if edge <= RING_BAND:
-		return RING_YELLOW if (((column + row) >> 2) % 2) == 0 else RING_DARK
-	return RING_CLEAR
-
-## 两态标记：空置 = 四角 2x2 青点 + 1px 深描边；被占用 = 四角红橙 + 中央 6x6 实心块。
-## 靠形状而非只靠色相区分：白色混凝土墩顶面与青点明度只差 0.05，没有深描边读不出空置。
-func _draw_occupancy(origin: Vector2) -> void:
-	var width: int = int(roundf(platform_size.x))
-	var height: int = int(roundf(platform_size.y))
-	var busy: bool = occupant != null and is_instance_valid(occupant.get_ref())
-	var color: Color = MARK_BUSY if busy else MARK_FREE
-	for corner: Vector2i in [Vector2i(1, 1), Vector2i(width - 3, 1),
-			Vector2i(1, height - 3), Vector2i(width - 3, height - 3)]:
-		draw_rect(Rect2(origin + Vector2(corner.x - 1, corner.y - 1), Vector2(4, 4)), RING_INK)
-		draw_rect(Rect2(origin + Vector2(corner), Vector2(2, 2)), color)
-	if busy:
-		var center: Vector2 = Vector2(floorf((platform_size.x - 6.0) * 0.5), floorf((platform_size.y - 6.0) * 0.5))
-		draw_rect(Rect2(origin + center, Vector2(6, 6)), color)
+## 按原占地构造顶板、警戒带、折边和支架，编辑器预览也从这里烘焙。
+static func deck_image(size: Vector2i) -> Image:
+	var image: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	image.fill(RING_INK)
+	var w: int = size.x
+	var h: int = _deck_height(size)
+	var band: int = mini(RING_BAND, h / 2 - 5)
+	for y: int in range(1, h - 1):
+		for x: int in range(1, w - 1):
+			var edge: int = mini(mini(x, w - 1 - x), mini(y, h - 1 - y))
+			if edge > band:
+				continue
+			var paint: Color = RING_YELLOW if (x + y) % (RING_STRIPE * 2) < RING_STRIPE else RING_DARK
+			if x == 1 or y == 1:
+				paint = paint.lightened(0.29)
+			elif x == w - 2 or y == h - 2:
+				paint = paint.darkened(0.33)
+			image.set_pixel(x, y, paint)
+	# 压制钢板，板面亮边朝左上，左右两侧有铆钉。
+	var plate: Rect2i = Rect2i(0, 0, w, h).grow(-band - 2)
+	image.fill_rect(plate, Color("#454c56"))
+	image.fill_rect(plate.grow_individual(0, 0, -1, -1), Color("#606975"))
+	image.fill_rect(Rect2i(plate.position, Vector2i(plate.size.x - 1, 1)), Color("#939da4"))
+	for x: int in [plate.position.x + 1, plate.end.x - 3]:
+		for y: int in [plate.position.y + 1, plate.end.y - 3]:
+			image.set_pixel(x, y, Color("#343c45"))
+			image.set_pixel(x, y + 1, Color("#90979b"))
+	for y: int in range(plate.position.y + 3, plate.end.y - 2, 3):
+		image.fill_rect(Rect2i(plate.position.x + 3, y, plate.size.x - 6, 1), Color("#505a66"))
+	for point: Vector2i in _lamps(size):
+		image.fill_rect(Rect2i(point - Vector2i.ONE, Vector2i(4, 4)), RING_INK)
+		image.fill_rect(Rect2i(point, Vector2i(2, 2)), MARK_FREE)
+	# 上梁下方压暗一阶，凹入的百叶窗与外侧两根柱脚保持分离。
+	var face: int = size.y - h
+	image.fill_rect(Rect2i(1, h, w - 2, face - 1), Color("#292c35"))
+	image.fill_rect(Rect2i(1, h, w - 2, 1), Color("#686b6c"))
+	for y: int in range(h + 2, size.y - 1, 2):
+		image.fill_rect(Rect2i(8, y, w - 16, 1), Color("#464f59"))
+	for x: int in [2, w - 7]:
+		image.fill_rect(Rect2i(x, h, 5, face - 1), Color("#171b23"))
+		image.fill_rect(Rect2i(x, h, 4, face - 2), Color("#535963"))
+		image.fill_rect(Rect2i(x, h, 1, face - 2), Color("#868c91"))
+		image.fill_rect(Rect2i(x, h, 4, 1), Color("#a5a694"))
+		image.fill_rect(Rect2i(x + 1, h + 2, 2, 1), Color("#292e34"))
+	return image
 
 ## Force an occupied ally or enemy down without checking the actor's mount cooldown.
 func force_dismount(actor: CharacterBody2D, direction: Vector2 = Vector2.ZERO) -> bool:

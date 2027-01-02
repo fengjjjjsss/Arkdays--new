@@ -1009,182 +1009,273 @@
         192,
         320
       ],
-      "matte_edge_px": 2,
-      "proportions": {
-        "head_scale": 1.18,
-        "body_scale": 0.88
-      },
-      "texture_sha256": "b6e573ae41bb803810aae7b00107c3661af6436aa60dfda5d7f8d76688a63402",
+      "logical_height": 64,
+      "palette_limit": 96,
+      "texture_sha256": "2cca9d627df395455fc44c7414e2fa64598f2ef1fb0b8eb0ac06e127817c11ca",
       "bounds": [
         [
-          124,
+          102,
           32,
-          260,
+          268,
           320
         ],
         [
-          124,
+          97,
           32,
-          259,
+          282,
           320
         ],
         [
-          126,
+          102,
           32,
-          258,
+          268,
           320
         ],
         [
-          125,
-          33,
-          260,
-          320
-        ],
-        [
-          124,
-          34,
-          259,
-          320
-        ],
-        [
-          125,
+          93,
           32,
-          260,
+          282,
           320
         ],
         [
-          124,
-          33,
-          259,
+          102,
+          32,
+          268,
           320
         ],
         [
-          114,
-          28,
-          270,
+          102,
+          32,
+          264,
           320
         ],
         [
-          115,
+          102,
+          32,
+          264,
+          320
+        ],
+        [
+          102,
+          32,
+          264,
+          320
+        ],
+        [
+          102,
+          32,
+          268,
+          320
+        ],
+        [
+          102,
+          32,
+          264,
+          320
+        ],
+        [
+          106,
+          32,
+          277,
+          320
+        ],
+        [
+          106,
+          32,
+          277,
+          320
+        ],
+        [
+          106,
+          32,
+          277,
+          320
+        ],
+        [
+          106,
+          32,
+          277,
+          320
+        ],
+        [
+          106,
+          32,
+          277,
+          320
+        ],
+        [
+          102,
+          32,
+          372,
+          320
+        ],
+        [
+          97,
+          32,
+          372,
+          320
+        ],
+        [
+          102,
+          32,
+          372,
+          320
+        ],
+        [
+          93,
+          32,
+          372,
+          320
+        ],
+        [
+          102,
+          32,
+          372,
+          320
+        ],
+        [
+          102,
+          32,
+          358,
+          320
+        ],
+        [
+          102,
+          32,
+          358,
+          320
+        ],
+        [
+          102,
+          32,
+          358,
+          320
+        ],
+        [
+          102,
+          32,
+          358,
+          320
+        ],
+        [
+          102,
+          32,
+          358,
+          320
+        ],
+        [
+          102,
+          72,
+          282,
+          320
+        ],
+        [
+          88,
+          95,
+          300,
+          320
+        ],
+        [
+          61,
+          113,
+          322,
+          320
+        ],
+        [
           30,
-          269,
-          320
-        ],
-        [
-          114,
-          28,
-          270,
-          320
-        ],
-        [
-          115,
-          28,
-          270,
-          320
-        ],
-        [
-          114,
-          28,
-          269,
-          320
-        ],
-        [
-          114,
-          30,
-          269,
-          320
-        ],
-        [
-          114,
-          28,
-          270,
-          320
-        ],
-        [
-          53,
-          140,
-          365,
+          144,
+          354,
           320
         ]
       ],
       "actions": {
-        "move": {
-          "frames": 7,
-          "speed_fps": 8,
-          "loop": true
-        },
-        "move_down": {
-          "frames": 7,
-          "speed_fps": 8,
-          "loop": true
+        "idle_right": {
+          "frames": 1,
+          "speed_fps": 1,
+          "loop": false
         },
         "move_right": {
-          "frames": 7,
-          "speed_fps": 8,
+          "frames": 4,
+          "speed_fps": 6,
           "loop": true
+        },
+        "idle_left": {
+          "frames": 1,
+          "speed_fps": 1,
+          "loop": false
         },
         "move_left": {
-          "frames": 7,
-          "speed_fps": 8,
-          "loop": true
-        },
-        "move_up": {
-          "frames": 7,
-          "speed_fps": 8,
+          "frames": 4,
+          "speed_fps": 6,
           "loop": true
         },
         "idle_down": {
           "frames": 1,
-          "speed_fps": 4,
+          "speed_fps": 1,
           "loop": false
+        },
+        "move_down": {
+          "frames": 4,
+          "speed_fps": 6,
+          "loop": true
         },
         "idle_up": {
           "frames": 1,
-          "speed_fps": 4,
+          "speed_fps": 1,
           "loop": false
         },
-        "death": {
+        "move_up": {
+          "frames": 4,
+          "speed_fps": 6,
+          "loop": true
+        },
+        "carry_right": {
           "frames": 1,
-          "speed_fps": 4,
+          "speed_fps": 1,
+          "loop": false
+        },
+        "walk_right": {
+          "frames": 4,
+          "speed_fps": 6,
+          "loop": true
+        },
+        "carry_down": {
+          "frames": 1,
+          "speed_fps": 1,
+          "loop": false
+        },
+        "walk_down": {
+          "frames": 4,
+          "speed_fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": 4,
+          "speed_fps": 6,
+          "loop": true
+        },
+        "death": {
+          "frames": 4,
+          "speed_fps": 16,
           "loop": false
         },
         "down": {
-          "frames": 1,
-          "speed_fps": 4,
+          "frames": 4,
+          "speed_fps": 8,
           "loop": false
         },
         "downed": {
           "frames": 1,
-          "speed_fps": 4,
+          "speed_fps": 1,
           "loop": false
         }
       },
-      "walk_source_order": {
-        "front": [
-          1,
-          2,
-          "together",
-          4,
-          5,
-          6,
-          7
-        ],
-        "back": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ]
-      },
       "source": {
-        "walk": "art_source/references/squad/skullshatterer_walk.png",
-        "standing": "art_source/references/squad/skullshatterer_front.png",
-        "launcher": "art_source/references/squad/skullshatterer_launcher.png",
-        "walk_together": "art_source/generated/squad/skullshatterer_walk_together.png",
-        "downed": "art_source/generated/squad/skullshatterer_downed.png"
+        "side": "art_source/generated/squad/skull_side.png",
+        "five": "art_source/generated/squad/skull_five.png",
+        "poses": "art_source/generated/squad/skull_poses.png",
+        "steps": "art_source/generated/squad/skull_steps.png",
+        "depth": "art_source/generated/squad/skull_depth.png"
       }
     }
   },

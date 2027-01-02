@@ -4,6 +4,7 @@
 extends RefCounted
 class_name MenuStyle
 
+const Motion = preload("res://scene/ui/menu_motion.gd")
 const FONT_PATH: String = "res://resources/font/IPix.ttf"
 const GOLD: Color = Color("f2cc65")
 const INK: Color = Color("e8e4d8")
@@ -58,6 +59,7 @@ static func menu_button(text: String, font_size: int = 22) -> Button:
 	button.add_theme_stylebox_override("hover", active)
 	button.add_theme_stylebox_override("focus", active)
 	button.add_theme_stylebox_override("pressed", active)
+	Motion.watch(button)
 	return button
 
 
@@ -220,6 +222,8 @@ static func worn_ink_material() -> ShaderMaterial:
 
 ## 给纸面窗口内的文字、按钮与分隔线套上残损字迹（列表重建后需再调用一次）。
 static func wear_ink(root: Node) -> void:
+	if root is Button:
+		Motion.watch(root as Button)
 	if root is Label or root is Button or root is ColorRect:
 		(root as CanvasItem).material = worn_ink_material()
 	for child: Node in root.get_children():
@@ -260,6 +264,7 @@ static func apply_paper_button(button: Button, font_size: int = 22) -> void:
 	button.add_theme_stylebox_override("hover", active)
 	button.add_theme_stylebox_override("focus", active)
 	button.add_theme_stylebox_override("pressed", active)
+	Motion.watch(button)
 
 
 ## 纸面列表行的稀有度标记：左侧色条 + 选中时文字取稀有度色（墨底上保持可读），颜色值本身不改。
@@ -334,7 +339,7 @@ static func focus_later(control: Control) -> void:
 	var control_id: int = control.get_instance_id()
 	var grab: Callable = func() -> void:
 		var target: Control = instance_from_id(control_id) as Control
-		if target != null and not target.is_queued_for_deletion() and target.is_visible_in_tree():
+		if target != null and not target.is_queued_for_deletion() and target.is_visible_in_tree() and target.get_focus_mode_with_override() != Control.FOCUS_NONE:
 			target.grab_focus()
 	grab.call_deferred()
 

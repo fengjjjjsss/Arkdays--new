@@ -18,6 +18,7 @@ const PALETTE: PackedColorArray = [
 	Color(1.0, 0.35, 0.25), Color(0.7, 0.01, 0.04), Color(0.45, 0.015, 0.04),
 ]
 
+var endpoint: Vector2 = Vector2.ZERO ## 共鸣束的另一座高台。
 var kind: String = "pillar" ## Attack family.
 var source: Node = null ## Damage owner; emitted attacks finish independently.
 var direction: Vector2 = Vector2.RIGHT ## Travel heading.
@@ -52,15 +53,16 @@ var _pillar_fx: PixelFxEffect = null ## 一阶段插剑地火的着色器喷发�
 ## Configure before or after attaching; all positions use world coordinates.
 func configure(attack_kind: String, origin: Vector2, heading: Vector2, owner: Node, options: Dictionary = {}) -> void:
 	kind = attack_kind
+	endpoint = options.get("endpoint", origin)
 	global_position = origin
 	direction = heading.normalized() if not heading.is_zero_approx() else Vector2.RIGHT
 	source = owner
 	warning_duration = float(options.get("warning_duration", 0.0 if kind == "blade" else (0.8 if kind == "pillar" else 1.0)))
 	radius = float(options.get("radius", 72.0 if kind == "wave" else (14.4 if kind == "pillar" else 18.0)))
 	damage = float(options.get("damage", 0.5 if kind == "pillar" else 1.0))
-	if is_instance_valid(source) and source.has_method("get_prey_damage_bonus"):
+	if kind not in ["rupture", "inferno", "resonance"] and is_instance_valid(source) and source.has_method("get_prey_damage_bonus"):
 		damage = minf(2.0, damage + float(source.call("get_prey_damage_bonus")))
-	damage_kind = &"spell" if kind in ["pillar", "roaming_fire"] else &"ranged"
+	damage_kind = options.get("damage_kind", &"spell" if kind in ["pillar", "roaming_fire", "inferno", "resonance"] else &"ranged")
 	reach = float(options.get("reach", 180.0))
 	speed = float(options.get("speed", 75.0 if kind == "roaming_fire" else 180.0))
 	duration = float(options.get("duration", 8.0 if kind == "roaming_fire" else (reach / maxf(speed, 1.0) if kind == "blade" else 0.55)))
@@ -75,7 +77,12 @@ func _ready() -> void:
 		modulate.a = 0.75 ## 三阶段火柱不透明度 75%（用户要求由 60% 再提高一点）
 	add_to_group(&"centurion_hazard")
 	add_to_group(&"chapter3_hazard")
-	_proxy = PixelFx.proxy_for(self, PALETTE, &"over")
+	var tones: PackedColorArray = PALETTE
+	if kind in ["rupture", "resonance", "inferno", "order"] or (kind == "blade" and damage_kind == &"spell"):
+		tones = PALETTE.duplicate()
+		tones.append(Color("ff6733"))
+		tones.append(Color("ffe091"))
+	_proxy = PixelFx.proxy_for(self, tones, &"over")
 	if _proxy != null:
 		_proxy.draw.connect(_render)
 	if kind == "roaming_fire":
@@ -85,6 +92,9 @@ func _ready() -> void:
 
 ## Activate on the warning boundary; never force extra damage through invulnerability.
 func _physics_process(delta: float) -> void:
+	if kind in ["rupture", "inferno", "resonance"] and (not is_instance_valid(source) or source.get("is_dead") == true):
+		queue_free()
+		return
 	if _fade_left > 0.0:
 		## 收尾收缩窗口：只做视觉，不再移动、不再结算伤害、也不再被 AI 当成威胁。
 		_fade_left = maxf(0.0, _fade_left - delta)
@@ -100,7 +110,13 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	var active_delta: float = maxf(0.0, _elapsed - maxf(previous, warning_duration))
 	if active_delta > 0.0:
-		if kind == "pillar" and not _fired:
+		if is_in_group(&"battle_warning"):
+			remove_from_group(&"battle_warning")
+		if kind == "resonance":
+			_apply_resonance()
+		elif kind in ["rupture", "inferno"] and not _fired:
+			_burst()
+		elif kind == "pillar" and not _fired:
 			_fired = true
 			_apply_circle(radius, true)
 			_pillar_fx = PixelFx.spawn(self, PILLAR_FX, global_position, radius)
@@ -193,7 +209,7 @@ func _move_blade(delta: float) -> void:
 		var point: Vector2 = (actor as Node2D).global_position
 		if point.distance_to(Geometry2D.get_closest_point_to_segment(point, start, global_position)) <= width + 5.0:
 			_hit[actor.get_instance_id()] = true
-			actor.call("receive_attack", damage, &"ranged", source) if actor.has_method("receive_attack") else actor.call("take_damage", damage, &"ranged")
+			actor.call("receive_attack", damage, damage_kind, source) if actor.has_method("receive_attack") else actor.call("take_damage", damage, damage_kind)
 	if fraction < 0.99 or _travelled >= reach:
 		## 剑气消散：撞墙或到射程时迸出深红火星，朝来向反溅。
 		PixelFx.spawn(self, BLADE_END_FX, global_position, 10.0, (-direction).angle() + PI * 0.5)
@@ -263,6 +279,16 @@ func _blade_width(distance: float) -> float:
 func ai_danger_at(point: Vector2, motion: Vector2 = Vector2.ZERO, horizon: float = 0.8) -> float:
 	if not is_inside_tree() or is_queued_for_deletion() or _fade_left > 0.0 or kind in ["summon", "platform_lock"]:
 		return 0.0
+	if kind in ["rupture", "inferno", "order"] and _fired:
+		return 0.0
+	if kind == "resonance":
+		var delay: float = maxf(0.0, warning_duration - _elapsed)
+		if delay > horizon:
+			return 0.0
+		var start: Vector2 = point + motion * delay
+		var finish: Vector2 = point + motion * horizon
+		var pair: PackedVector2Array = Geometry2D.get_closest_points_between_segments(start, finish, global_position, endpoint)
+		return 5.0 if pair[0].distance_to(pair[1]) <= radius + 4.0 else 0.0
 	var remaining: float = warning_duration + duration - _elapsed
 	var forecast: float = minf(maxf(horizon, 0.0), remaining)
 	var steps: int = maxi(1, ceili(forecast / 0.05))
@@ -307,6 +333,9 @@ func ai_danger_at(point: Vector2, motion: Vector2 = Vector2.ZERO, horizon: float
 
 ## Circular warnings favor radial escape; sword energy favors perpendicular movement.
 func ai_escape_direction(point: Vector2) -> Vector2:
+	if kind == "resonance":
+		var normal: Vector2 = global_position.direction_to(endpoint).orthogonal()
+		return normal if (point - global_position).dot(normal) > 0.0 else -normal
 	if kind == "blade":
 		var side: Vector2 = direction.orthogonal()
 		return side if (point - global_position).dot(side) >= 0.0 else -side
@@ -326,7 +355,9 @@ func _draw() -> void:
 func _render() -> void:
 	_cv = _proxy if is_instance_valid(_proxy) else self
 	var red: Color = Color(0.55, 0.015, 0.075, 0.9)
-	if kind == "platform_lock":
+	if kind in ["rupture", "inferno", "resonance", "order"]:
+		_draw_battle_skill()
+	elif kind == "platform_lock":
 		_draw_demon_eyes()
 	elif kind == "pillar" and _elapsed < warning_duration:
 		_draw_pillar_warning()
@@ -343,7 +374,14 @@ func _render() -> void:
 		_cv.draw_arc(Vector2.ZERO, ring, 0.0, TAU, 40, red, 4.0)
 		_cv.draw_arc(Vector2.ZERO, maxf(0.0, ring - 4.0), 0.0, TAU, 40, Color(1.0, 0.12, 0.15, 0.7), 1.0)
 	elif kind == "sweep":
-		_cv.draw_arc(Vector2.ZERO, radius, 0.0 if full_circle else direction.angle() - PI / 3.0, TAU if full_circle else direction.angle() + PI / 3.0, 20, Color(0.9, 0.08, 0.12, 0.5), 3.0)
+		if full_circle:
+			## 冲刺可伤及身后，保留完整的危险边界。实际旋刃由外观层随武器绘制。
+			_cv.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 36, Color(0.9, 0.08, 0.12, 0.5), 1.0)
+			return
+		var t: float = clampf((_elapsed - warning_duration) / maxf(duration, 0.001), 0.0, 1.0)
+		var fade: Color = Color(Color.WHITE, 0.86 * (1.0 - smoothstep(0.65, 1.0, t)))
+		StrikeArt.blade(_cv, StrikeArt.Blade.CENTURION, 6 if t < 0.7 else 7,
+			radius, direction.angle(), Vector2.ZERO, fade)
 	elif kind == "blade":
 		_draw_blade_crescent()
 	elif kind == "roaming_fire":
@@ -365,7 +403,7 @@ func _draw_blade_crescent() -> void:
 		_cv.draw_rect(Rect2(point, Vector2(2, 2)), Color(0.95, 0.12, 0.08, (1.0 - age) * 0.65))
 	var body: PackedVector2Array = _crescent_points(width, 0.85, 0.35)
 	_cv.draw_colored_polygon(body, Color(0.55, 0.015, 0.075, 0.95))
-	_cv.draw_colored_polygon(_crescent_points(width, 0.77, 0.57), Color(1.0, 0.2, 0.18, 0.95))
+	_cv.draw_colored_polygon(_crescent_points(width, 0.77, 0.57), Color.GOLD if damage_kind == &"spell" else Color(1.0, 0.2, 0.18, 0.95))
 
 ## Outer and inner boundaries meet at both tips, producing a solid lunar silhouette.
 func _crescent_points(width: float, outer_bulge: float, inner_bulge: float) -> PackedVector2Array:
@@ -483,3 +521,77 @@ func _draw_demon_eyes() -> void:
 		_cv.draw_colored_polygon(eye, Color(0.95, 0.015, 0.06, blink))
 		_cv.draw_rect(Rect2(Vector2(side * 8.0 - 1.0, -28.0), Vector2(2, 4)), Color(1.0, 0.35, 0.25, blink))
 		_cv.draw_line(Vector2(side * 13.0, -29.0), Vector2(side * 18.0, -34.0), Color(0.7, 0.01, 0.04, blink), 2.0)
+
+## ===== 战斗模式：魔剑与地裂 =====
+
+## 共鸣对每名地面队员单独计时，离开后再进入也不能提前触发。
+func _apply_resonance() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"player"):
+		var actor: Player = node as Player
+		if actor == null or not _living_ally(actor) or source.call("_target_is_elevated", actor):
+			continue
+		var id: int = actor.get_instance_id()
+		var foot: Vector2 = Geometry2D.get_closest_point_to_segment(actor.global_position, global_position, endpoint)
+		if foot.distance_to(actor.global_position) <= radius and _elapsed >= float(_hit.get(id, -INF)):
+			_hit[id] = _elapsed + 0.8
+			actor.receive_attack(damage, &"spell", source)
+			PixelFx.spawn(self, BLADE_END_FX, foot, 8.0)
+
+## 内圈覆盖外圈，离开外圈无伤害。
+func _burst_damage(distance: float) -> float:
+	if distance > radius:
+		return 0.0
+	return 3.5 if kind == "rupture" and distance <= 20.0 else damage
+
+## 断岳按中心距离二选一，焚城同时从爆炸点射出四道短剑气。
+func _burst() -> void:
+	_fired = true
+	for node: Node in get_tree().get_nodes_in_group(&"player"):
+		var actor: Player = node as Player
+		if actor == null or not _living_ally(actor):
+			continue
+		var distance: float = global_position.distance_to(actor.global_position)
+		if distance <= radius:
+			actor.receive_attack(_burst_damage(distance), damage_kind, source)
+	PixelFx.shockwave(self, global_position, radius)
+	_pillar_fx = PixelFx.spawn(self, PILLAR_FX, global_position, 20.0)
+	if kind == "inferno" and is_instance_valid(source):
+		for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+			source.call("_spawn_hazard", "blade", global_position + axis * radius, axis, {"reach": 64.0, "speed": 150.0, "damage_kind": &"spell"})
+
+## 共鸣显示双轨脉冲。断岳标内外圈，焚城标出四条出剑方向，爆发后绘制分叉裂纹。
+func _draw_battle_skill() -> void:
+	var hot: Color = Color("ff6733")
+	var core: Color = Color("ffe091")
+	var progress: float = clampf(_elapsed / maxf(warning_duration, 0.001), 0.0, 1.0)
+	if kind == "resonance":
+		var end: Vector2 = endpoint - global_position
+		var side: Vector2 = end.normalized().orthogonal() * radius
+		_cv.draw_line(Vector2.ZERO, end, Color(0.6, 0.02, 0.1, 0.32), radius * 2.0)
+		for sign_value: float in [-1.0, 1.0]:
+			_cv.draw_line(side * sign_value, end + side * sign_value, hot, 2.0)
+			_cv.draw_circle(end * (0.5 + 0.5 * sign_value * (1.0 - progress)), 4.0, core)
+		if progress >= 1.0:
+			_cv.draw_line(Vector2.ZERO, end, hot, 7.0)
+			_cv.draw_line(Vector2.ZERO, end, core, 3.0)
+			for index: int in range(8):
+				var point: Vector2 = end * fmod(_elapsed * 0.8 + index * 0.125, 1.0)
+				_cv.draw_line(point - side, point + side, core, 2.0)
+		return
+	if not _fired:
+		_cv.draw_circle(Vector2.ZERO, radius, Color(0.8, 0.04, 0.08, 0.24))
+		_cv.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 36, hot, 2.0)
+		_cv.draw_arc(Vector2.ZERO, radius * (1.0 - progress), 0.0, TAU, 36, core, 1.5)
+		if kind == "rupture":
+			_cv.draw_circle(Vector2.ZERO, 20.0, Color(0.8, 0.04, 0.08, 0.4))
+			_cv.draw_arc(Vector2.ZERO, 20.0, 0, TAU, 24, core, 2.0)
+		else:
+			for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+				_cv.draw_dashed_line(axis * radius, axis * (radius + 64.0) if kind == "inferno" else Vector2.ZERO, hot, 2.0, 4.0)
+		return
+	var fade: float = clampf(1.0 - (_elapsed - warning_duration) / duration, 0.0, 1.0)
+	for index: int in range(9):
+		var ray: Vector2 = Vector2.from_angle(index * TAU / 9.0) * radius
+		var path: PackedVector2Array = [Vector2.ZERO, ray * 0.35, ray.rotated(0.27) * 0.57, ray * 0.96]
+		_cv.draw_polyline(path, Color(hot, fade), 4.0)
+		_cv.draw_polyline(path, Color(core, fade), 1.0)

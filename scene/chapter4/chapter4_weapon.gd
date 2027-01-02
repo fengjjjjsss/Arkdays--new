@@ -96,8 +96,6 @@ func try_interrupt() -> bool:
 	if not busy() or _started or (is_instance_valid(_beam) and bool(_beam.call("is_released"))):
 		return false
 	cancel()
-	if _sprite.sprite_frames.has_animation(&"move"):
-		_sprite.play(&"move")
 	return true
 
 ## Attack progress follows the live aura; target checks, windup penalties and fuses keep real time.
@@ -144,6 +142,12 @@ func _physics_process(delta: float) -> void:
 func cancel() -> void:
 	if is_instance_valid(_sprite) and kind != "fuse":
 		_sprite.speed_scale = 1.0
+		var actor: Enemy = _actor()
+		if busy() and actor != null and not actor.is_dead and _sprite.animation == &"attack":
+			if _sprite.sprite_frames.has_animation(&"move"):
+				_sprite.play(&"move")
+			else:
+				_sprite.stop()
 	if is_instance_valid(_beam):
 		_beam.queue_free()
 	_beam = null

@@ -58,13 +58,13 @@ func _test_solo_room() -> void:
 	await process_frame
 	state.set("w_bomb_unlocked", false)
 
-## 行军形态只在有我方小兵的第四、五层显示；前三层借用第四层目录的商店按原楼层算。
+## 战斗模式第三层和第四、五层显示行军形态，前三层商店按原楼层算。
 func _test_march_order_label() -> void:
 	var squad: Node = load("res://scene/squad/mainline_squad.gd").new() as Node
 	for map_name: String in ["floor1_4", "floor2_street", "chapter3_sandridge", "floor2_shop", "chapter3_shop"]:
 		squad.set("_map_name", map_name)
 		_check(not bool(squad.call("_shows_march_order")), map_name + " 不显示行军形态")
-	for map_name: String in ["chapter4_normal_1", "chapter4_shop_floor4", "chapter5_hard_1"]:
+	for map_name: String in ["layer3_normal_1", "chapter4_normal_1", "chapter4_shop_floor4", "chapter5_hard_1"]:
 		squad.set("_map_name", map_name)
 		_check(bool(squad.call("_shows_march_order")), map_name + " 显示行军形态")
 	squad.free()
@@ -74,9 +74,6 @@ func _run() -> void:
 	await process_frame
 	await _test_solo_room()
 	_test_march_order_label()
-	var audio: Node = root.get_node_or_null("AudioManager")
-	if audio != null and audio.has_method("stop_bgm"):
-		audio.call("stop_bgm")
-	await process_frame
+	await preload("res://_tools/tests/support/test_harness.gd").release_test_audio(self)
 	print("SOLO_HUD_PASS: checks=%d failures=%d" % [_checks, _failures] if _failures == 0 else "SOLO_HUD_FAIL: checks=%d failures=%d" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)

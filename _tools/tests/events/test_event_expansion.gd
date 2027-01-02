@@ -184,6 +184,8 @@ func live_duel_case() -> void:
 	Input.action_release("shoot_right")
 	check(is_instance_valid(enemy) and float(enemy.get("current_hp")) < before,"real input and physical projectile damage opponent")
 	check(bool(combat.get("active")) and float(combat.get("seconds_left")) < 20.0,"real gameplay advances duel timer")
+	check((controller.get("_objective") as Control).visible and (controller.get("prompt") as Label).text.is_empty(), "duel clock replaces the text prompt")
+	check(is_equal_approx(float(combat.get("time_limit")), 20.0), "clock uses the chosen duel tier")
 	for actor: Node2D in manager.get("members"):
 		if actor != fighter:
 			check(not actor.visible and actor.process_mode == Node.PROCESS_MODE_DISABLED,"spectators stay disabled during live physics")
@@ -200,6 +202,8 @@ func infighting_cases() -> void:
 			ids.append(enemy.get_instance_id())
 			check(not enemy.is_in_group(&"enemy") and float(enemy.get("current_hp")) < float(enemy.get("max_hp")),"wounded enemies visible before choice")
 		await choose("infight_fight")
+		controller.call("_process", 0.0)
+		check(int(combat.get("remaining")) == ids.size() and (controller.get("_objective") as Control).visible, "markers follow the live enemy roster")
 		var initial: Dictionary = {"w": 0, "kingslayer": 2, "skull": 9}
 		gs.effect_pool_state["starvation"] = initial.duplicate()
 		var engine: Script = load("res://scene/items/effect_pool_engine.gd") as Script

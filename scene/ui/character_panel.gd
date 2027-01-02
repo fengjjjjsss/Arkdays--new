@@ -144,7 +144,7 @@ func _open() -> void:
 	if _panel == null or _title_playing():
 		return
 	_refresh()
-	_panel.visible = true
+	MenuStyle.Motion.enter(_panel)
 	_visible = true
 	_refresh_left = REFRESH_INTERVAL
 	call_deferred("_focus_first_entry")
@@ -164,8 +164,7 @@ func _close() -> void:
 	if _panel != null:
 		var detail_ui: Script = load("res://scene/ui/reward_detail_ui.gd") as Script
 		detail_ui.call("hide_details", _panel)
-	if _panel != null:
-		_panel.visible = false
+		MenuStyle.Motion.leave(_panel)
 	_visible = false
 	if _panel != null:
 		var focused: Control = _panel.get_viewport().gui_get_focus_owner()
@@ -298,8 +297,8 @@ func _center_panel(shown: int = 0) -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.offset_left = -width * 0.5
 	_panel.offset_right = width * 0.5
-	_panel.offset_top = -height * 0.5
-	_panel.offset_bottom = height * 0.5
+	_panel.offset_top = -height * 0.5 + MenuStyle.Motion.shift(_panel)
+	_panel.offset_bottom = height * 0.5 + MenuStyle.Motion.shift(_panel)
 
 
 ## 十一个属性的当前值（都走既有的每角色访问器/成员节点，没有该角色时退回纯数据）。

@@ -227,6 +227,7 @@ func _fire_once() -> void:
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
 	parent.add_child(bullet)
 	(bullet as Node2D).global_position = muzzle
+	_show_release(aim, false, muzzle)
 	shots_fired += 1
 	_burst_left -= 1
 	_shot_left = fortress_config.bullet_gap

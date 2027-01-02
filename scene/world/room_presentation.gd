@@ -65,3 +65,21 @@ static func is_boss_destination(path: String) -> bool:
 	if RunMode.canonical(path) in [RunMode.LAYER1_BOSS_ROOM, "res://scene/floor2/floor2_arena.tscn", RunMode.LAYER2_BOSS_ROOM, "res://scene/chapter4/chapter4_boss.tscn"]:
 		return true
 	return false
+
+
+## 共用出口字牌，按字体原生点阵排字后缩至世界尺寸，避免小字号描边吃掉笔画。
+static func route_label() -> Label:
+	var label: Label = Label.new()
+	label.name = "RouteTitle"
+	label.position = Vector2(-36, 21)
+	label.size = Vector2(96, 20)
+	label.scale = Vector2(0.75, 0.75)
+	label.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override(&"font", preload("res://resources/font/IPix.ttf"))
+	label.add_theme_font_size_override(&"font_size", 16)
+	label.add_theme_color_override(&"font_outline_color", Color("#101820"))
+	label.add_theme_constant_override(&"outline_size", 4)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label

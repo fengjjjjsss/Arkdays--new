@@ -17,8 +17,6 @@ var _flight: RefCounted = preload("res://resources/enemies/drone/flight_clearanc
 const AIR_FACING_DEADZONE: float = 8.0 ## 飞行单位横向分量低于此值不转身（速度px/秒，目标横距px）。
 const AIR_FACING_HOLD: float = 0.3 ## 飞行单位转身后保持朝向的秒数；载具素材不对称，频繁翻转观感像瞬移。
 var _air_facing_left: float = 0.0 ## 飞行单位转身保持的剩余时间。
-var _trace_left: float = 0.0 ## Visible shot feedback duration.
-var _trace_end: Vector2 = Vector2.ZERO ## Local trace destination.
 var _small_machine: bool = false ## 妖怪和第三层小车启用高亮反馈。
 var _blasted: bool = false ## 第五层自爆虫：主动自爆与死亡爆炸只结算一次。
 var _clear_check_left: float = 0.0 ## 清障判断节流（秒）。
@@ -141,6 +139,8 @@ func _ready() -> void:
 		(touch_shape.shape as CircleShape2D).radius += 1.0 ## 实体先滑动碰撞时，接触区仍能碰到援军。
 	weapon = preload("res://scene/chapter4/chapter4_weapon.gd").new()
 	weapon.setup(self, actor_data)
+	weapon.connect(&"shot_released", _show_shot)
+	weapon.connect(&"shell_released", _show_shell)
 	add_child(weapon)
 	_attack_left = 0.0 if actor_data.weapon_mode == "proximity_blast" else 0.4
 	throttle_partial_routes = true ## 每帧经 _repath_if_needed 推进计时，到不了目标点的路线走完后按间隔重算。
@@ -197,7 +197,7 @@ func _refresh_support_bonus() -> void:
 
 ## 我方支援成员的移速加成在基础速度链之后乘一次。
 func _get_speed() -> float:
-	return super._get_speed() * (1.0 + support_speed_bonus)
+	return super._get_speed() * (1.0 + support_speed_bonus) * (0.65 if has_meta(&"signal_jammed") else 1.0)
 
 ## Keep formation and march goals active between combat bursts; never teleport around obstacles.
 func _physics_process(delta: float) -> void:
@@ -218,13 +218,12 @@ func _physics_process(delta: float) -> void:
 		_lure_left = maxf(0.0, _lure_left - delta)
 	status.update(delta)
 	_update_hit_blink(delta)
-	_attack_left = maxf(0.0, _attack_left - delta * status.weaken_attack_multiplier() * preload("res://scene/chapter5/chapter5_boss_auras.gd").attack_rate_scale(self))
+	_attack_left = maxf(0.0, _attack_left - delta * (0.8 if has_meta(&"signal_jammed") else 1.0) * status.weaken_attack_multiplier() * preload("res://scene/chapter5/chapter5_boss_auras.gd").attack_rate_scale(self))
 	_platform_seek_left = maxf(0.0, _platform_seek_left - delta)
-	_trace_left = maxf(0.0, _trace_left - delta)
 	_air_facing_left = maxf(0.0, _air_facing_left - delta)
 	var dynamic_draw: bool = _needs_dynamic_draw()
 	if dynamic_draw or _drew_dynamic:
-		queue_redraw() ## 空中阴影是静态的；只有轨迹/预警/引信在画或刚结束时才逐帧重画。
+		queue_redraw() ## 空中阴影是静态的；只有预警/引信在画或刚结束时才逐帧重画。
 	_drew_dynamic = dynamic_draw
 	_scan_left -= delta
 	if typeof(combat_target) != TYPE_NIL and not target_is_alive(combat_target):
@@ -303,6 +302,9 @@ func _physics_process(delta: float) -> void:
 		destination = _combat_spacing_goal(destination, combat_target)
 	if is_air:
 		destination = _flight.movement_goal(self, destination)
+	if has_meta(&"group_slot") and not on_platform:
+		destination = get_meta(&"group_slot")
+		direct_approach = has_meta(&"group_dash")
 	if OPERATOR_FIELDS.airborne(self) or on_platform or (weapon != null and weapon.kind in ["mortar", "fuse"]):
 		velocity = Vector2.ZERO ## 迫击炮架炮与自爆引信期间原地预警。
 	else:
@@ -315,6 +317,8 @@ func _physics_process(delta: float) -> void:
 				direction = _compute_move_direction(delta, destination)
 		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, delta * 720.0)
 		var move_speed: float = _get_speed()
+		if has_meta(&"group_slot"):
+			move_speed = minf(global_position.distance_to(destination) / maxf(0.0001, delta), 230.0 if has_meta(&"group_dash") else maxf(80.0, move_speed))
 		if is_air:
 			move_speed = minf(move_speed, global_position.distance_to(destination) / maxf(delta, 0.0001))
 		velocity = direction * move_speed + _knockback_velocity
@@ -521,6 +525,8 @@ func receive_unit_healing(amount: float) -> void:
 		limit = limit * actor_data.support_health_multiplier + 1.0 + support_hp_bonus
 	if current_hp < limit:
 		current_hp = minf(current_hp + amount, limit)
+		if amount > 0.0:
+			COMBAT_FEEDBACK.restore(self)
 
 ## 治疗与近距自爆走武器时序，普攻由兵种配置单独控制。
 func _uses_weapon() -> bool:
@@ -539,10 +545,8 @@ func _scan_candidates(hostiles: bool) -> Array[Node]:
 		_friendly_candidates = get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(&"chapter4_support")
 	return _hostile_candidates if hostiles else _friendly_candidates
 
-## 是否有需要逐帧重画的动态绘制：射击轨迹、迫击炮落点预警或自爆引信。
+## 是否有需要逐帧重画的动态绘制：迫击炮落点预警或自爆引信。
 func _needs_dynamic_draw() -> bool:
-	if _trace_left > 0.0:
-		return true
 	if weapon == null or actor_data == null or actor_data.weapon_mode.is_empty():
 		return false
 	return (weapon.call("telegraph_point") as Vector2).is_finite() or float(weapon.call("fuse_progress")) >= 0.0
@@ -573,6 +577,16 @@ func perform_attack(target: Variant) -> void:
 func try_interrupt_basic_attack() -> bool:
 	return team == "enemy" and not is_dead and weapon != null and bool(weapon.call("try_interrupt"))
 
+## 信号在弹体真正生成时发出，取消蓄力不会留下枪火。
+func _show_shot(origin: Vector2, heading: Vector2, _damage: float) -> void:
+	var style: int = COMBAT_FEEDBACK.Weapon.CASTER if actor_data.actor_id == "rhodes_caster" else COMBAT_FEEDBACK.Weapon.STANDARD
+	_show_release(heading, false, origin, 0.0, style)
+
+## 炮击读取本发的实际炮口与落点，单独保留原落地预警。
+func _show_shell(point: Vector2, _flight: float, _damage: float) -> void:
+	var origin: Vector2 = weapon.call("projectile_origin")
+	_show_release(origin.direction_to(point), false, origin, 0.0, COMBAT_FEEDBACK.Weapon.CANNON)
+
 ## Apply melee only after windup, rechecking reach, wall cover and target lifetime.
 func _release_melee(target: Variant) -> void:
 	if not target_is_alive(target) or _target_reach(target) > actor_data.attack_range or not _attack_line_ok(target):
@@ -580,6 +594,7 @@ func _release_melee(target: Variant) -> void:
 	if OPERATOR_FIELDS.airborne(target):
 		return ## 安洁莉娜浮空中的目标视为空中单位，地面近战落空。
 	var point: Vector2 = target.global_position
+	_show_release(global_position.direction_to(point), true, Vector2.INF, actor_data.attack_range)
 	if target.has_method(&"receive_wreck_damage"):
 		target.call(&"receive_wreck_damage", actor_data.attack_damage + outgoing_damage_bonus(), &"direct", team)
 	elif target is Player:
@@ -590,11 +605,9 @@ func _release_melee(target: Variant) -> void:
 		target.call("take_unit_damage", actor_data.attack_damage + outgoing_damage_bonus(), &"direct", team)
 	elif team != "enemy" and target is Enemy:
 		target._take_damage(actor_data.attack_damage, null, &"direct")
-	_trace_end = to_local(point)
-	_trace_left = 0.14
 
 ## 我方支援直射命中后直接结算：复查目标存活、直射视线与原子弹最远飞行距离（射程+半秒弹速）；
-## 伤害沿用原友方子弹口径（攻击力原值、不叠光环），不生成子弹、命中特效或攻击轨迹。
+## 伤害沿用原友方子弹口径（攻击力原值、不叠光环），不生成子弹或飞行轨迹，扣血时由目标统一反馈。
 func _release_direct_shot(target: Variant, kind: StringName, reach: float) -> void:
 	if not target_is_alive(target) or _target_reach(target) > reach or not _attack_line_ok(target):
 		return
@@ -619,7 +632,11 @@ func take_unit_damage(amount: float, kind: StringName, attacker_team: String) ->
 		if reduced > 0.0:
 			_apply_resolved_damage(reduced + field_bonus, null, kind)
 		return
+	if team == "enemy":
+		set_meta(&"ally_hit", true)
 	super._take_damage(amount, null, kind)
+	if team == "enemy":
+		remove_meta(&"ally_hit")
 
 ## Player weapons cannot hurt friendly support, including area effects that iterate Enemy nodes.
 func _take_damage(amount: float, source: Player = null, kind: StringName = &"direct", ignore_defense: bool = false, defense_scale: float = 1.0) -> void:
@@ -685,6 +702,7 @@ func _on_touch_body_entered(body: Node2D) -> void:
 	if body is Player:
 		super._on_touch_body_entered(body)
 	elif body.is_in_group(&"chapter4_support") and body.has_method(&"take_unit_damage"):
+		_show_release(global_position.direction_to(body.global_position), true, Vector2.INF, 0.0, _contact_weapon())
 		body.call(&"take_unit_damage", resolve_outgoing_damage(actor_data.touch_damage), &"melee", team)
 
 ## Actively approach a free firing platform; stop seeking once the combat target is gone.
@@ -955,8 +973,10 @@ func _sync_animation() -> void:
 		animated_sprite.play(actor_data.idle_animation)
 		return
 	if animated_sprite.sprite_frames.has_animation(&"move"):
-		animated_sprite.play(&"move")
-		if velocity.length() < 1.0:
+		var walking: bool = velocity.length_squared() >= 1.0
+		if animated_sprite.animation != &"move" or (walking and not animated_sprite.is_playing()):
+			animated_sprite.play(&"move")
+		if not walking and animated_sprite.is_playing():
 			animated_sprite.pause()
 	if is_air:
 		_sync_air_facing()
@@ -991,7 +1011,7 @@ func _sync_air_facing() -> void:
 func stealth_alpha() -> float:
 	return 0.45 if team != "enemy" else super.stealth_alpha()
 
-## Air shadows and short melee strike feedback; ranged attacks have their own sprites.
+## 空中阴影与炮击、自爆预警；实挥和出膛交给房间像素层。
 ## 第五层我方绿环先画，压在自身素材（子节点）之下。
 func _draw() -> void:
 	if _ally_ring.is_finite() and not is_dead:
@@ -1001,8 +1021,6 @@ func _draw() -> void:
 		draw_polyline(points, ALLY_RING_COLOR, 1.0, false)
 	if actor_data != null and is_air and (team != "enemy" or not status.is_stealthed()):
 		draw_rect(Rect2(-6, 2, 12, 3), Color(0, 0, 0, 0.3))
-	if _trace_left > 0.0:
-		draw_line(Vector2.ZERO, _trace_end, Color(0.75,0.85,1.0) if actor_data.ranged else Color(1.0,0.7,0.3), 1.0)
 	if weapon != null and actor_data != null and not actor_data.weapon_mode.is_empty():
 		var mark: Vector2 = weapon.call("telegraph_point") as Vector2
 		if mark.is_finite():

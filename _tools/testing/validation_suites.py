@@ -2,6 +2,14 @@
 from validation_runner import Case
 
 SUITES = {
+    'battle-boss-skills': [
+        Case(name='boss_alerts', script='tests/ui/test_offscreen_indicators.gd', marker='OFFSCREEN_INDICATORS_PASS:', timeout=120),
+        Case(name='layer2_skills', script='tests/chapter3/test_layer2_battle_skills.gd', marker='LAYER2_SKILLS checks=', timeout=240),
+        Case(name='operator_skills', script='tests/combat/test_operator_battle_skills.gd', marker='OPERATOR_BATTLE checks=', timeout=180),
+        Case(name='lungmen', script='tests/chapter4/test_battle_lungmen.gd', marker='BATTLE_LUNGMEN checks=', timeout=180),
+        Case(name='group_commands', script='tests/chapter5/test_group_commands.gd', marker='GROUP_COMMANDS checks=', timeout=180),
+        Case(name='doctor_directives', script='tests/chapter5/test_doctor_directives.gd', marker='DIRECTIVES checks=', timeout=240),
+    ],
     'chapter5-visual': [
         Case(name='crystal_sort', script='tests/chapter5/test_chapter5_crystal_sort.gd', render=True, timeout=120),
     ],

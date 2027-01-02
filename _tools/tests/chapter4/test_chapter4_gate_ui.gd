@@ -15,21 +15,25 @@ func _fixture(path: String) -> Node2D:
 	current_scene = room
 	await process_frame
 	await physics_frame
+	await process_frame
+	await process_frame
 	return room
 
-## 普通关与Boss关都保持前几章的位置、字体和英文波次格式。
+## 普通关与Boss关保持统一位置，逐波核对亮格，不出现波次文字。
 func _wave_checks(room: Node2D, total: int) -> void:
 	var ui: Node = room.get_node("UI")
 	var battle: Node = room.get_node("WaveSpawner")
 	var label: Label = ui.get("_wave_label") as Label
+	var orders: Control = room.find_child("FormationOrders", true, false) as Control
 	for index: int in [0, maxi(total - 1, 0), total]:
 		battle.set("_current_wave_index", index)
 		ui.call("_refresh_objective")
-		_check(label.text == "Wave %d / %d" % [mini(index + 1, total), total], "wave text " + str(total) + ":" + str(index))
-		_check(label.visible and label.position.x == 12.0 and label.position.y >= 110.0 and label.get_theme_font_size(&"font_size") == 16, "previous chapter Wave layout")
+		_check(label.text.is_empty() and ui.get("_wave_counts") == Vector2i(mini(index + 1, total), total), "wave pips " + str(total) + ":" + str(index))
+		_check(orders != null and label.visible and label.position.y >= 110.0 and label.position.y > orders.get_global_rect().end.y
+			and is_equal_approx(label.position.x - 3.0, orders.global_position.x), "wave background aligns below formation orders")
 	battle.set("completed", true)
 	ui.call("_refresh_objective")
-	_check(label.text.begins_with("Wave ") and not label.text.contains("蓝门") and not label.text.contains("Boss"), "completion preserves wave-only label")
+	_check(label.text.is_empty() and ui.get("_wave_counts") == Vector2i(total, total), "completion preserves final pip")
 
 ## 两种门技能仍各自保留其状态；封锁无计时，夺门警告保留计时。
 func _gate_checks(room: Node2D) -> void:
@@ -40,16 +44,15 @@ func _gate_checks(room: Node2D) -> void:
 	room.add_child(source)
 	var door: Node = room.get("door_list")[0] as Node
 	door.call("lock_capture", source, 10.0)
-	var label: Label = door.get("_label") as Label
-	_check(label.text.begins_with("封锁") and not label.text.contains("s"), "locked gate label has no countdown")
+	_check(door.find_children("*", "Label", true, false).is_empty(), "gate uses graphic feedback only")
 	var state: Dictionary = door.call("gate_fx_state")
 	_check((state["locks"] as Array).size() == 1 and (state["warnings"] as Array).is_empty(), "independent lock state remains active")
 	var fx: Node2D = door.get("_gate_fx") as Node2D
 	_check(fx.visible, "shield visible while locked")
 	door.call("advance_capture_locks", 2.0)
-	_check(label.text.begins_with("封锁") and not label.text.contains("s"), "elapsed lock never displays seconds")
+	_check(fx.visible and door.find_children("*", "Label", true, false).is_empty(), "elapsed lock never displays seconds")
 	door.call("set_boss_warning", source, 3.0)
-	_check(label.text == "夺门 3.0s", "recapture warning countdown preserved")
+	_check(is_equal_approx(float(door.call("gate_fx_state")["warnings"][0]["left"]), 3.0) and fx.visible, "recapture warning countdown preserved")
 	door.call("cancel_boss_effects", source)
 	_check(not fx.visible and not door.call("capture_is_locked"), "source cancellation removes shield")
 	if OS.get_cmdline_user_args().has("--gpu"):

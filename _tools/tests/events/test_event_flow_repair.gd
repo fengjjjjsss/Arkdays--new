@@ -102,19 +102,24 @@ func confirm(action: String, code: Key) -> void:
 	check(str(controller.get("pending_action")) == action,"first press survives physics frames")
 	await tap(code)
 
-## 等待新场景标题完成和控制器接线。
+## 标题结束后一帧可能接正式路线剧情，连续十帧处于可操作状态才发送真实按键。
 func settle() -> void:
-	for frame: int in range(600):
+	var ready_frames: int = 0
+	for frame: int in range(1800):
 		await physics_frame
+		if room != current_scene:
+			ready_frames = 0
 		room = current_scene as Node2D
 		if room == null:
 			continue
 		controller = room.get_node_or_null("Chapter4Event")
 		var ui: Node = room.get_node_or_null("UI")
 		var squad: Node = room.get_node_or_null("MainlineSquad")
-		if squad != null and not bool(squad.get("cinematic")) and not bool(ui.get("level_intro_playing")):
-			for extra: int in range(10):
-				await physics_frame
+		if squad == null or bool(squad.get("cinematic")) or bool(ui.get("level_intro_playing")) or room.has_node("CampaignDialogue"):
+			ready_frames = 0
+			continue
+		ready_frames += 1
+		if ready_frames >= 10:
 			return
 	check(false,"scene settled before timeout")
 

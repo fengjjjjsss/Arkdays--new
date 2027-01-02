@@ -240,8 +240,8 @@ class AllyHazard extends Node2D:
 	func _draw() -> void:
 		if kind == "spin":
 			var sweep: float = TAU * clampf(_elapsed / SPIN_SECONDS, 0.0, 1.0)
-			draw_arc(Vector2.ZERO, SPIN_RADIUS, sweep - PI * 0.6, sweep, 16, Color(1.0, 0.85, 0.6, 0.85), 3.0)
-			draw_arc(Vector2.ZERO, SPIN_RADIUS - 4.0, sweep - PI * 0.4, sweep, 12, Color(0.95, 0.3, 0.15, 0.6), 2.0)
+			StrikeArt.blade(self, StrikeArt.Blade.ALLY, 5, SPIN_RADIUS, sweep - PI * 0.3,
+				Vector2.ZERO, Color(Color.WHITE, 0.85))
 		elif kind == "wind" and not is_instance_valid(_fx):
 			draw_arc(Vector2.ZERO, WIND_RADIUS, 0.0, TAU, 20, Color(0.95, 0.3, 0.15, 0.8), 2.0)
 

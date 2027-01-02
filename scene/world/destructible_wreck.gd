@@ -148,6 +148,7 @@ func receive_wreck_damage(amount: float, damage_kind: StringName = &"direct", _s
 	current_hp = maxf(0.0, current_hp - amount)
 	damage_log[str(damage_kind)] = float(damage_log.get(str(damage_kind), 0.0)) + amount
 	_blink_left = 0.1
+	preload("res://scene/effects/combat_feedback.gd").hit(self, Vector2.ZERO, false)
 	queue_redraw()
 	if current_hp <= 0.0:
 		clear()
@@ -212,7 +213,7 @@ func _process(delta: float) -> void:
 	if _blink_left > 0.0:
 		_blink_left -= delta
 		if _sprite != null and not is_dead:
-			_sprite.modulate = Color(2.0, 2.0, 2.0, 1.0) if _blink_left > 0.0 else tint
+			_sprite.modulate = tint.lerp(Color(2.0, 2.0, 2.0, tint.a), clampf(_blink_left / 0.1, 0.0, 1.0))
 	if burning:
 		_burn_time += delta
 		var tick: int = int(_burn_time * BURN_FPS)

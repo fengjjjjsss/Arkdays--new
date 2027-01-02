@@ -189,14 +189,7 @@ func complete_event() -> void:
 			gate.call("activate")
 ## 出口标签仅显示区域类别，随信标显示；原始地图名仍留在路线注册表。
 func _label_gate(gate: Node2D, title: String) -> void:
-	var label: Label = Label.new()
-	label.name = "RouteTitle"
-	label.position = Vector2(-48, 22)
-	label.size = Vector2(96, 36)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", preload("res://resources/font/IPix.ttf"))
-	label.add_theme_font_size_override("font_size", 10)
+	var label: Label = RoomPresentation.route_label()
 	label.text = title
 	label.hide()
 	gate.add_child(label)

@@ -182,6 +182,18 @@ func _test_carry_and_checkpoint() -> void:
 	_check(int(members[0].get("current_hp")) == 2 and int(members[1].get("current_hp")) == 3, "两人各自生命跨房恢复")
 	_check(int(members[0].get("shield_cells")) == 1 and int(members[1].get("shield_cells")) == 2, "两人各自护盾跨房恢复")
 	_check(int(_manager.get("controlled_index")) == 1, "跨房保留弑君者主控")
+	var health: Control = _manager.call("pickup_target", members[0], PickupConfig.PickupType.MEDKIT)
+	var shield: Control = _manager.call("pickup_target", members[0], PickupConfig.PickupType.SHIELD)
+	var ally_shield: Control = _manager.call("pickup_target", members[1], PickupConfig.PickupType.ALLY_SHIELD)
+	var charges: Control = _manager.call("pickup_target", members[0], PickupConfig.PickupType.TACTICAL_BATTERY)
+	_check(health.get_global_rect().end.x < shield.global_position.x, "血盾分组留出间距")
+	_check(is_equal_approx(shield.global_position.x, ally_shield.global_position.x) and shield != ally_shield, "队友护盾归入独立且对齐的行")
+	_check(charges.global_position.y > health.global_position.y and is_equal_approx(charges.global_position.x, health.global_position.x), "储能行与生命左对齐")
+	var endless: Image = (_manager.get("_infinity_texture") as Texture2D).get_image()
+	_check(endless.get_used_rect().size.x == endless.get_width() and endless.get_pixel(9, 5).a > 0.0, "无限储能双环和交点完整")
+	var orders: Control = _manager.find_child("FormationOrders", true, false) as Control
+	var wave: Label = _room.get_node("UI").get("_wave_label") as Label
+	_check(orders.get_global_rect().end.y < wave.global_position.y, "波次位于阵型下方")
 	_manager.call("save_party")
 	var saved: Dictionary = _gs.get("squad_member_states")
 	_check(int((saved["w"] as Dictionary)["hp"]) == 2 and int((saved["kingslayer"] as Dictionary)["shield"]) == 2, "正式出口保存各角色状态")
@@ -535,9 +547,6 @@ func _finish() -> void:
 	await process_frame
 	await process_frame
 	await create_timer(3.7).timeout
-	var audio: Node = root.get_node_or_null("AudioManager")
-	if audio != null:
-		audio.call("stop_bgm")
-	await create_timer(0.1).timeout
+	await preload("res://_tools/tests/support/test_harness.gd").release_test_audio(self)
 	print("MAINLINE_SQUAD_%s: checks=%d failures=%d" % ["PASS" if _failures == 0 else "FAIL", _checks, _failures])
 	quit(0 if _failures == 0 else 1)

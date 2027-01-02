@@ -26,6 +26,20 @@ const FIRE_WARNING: float = 1.0
 const FIRE_DURATION: float = 8.0
 const FIRE_FADE: float = 0.2 ## 与 centurion_hazard.ROAMING_FIRE_FADE 一致。
 const FIRE_CHANNEL: float = FIRE_WARNING + FIRE_DURATION + FIRE_FADE
+var _battle: bool = false
+var _resonance_cd: float = 8.5
+var _beam: Node2D = null
+var _leap_cd: float = 6.0
+var _leap_start: Vector2 = Vector2.ZERO
+var _landing: Vector2 = Vector2.ZERO
+var _ruins: Array[Vector2] = [] ## 转阶段前锁存，焚城只在原高台处触发。
+var _inferno_cd: float = 0.0
+var _inferno_next: bool = false
+var _rage_used: bool = false
+var _rage_left: float = 0.0
+var _combo: int = 1
+var _finisher: bool = false
+var _casts: Array[Node2D] = []
 var phase: int = 1 ## 一阶段由清波推进，三阶段由35%血量推进。
 var transitioning: bool = false ## 九次全台冲击期间无敌。
 var action: String = "idle" ## 插剑、挥斩、台波、冲刺或转场。
@@ -50,6 +64,7 @@ var _fire_spots: Array[Vector2] = [] ## 合法火柱落点缓存（摧台后清�
 ## 使用独立像素帧与共享血条，驻场身体没有隐藏碰撞伤害。
 func _ready() -> void:
 	super._ready()
+	_battle = RunMode.is_battle()
 	set_meta(&"chapter3_unit", true)
 	add_to_group(&"centurion_boss")
 	_rng.randomize()
@@ -120,6 +135,11 @@ func _try_switch_boss_phase() -> void:
 	## 三阶段换用"大剑红化"原画（用户要求：不画火焰，直接改动画原画）。
 	_apply_phase_three_frames()
 	_locked_platforms = _platforms()
+	if _battle:
+		if is_instance_valid(_beam):
+			_beam.queue_free()
+		for platform: Node2D in _locked_platforms:
+			_ruins.append(platform.global_position)
 	_show_platform_locks(4.55)
 	action = "transition"
 	_action_time = 0.0
@@ -162,7 +182,9 @@ func _physics_process(delta: float) -> void:
 	_update_targeting(delta)
 	_update_external_slow(delta)
 	_update_hit_blink(delta)
-	_attack_left = maxf(0.0, _attack_left - delta * get_attack_rate_scale())
+	if _battle and not transitioning:
+		_tick_battle(delta)
+	_attack_left = maxf(0.0, _attack_left - delta * get_attack_rate_scale() * (1.25 if _rage_left > 0.0 else 1.0))
 	_wave_left = maxf(0.0, _wave_left - delta * get_attack_rate_scale())
 	_charge_left = maxf(0.0, _charge_left - delta * get_attack_rate_scale())
 	_fire_left = maxf(0.0, _fire_left - delta * get_attack_rate_scale())
@@ -172,9 +194,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_attack_suppressed():
 		_cancel_action()
-		_pose("idle")
 		if phase > 1:
 			_move_toward_target(delta)
+		else:
+			_pose("idle")
 		return
 	if action != "idle":
 		_step_action(delta)
@@ -188,11 +211,17 @@ func _physics_process(delta: float) -> void:
 		facing = global_position.direction_to(target.global_position)
 		if facing == Vector2.ZERO:
 			facing = Vector2.DOWN
-	if phase < 3 and _wave_left <= 0.0 and not _platforms().is_empty():
+	if _battle and phase < 3 and _resonance_cd <= 0.0 and _wave_left > 4.6 and _platforms().size() >= 2:
+		_begin_resonance()
+	elif phase < 3 and _wave_left <= 0.0 and not _platforms().is_empty() and not is_instance_valid(_beam):
 		_begin_platform_waves()
+	elif _battle and phase > 1 and _leap_cd <= 0.0:
+		_begin_leap(target)
+	elif _battle and phase == 3 and _inferno_next and _inferno_cd <= 0.0:
+		_begin_inferno()
 	elif phase > 1 and _charge_left <= 0.0:
 		_begin_charge(target.global_position)
-	elif phase == 3 and _fire_left <= 0.0:
+	elif phase == 3 and _fire_left <= 0.0 and not _inferno_next:
 		_begin_fire()
 	elif _attack_left <= 0.0:
 		_begin_attack()
@@ -205,19 +234,30 @@ func _physics_process(delta: float) -> void:
 func _move_toward_target(delta: float) -> void:
 	var target: Player = _find_player()
 	if target == null:
+		_pose("idle")
 		return
 	if global_position.distance_to(target.global_position) <= 42.0:
 		_pose("idle")
 		return
 	_repath_if_needed(delta, target.global_position)
-	velocity = _compute_move_direction(delta, target.global_position) * _get_speed()
+	velocity = _compute_move_direction(delta, target.global_position) * _get_speed() * (1.4 if _rage_left > 0.0 else 1.0)
 	move_and_slide()
 	if velocity.length_squared() > 1.0:
 		facing = velocity.normalized()
-	_pose("move")
+		_pose("move")
+	else:
+		_pose("idle")
 
 ## 取消未释放的攻击，但已经飞出的剑气与火柱保留自身生命周期。
 func _cancel_action() -> void:
+	if action == "leap" and _action_time < 1.0:
+		global_position = _leap_start
+	for cast: Node2D in _casts:
+		if is_instance_valid(cast) and not cast.get("_fired"):
+			cast.queue_free()
+	_casts.clear()
+	_finisher = false
+	_hold_sprite_anchor()
 	for marker: Node2D in _lock_markers:
 		if is_instance_valid(marker):
 			marker.queue_free()
@@ -244,6 +284,7 @@ func _begin_attack() -> void:
 				_spawn_hazard("pillar", actor.global_position, Vector2.ZERO, {"radius": 14.4})
 	else:
 		action = "slash"
+		_combo = 5 if _rage_left > 0.0 else (3 if phase == 3 else 1)
 		_attack_left = 1.4 if phase == 3 else 2.0
 		_pose("slash_windup")
 		_spawn_hazard("sweep", global_position, facing, {"warning_duration": 0.4, "duration": 0.25, "radius": 32.0, "follow_source": true})
@@ -256,23 +297,28 @@ func _step_action(delta: float) -> void:
 	if action == "charge":
 		_step_charge(delta)
 		return
-	_action_time += delta
-	if action == "plant":
+	_action_time += delta * (1.25 if action == "slash" and _combo == 5 else 1.0)
+	if action == "leap":
+		_step_leap()
+	elif action == "inferno":
+		if _action_time >= 1.6:
+			_cancel_action()
+	elif action == "plant":
 		if _action_time >= 1.1:
 			_cancel_action()
 	elif action == "slash":
-		var count: int = 3 if phase == 3 else 1
+		var count: int = _combo
 		while _action_index < count and _action_time >= SLASH_WINDUP + SLASH_GAP * float(_action_index):
-			var offset: float = deg_to_rad(-15.0 + 15.0 * float(_action_index)) if count == 3 else 0.0
+			var offset: float = deg_to_rad(15.0 * (float(_action_index) - float(count - 1) * 0.5))
 			var aim: Vector2 = facing.rotated(offset)
 			## 三连斩"正放-倒放-正放"：劈下 / 抬回 / 再劈下，看起来像连环出三剑（用户要求）。
-			var forward: bool = _action_index != 1
+			var forward: bool = _action_index % 2 == 0
 			_pose("slash" if forward else "slash_windup")
 			_release_blade(aim)
 			if _action_index > 0:
 				_spawn_hazard("sweep", global_position, aim, {"warning_duration": 0.0, "duration": 0.25, "radius": 32.0, "follow_source": true})
 			_action_index += 1
-		if _action_time >= (SLASH_END_PHASE3 if phase == 3 else SLASH_END_PHASE2):
+		if _action_time >= (SLASH_END_PHASE3 + SLASH_GAP * 2.0 if count == 5 else (SLASH_END_PHASE3 if phase == 3 else SLASH_END_PHASE2)):
 			_cancel_action()
 	elif action == "fire":
 		## 火柱肆虐全程剑插地施法：不移动、不转向、不出其他招式（用户要求）。
@@ -368,6 +414,7 @@ func _summon_casters() -> void:
 ## 短蓄力后旋转冲刺，方向最多相对起手修正30度，容易冲过头。
 func _begin_charge(target: Vector2) -> void:
 	action = "charge"
+	_finisher = _rage_left > 0.0
 	_action_time = 0.0
 	_dash_direction = global_position.direction_to(target)
 	if _dash_direction == Vector2.ZERO:
@@ -392,10 +439,9 @@ func _step_charge(delta: float) -> void:
 		desired = _dash_initial.angle() + clampf(offset, -PI / 6.0, PI / 6.0)
 		_dash_direction = Vector2.from_angle(rotate_toward(_dash_direction.angle(), desired, deg_to_rad(45.0) * active_delta))
 	facing = _dash_direction
-	velocity = _dash_direction * 190.0 * external_slow_multiplier
+	velocity = _dash_direction * 190.0 * external_slow_multiplier * (1.4 if _rage_left > 0.0 else 1.0)
 	if test_move(global_transform, velocity * active_delta):
-		_cancel_action()
-		_pose("idle")
+		_end_charge()
 		return
 	# Physics ticks remain authoritative; bounded direct steps aid deterministic verification.
 	move_and_collide(velocity * active_delta)
@@ -407,19 +453,19 @@ func _step_charge(delta: float) -> void:
 			for offset: float in [-15.0, 0.0, 15.0]:
 				_release_blade(facing.rotated(deg_to_rad(offset)))
 	if _action_time >= 2.8:
-		_cancel_action()
-		_pose("idle")
+		_end_charge()
 
-## 五个火柱从合法地面出生，预警后快速游走并间歇弱追踪。
+## 剧情五根、战斗四根火柱从合法地面出生，预警后快速游走并间歇弱追踪。
 ## 整段火柱肆虐期间（FIRE_CHANNEL）保持"剑插地施法"：由 `_step_action` 锁住动作与移动。
 func _begin_fire() -> void:
 	action = "fire"
 	_action_time = 0.0
 	_fire_left = 12.0
+	_inferno_next = _battle and not _ruins.is_empty()
 	_pose("plant")
 	var positions: Array[Vector2] = _collect_fire_spots().duplicate()
 	positions.shuffle()
-	for index: int in range(mini(5, positions.size())):
+	for index: int in range(mini(4 if _battle else 5, positions.size())):
 		_spawn_hazard("roaming_fire", positions[index], Vector2.from_angle(_rng.randf_range(-PI, PI)),
 			{"warning_duration": FIRE_WARNING, "speed": 75.0, "duration": FIRE_DURATION})
 
@@ -483,10 +529,15 @@ func _pose(pose: String) -> void:
 			side = "left" if facing.x < 0.0 else "right"
 		animation = StringName("move_" + side)
 	if frames != null and frames.has_animation(animation):
-		## 重复调用同名动画不会重置帧，八帧循环保持连贯。
+		## 四个方向的八帧步态相同，转向时沿用脚步相位。
+		var turn: bool = pose == "move" and animated_sprite.animation != animation and String(animated_sprite.animation).begins_with("move_")
+		var stride: int = animated_sprite.frame
+		var progress: float = animated_sprite.frame_progress
 		animated_sprite.play(animation)
+		if turn:
+			animated_sprite.set_frame_and_progress(stride, progress)
 	## 挥剑姿态按 1.8 倍速播放；两帧以下的美术看不出差别，真正让动作变快的是 SLASH_* 时间常量。
-	animated_sprite.speed_scale = SLASH_SPEED_SCALE if pose in ["slash", "slash_windup"] else 1.0
+	animated_sprite.speed_scale = SLASH_SPEED_SCALE * (1.25 if _combo == 5 else 1.0) if pose in ["slash", "slash_windup"] else 1.0
 	animated_sprite.flip_h = false
 	if _visual != null:
 		_visual.queue_redraw()
@@ -497,6 +548,8 @@ func _target_action_locked() -> bool:
 
 ## 取消冲刺并通知房间，余波由房间管理不随Boss死亡取消。
 func _die() -> void:
+	if is_instance_valid(_beam):
+		_beam.queue_free()
 	BOSS_DROPS.settle(self, "sarkaz_centurion")
 	_cancel_action()
 	if is_inside_tree():
@@ -517,3 +570,97 @@ func _show_platform_locks(seconds: float) -> void:
 	for platform: Node2D in _locked_platforms:
 		if is_instance_valid(platform):
 			_lock_markers.append(_spawn_hazard("platform_lock", platform.global_position, Vector2.ZERO, {"warning_duration": 0.0, "duration": seconds}))
+
+## ===== 第二层战斗模式专用招式 =====
+
+## 专属招式按战斗秒计时，血战仅触发一次。
+func _tick_battle(delta: float) -> void:
+	_resonance_cd -= delta
+	if phase > 1:
+		_leap_cd -= delta
+	_inferno_cd -= delta
+	_rage_left = maxf(0.0, _rage_left - delta)
+	if not _rage_used and phase == 3 and current_hp <= float(max_hp) * 0.2:
+		_rage_used = true
+		_rage_left = 15.0
+		PixelFx.spawn(self, FX_ROAR, global_position + Vector2(0, -18))
+		_attack_left = 0.0
+	if _rage_used:
+		animated_sprite.self_modulate = Color(1.3, 0.67, 0.56) if _rage_left > 0.0 else Color.WHITE
+
+## 选最远的一对高台形成可穿越的地面危险带，不与震波重叠。
+func _begin_resonance() -> void:
+	var towers: Array[Node2D] = _platforms()
+	towers.shuffle()
+	var start: Vector2 = towers[0].global_position
+	var end: Vector2 = towers[1].global_position
+	for tower: Node2D in towers:
+		if start.distance_squared_to(tower.global_position) > start.distance_squared_to(end):
+			end = tower.global_position
+	_beam = _spawn_hazard("resonance", start, end - start, {"endpoint": end, "warning_duration": 1.5, "duration": 3.0, "radius": 7.0, "damage": 2.0})
+	_resonance_cd = 18.0
+	_pose("plant")
+	action = "plant"
+	_action_time = 0.0
+
+## 从目标向起跳点回退寻找可站立处，允许跨越高台，落点最远128像素。
+func _begin_leap(target: Player) -> void:
+	action = "leap"
+	_leap_cd = 14.0
+	_action_time = 0.0
+	_leap_start = global_position
+	_landing = global_position.move_toward(target.global_position, 128.0)
+	var query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
+	var shape: CircleShape2D = CircleShape2D.new()
+	shape.radius = _collision_radius()
+	query.shape = shape
+	query.collision_mask = 17
+	query.exclude = [get_rid()]
+	while _landing.distance_to(_leap_start) > 0.5:
+		query.transform = Transform2D(0.0, _landing)
+		if get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+			break
+		_landing = _landing.move_toward(_leap_start, 4.0)
+	var cast: Node2D = _spawn_hazard("rupture", _landing, facing, {"warning_duration": 1.0, "duration": 1.2, "radius": 40.0, "damage": 2.0, "damage_kind": &"melee"})
+	cast.set_meta(&"battle_mark_id", target.get_instance_id())
+	cast.add_to_group(&"battle_warning")
+	_casts.append(cast)
+	_pose("charge_windup")
+
+## 起跳后用抛物线抬高角色，落地后保持1.2秒硬直。
+func _step_leap() -> void:
+	var progress: float = clampf((_action_time - 0.4) / 0.6, 0.0, 1.0)
+	global_position = _leap_start.lerp(_landing, progress)
+	animated_sprite.position.y = -20.0 - 144.0 * progress * (1.0 - progress)
+	if progress >= 1.0 and _action_index == 0:
+		_action_index = 1
+		_pose("plant")
+		PixelFx.spawn(self, FX_RUBBLE, global_position)
+	elif progress > 0.0 and progress < 1.0:
+		_pose("spin")
+	if _action_time >= 2.2:
+		_cancel_action()
+
+## 与游走火柱交替，原台位无放回抽取三处。
+func _begin_inferno() -> void:
+	action = "inferno"
+	_action_time = 0.0
+	_inferno_next = false
+	_inferno_cd = 22.0
+	_fire_left = maxf(_fire_left, 4.0)
+	_pose("plant")
+	_ruins.shuffle()
+	for index: int in range(mini(3, _ruins.size())):
+		_casts.append(_spawn_hazard("inferno", _ruins[index], Vector2.ZERO, {"warning_duration": 1.2, "radius": 40.0, "damage": 2.5}))
+
+## 血战旋冲无论撞墙还是到时都接一次正面重劈。
+func _end_charge() -> void:
+	var cleave: bool = _finisher
+	_cancel_action()
+	if not cleave:
+		_pose("idle")
+		return
+	action = "plant"
+	_pose("slash")
+	_spawn_hazard("sweep", global_position, facing, {"radius": 48.0, "damage": 2.0, "warning_duration": 0.25, "duration": 0.24})
+	_release_blade(facing)

@@ -9,6 +9,8 @@ var boss_rules: Chapter4BossRules = preload("res://resources/config/chapter4_bos
 var _intro_requested: bool = false ## 防止队伍初始化与重复调用并发开场。
 var bosses: Array[Node] = [] ## 驻场Boss不占普通编队人数上限。
 var shared_hp: float = 0.0 ## 最终两人只扣这一池。
+var _pair_count: int = 0 ## 两条共血阈值依次消耗。
+var _pair_delay: float = 0.0
 var shared_active: bool = false ## 第七波开始后启用。
 var final_defeated: bool = false ## 共享池归零，不能由占门代替。
 var _planned: Array[Dictionary] = [] ## 固定波次的未发编队。
@@ -95,6 +97,10 @@ func _load_wave() -> void:
 			if door.initial_blue:
 				door.pending_units.assign(wave["gates"].get(door.gate_id, []))
 		_spawn_boss("chen", 2, true)
+		if RunMode.is_battle():
+			var actor: Node = bosses.back()
+			actor.call("_spawn_drop", preload("res://resources/pickups/pickup_ally_heal.tres"), _room, Vector2(556, 430))
+			actor.call("_spawn_drop", preload("res://resources/pickups/pickup_ally_shield.tres"), _room, Vector2(596, 430))
 		_spawn_boss("hoshiguma", 2, true)
 	if _current_wave_index in [2, 5]:
 		for boss: Node in bosses:
@@ -110,6 +116,8 @@ func _spawn_boss(role: String, phase_value: int, use_shared: bool) -> void:
 	boss.name = "Chen" if role == "chen" else "Hoshiguma"
 	boss.config = boss.config.duplicate(true) as EnemyConfig
 	boss.config.max_hp = roundi(boss_rules.chen_hp if role == "chen" else boss_rules.hoshi_hp)
+	if RunMode.is_battle() and role == "hoshiguma" and not use_shared:
+		boss.config.max_hp = 350
 	boss.config.defense = boss_rules.chen_defense if role == "chen" else boss_rules.hoshi_defense
 	boss.config.magic_resistance = boss_rules.chen_magic_resistance if role == "chen" else boss_rules.hoshi_magic_resistance
 	_room.add_child(boss)
@@ -144,6 +152,8 @@ func step(delta: float) -> void:
 	_refresh_capture_requirements()
 	_process_contacts(delta)
 	_tick_casts(delta)
+	if shared_active and not final_defeated and RunMode.is_battle():
+		_tick_pair(delta)
 	_tick_platform_execution(delta)
 	_schedule_hostile_batch(delta)
 	_update_boss_hud()
@@ -462,6 +472,8 @@ func boss_spawn_effect(source: Node, kind: String) -> Node2D:
 	_room.add_child(effect)
 	effect.set("lifetime", boss_rules.shield_seconds if kind == "shield" else boss_rules.effect_seconds)
 	if kind == "shield":
+		if RunMode.is_battle():
+			effect.set("lifetime", 6.0)
 		effect.set("hit_damage", boss_rules.shield_damage)
 	effect.set("hit_cooldown", boss_rules.hit_repeat_seconds)
 	effect.call("setup", self, source, kind)
@@ -571,16 +583,11 @@ func _update_boss_hud() -> void:
 	_boss_bar.get_parent().visible = live_boss != null and not completed
 	if live_boss == null:
 		return
-	_boss_bar.max_value = shared_max_hp() if shared_active else float(live_boss.get("max_hp"))
-	_boss_bar.value = shared_hp if shared_active else float(live_boss.get("current_hp"))
+	var maximum: float = shared_max_hp() if shared_active else float(live_boss.get("max_hp"))
+	var current: float = shared_hp if shared_active else float(live_boss.get("current_hp"))
 	var title: String = "陈 & 星熊" if shared_active else "陈" if live_boss.get("boss_role") == "chen" else "星熊"
-	_boss_label.text = "%s   %d / %d" % [title, ceili(_boss_bar.value), ceili(_boss_bar.max_value)]
+	_boss_hud.show_health(title, current, maximum)
 	_update_ultimate_meters()
-	if _boss_bar.value / maxf(_boss_bar.max_value, 1.0) <= BossHud.LOW_HP_RATIO:
-		_boss_hud.call("_start_low_hp_tween")
-	else:
-		_boss_hud.stop_low_hp_tween()
-		_boss_bar.modulate = Color.WHITE
 
 ## 共血阶段分别显示陈与星熊的主技能时钟，第一阶段没有这两个技能。
 func _update_ultimate_meters() -> void:
@@ -589,8 +596,8 @@ func _update_ultimate_meters() -> void:
 		if not _boss_alive(boss):
 			continue
 		var meter: Vector2 = boss.call("ultimate_meter") as Vector2
-		var caption: String = "陈" if boss.get("boss_role") == "chen" else "星熊"
-		_boss_hud.set_ultimate_meter(index, meter, caption)
+		var role: StringName = StringName(boss.get("boss_role")) if shared_active else &""
+		_boss_hud.set_ultimate_meter(index, meter, role)
 		index += 1
 	for hidden_index: int in range(index, 2):
 		_boss_hud.set_ultimate_meter(hidden_index, Vector2(-1.0, 0.0))
@@ -666,3 +673,20 @@ func _spawn_escort(boss: Node2D, requested: int, point: Vector2, gate_id: String
 	var unit: Chapter4Unit = _spawn_unit("weak_squad_police4", "enemy", point, gate_id, "", roster)
 	unit.set_meta(&"escort_source_gate", gate_id)
 	unit.bind_boss_escort(boss, slots)
+
+## 共血跨越多档也只起手一次，已有大招结束后补放。
+func _tick_pair(delta: float) -> void:
+	_pair_delay = maxf(0.0, _pair_delay - delta)
+	if _pair_count >= 2 or _pair_delay > 0.0 or shared_hp > shared_max_hp() * (0.7 if _pair_count == 0 else 0.3):
+		return
+	var chen: Node = null
+	var hoshi: Node = null
+	for actor: Node in bosses:
+		if _boss_alive(actor) and actor.get("shared_pool") == true:
+			if actor.get("boss_role") == "chen":
+				chen = actor
+			else:
+				hoshi = actor
+	if chen != null and hoshi != null and chen.call("try_pair_strike", hoshi):
+		_pair_count += 1
+		_pair_delay = 20.0

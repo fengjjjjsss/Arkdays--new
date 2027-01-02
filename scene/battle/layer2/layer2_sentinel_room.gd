@@ -1,6 +1,6 @@
 ## ===== 不灭旗帜：战斗模式第二层的平行Boss房（与百夫长共用2-8地图） =====
 ## 四名持旗者轮流护旗：三名萨卡兹哨兵与最后的哨兵。旗子插在地图中央，从开场立到房间结束。
-## 持旗者每5秒强化在场的敌方萨卡兹单位并治疗，单位最多叠10层。
+## 持旗者每5秒强化在场的敌方萨卡兹单位并治疗，单位最多叠8层。
 ## 前三名阵亡后交接；最后的哨兵与原第5、6波的编队同场。
 ## 最后的哨兵倒下后战旗每2.5秒仅强化；战旗状态由到场扶旗的萨卡兹维持。
 extends "res://scene/floor2/floor2_room.gd"
@@ -16,7 +16,7 @@ const BOSS_DROPS: Script = preload("res://scene/items/collectible_boss_drops.gd"
 const BOSS_ID: String = "sarkaz_sentinel" ## 专属藏品、永久解锁与掉落计时共用的Boss身份。
 const STANDARD_KEY: StringName = &"sentinel_standard" ## 敌人速度效果表里的强化键。
 const STACK_META: StringName = &"sentinel_standard_stacks" ## 按获得顺序保存各层的攻速与移速加成。
-const LIVING_MAX_STACKS: int = 10 ## 持旗者站立时的叠层上限。
+const LIVING_MAX_STACKS: int = 8 ## 持旗者站立时的叠层上限。
 const KNEEL_MAX_STACKS: int = 6 ## 最后的哨兵倒下后的叠层上限。
 const SENTINEL_COUNT: int = 4 ## 持旗者总数（含最后的哨兵）。
 const FINAL_WAVE: int = 4 ## 原第5、6波合并后的终局波下标。
@@ -47,6 +47,11 @@ var kneeling: bool = false ## 最后的哨兵已插旗跪地，旗帜继续强�
 var boss_elapsed: float = 0.0 ## 第一名哨兵出现到最后的哨兵阵亡的战斗用时（专属掉落按它结算）。
 var _started: bool = false ## 第一名哨兵已随第一波出现。
 var _finished: bool = false ## 房间清场后旗帜停止强化。
+var _watch: Array[Enemy] = [] ## 交接时临时调往旗旁的两名士兵。
+var _orders: Array[Enemy] = []
+var _ordered: bool = false
+var _command_left: float = 0.0
+var _command_mark: Node2D = null
 var _handover_left: float = -1.0 ## 交接剩余秒数；小于0表示没有交接。
 var _pulse_left: float = 0.0 ## 距下一次强化的秒数。
 var _heal_interrupted: bool = false ## 本次读条是否被眩晕打断。
@@ -103,9 +108,11 @@ func _physics_process(delta: float) -> void:
 	if fallen_count < SENTINEL_COUNT:
 		boss_elapsed += delta
 	if _handover_left >= 0.0:
+		_assign_watch()
 		_handover_left -= delta
 		if _handover_left <= 0.0:
 			_handover_left = -1.0
+			_release_watch()
 			if fallen_count < SENTINEL_COUNT - 1:
 				_spawn_sentinel(fallen_count)
 			elif spawner.get_current_wave_index() >= FINAL_WAVE and not is_instance_valid(sentinel):
@@ -114,6 +121,7 @@ func _physics_process(delta: float) -> void:
 		_update_kneeling_flag(delta)
 	elif is_instance_valid(sentinel) and not sentinel.is_dead:
 		_update_living_pulse(delta)
+		_advance_orders(delta)
 	_refresh_hud()
 
 ## 站立时仍每5秒强化；最后1秒内被眩晕就取消这一轮回血。
@@ -185,6 +193,7 @@ func _spawn_sentinel(index: int) -> void:
 
 ## 持旗者阵亡：前三名开始交接，最后的哨兵插旗跪地并结算专属藏品。
 func _on_sentinel_fallen(unit: Enemy) -> void:
+	_finish_order(true)
 	fallen_count += 1
 	if unit == sentinel:
 		sentinel = null
@@ -192,6 +201,7 @@ func _on_sentinel_fallen(unit: Enemy) -> void:
 	queue_redraw()
 	if fallen_count < SENTINEL_COUNT:
 		_handover_left = HANDOVER_SECONDS
+		_assign_watch()
 		unit.tree_exiting.connect(_fade_banner.bind(1.0))
 		return
 	kneeling = true
@@ -369,6 +379,7 @@ func _trim_kneeling_stacks() -> void:
 static func _apply_speed(enemy: Enemy, strength: float) -> void:
 	var stacks: Array = enemy.get_meta(STACK_META, []) as Array
 	if stacks.is_empty():
+		enemy._effect_speeds.erase(STANDARD_KEY)
 		return
 	var total: float = 0.0
 	for bonus: float in stacks:
@@ -417,3 +428,86 @@ func _on_room_cleared() -> void:
 	_set_flag_keeper(null)
 	_bind_hud(null)
 	queue_redraw()
+
+## ===== 交接护旗与末哨号令 =====
+
+## 按距旗远近选取地面士兵。
+func _nearby_guards() -> Array[Enemy]:
+	var guards: Array[Enemy] = []
+	for enemy: Enemy in _standard_targets():
+		if _can_hold_flag(enemy) and enemy.has_method("prepare_order"):
+			guards.append(enemy)
+	guards.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_squared_to(_banner.global_position) < b.global_position.distance_squared_to(_banner.global_position))
+	return guards
+
+## 交接期间最多两人守旗，缺员时从新来的士兵中补位。
+func _assign_watch() -> void:
+	for guard: Enemy in _watch.duplicate():
+		if not is_instance_valid(guard) or guard.is_dead:
+			_watch.erase(guard)
+	if _watch.size() < 2:
+		for guard: Enemy in _nearby_guards():
+			if guard not in _watch:
+				_watch.append(guard)
+				guard.set("sentinel_flag", _banner)
+				guard.set("sentinel_flag_radius", FLAG_HOLD_RADIUS)
+			if _watch.size() >= 2:
+				break
+
+## 新哨接旗，恢复士兵自己的导航。
+func _release_watch() -> void:
+	for guard: Enemy in _watch:
+		if is_instance_valid(guard):
+			guard.set("sentinel_flag", null)
+	_watch.clear()
+
+## 血契首轮在出场五秒后，末哨半血首次锁定主控的当前位置。
+func _advance_orders(delta: float) -> void:
+	var candidates: Array[Enemy] = []
+	if float(sentinel.get("pact_cd")) <= delta:
+		candidates = _nearby_guards()
+	sentinel.call("advance_pact", delta, candidates)
+	if _command_left > 0.0:
+		_command_left -= delta
+		if _command_left <= 0.0:
+			_finish_order(false)
+		return
+	if _ordered or fallen_count != SENTINEL_COUNT - 1 or sentinel.current_hp > float(sentinel.max_hp) * 0.5 or sentinel.is_stunned():
+		return
+	var lead: Player = null
+	for node: Node in get_tree().get_nodes_in_group(&"player"):
+		var actor: Player = node as Player
+		if actor != null and actor.current_hp > 0.0 and actor.get("is_downed") != true:
+			lead = actor
+			if GameState.role_of(actor) == GameState.normalize_role(GameState.squad_controlled_role):
+				break
+	if lead == null:
+		return
+	_ordered = true
+	_command_left = 0.8
+	sentinel.call("play_pulse")
+	_command_mark = preload("res://scene/effects/centurion_hazard.gd").new()
+	_command_mark.call("configure", "order", lead.global_position, Vector2.ZERO, sentinel, {"warning_duration": 0.8, "radius": 22.0})
+	_command_mark.set_meta(&"battle_mark_id", lead.get_instance_id())
+	_command_mark.add_to_group(&"battle_warning")
+	add_child(_command_mark)
+	for enemy: Enemy in _standard_targets():
+		if enemy.has_method("prepare_order"):
+			_orders.append(enemy)
+			enemy.call("prepare_order", lead.global_position)
+
+## 只释放参与前摇的士兵。死亡中断号令时解除停步，不额外扣层。
+func _finish_order(cancelled: bool) -> void:
+	_command_left = 0.0
+	if is_instance_valid(_command_mark):
+		PixelFx.shockwave(self, _command_mark.global_position, 24.0)
+		_command_mark.queue_free()
+	for enemy: Enemy in _orders:
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.call("release_order", cancelled)
+	_orders.clear()
+	if not cancelled:
+		for enemy: Enemy in _standard_targets():
+			var stacks: Array = enemy.get_meta(STACK_META, []) as Array
+			stacks.resize(maxi(0, stacks.size() - 2))
+			_apply_speed(enemy, 1.0)

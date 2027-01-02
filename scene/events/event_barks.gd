@@ -191,8 +191,17 @@ func _update_label(speaker: Node2D, state: Dictionary) -> void:
 	var transform: Transform2D = speaker.get_global_transform_with_canvas()
 	var point: Vector2 = transform.origin
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
-	var head_offset: float = HEAD_OFFSET * transform.get_scale().y
-	label.position = Vector2(clampf(point.x - label.size.x * 0.5, 4.0, maxf(4.0, viewport_size.x - label.size.x - 4.0)), clampf(point.y - head_offset - label.size.y, 4.0, maxf(4.0, viewport_size.y - label.size.y - 4.0))).round()
+	var height: float = HEAD_OFFSET
+	var caption: Label = speaker.get("label") as Label
+	if caption != null and caption.visible:
+		height = maxf(height, -caption.position.y + 3.0)
+	var head_offset: float = height * transform.get_scale().y
+	var origin: Vector2 = point - Vector2(label.size.x * 0.5, head_offset + label.size.y)
+	# 头顶靠近交互提示时将闲话移到名称旁边，避开两行按键和交易说明。
+	if origin.y < 88.0 and viewport_size.x >= 720.0:
+		origin.x = point.x + 44.0 * transform.get_scale().x if point.x <= viewport_size.x * 0.5 else point.x - 44.0 * transform.get_scale().x - label.size.x
+		origin.y = point.y - head_offset + 8.0
+	label.position = origin.clamp(Vector2(4,4), (viewport_size - label.size - Vector2(4,4)).max(Vector2(4,4))).round()
 	label.modulate.a = minf(1.0, life / 0.5)
 
 ## 当前可见的字幕文本，测试与调试只读观察。

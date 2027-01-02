@@ -53,6 +53,10 @@ const NORMMAL_ANTIMATION_PREFIX := &"normal"
 ## 武装形态(浮游炮)动画前缀，如 "armed_right"
 const ARMED_ANIMATION_PREFIX := &"armed"
 
+## 发射、受击只在战斗结算点触发，显示时钟独立于攻速和受击保护。
+const COMBAT_FEEDBACK = preload("res://scene/effects/combat_feedback.gd")
+const W_RECOIL_SECONDS: float = 0.13
+
 # ——— 着色器参数名 ———
 ## 闪烁着色器的开关参数
 const BLINK_ENABLED_SHADER_PARAMETER := &"blink_enabled"
@@ -137,6 +141,9 @@ const JACKPOT_POOL: Array[String] = [
 # ——— 朝向 ———
 ## 当前面朝方向后 suffix："right"/"left"/"up"/"down"
 var facing_suffix: StringName = &"right"
+## 仅作用于 W 身体的后坐，保持移动帧和实际射击方向独立。
+var _w_recoil_left: float = 0.0
+var _w_recoil_dir: Vector2 = Vector2.ZERO
 var _w_idle_clock: float = 0.0 ## 静止衣发摆动时钟，移动时归零。
 
 # ——— 生命 & 无敌 ———
@@ -407,7 +414,13 @@ func _update_animation() -> void:
 		animation_name = fallback_animation_name
 
 	if body_sprite.animation != animation_name:
+		var old_count: int = body_sprite.sprite_frames.get_frame_count(body_sprite.animation) if body_sprite.is_playing() else 0
+		var step: float = (float(body_sprite.frame) + body_sprite.frame_progress) / maxf(float(old_count), 1.0)
 		body_sprite.play(animation_name)
+		if old_count > 0 and velocity.length_squared() >= 1.0:
+			var next_count: int = body_sprite.sprite_frames.get_frame_count(animation_name)
+			var cursor: float = fmod(step, 1.0) * float(next_count)
+			body_sprite.set_frame_and_progress(int(cursor), fmod(cursor, 1.0))
 	if velocity.length_squared() < 1.0:
 		body_sprite.pause()
 		body_sprite.frame = 0
@@ -415,12 +428,19 @@ func _update_animation() -> void:
 		body_sprite.play(animation_name)
 
 
-## W静止时衣发轻摆并轻微呼吸，脚底固定；移动及倒地恢复基础比例。
+## W开火时以脚底为轴快速后仰再收回，步相继续推进，停火后恢复衣发轻摆。
 func _update_w_idle(delta: float, idle: bool) -> void:
+	var kick: float = 0.0
+	if _w_recoil_left > 0.0:
+		var progress: float = 1.0 - _w_recoil_left / W_RECOIL_SECONDS
+		kick = (1.0 - smoothstep(0.08, 1.0, progress)) * (0.55 + 0.45 * smoothstep(0.0, 0.15, progress))
+		_w_recoil_left = maxf(0.0, _w_recoil_left - delta)
+		idle = false
 	_w_idle_clock = fmod(_w_idle_clock + delta, 1.6) if idle else 0.0
 	var idle_breath: float = 1.0 + sin(_w_idle_clock * TAU / 1.6) * 0.012 if idle else 1.0
-	body_sprite.scale.y = body_sprite.scale.x * idle_breath
-	body_sprite.position = Vector2(0.0, 12.0 - 32.0 * body_sprite.scale.y)
+	body_sprite.scale.y = body_sprite.scale.x * (idle_breath - 0.042 * kick)
+	body_sprite.rotation = -0.065 * _w_recoil_dir.x * kick
+	body_sprite.position = Vector2(0.0, 12.0) - Vector2(0.0, 32.0 * body_sprite.scale.y).rotated(body_sprite.rotation)
 	var idle_material: ShaderMaterial = body_sprite.material as ShaderMaterial
 	if idle_material != null:
 		idle_material.set_shader_parameter("idle_sway_enabled", idle)
@@ -519,15 +539,37 @@ func _fire_bullets(base_direction: Vector2) -> bool:
 		var any_fired: bool = false
 		for index: int in range(4):
 			# 每个方向必须实际调用，不能用短路or跳过后续生成。
-			var spawned: bool = _spawn_bullet(base_direction.rotated(float(index) * PI / 2.0))
+			var spoke: Vector2 = base_direction.rotated(float(index) * PI / 2.0)
+			var spawned: bool = _spawn_bullet(spoke)
 			any_fired = spawned or any_fired
+			if spawned:
+				COMBAT_FEEDBACK.release(self, spoke, 0, true, false, global_position + spoke * bullet_spawn_distance)
 		if any_fired:
 			_play_player_shoot_sfx()
 		return any_fired
 	var fired: bool = _spawn_bullet(base_direction)
 	if fired:
+		_w_recoil_left = W_RECOIL_SECONDS
+		_w_recoil_dir = base_direction.normalized()
+		COMBAT_FEEDBACK.release(self, _w_recoil_dir, 0, true, false, _w_muzzle(_w_recoil_dir))
 		_play_player_shoot_sfx()
 	return fired
+
+
+## W四向图集的枪口坐标相对128格中心。斜射沿当前侧身的枪管出光，弹体仍沿原射线生成。
+func _w_muzzle(direction: Vector2) -> Vector2:
+	var point: Vector2
+	match _vector_to_facing_suffix(direction):
+		&"right":
+			point = Vector2(28, 5)
+		&"left":
+			point = Vector2(-27, 5)
+		&"down":
+			point = Vector2(4, 9)
+		_:
+			## 背向时枪口被角色遮住，火光从头顶外侧露出。
+			point = Vector2(-4, -31)
+	return body_sprite.to_global(point + body_sprite.offset)
 
 
 ## 玩家射击音效默认关闭（高射速下过吵）；开关在 AudioManager 里一键恢复。
@@ -596,6 +638,13 @@ func receive_attack(amount: float, damage_kind: StringName, attacker: Node = nul
 	_incoming_attacker = previous
 
 
+## 只在扣血或扣盾成立后读取本击来源，分担和环境伤害没有方向。
+func _show_party_hit(shielded: bool, broke_shield: bool, damage_kind: StringName, lethal: bool = false) -> void:
+	var attacker: Node2D = _incoming_attacker.get_ref() as Node2D if _incoming_attacker != null else null
+	var direction: Vector2 = global_position.direction_to(attacker.global_position) if is_instance_valid(attacker) else Vector2.ZERO
+	COMBAT_FEEDBACK.hit(self, direction, true, shielded, broke_shield, lethal, false, damage_kind == &"explosion")
+
+
 ## 公开接口 — 被 Enemy 等外部调用，承受 amount 点伤害
 ## 无敌帧期间直接跳过；HP 归零触发 _die()
 func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
@@ -637,15 +686,18 @@ func take_damage(amount: float, damage_kind: StringName = &"direct") -> void:
 	var overflow: float = _absorb_damage_with_shields(amount)
 	var broke_shield: bool = had_shield and shield_cells <= 0.0
 	if overflow <= 0.0:
+		_show_party_hit(true, broke_shield, damage_kind)
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
 		_start_invincibility()
 		return
 	# C005：这一次伤害击破护盾时免疫溢出（护盾本来为 0 则不生效）
 	if had_shield and has_guardian():
+		_show_party_hit(true, broke_shield, damage_kind)
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
 		_start_invincibility()
 		return
 	current_hp = maxf(current_hp - overflow, 0.0)
+	_show_party_hit(false, broke_shield, damage_kind, current_hp <= 0.0)
 	PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, overflow, current_hp > 0.0)
 	hp_changed.emit(current_hp)
 	if current_hp <= 0:
@@ -719,6 +771,7 @@ func _set_blink_enabled(enabled: bool) -> void:
 
 ## 玩家死亡 — 关闭物理处理，播放死亡动画
 func _die() -> void:
+	_w_recoil_left = 0.0
 	_update_w_idle(0.0, false)
 	set_physics_process(false)
 	status.clear()
@@ -872,11 +925,18 @@ func get_pickup_actor_name() -> String:
 
 
 ## 保留角色信号给剧情监听；共享UI统一显示所有成员的成功结算。
-func _publish_pickup_notice(config: PickupConfig, effect: String) -> void:
+func _publish_pickup_notice(config: PickupConfig, effect: String, recipients: Array[Player] = []) -> void:
 	var message: String = "%s：%s，%s" % [get_pickup_actor_name(), config.display_name, effect]
-	pickup_received.emit(message)
 	var scene: Node = get_tree().current_scene
 	var ui: Node = scene.get_node_or_null("UI") if scene != null else null
+	var has_icons: bool = ui != null and ui.has_method("show_pickup_icons") and config.icon_texture != null
+	if has_icons:
+		if recipients.is_empty():
+			recipients.append(self)
+		ui.call("show_pickup_icons", config, recipients, message)
+	pickup_received.emit(message)
+	if has_icons:
+		return
 	if ui != null and ui.has_method("show_pickup_notice"):
 		ui.call("show_pickup_notice", message)
 	elif scene != null and scene.has_method("_show_notice"):
@@ -1236,6 +1296,7 @@ func receive_healing(amount: float, in_combat: bool = true) -> float:
 	var restored: float = maxf(0.0, current_hp - before)
 	if restored > 0.0:
 		_finish_last_stand_recovery()
+		COMBAT_FEEDBACK.restore(self)
 		hp_changed.emit(current_hp)
 	return restored
 
@@ -1258,6 +1319,7 @@ func apply_computed_healing(amount: float) -> float:
 	var restored: float = maxf(0.0, current_hp - before)
 	if restored > 0.0:
 		_finish_last_stand_recovery()
+		COMBAT_FEEDBACK.restore(self)
 		hp_changed.emit(current_hp)
 	return restored
 
@@ -1369,7 +1431,8 @@ func _apply_support_pickup(config: PickupConfig) -> bool:
 		var hp_before: float = closest.current_hp
 		closest.receive_healing(float(config.get_meta(&"collectible_support_amount", 1.0)))
 		effects.append("%s恢复%.1f生命" % [closest.get_pickup_actor_name(), closest.current_hp - hp_before])
-	_publish_pickup_notice(config, "；".join(effects))
+		allies = [closest]
+	_publish_pickup_notice(config, "；".join(effects), allies)
 	return true
 
 ## ===== W满储与房间击杀成长 =====

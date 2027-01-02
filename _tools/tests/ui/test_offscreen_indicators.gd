@@ -1,6 +1,12 @@
 ## ===== 视野外指示：画面外敌人分方向合并、出口开启后才指示 =====
 extends "res://_tools/tests/support/test_harness.gd"
 
+## 轻量替身仅提供威胁分级字段，无需加载敌人行为。
+class Threat:
+	extends Node2D
+	var is_elite: bool = true
+	var config: EnemyConfig = EnemyConfig.new()
+
 ## 延迟载入避免autoload尚未初始化。
 func _initialize() -> void:
 	call_deferred("_run")
@@ -40,6 +46,16 @@ func _run() -> void:
 		if point.x < 20.0 and (mark["direction"] as Vector2).x < -0.9:
 			left_count += 1
 	_check(right_count == 1 and left_count == 1, "箭头贴右/左边缘且朝向目标")
+	var priority: Threat = Threat.new()
+	priority.position = Vector2(size.x + 650, size.y * 0.5)
+	world.add_child(priority)
+	priority.add_to_group(&"enemy")
+	indicators.call("refresh")
+	_check(marks.size() == 2 and marks.any(func(mark: Dictionary) -> bool: return mark.rank == 1), "同方向较远精英覆盖普通目标")
+	priority.config.enemy_type = EnemyConfig.EnemyType.BOSS
+	indicators.call("refresh")
+	_check(marks.size() == 2 and marks.any(func(mark: Dictionary) -> bool: return mark.rank == 2), "Boss 优先于精英标志")
+	priority.free()
 	gate.call("activate")
 	indicators.call("refresh")
 	marks = indicators.get("marks")
@@ -53,6 +69,25 @@ func _run() -> void:
 	indicators.call("refresh")
 	marks = indicators.get("marks")
 	_check(marks.size() == 2, "目标进入画面后对应箭头消失（%d）" % marks.size())
+	var badge: Variant = load("res://scene/ui/battle_lock_mark.gd").new()
+	badge.member_id = right_a.get_instance_id()
+	badge.size = Vector2(28,28)
+	layer.add_child(badge)
+	var signaler: Node2D = _enemy(world, Vector2(300,-120))
+	signaler.add_to_group(&"battle_warning")
+	signaler.add_to_group(&"offscreen_alert")
+	signaler.set_meta(&"battle_mark_id", badge.member_id)
+	indicators.call("refresh")
+	badge._process(0.1)
+	_check(marks.size() == 3 and marks.back().get("alert",false) and badge.marked, "one arrow and one portrait lock for overlapping warning groups")
+	right_a.add_to_group(&"battle_warning")
+	right_a.set_meta(&"battle_mark_id",badge.member_id)
+	signaler.queue_free()
+	badge._process(0.1)
+	_check(badge.marked, "second lock survives first cancellation")
+	right_a.remove_from_group(&"battle_warning")
+	badge._process(0.1)
+	_check(not badge.marked and badge.phase == 0.0,"last warning clears immediately")
 	world.queue_free()
 	layer.queue_free()
 	await process_frame

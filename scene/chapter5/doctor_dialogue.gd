@@ -12,6 +12,7 @@ const LOW_PRIORITY_GAP: float = 6.0 ## 可沉默的普通补兵台词最短间�
 var queue: Array[Dictionary] = [] ## {text, priority, key, at}。
 var current: Dictionary = {} ## 正在显示的台词。
 var spoken: Array[String] = [] ## 实际显示过的台词（测试与审计，定长）。
+var _bubble: Control ## 已解锁的指令通讯框。
 var _label: Label = null ## 字幕。
 var _left: float = 0.0 ## 当前句剩余显示时长。
 var _clock: float = 0.0 ## 对白时钟（随场景暂停）。
@@ -20,6 +21,8 @@ var _last_low: float = -INF ## 上次低优先级台词时刻。
 
 ## 字幕挂到HUD博士右侧的气泡容器。
 func attach(container: Control) -> void:
+	_bubble = container
+	_bubble.hide()
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -31,9 +34,17 @@ func attach(container: Control) -> void:
 	speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	speaker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(speaker)
-	var link: Label = MenuStyle.label("● COMM LINK", 12, MenuStyle.DIM)
-	link.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(link)
+	var levels: HBoxContainer = HBoxContainer.new()
+	levels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	levels.add_theme_constant_override("separation", 2)
+	header.add_child(levels)
+	for i: int in range(4):
+		var bar: ColorRect = ColorRect.new()
+		bar.custom_minimum_size = Vector2(3, 3 + 3 * i)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.size_flags_vertical = Control.SIZE_SHRINK_END
+		bar.color = MenuStyle.GOLD
+		levels.add_child(bar)
 	_label = MenuStyle.label("", 16, Color.WHITE)
 	_label.name = "DoctorLine"
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -66,6 +77,7 @@ func retract(key: String) -> void:
 		_left = 0.0
 		if _label != null:
 			_label.text = ""
+			_bubble.hide()
 
 ## 清空（终局、退房）。
 func clear() -> void:
@@ -74,16 +86,20 @@ func clear() -> void:
 	_left = 0.0
 	if _label != null:
 		_label.text = ""
+		_bubble.hide()
 
 ## 推进显示；过时的排队台词丢弃。
 func _process(delta: float) -> void:
 	_clock += delta
 	if _left > 0.0:
 		_left -= delta
+		if _bubble != null and _left <= 0.085:
+			_bubble.modulate.a = clampf(_left / 0.085, 0.0, 1.0)
 		if _left <= 0.0:
 			current = {}
 			if _label != null:
 				_label.text = ""
+				_bubble.hide()
 		return
 	while not queue.is_empty():
 		var next: Dictionary = queue.pop_front()
@@ -99,4 +115,5 @@ func _process(delta: float) -> void:
 			spoken.remove_at(0)
 		if _label != null:
 			_label.text = str(next["text"])
+			MenuStyle.Motion.enter(_bubble)
 		break

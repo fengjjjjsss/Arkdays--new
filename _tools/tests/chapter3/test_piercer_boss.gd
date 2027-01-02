@@ -404,13 +404,15 @@ func _chase_case() -> void:
 	check(piercer.call("_find_player") == target, "the piercer locks the controlled operator even with others closer")
 	piercer.set("heading", piercer.global_position.direction_to(target.global_position))
 	piercer.set_physics_process(true)
+	piercer.call("_set_level", 2)
 	var start: float = piercer.global_position.distance_to(target.global_position)
-	await _wait_game(1.0)
+	await _wait_game(0.25)
 	check(piercer.global_position.distance_to(target.global_position) < start - 20.0, "the piercer runs at the controlled operator: pos %s target %s stun %s windup %s hitstop %s physics %s" % [piercer.global_position, target.global_position, piercer.get("stun_left"), piercer.get("windup_left"), piercer.get("_hit_stop_left"), piercer.is_physics_processing()])
 	var sprite: AnimatedSprite2D = piercer.get("animated_sprite") as AnimatedSprite2D
-	check(sprite.animation == &"move" and sprite.scale.x < 0.0 and is_equal_approx(absf(sprite.scale.x), 0.8), "walks with the authored side sheet, mirrored when heading left: %s %s %s" % [sprite.animation, sprite.scale, piercer.get("heading")])
+	check(sprite.animation == &"charge" and sprite.scale.x < 0.0 and is_equal_approx(absf(sprite.scale.x), 0.8), "charges with the authored side sheet, mirrored when heading left: %s %s %s" % [sprite.animation, sprite.scale, piercer.get("heading")])
 	for member: Node in manager.get("members"):
 		(member as Node2D).global_position = Vector2(152, 56)
+	piercer.call("_set_level", 0)
 	var radius_base: float = float(piercer.call("current_speed")) / float(piercer.get("TURN_RATE"))
 	piercer.set("level", 4)
 	var radius_full: float = float(piercer.call("current_speed")) / float(piercer.get("TURN_RATE"))

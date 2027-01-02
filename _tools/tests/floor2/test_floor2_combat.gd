@@ -146,14 +146,13 @@ func _test_phases(boss: Node2D) -> void:
 		boss.set("current_hp", sample[0])
 		boss.call("_try_switch_boss_phase")
 		_expect(int(boss.get("_boss_phase")) == int(sample[1]), "碎骨 %dHP 阶段%d" % [int(sample[0]), int(sample[1]) + 1])
-	# 血条已统一到共享的 scene/ui/boss_hud.gd（与庞贝同一实现），标题只显示名字 + 数值，
-	# 不再显示阶段名（用户要求）。
+	## 共用血条以长度表示生命，标题仅保留专名。
 	var hud: Node = boss.get_node_or_null("BossHUD")
 	var labels: Array[Node] = hud.find_children("*", "Label", true, false) if hud != null else []
 	var bars: Array[Node] = hud.find_children("*", "ProgressBar", true, false) if hud != null else []
 	var title: Label = labels[0] as Label if not labels.is_empty() else null
 	var bar: ProgressBar = bars[0] as ProgressBar if not bars.is_empty() else null
-	_expect(title != null and title.text.contains("碎骨") and not title.text.contains(" · "),
+	_expect(title != null and title.text == "碎骨",
 		"Boss HUD 只显示名字，不显示阶段名")
 	_expect(bar != null and is_equal_approx(bar.value, 57.0), "Boss HUD 血条更新")
 

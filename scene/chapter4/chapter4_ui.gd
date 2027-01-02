@@ -12,15 +12,12 @@ func _ready() -> void:
 func _show_level_intro() -> void:
 	super._show_level_intro()
 
-## 每次新波沿用前几章淡入后减弱的波次提示。
+## 复用前几章的波次亮起动画。
 func _set_wave_label(_index: int) -> void:
 	_refresh_objective()
-	_wave_label.modulate.a = 0.0
-	var tween: Tween = create_tween()
-	tween.tween_property(_wave_label, "modulate:a", 1.0, 0.3)
-	tween.tween_property(_wave_label, "modulate:a", 0.6, 2.0)
+	_pulse_wave()
 
-## 门控与Boss信息各自留在世界门标记和底部血条，左上角只显示Wave。
+## 左上角只显示波次，夺门与封锁留在门上。
 func _refresh_objective() -> void:
 	if _wave_label == null:
 		return
@@ -35,4 +32,4 @@ func _refresh_objective() -> void:
 		total = 1
 	_wave_label.visible = total > 0
 	var current: int = clampi(battle._current_wave_index + 1, 1, maxi(total, 1))
-	_wave_label.text = "Wave %d / %d" % [current, total]
+	_display_waves(current, total)

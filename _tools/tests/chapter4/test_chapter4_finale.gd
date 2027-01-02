@@ -93,7 +93,7 @@ func _run() -> void:
 	check(not paused and int(room.get_node("UI").get("_game_state")) != 4, "old VICTORY does not replace finale")
 	var door: Node = finale.get("_gate")
 	check(str(door.get("gate_id")) == "Blue5", "actual central Blue5 selected")
-	check(str(door.get("_label").text) == "进入中央蓝门", "central blue-door guide visible")
+	check(bool(door.get("exit_open")) and door.find_children("*", "Label", true, false).is_empty(), "central blue-door guide visible")
 	var members: Array = squad.get("members")
 	var controlled: int = int(squad.get("controlled_index"))
 	var main: Node2D = members[controlled] as Node2D

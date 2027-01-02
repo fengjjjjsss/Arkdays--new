@@ -14,7 +14,7 @@ const SOLID_COLUMN: Dictionary = {"sand": 4, "stone": 5, "steel_floor": 6, "stee
 const GROUND_SPLIT_CELLS: int = 3000 ## 超过此格数的地图把地面瓦片拆成独立子场景（文本文件 < 60 KB）。
 const GROUND_TAIL_CELLS: int = 3600 ## 地面子场景再超过此格数时按行拆出尾段子场景（高难图）。
 const GATE_SOURCE: int = 3 ## floor5_tileset.tres 的门叶预览图集（替代 0 红门、1 蓝门）。
-const PLATFORM_PREVIEW: String = "res://resources/texture/floor5/platform_preview.png" ## 高台编辑器预览贴图（pack_floor5_assets.py 生成）
+const PLATFORM_PREVIEW: String = "res://resources/texture/floor5/platform_preview.png" ## 高台编辑器预览贴图（bake_platform_preview.gd 生成）
 var _baked: int = 0
 var _skipped: int = 0
 

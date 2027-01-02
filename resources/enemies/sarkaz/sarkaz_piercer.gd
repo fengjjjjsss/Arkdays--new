@@ -63,6 +63,17 @@ var lock_left: float = 0.0 ## 当前目标的锁定剩余秒数。
 var _contact_left: Dictionary = {} ## 队员实例 id -> 接触冷却剩余秒数。
 var _zone: int = -1 ## 当前所在的气流缝隙；-1 表示不在缝隙里。
 var _network: RefCounted = null ## 场景折线图，网格寻路仍使用父类的全图网格。
+var _entry: Vector2 = Vector2.INF ## 从风口上游接近，避免逆穿。
+var _launch_cd: float = 0.0
+var _launch_warning: float = 0.0
+var _launch_left: float = 0.0
+var _foot_start: bool = false
+var _pass_cd: float = 10.0
+var _pass_left: float = 0.0
+var _pass_goal: Vector2 = Vector2.ZERO
+var _final_used: bool = false
+var _final_left: float = 0.0
+var _boost_turn: float = 0.0
 var _plan_left: float = 0.0 ## 距下一次更新追击路线的秒数。
 var _wind_goal: Vector2 = Vector2.INF ## 当前准备穿越的风口出口。
 var _wind_left: float = 0.0 ## 当前穿越计划的剩余时间。
@@ -90,6 +101,7 @@ func _ready() -> void:
 	_nav_query.shape = circle
 	_nav_query.collision_mask = 1 | 16
 	_nav_query.exclude = [get_rid()]
+	add_to_group(&"chapter3_hazard")
 	BOSS_DROPS.begin(self)
 	_hud = BossHud.new()
 	add_child(_hud)
@@ -112,6 +124,7 @@ func _physics_process(delta: float) -> void:
 	_update_hit_blink(delta)
 	_sync_elite_outline()
 	_tick_contacts(delta)
+	_tick_race(delta)
 	_refresh_hud()
 	if _hit_stop_left > 0.0:
 		_hit_stop_left -= delta
@@ -140,8 +153,10 @@ func _physics_process(delta: float) -> void:
 		_play(&"idle")
 		_update_tint()
 		return
-	_steer(delta, _steer_point(delta, target.global_position))
-	velocity = heading * current_speed()
+	var goal: Vector2 = _steer_point(delta, target.global_position)
+	if _race_action(delta, goal, target):
+		return
+	velocity = heading * current_speed() * (2.5 if _launch_left > 0.0 else 1.0)
 	move_and_slide()
 	_check_air_current()
 	if level > 0:
@@ -155,6 +170,7 @@ func _physics_process(delta: float) -> void:
 func _die() -> void:
 	if is_dead:
 		return
+	_clear_pass_mark()
 	BOSS_DROPS.settle(self, BOSS_ID)
 	if _hud != null and is_instance_valid(_hud):
 		_hud.stop_low_hp_tween()
@@ -221,7 +237,7 @@ func current_speed() -> float:
 func charge_damage() -> float:
 	return CONTACT_DAMAGE + float(level)
 
-## 优先保持高速追击，前方转不过去才主动找逆风；也可借顺路的风口把速度推到满层。
+## 零至一层先绕路找顺风口。高速追击时，前方转不过去才主动找逆风。
 func _steer_point(delta: float, goal: Vector2) -> Vector2:
 	var currents: Node2D = get_tree().get_first_node_in_group(AIR_GROUP) as Node2D
 	_wind_left -= delta
@@ -229,6 +245,18 @@ func _steer_point(delta: float, goal: Vector2) -> Vector2:
 		_wind_zone = -1
 		_plan_left = 0.0
 	var close: bool = global_position.distance_squared_to(goal) < 72.0 * 72.0
+	if level <= 1 and currents != null:
+		if _wind_zone >= 0 and _entry.is_finite() and global_position.distance_to(_entry) <= 9.0:
+			_entry = Vector2.INF
+			_plan_left = 0.0
+		_plan_left -= delta
+		if _plan_left <= 0.0:
+			_plan_left = PLAN_INTERVAL
+			if _wind_zone < 0:
+				_select_tailwind(currents)
+			_plan_chase(_entry if _entry.is_finite() else (_wind_goal if _wind_zone >= 0 else goal))
+		var waypoint: Vector2 = _entry if _entry.is_finite() else (_wind_goal if _wind_zone >= 0 else goal)
+		return _chase_point(waypoint)
 	if close and level < 3 and _wind_zone >= 0:
 		_wind_zone = -1
 		_plan_left = 0.0
@@ -367,7 +395,7 @@ func _steer(delta: float, point: Vector2) -> void:
 		return
 	var desired: Vector2 = global_position.direction_to(point)
 	var angle: float = heading.angle_to(desired)
-	var step: float = TURN_RATE * delta
+	var step: float = TURN_RATE * delta * (1.6 if _pass_left > 0.6 or _boost_turn > 0.0 else 1.0)
 	heading = heading.rotated(clampf(angle, -step, step)).normalized()
 
 ## ===== 气流与控制 =====
@@ -400,6 +428,13 @@ func _set_level(value: int) -> void:
 	var clamped: int = clampi(value, 0, MAX_LEVEL)
 	if clamped == level:
 		return
+	if clamped > level and _final_left > 0.0:
+		_boost_turn = 0.5
+	_launch_left = 0.0
+	_launch_warning = 0.0
+	if clamped < 2:
+		_pass_left = 0.0
+		_clear_pass_mark()
 	level = clamped
 	_plan_left = 0.0
 	_wind_zone = -1
@@ -486,6 +521,7 @@ func strike_actor(actor: Player) -> void:
 	var hit_level: int = level
 	var damage: float = charge_damage()
 	var stun: float = float(hit_level + 1)
+	_show_release(heading, true, Vector2.INF, 0.0, COMBAT_FEEDBACK.Weapon.CONTACT)
 	actor.receive_attack(boss_aura_damage(damage, &"direct"), &"melee", self)
 	if actor.status != null:
 		actor.status.apply_stun(stun)
@@ -521,6 +557,7 @@ func crash_wall() -> void:
 func crash_platform(platform: TacticalPlatform) -> void:
 	var hit_level: int = level
 	if hit_level >= MAX_LEVEL and not platform.destroyed:
+		_show_release(heading, true, Vector2.INF, 0.0, COMBAT_FEEDBACK.Weapon.CONTACT)
 		var occupant: Object = platform.occupant.get_ref() if platform.occupant != null else null
 		if occupant is Player:
 			var rider: Player = occupant as Player
@@ -555,6 +592,7 @@ func _check_contact() -> void:
 		if float(_contact_left.get(actor.get_instance_id(), 0.0)) > 0.0:
 			continue
 		_contact_left[actor.get_instance_id()] = CONTACT_COOLDOWN
+		_show_release(global_position.direction_to(actor.global_position), true, Vector2.INF, 0.0, COMBAT_FEEDBACK.Weapon.CONTACT)
 		actor.receive_attack(boss_aura_damage(CONTACT_DAMAGE, &"direct"), &"melee", self)
 
 ## 推进接触冷却。
@@ -570,10 +608,10 @@ func _tick_contacts(delta: float) -> void:
 
 ## 按状态选动作、朝向与发光，两层以上加速时留下残影。
 func _update_visuals(delta: float) -> void:
-	_play(&"charge" if level > 0 else &"move")
+	_play(&"charge" if level > 0 or _launch_left > 0.0 else &"move")
 	_face(heading)
 	_update_tint()
-	if level < 2:
+	if level < 2 and _launch_left <= 0.0:
 		return
 	_trail_left -= delta
 	if _trail_left <= 0.0:
@@ -637,3 +675,123 @@ func _refresh_hud() -> void:
 		return
 	_hud_hp = current_hp
 	_hud.refresh()
+
+## ===== 抢跑、超车与最后一圈 =====
+
+## 比较全部风口的上游入口，直入优先。即使都在背面，也用路网绕到入口侧。
+func _select_tailwind(currents: Node2D) -> void:
+	_entry = Vector2.INF
+	var zones: Array = currents.get("zones")
+	var best: float = INF
+	for index: int in range(zones.size()):
+		var flow: Vector2 = currents.call("flow", index)
+		if flow == Vector2.ZERO:
+			continue
+		var gap: Rect2 = zones[index]["rect"]
+		var center: Vector2 = currents.to_global(gap.get_center())
+		var entry: Vector2 = center - flow * (absf(gap.size.dot(flow)) * 0.5 + 16.0)
+		var direct: bool = index != _zone and global_position.direction_to(center).dot(flow) > 0.85 and _ground_segment_clear(global_position, center)
+		var approach: Vector2 = center if direct else entry
+		var cost: float = global_position.distance_to(approach) + (0.0 if direct else entry.distance_to(center))
+		if not _ground_segment_clear(global_position, approach):
+			cost += 80.0
+		cost += (1.0 - heading.dot(global_position.direction_to(approach))) * 18.0
+		if cost < best:
+			best = cost
+			_wind_zone = index
+			_wind_goal = center
+			_wind_flow = flow
+			_wind_left = 6.0
+			_entry = Vector2.INF if direct else entry
+
+## 真实时间计最后一圈，冷却时钟在此期间走双倍。
+func _tick_race(delta: float) -> void:
+	if not _final_used and current_hp <= float(max_hp) * 0.4:
+		_final_used = true
+		_final_left = 20.0
+		PixelFx.shockwave(self, global_position, 52.0)
+	var elapsed: float = delta + minf(delta, _final_left)
+	_final_left = maxf(0.0, _final_left - delta)
+	_launch_cd -= elapsed if not _foot_start else delta
+	_pass_cd -= elapsed
+	_launch_left = maxf(0.0, _launch_left - delta)
+	_boost_turn = maxf(0.0, _boost_turn - delta)
+	_pass_left = maxf(0.0, _pass_left - delta)
+	if _pass_left <= 0.6:
+		_clear_pass_mark()
+	queue_redraw()
+
+## 抢跑只改变奔跑速度，不凭空增加撞击层。无气流时蓄势才给保底一层。
+func _race_action(delta: float, goal: Vector2, target: Player) -> bool:
+	if level == 0 and _launch_cd <= 0.0 and _launch_warning <= 0.0:
+		_foot_start = _wind_zone < 0
+		_launch_cd = 6.0 if _foot_start else 8.0
+		_launch_warning = 0.45
+	if _launch_warning > 0.0:
+		velocity = Vector2.ZERO
+		_play(&"windup")
+		_steer(delta, goal)
+		_face(heading)
+		_launch_warning = maxf(0.0, _launch_warning - delta)
+		if _launch_warning <= 0.0:
+			SPARKS.burst(get_parent(), global_position, -heading)
+			if _foot_start and _wind_zone < 0:
+				_set_level(1)
+			elif _wind_zone >= 0:
+				_launch_left = 1.5
+		return true
+	if level >= 2 and _pass_cd <= 0.0:
+		_pass_cd = 10.0
+		_pass_left = 1.4
+		_pass_goal = target.global_position + target.velocity * 0.5
+		set_meta(&"battle_mark_id", target.get_instance_id())
+		add_to_group(&"battle_warning")
+		SPARKS.burst(get_parent(), global_position, -heading)
+	if _pass_left > 0.6:
+		_steer(delta, _pass_goal)
+	elif _pass_left <= 0.0:
+		if level == 0 and _wind_zone >= 0 and global_position.distance_to(goal) > 0.5:
+			heading = global_position.direction_to(goal)
+		else:
+			_steer(delta, goal)
+	return false
+
+## 抢跑画逐渐闭合的起跑圈，超车显示预判点，锁向后箭头只沿实际朝向。
+func _draw() -> void:
+	if is_dead:
+		return
+	if _final_left > 0.0:
+		draw_arc(Vector2.ZERO, 15.0, -PI / 2.0, TAU * _final_left / 20.0 - PI / 2.0, 30, Color.ORANGE_RED, 2.0)
+	if _launch_warning > 0.0:
+		draw_arc(Vector2.ZERO, 13.0 + 24.0 * _launch_warning, 0, TAU, 24, Color.GOLD, 2.0)
+	if _launch_warning > 0.0 or _pass_left > 0.0:
+		var end: Vector2 = to_local(_pass_goal) if _pass_left > 0.6 else heading * 48.0
+		var tint: Color = Color.ORANGE_RED if _pass_left > 0.0 else Color.GOLD
+		draw_dashed_line(Vector2.ZERO, end, tint, 2.0, 6.0)
+		for side: float in [-0.55, 0.55]:
+			draw_line(end, end - end.normalized().rotated(side) * 9.0, tint, 2.0)
+
+## 进入锁向段后不再点名，碰撞和控制降层也会撤销点名。
+func _clear_pass_mark() -> void:
+	if is_in_group(&"battle_warning"):
+		remove_from_group(&"battle_warning")
+		remove_meta(&"battle_mark_id")
+
+## 把双方的相对运动投影到短时冲刺线上，避免只看预测终点漏掉高速穿越。
+func ai_danger_at(point: Vector2, motion: Vector2, horizon: float) -> float:
+	if is_dead or stun_left > 0.0 or windup_left > 0.0 or (level == 0 and _launch_left <= 0.0 and _launch_warning <= 0.0):
+		return 0.0
+	var wait: float = _launch_warning
+	if wait > horizon:
+		return 0.0
+	var approach: Vector2 = global_position.direction_to(_pass_goal) if _pass_left > 0.6 else heading
+	var pace: float = current_speed() * (2.5 if level == 0 and not _foot_start else 1.0)
+	var relative: Vector2 = approach * pace - motion
+	var offset: Vector2 = point + motion * wait - global_position
+	var impact: float = clampf(offset.dot(relative) / maxf(0.01, relative.length_squared()), 0.0, minf(0.8, horizon - wait))
+	return 4.0 if (offset - relative * impact).length() <= _collision_radius() + HIT_REACH else 0.0
+
+## 优先横向躲开冲刺。
+func ai_escape_direction(point: Vector2) -> Vector2:
+	var side: Vector2 = heading.orthogonal()
+	return side if (point - global_position).dot(side) >= 0.0 else -side

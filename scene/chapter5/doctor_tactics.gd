@@ -292,6 +292,7 @@ func pick_slots_report(plan: Dictionary, ledger: DoctorLedger, saving_price: int
 				continue
 			var value: float = float(match_count) * 2.0 + float(quota) * 0.6 - float(price) / 25.0 - (1.5 if used_definitions.has(definition_id) else 0.0)
 			if profile != null:
+				value += float(profile.counter_weights.get(definition_id, 0.0))
 				value += profile.role_bonus(ledger.roster.definition(definition_id).get("roles", []) as Array, ledger.roster.roster(definition_id).size())
 			if float(price) > cost_left / float(count - round_index) + 0.0001:
 				value -= 3.0 ## 多队计划按剩余队数分摊费用，避免一队吃光预算让另一翼落空。

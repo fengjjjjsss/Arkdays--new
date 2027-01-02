@@ -1,5 +1,8 @@
 ## ===== 黑蓑一次性四向突刺幻影 =====
 extends Node2D
+var hold: bool = false ## 真假虚实由本体统一放行。
+var damage_override: float = -1.0
+var wait_left: float = 0.0
 var boss: Enemy = null
 var finished: bool = false
 var _direction: Vector2 = Vector2.ZERO
@@ -40,6 +43,12 @@ func _physics_process(delta: float) -> void:
 		if _fade_age >= 0.8:
 			queue_free()
 		return
+	if hold or wait_left > 0.0:
+		_sprite.pause()
+		wait_left = maxf(0.0, wait_left - delta)
+		return
+	if not _sprite.is_playing():
+		_sprite.play()
 	_age += delta
 	if boss.is_attack_suppressed():
 		finished = true
@@ -51,7 +60,7 @@ func _physics_process(delta: float) -> void:
 		var clear: float = float(boss.call("_clear_distance", previous, _direction, step))
 		global_position += _direction * clear
 		_remaining = maxf(0.0, _remaining - clear)
-		boss.call("_sweep_targets", previous, global_position, float(boss.get("thrust_width")), float(boss.get("thrust_damage")), _hits)
+		boss.call("_sweep_targets", previous, global_position, float(boss.get("thrust_width")), damage_override if damage_override >= 0.0 else float(boss.get("thrust_damage")), _hits)
 		_dash_fx_left -= delta
 		if clear > 0.1 and _dash_fx_left <= 0.0:
 			var trail: Node2D = preload("res://scene/chapter4/chapter4_slash_fx.gd").spawn_thrust(boss, _direction, minf(64.0, _remaining + clear))
@@ -64,3 +73,11 @@ func _physics_process(delta: float) -> void:
 		finished = true
 		_fade_age = 0.0
 		_sprite.play(StringName("down_" + _suffix))
+
+## 与本体共享命中集合，中心交叉也只结算一次。
+func mirror(shared_hits: Dictionary) -> void:
+	hold = true
+	_hits = shared_hits
+	_sprite.modulate = Color.WHITE
+	_sprite.frame = 1
+	_sprite.pause()

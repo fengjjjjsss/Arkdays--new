@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal resume_requested ## 玩家选择继续（按钮或 Esc），由宿主决定如何恢复。
 
+var _dim: ColorRect = null
 var _paper: PanelContainer = null ## 菜单外层的作战简报纸面
 var _menu: VBoxContainer = null
 var _settings: PanelContainer = null
@@ -14,12 +15,14 @@ func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.62)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.color = Color(0.0, 0.0, 0.0, 0.62)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_dim)
+	_dim.hidden.connect(_on_dim_hidden)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	_paper = PanelContainer.new()
 	_paper.name = "PausePaper"
@@ -53,14 +56,21 @@ func _ready() -> void:
 	_settings.connect("closed", _on_settings_closed)
 
 
+## 淡出结束后收起整层，重入时旧补间已取消。
+func _on_dim_hidden() -> void:
+	visible = false
+
+
+## 逻辑暂停状态与退出动画分离。
 func is_open() -> bool:
-	return visible
+	return visible and MenuStyle.Motion.active(_dim)
 
 
 ## 打开菜单并暂停整棵树。
 func open() -> void:
 	visible = true
-	_paper.show()
+	MenuStyle.Motion.enter(_dim)
+	MenuStyle.Motion.enter(_paper)
 	_settings.hide()
 	get_tree().paused = true
 	MenuStyle.focus_later((_menu.get_node("Pause_继续游戏") as Button))
@@ -68,8 +78,9 @@ func open() -> void:
 
 ## 关闭菜单并解除暂停。
 func close() -> void:
-	visible = false
-	_settings.hide()
+	MenuStyle.Motion.leave(_dim)
+	MenuStyle.Motion.leave(_paper)
+	MenuStyle.Motion.leave(_settings)
 	get_tree().paused = false
 
 
@@ -78,13 +89,13 @@ func _request_resume() -> void:
 
 
 func _open_settings() -> void:
-	_paper.hide()
-	_settings.show()
+	MenuStyle.Motion.leave(_paper)
+	MenuStyle.Motion.enter(_settings)
 	_settings.call("focus_first")
 
 
 func _on_settings_closed() -> void:
-	_paper.show()
+	MenuStyle.Motion.enter(_paper)
 	MenuStyle.focus_later((_menu.get_node("Pause_设置") as Button))
 
 
@@ -95,6 +106,6 @@ func _return_to_title() -> void:
 
 ## 菜单打开时 Esc = 继续（设置面板打开时由设置面板先处理 Esc）。
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and not _settings.visible and event.is_action_pressed("ui_cancel"):
+	if is_open() and not MenuStyle.Motion.active(_settings) and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		resume_requested.emit()

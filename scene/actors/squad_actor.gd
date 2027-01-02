@@ -208,7 +208,10 @@ func _physics_process(delta: float) -> void:
 		elif shoot_input != Vector2.ZERO:
 			_try_shoot(shoot_input)
 		_update_facing(move_input, shoot_input)
-		_update_visual_facing(delta, facing_suffix, is_controlled)
+		## 射击瞬间按真实弹道转身，短点射也能完整露出起手；移动输入不改弹向。
+		var firing: bool = _w_recoil_left > W_RECOIL_SECONDS * 0.45
+		var pose_facing: StringName = _vector_to_facing_suffix(_w_recoil_dir) if firing else facing_suffix
+		_update_visual_facing(delta, pose_facing, is_controlled or firing)
 		_update_animation()
 		_update_body_breath(delta, velocity.length_squared() < 1.0)
 		_update_armed_effect()
@@ -237,7 +240,7 @@ func _physics_process(delta: float) -> void:
 		_sync_pose(StringName("%s_%s" % [prefix, visual_facing]), progress)
 		_update_body_breath(delta, not dodging and _attack_elapsed < 0.0 and velocity.length_squared() < 1.0)
 
-## 原地以1.0秒周期轻微伸缩呼吸，锁定脚底；移动/挥刀/翻滚/倒地恢复基础大小。
+## 待机呼吸与出刀共用脚锚，前摇蓄势、刀锋通过时前倾，收招回到站姿。
 func _update_body_breath(delta: float, idle: bool) -> void:
 	if role_id == "w":
 		body_sprite.scale = Vector2.ONE * (23.4 / 64.0)
@@ -248,8 +251,16 @@ func _update_body_breath(delta: float, idle: bool) -> void:
 	_idle_clock = fmod(_idle_clock + delta, 1.0) if idle else 0.0
 	var breath: float = 1.0 + sin(_idle_clock * TAU / 1.0) * 0.035 if idle else 1.0
 	var base_scale: float = kingslayer_visual_scale * (23.4 / 64.0)
+	var lean: float = 0.0
+	if _attack_elapsed >= 0.0 and not is_downed and dodge_time_left <= 0.0:
+		var strike: float = THRUST_HIT if attack_override == AttackOverride.THRUST else 0.14
+		var load_weight: float = sin(PI * clampf(_attack_elapsed / strike, 0.0, 1.0))
+		var follow: float = smoothstep(strike * 0.45, strike, _attack_elapsed) * (1.0 - smoothstep(strike, 0.32, _attack_elapsed))
+		lean = _attack_dir.x * (0.072 * follow - 0.036 * load_weight)
+		breath -= 0.036 * load_weight
 	body_sprite.scale = Vector2(base_scale, base_scale * breath)
-	body_sprite.position = Vector2(0.0, 11.0 - 32.0 * body_sprite.scale.y)
+	body_sprite.rotation = lean
+	body_sprite.position = Vector2(0.0, 11.0) - Vector2(0.0, 32.0 * body_sprite.scale.y).rotated(lean)
 
 ## 主控空格／E翻滚：朝当前移动方向叠加在移速上，无移动输入时朝当前面向。
 func request_manual_dodge() -> bool:
@@ -396,6 +407,7 @@ func _begin_attack(direction: Vector2) -> void:
 func _resolve_slash() -> void:
 	if not is_controlled and not ai_allow_melee:
 		return
+	## 队员按持械动画画完整刀光，命中只触发目标自身反馈。
 	for node: Node in get_tree().get_nodes_in_group(&"enemy"):
 		var enemy: Enemy = node as Enemy
 		if enemy == null or enemy.is_dead or not can_attack_enemy(enemy) or _slash_skips_enemy(enemy):
@@ -458,6 +470,12 @@ func _has_line_to(point: Vector2) -> bool:
 	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, point, 1)
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
+## 翻滚可打断挥刀，两者都保留进入动作前的步相。
+func _is_blade_pose(animation: StringName) -> bool:
+	var key: String = str(animation)
+	return key.begins_with("attack_") or key.begins_with("dodge_") or key.begins_with("sprint_dodge_")
+
+
 ## 手动设置一次性动画帧，移动循环交给AnimatedSprite2D。
 func _sync_pose(animation: StringName, progress: float) -> void:
 	if body_sprite.sprite_frames == null or not body_sprite.sprite_frames.has_animation(animation):
@@ -465,14 +483,14 @@ func _sync_pose(animation: StringName, progress: float) -> void:
 	if body_sprite.animation != animation:
 		var previous_locomotion: bool = _is_locomotion_animation(body_sprite.animation)
 		var next_locomotion: bool = _is_locomotion_animation(animation)
-		var returning_from_attack: bool = str(body_sprite.animation).begins_with("attack_")
+		var returning_from_action: bool = _is_blade_pose(body_sprite.animation)
 		if previous_locomotion:
 			var previous_count: int = body_sprite.sprite_frames.get_frame_count(body_sprite.animation)
 			_saved_walk_phase = (float(body_sprite.frame) + body_sprite.frame_progress) / maxf(float(previous_count), 1.0)
-		elif str(animation).begins_with("attack_"):
+		elif _is_blade_pose(animation) and not returning_from_action:
 			_saved_walk_phase = 0.0
 		body_sprite.play(animation)
-		if progress < 0.0 and next_locomotion and (previous_locomotion or returning_from_attack):
+		if progress < 0.0 and next_locomotion and (previous_locomotion or returning_from_action):
 			var count: int = body_sprite.sprite_frames.get_frame_count(animation)
 			var cursor: float = _saved_walk_phase * float(count)
 			body_sprite.set_frame_and_progress(mini(int(cursor), count - 1), fmod(cursor, 1.0))
@@ -637,6 +655,7 @@ func _apply_resolved_party_damage(amount: float, damage_kind: StringName) -> voi
 	var overflow: float = _absorb_damage_with_shields(amount)
 	var broke_shield: bool = had_shield and shield_cells <= 0.0
 	if overflow <= 0.0 or (had_shield and has_guardian()):
+		_show_party_hit(true, broke_shield, damage_kind)
 		PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, 0.0, true)
 		_start_invincibility()
 		return
@@ -646,9 +665,12 @@ func _apply_resolved_party_damage(amount: float, damage_kind: StringName) -> voi
 	PermanentUnlocks.on_party_damaged(self, damage_kind, broke_shield, overflow, current_hp > 0.0)
 	hp_changed.emit(current_hp)
 	if current_hp <= 0:
-		if not _begin_last_stand():
+		var standing: bool = _begin_last_stand()
+		_show_party_hit(false, broke_shield, damage_kind, not standing)
+		if not standing:
 			force_down()
 	else:
+		_show_party_hit(false, broke_shield, damage_kind)
 		_start_invincibility()
 
 ## 荆棘按原始攻击严格小于防御判断，II才覆盖法术；反伤只归真实攻击者。
@@ -709,7 +731,9 @@ func force_down() -> void:
 	if is_downed:
 		return
 	if role_id == "w":
-		_w_leave_platform() ## 揭瓦：倒地释放高台占位
+		## 揭瓦倒地时同时清除高台占位和射击后坐。
+		_w_recoil_left = 0.0
+		_w_leave_platform()
 	_clear_centurion_control()
 	_reset_blade_effects()
 	last_stand_left = 0.0
@@ -870,14 +894,22 @@ func get_attack_damage() -> float:
 func get_defense_scale() -> float:
 	return 1.0
 
-## 起手收短并从身后伸向前方，视觉与命中读取同一月牙轮廓。
-func get_thrust_blade_polygon(elapsed: float, inner_ratio: float = 0.88, outer_ratio: float = 1.0, half_angle: float = 50.0) -> PackedVector2Array:
+## 贴图和逐段命中共用后移量、伸展长度、半宽，收招不再扩大命中区。
+func thrust_dimensions(elapsed: float) -> Vector3:
 	var progress: float = clampf((elapsed - THRUST_START) / (THRUST_HIT - THRUST_START), 0.0, 1.0)
 	var extension: float = 1.0 - pow(1.0 - progress, 2.0)
-	var base: float = sprint_range if sprint_time_left > 0.0 else melee_range
 	var length: float = lerpf(18.0, get_attack_radius(), extension)
 	var advance: float = lerpf(-24.0, 0.0, extension)
 	var width: float = 16.0 if sprint_time_left > 0.0 else 12.0
+	return Vector3(advance, length, width)
+
+## 保留原有的刀锋扫掠判定，采样精度与画面帧数独立。
+func get_thrust_blade_polygon(elapsed: float, inner_ratio: float = 0.88, outer_ratio: float = 1.0, half_angle: float = 50.0) -> PackedVector2Array:
+	var dimensions: Vector3 = thrust_dimensions(elapsed)
+	var advance: float = dimensions.x
+	var length: float = dimensions.y
+	var width: float = dimensions.z
+	var base: float = sprint_range if sprint_time_left > 0.0 else melee_range
 	var stretch: Vector2 = Vector2(length / (base * (1.0 - cos(deg_to_rad(50.0)))), width / (base * sin(deg_to_rad(50.0))))
 	var shift: Vector2 = Vector2(advance - base * cos(deg_to_rad(50.0)) * stretch.x, 0.0)
 	var points: PackedVector2Array = PackedVector2Array()

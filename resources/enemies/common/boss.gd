@@ -429,6 +429,7 @@ func _emit_bullet_chain_round() -> void:
 	if is_dead or scene == null or scene.is_queued_for_deletion():
 		_burst_shots_left = 0
 		return
+	_show_release(_burst_direction)
 	for angle: float in BURST_ANGLES_DEG:
 		var bullet: BossBullet = BOSS_BULLET_SCENE.instantiate() as BossBullet
 		bullet.hostile_source_ref = weakref(self)
@@ -450,9 +451,9 @@ func _play_head_dip() -> void:
 	var sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	if sprite == null:
 		return
-	var tween: Tween = create_tween()
-	tween.tween_property(sprite, "scale", _body_rest_scale * Vector2(1.0, 0.85), 0.08)
-	tween.tween_property(sprite, "scale", _body_rest_scale, 0.12)
+	var tween: Tween = create_tween().set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(sprite, "scale", _body_rest_scale * Vector2(1.0, 0.85), 0.08).set_ease(Tween.EASE_IN)
+	tween.tween_property(sprite, "scale", _body_rest_scale, 0.12).set_ease(Tween.EASE_OUT)
 
 
 ## =============================================================================

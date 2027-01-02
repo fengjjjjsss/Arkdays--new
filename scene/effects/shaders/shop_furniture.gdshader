@@ -15,11 +15,8 @@
 //   数学上不可能跨区；合成图谱（region 之外全洋红）实测 0 漏色。
 //
 // 像素化三步（全部在 GPU 上逐像素算，不生成替代位图、不改任何原始 PNG）：
-//   1. 网格：以世界坐标锚定的方格（默认 1 世界单位 = 1 美术像素，与 PixelFxLayer
-//      的“1 纹素 = 1 世界像素”同一口径），每格只输出一个颜色，和瓦片/角色同栅格。
-//   2. 采样：颜色取「格心的单点最近邻」——原图是 13~35 倍分辨率的高清渲染，暗描边
-//      只有 1~3 个源纹素宽，一旦做足迹平均就会被抹平（实测 pixel_size 1.0 下 4×4 平均
-//      的暗线与对比全部糊掉），单点最近邻才是「像素化但保形」的那一档。
+//   1. 网格锚定世界坐标。商人、柜台和货架每格 1 世界单位，存钱罐每格 0.5。
+//   2. 柜台与货架取格心最近邻，商人盔甲与罐身混入格内覆盖色，抑制碎高光。
 //      alpha 则用整格足迹的 N×N 覆盖率（默认 4×4），轮廓不会抖成锯齿；覆盖率累积同时
 //      按源 alpha 加权取色，格心若落在透明区就退回这个加权色 —— 透明像素常带渗色 RGB，
 //      不加权平均会把轮廓拖亮或拖黑。
@@ -42,8 +39,11 @@ uniform vec4 draw_rect = vec4(0.0, 0.0, 1.0, 1.0); // _draw() 里的本地绘制
 
 // ---- 像素化参数 ----
 uniform float pixel_size = 1.0;      // 一个美术像素 = 多少世界单位（1.0 = 世界像素栅格）
-uniform int sample_taps = 4;         // 每格足迹 N×N 个点只用于算 alpha 覆盖率（最大 4）
+uniform int sample_taps = 4;         // 每格足迹 N×N 个点计算覆盖率与加权色（最大 4）
 uniform float alpha_cutoff = 0.5;    // 覆盖率阈值：>= 实心，< 全透明（硬边 alpha）
+uniform bool armor = false; // 大鲍勃的重甲保留成片的亮暗面。
+uniform bool bank_coin = false; // 只给罐顶的硬币上色，保留投币槽和外壳的钢色。
+uniform bool field_ink = false; // 新事件图集在缩小时保留少量格内色彩，避免小灯和工具边缘断开。
 uniform bool concealed_cloak = false; // 交换商：复用术士兜帽，深色布料与完全遮面的阴影。
 uniform int palette_size = 28;       // 参与吸附的色板条目数（<= 28）
 
@@ -130,7 +130,8 @@ void fragment() {
 	vec2 tap_step = footprint / float(taps);
 	// 颜色锚点：格心的单点最近邻（内缩半纹素，保证落在 region 内）
 	vec2 center_texel = clamp(cell_texel, region_min + 0.5, region_min + region_span - 0.5);
-	vec4 center_sample = texture(source_tex, center_texel / atlas_size);
+	// 缩小后的格心恰好落在整数纹素时，避免归一化往返让同一列左右跳动。
+	vec4 center_sample = texelFetch(source_tex, ivec2(center_texel + 0.0005), 0);
 	vec4 accum = vec4(0.0);
 	for (int i = 0; i < 16; i++) {
 		if (i >= taps * taps) {
@@ -140,7 +141,7 @@ void fragment() {
 		// 内缩半纹素：nearest 取到的纹素一定落在 region 内，绝不读邻区
 		vec2 sample_texel = clamp(cell_texel + offset * tap_step,
 			region_min + 0.5, region_min + region_span - 0.5);
-		vec4 sample_color = texture(source_tex, sample_texel / atlas_size);
+		vec4 sample_color = texelFetch(source_tex, ivec2(sample_texel + 0.0005), 0);
 		accum.rgb += sample_color.rgb * sample_color.a;
 		accum.a += sample_color.a;
 	}
@@ -155,11 +156,16 @@ void fragment() {
 	float visible = step(alpha_cutoff, average.a) * step(0.5, v_modulate.a);
 	if (concealed_cloak) {
 		// 原帧的杖饰与右侧角不属于商人，裁掉它们，只保留已有兜帽与披风。
-		if (center_texel.x < 52.0 && center_texel.y < 101.0) {
+		float hood_edge = clamp(80.0 + (center_texel.y - 44.0) * 0.32, 80.0, 85.0);
+		if ((center_texel.x < 52.0 && center_texel.y < 101.0) || (center_texel.x > hood_edge && center_texel.y < 62.0)) {
 			visible = 0.0;
 		}
 		float shade = dot(rgb, vec3(0.299, 0.587, 0.114));
-		rgb = shade > 0.48 ? PALETTE[3] : (shade > 0.25 ? PALETTE[2] : PALETTE[1]);
+		rgb = shade > 0.48 ? PALETTE[4] : (shade > 0.25 ? PALETTE[3] : (shade > 0.12 ? PALETTE[2] : PALETTE[1]));
+		// 左侧营灯照亮兜帽和衣褶，脸部仍完全遮住。
+		if (center_texel.x < 67.0 && shade > 0.32) {
+			rgb = shade > 0.55 ? PALETTE[17] : PALETTE[7];
+		}
 		// 顺着原兜帽斜向椭圆开口遮脸，保留完整右帽缘和布褶。
 		vec2 hood = center_texel - vec2(73.0, 60.0);
 		hood.x -= hood.y * 0.13;
@@ -169,7 +175,25 @@ void fragment() {
 		}
 	}
 	if (visible > 0.5) {
-		rgb = snap_to_palette(rgb);
+		if (field_ink) {
+			vec3 ink = mix(rgb, average.rgb, 0.38);
+			rgb = mix(snap_to_palette(ink), ink, 0.44);
+		} else {
+			// 压低盔甲上的单点反光，保留格心少量描线后再吸回同一套色板。
+			if (armor) {
+				rgb = mix(rgb, average.rgb, 0.65);
+			} else if (grid < 1.0 && !concealed_cloak) {
+				rgb = mix(rgb, average.rgb, 0.38);
+			}
+			if (bank_coin) {
+				// 坐标相对存钱罐裁区。币缘下沿与投币口平行，深色轮廓不染色。
+				vec2 coin = center_texel - region_min - vec2(375.0, 0.0);
+				if (coin.x > 0.0 && coin.x < 193.0 && coin.y < 115.0 + coin.x * 0.31 && rgb.g > 0.30) {
+					rgb = vec3(rgb.g * 1.45, rgb.g * 1.12, rgb.g * 0.36);
+				}
+			}
+			rgb = snap_to_palette(rgb);
+		}
 	} else {
 		rgb = vec3(0.0);
 	}

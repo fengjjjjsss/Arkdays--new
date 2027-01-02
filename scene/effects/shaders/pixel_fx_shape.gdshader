@@ -14,6 +14,8 @@ render_mode blend_mix, unshaded;
 uniform int mode = 0;
 uniform float radius = 16.0;
 uniform float progress = 0.0;
+// 只让噪声按帧跳变，保留连续的半径、亮度与抬升。
+uniform float detail_progress = 0.0;
 uniform float grow = 0.25;
 uniform sampler2D ramp : filter_nearest, repeat_disable;
 uniform float noise_scale = 5.0;
@@ -76,7 +78,7 @@ void fragment() {
 	if (mode == 0) {
 		float r = max(radius * expand(t), 1.0);
 		vec2 q = p + vec2(0.0, rise * radius * t);
-		float n = fbm(q / max(noise_scale, 0.5) + vec2(seed, seed * 1.7) + vec2(0.0, t * noise_speed));
+		float n = fbm(q / max(noise_scale, 0.5) + vec2(seed, seed * 1.7) + vec2(0.0, detail_progress * noise_speed));
 		heat = (1.0 - length(q) / r) * 1.35 + (n - 0.5) * noise_amount;
 		heat *= pow(1.0 - t, cool_power);
 		// 后段由噪声镂空，火团碎成烟块而不是整体缩小
@@ -86,7 +88,7 @@ void fragment() {
 		float angle = atan(p.y, p.x);
 		float star = pow(abs(cos(angle * float(spikes) * 0.5)), 5.0);
 		float r = max(radius * (0.3 + 0.7 * star) * expand(t), 1.0);
-		float flicker = value_noise(vec2(angle * 3.0, t * 9.0 + seed)) * 0.25;
+		float flicker = value_noise(vec2(angle * 3.0, detail_progress * 9.0 + seed)) * 0.25;
 		heat = ((1.0 - length(p) / r) * 1.25 + flicker) * pow(1.0 - t, cool_power);
 		// 菱形实芯（L1 距离），源石结晶的硬朗轮廓
 		float core_size = max(radius * 0.42 * (1.0 - t), 0.5);
@@ -96,7 +98,7 @@ void fragment() {
 		float r = radius * (1.0 - pow(1.0 - t, ring_power));
 		float w = max(ring_width * (1.0 - t * 0.6), 0.75);
 		float around = atan(p.y, p.x) * max(radius, 4.0) * 0.25 / max(noise_scale, 0.5);
-		float n = fbm(vec2(around + seed, t * noise_speed + seed));
+		float n = fbm(vec2(around + seed, detail_progress * noise_speed + seed));
 		// 冷却按 cool_power 曲线：值越大环越晚变暗（台波需要扩到最后一刻仍清晰可读）
 		heat = (1.0 - abs(length(p) - r) / w) * (1.0 - pow(t, cool_power) * 0.85) + (n - 0.5) * noise_amount;
 	} else if (mode == 3) {
@@ -109,7 +111,7 @@ void fragment() {
 		if (along > 0.0) {
 			// 刃中段最厚、两端收尖；外缘略亮，像向前推出的刀压
 			float w = max(ring_width * pow(along, 0.7) * (1.0 - t * 0.5), 0.5);
-			float n = fbm(vec2(angle * 5.0 + seed, t * noise_speed + seed));
+			float n = fbm(vec2(angle * 5.0 + seed, detail_progress * noise_speed + seed));
 			float edge = length(p) - r;
 			heat = (1.0 - abs(edge) / w + clamp(edge / w, 0.0, 0.4)) * (1.0 - t * 0.75) + (n - 0.5) * noise_amount;
 		}
@@ -196,7 +198,7 @@ void fragment() {
 		float along = p.x / max(length_px, 1.0);
 		float n = fbm(vec2(p.x / max(noise_scale, 0.5) - clock * noise_speed, seed));
 		float w = radius * (0.55 + 0.45 * n) * (1.0 - pow(t, 3.0));
-		float taper = smoothstep(0.0, 0.05, along) * smoothstep(1.0, 0.95, along);
+		float taper = smoothstep(0.0, 0.05, along) * (1.0 - smoothstep(0.95, 1.0, along));
 		heat = (1.0 - abs(p.y) / max(w * taper, 0.5)) * 1.3;
 		if (along < 0.0 || along > 1.0) {
 			heat = 0.0;

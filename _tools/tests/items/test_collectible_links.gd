@@ -520,7 +520,7 @@ func _protocol() -> void:
 	room.add_child(partial)
 	for index: int in range(3):
 		partial.call("accept_support", 100 + index)
-	_check(is_equal_approx(float(partial.get("support_progress")), 2.25) and str(partial.call("progress_text")) == "2.25/10", "fractional progress shown per arriving support")
+	_check(is_equal_approx(float(partial.get("support_progress")), 2.25) and is_equal_approx(float(partial.call("control_ratio")), 0.225), "fractional progress shown per arriving support")
 	_check(not bool(partial.call("accept_support", 100)) and is_equal_approx(float(partial.get("support_progress")), 2.25), "same soldier never counts twice")
 	partial.set("captured", true)
 	partial.call("advance_recapture", 10.0, true, false)

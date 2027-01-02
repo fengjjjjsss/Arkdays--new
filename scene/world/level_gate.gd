@@ -101,6 +101,8 @@ func _ready() -> void:
 	var scene_root: Node = get_parent()
 	var spawner: Node = null
 	if scene_root != null:
+		if name == &"LevelGate":
+			scene_root.ready.connect(preload("res://scene/world/ground_finish.gd").install.bind(scene_root), CONNECT_ONE_SHOT)
 		spawner = scene_root.get_node_or_null("WaveSpawner")
 	if spawner != null and spawner.has_signal("all_waves_cleared"):
 		spawner.all_waves_cleared.connect(_on_all_waves_cleared)
@@ -320,14 +322,7 @@ func _refresh_boss_title() -> void:
 		return
 	var label: Label = get_node_or_null("RouteTitle") as Label
 	if label == null:
-		label = Label.new()
-		label.name = "RouteTitle"
-		label.position = Vector2(-48,22)
-		label.size = Vector2(96,36)
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font",preload("res://resources/font/IPix.ttf"))
-		label.add_theme_font_size_override("font_size",10)
+		label = presentation.route_label()
 		add_child(label)
 	label.text = title
 	label.show()

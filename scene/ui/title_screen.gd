@@ -581,8 +581,8 @@ func _open_slots() -> void:
 	_return_focus = _menu_buttons[2]
 	_set_main_active(false)
 	_rebuild_slots()
-	_dim.show()
-	_slot_panel.show()
+	MenuStyle.Motion.enter(_dim)
+	MenuStyle.Motion.enter(_slot_panel)
 
 
 ## 五个槽位在标准画布中完整显示，保留档案统计和中断位置。
@@ -644,8 +644,8 @@ func _start_new() -> void:
 	_return_focus = _menu_buttons[0]
 	_set_main_active(false)
 	_refresh_crisis()
-	_dim.show()
-	_crisis_panel.show()
+	MenuStyle.Motion.enter(_dim)
+	MenuStyle.Motion.enter(_crisis_panel)
 	MenuStyle.focus_later(_crisis_panel.find_child("CrisisStart", true, false) as Button)
 
 
@@ -684,21 +684,21 @@ func _refresh_crisis() -> void:
 
 ## 以选中的危机等级开始新行动，永久进度由存档管理器保留。
 func _confirm_crisis() -> void:
-	_crisis_panel.hide()
+	MenuStyle.Motion.leave(_crisis_panel)
 	_saves().call("start_new_game", -1, _crisis_level)
 
 
 ## 取消选择，回到主菜单。
 func _close_crisis() -> void:
-	_crisis_panel.hide()
-	_dim.hide()
+	MenuStyle.Motion.leave(_crisis_panel)
+	MenuStyle.Motion.leave(_dim)
 	_set_main_active(true)
 	MenuStyle.focus_later(_menu_buttons[0])
 
 
 ## 危机面板打开时，方向键上下与鼠标滚轮转动滚轮。
 func _input(event: InputEvent) -> void:
-	if _crisis_panel == null or not _crisis_panel.visible:
+	if _crisis_panel == null or not MenuStyle.Motion.active(_crisis_panel):
 		return
 	var step: int = 0
 	if event.is_action_pressed("ui_up"):
@@ -739,7 +739,7 @@ func _ask(text: String, action: Callable) -> void:
 	_confirm_text.text = text
 	_confirm_action = action
 	_set_buttons_active(_slot_panel, false)
-	_confirm_panel.show()
+	MenuStyle.Motion.enter(_confirm_panel)
 	MenuStyle.focus_later((_confirm_panel.find_child("ConfirmNo", true, false) as Button))
 
 
@@ -753,10 +753,10 @@ func _confirm_yes() -> void:
 
 ## 关闭确认框并恢复管理页的按钮焦点。
 func _close_confirm() -> void:
-	_confirm_panel.hide()
+	MenuStyle.Motion.leave(_confirm_panel)
 	_confirm_action = Callable()
 	_set_buttons_active(_slot_panel, true)
-	if _slot_panel.visible:
+	if MenuStyle.Motion.active(_slot_panel):
 		var first: Button = _slot_list.find_child("Slot*", true, false) as Button
 		if first != null:
 			MenuStyle.focus_later(first)
@@ -764,8 +764,8 @@ func _close_confirm() -> void:
 
 ## 返回主菜单并刷新当前载入档案的继续状态。
 func _close_slots() -> void:
-	_slot_panel.hide()
-	_dim.hide()
+	MenuStyle.Motion.leave(_slot_panel)
+	MenuStyle.Motion.leave(_dim)
 	_set_main_active(true)
 	if _return_focus != null:
 		MenuStyle.focus_later(_return_focus)
@@ -774,14 +774,14 @@ func _close_slots() -> void:
 ## 打开设置时同样锁定主菜单。
 func _open_settings() -> void:
 	_set_main_active(false)
-	_dim.show()
-	_settings_panel.show()
+	MenuStyle.Motion.enter(_dim)
+	MenuStyle.Motion.enter(_settings_panel)
 	_settings_panel.call("focus_first")
 
 
 ## 设置关闭后恢复主菜单。
 func _on_settings_closed() -> void:
-	_dim.hide()
+	MenuStyle.Motion.leave(_dim)
 	_set_main_active(true)
 	MenuStyle.focus_later(_menu_buttons[3])
 
@@ -795,11 +795,11 @@ func _quit() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	if _confirm_panel.visible:
+	if MenuStyle.Motion.active(_confirm_panel):
 		_close_confirm()
-	elif _slot_panel.visible:
+	elif MenuStyle.Motion.active(_slot_panel):
 		_close_slots()
-	elif _crisis_panel.visible:
+	elif MenuStyle.Motion.active(_crisis_panel):
 		_close_crisis()
 	else:
 		return

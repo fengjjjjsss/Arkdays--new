@@ -58,8 +58,11 @@ func _test_visual() -> void:
 	visual.set("_idle_motion_clock", 0.0)
 	var sprite: AnimatedSprite2D = visual.get("body_sprite") as AnimatedSprite2D
 	var frames: SpriteFrames = sprite.sprite_frames
-	for direction: String in ["down", "up"]:
-		_check(frames.get_frame_texture(StringName("idle_" + direction), 0) == frames.get_frame_texture(StringName("move_" + direction), 0), "正背面待机复用对应行走第一帧")
+	for direction: String in ["down", "up", "right", "left"]:
+		var gait: StringName = StringName("move_" + direction)
+		_check(frames.has_animation(StringName("idle_" + direction)) and frames.get_frame_count(gait) == 4, "各方向具备待机与四步相：" + direction)
+	_check(frames.get_frame_count(&"down") == 4 and frames.get_frame_texture(&"down", 3) == frames.get_frame_texture(&"downed", 0), "四帧倒地停在最后一帧")
+	_test_pose_layers(visual, sprite)
 	visual.call("set_locomotion", &"down", false)
 	visual.call("set_action", "idle", 0.0, Vector2.DOWN)
 	var front_hand: Vector2 = visual.call("_launcher_hand")
@@ -102,14 +105,40 @@ func _test_visual() -> void:
 	visual.call("set_locomotion", &"right", false)
 	visual.set_process(true)
 
-## 正面、右向保持同一托炮姿态，左向镜像，走动与射击也沿用炮托转轴。
+## 检查平持、独立瞄准、终局无炮以及挥刀过程，保证不重复绘制武器。
+func _test_pose_layers(visual: Node2D, sprite: AnimatedSprite2D) -> void:
+	var frames: SpriteFrames = sprite.sprite_frames
+	for direction: StringName in [&"right", &"left", &"down"]:
+		var suffix: String = "down" if direction == &"down" else "right"
+		visual.call("set_locomotion", direction, true)
+		for index: int in 4:
+			sprite.frame = index
+			visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
+			_check(visual.call("_body_frame") == frames.get_frame_texture(StringName("walk_" + suffix), index), "平持使用对应步相的带炮图")
+			visual.call("set_action", "shoot", 0.3, Vector2.RIGHT)
+			_check(visual.call("_body_frame") == frames.get_frame_texture(StringName("move_" + suffix), index), "射击切空手底图且不重置步相")
+	visual.call("set_locomotion", &"right", false)
+	visual.set("weapon_visible", false)
+	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
+	_check(visual.call("_body_frame") == frames.get_frame_texture(&"idle_right", 0), "终局抱弹不残留炮身")
+	visual.set("weapon_visible", true)
+	visual.set("melee_time", 0.12)
+	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
+	_check(not visual.call("_uses_carry_frame") and float(visual.get("weapon_angle")) < 0.0, "刺刀起手抬炮")
+	visual.set("melee_time", 0.28)
+	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
+	_check(float(visual.get("weapon_angle")) > 0.0, "挥过命中点后向下收势")
+	visual.set("melee_time", -1.0)
+	sprite.frame = 0
+
+## 五点钟与侧向使用各自的身体帧，左向镜像，走动与射击沿用炮托转轴。
 func _test_stock_pose(visual: Node2D, front_cannon: Vector2) -> void:
 	var front_frame: Texture2D = visual.call("_body_frame") as Texture2D
 	var stock: Vector2 = visual.call("_launcher_pivot")
 	var front_muzzle: Vector2 = visual.get("weapon_muzzle_point")
 	visual.call("set_locomotion", &"right", false)
 	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
-	_check(visual.call("_body_frame") == front_frame and (visual.call("_launcher_origin") as Vector2).is_equal_approx(front_cannon), "右向待机复用正面身体帧和托炮位置")
+	_check(visual.call("_body_frame") != front_frame and (visual.call("_launcher_origin") as Vector2).is_equal_approx(front_cannon), "右向与五点钟使用不同身体帧和相同托炮位置")
 	visual.call("set_locomotion", &"right", true)
 	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
 	_check((visual.call("_launcher_pivot") as Vector2).is_equal_approx(stock), "右向行走的炮尾仍由后手托住")

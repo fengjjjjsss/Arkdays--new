@@ -5,7 +5,7 @@ extends Node2D
 const VISUAL: Script = preload("res://scene/actors/skull_actor_visual.gd")
 const FRAMES: SpriteFrames = preload("res://resources/animation/reunion/reunion_skullshatterer_frames.tres")
 const RUN_SPEED: float = 170.0 ## 冲向博士时的移速，明显快于平时。
-const WALK_FPS: float = 14.0 ## 高移速下的步频。
+const WALK_FPS: float = 8.0 ## 每秒两轮四帧跑步，与原七帧动作的步频一致。
 const BOMB_CORE: Vector2 = Vector2(2.6, 5.8) ## 炸弹抱在胸腹前，尽量少挡脸。
 const BOMB_MIN_RADIUS: float = 2.5 ## 离博士最远时的炸弹半径。
 const BOMB_MAX_RADIUS: float = 20.0 ## 引爆前的炸弹半径，不盖住碎骨与博士。

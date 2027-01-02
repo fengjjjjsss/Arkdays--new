@@ -17,8 +17,6 @@ var weapon_angle: float = 0.0
 var weapon_lift: float = 0.0
 var body_lean: float = 0.0
 var slash_trail_radius: float = 38.0
-var slash_trail_points: Array[Vector2] = []
-var slash_trail_rim: Array[Vector2] = []
 var slash_crescent_center_angle: float = 0.0
 var slash_crescent_span: float = 0.0
 var weapon_muzzle_point: Vector2 = Vector2.ZERO
@@ -29,7 +27,7 @@ const BODY_HEIGHT_TEXELS: float = 288.0
 const BODY_SCALE: float = 26.0 / BODY_HEIGHT_TEXELS
 const BODY_FEET: Vector2 = Vector2(0.0, 12.0)
 const ATLAS_FEET: Vector2 = Vector2(192.0, 320.0)
-const TORSO_SCALE: float = 0.88 ## 图集各姿势在打包时以脚底为锚等比缩小身体。
+const TORSO_SCALE: float = 0.88 ## 保留原握点坐标系，供炮托、枪口与刺刀共用。
 const LAUNCHER: Texture2D = preload("res://resources/texture/squad/skull_launcher.png")
 const LAUNCHER_LAYOUT_SIZE: Vector2 = Vector2(92.0, 29.0)
 const LAUNCHER_SCALE: float = 0.216 ## 缩小炮身，完整贴图与握点、炮口共用此倍率。
@@ -102,8 +100,6 @@ func _update_pose() -> void:
 	crouch_amount = 0.0
 	body_lean = 0.0
 	slash_trail_radius = 48.0 if phase_index == 2 else 38.0
-	slash_trail_points.clear()
-	slash_trail_rim.clear()
 	weapon_lift = 0.0
 	weapon_angle = aim_direction.angle()
 	grenade_flash_active = false
@@ -149,13 +145,14 @@ func _draw() -> void:
 		return
 	if phase_index == 2:
 		_draw_aura(false)
+	var separate_weapon: bool = weapon_visible and not _uses_carry_frame()
 	var weapon_behind: bool = locomotion_facing == &"up" and (action_name == "idle" or _uses_grenade_stock() or sin(weapon_angle) < -0.1)
-	if weapon_visible and weapon_behind:
+	if separate_weapon and weapon_behind:
 		_draw_weapon()
 	_draw_body()
 	if action_name == "slash":
 		_draw_slash_trail()
-	if weapon_visible and not weapon_behind:
+	if separate_weapon and not weapon_behind:
 		_draw_weapon()
 		if _holds_stock():
 			_draw_stock_hand()
@@ -164,20 +161,22 @@ func _draw() -> void:
 	if phase_index == 2:
 		_draw_aura(true)
 
-## 按朝向和步相取得身体帧，供身体及盖在炮托上的手共用。
+## 平持使用带炮原画；瞄准、抬炮、近战和终局抱弹切回同角度的空手底图。
+func _uses_carry_frame() -> bool:
+	return weapon_visible and action_name == "idle" and locomotion_facing != &"up"
+
+## 正向用五点钟稿，左右共用侧身稿并在绘制时翻转。换枪保留当前步相。
 func _body_frame() -> AtlasTexture:
 	var frames: SpriteFrames = body_sprite.sprite_frames
-	var animation: StringName = &"idle_down"
-	var index: int = 0
-	if locomotion_moving:
-		animation = &"move_up" if locomotion_facing == &"up" else &"move_right"
-		index = body_sprite.frame
-		if action_name == "charge":
-			index = int(flame_clock * 18.0)
-	elif locomotion_facing == &"up":
-		animation = &"idle_up"
-	index %= frames.get_frame_count(animation)
-	return frames.get_frame_texture(animation, index) as AtlasTexture
+	var direction: StringName = &"right" if locomotion_facing == &"left" else locomotion_facing
+	var prefix: String = "move_" if locomotion_moving else "idle_"
+	if _uses_carry_frame():
+		prefix = "walk_" if locomotion_moving else "carry_"
+	var animation: StringName = StringName(prefix + String(direction))
+	var index: int = body_sprite.frame if locomotion_moving else 0
+	if action_name == "charge":
+		index = int(flame_clock * 10.0)
+	return frames.get_frame_texture(animation, index % frames.get_frame_count(animation)) as AtlasTexture
 
 ## 蓄力和冲刺以脚底为原点，所有动作显示完整身体帧。
 func _draw_body() -> void:
@@ -211,7 +210,12 @@ func _body_origin() -> Vector2:
 ## 转身镜像；蓄力时以脚底为轴下蹲。
 func _body_transform_scale() -> Vector2:
 	var mirror: float = -1.0 if locomotion_facing == &"left" else 1.0
-	return Vector2(mirror * (1.0 + 0.035 * crouch_amount), 1.0 - 0.16 * crouch_amount)
+	var height: float = 1.0 - 0.16 * crouch_amount
+	if locomotion_moving and action_name != "charge" and is_instance_valid(body_sprite):
+		# 四步相里每次落脚压低一个逻辑像素，提膝时恢复，脚线始终不动。
+		var phase: float = float(body_sprite.frame) + body_sprite.frame_progress
+		height -= (1.0 + cos(phase * PI)) / 128.0
+	return Vector2(mirror * (1.0 + 0.035 * crouch_amount), height)
 
 ## 握点落在各方向的前手上，和身体一起蹲伏、前倾。
 func _launcher_hand() -> Vector2:
@@ -312,44 +316,33 @@ func _draw_grenade_flash() -> void:
 	draw_rect(Rect2(projectile - Vector2(1.0, 1.0), Vector2.ONE), Color("9c6949"))
 	draw_rect(Rect2(projectile + Vector2(0.0, 2.0), Vector2(1.0, 2.0)), Color("514050"))
 
-## 两个偏移圆相减形成月牙；两尖端收拢、中部饱满且内侧有凹弧。
+## 只更新刀尖走过的角度和刀面朝向，保留原先的加速曲线及首尾留白。
 func _build_slash_trail() -> void:
+	slash_crescent_span = 0.0
 	if action_progress <= 0.05 or action_progress >= 0.95:
 		return
 	var sweep: float = 1.0 - pow(1.0 - action_progress, 2.0)
 	var current_angle: float = aim_direction.angle() + body_facing * lerpf(-1.15, 1.35, sweep)
 	slash_crescent_span = minf(1.8, sweep * 2.5)
 	slash_crescent_center_angle = current_angle - body_facing * slash_crescent_span * 0.5
-	var offset: float = slash_trail_radius * 0.9
-	var cut_center: Vector2 = -Vector2.RIGHT.rotated(slash_crescent_center_angle) * offset
-	var cut_radius_squared: float = slash_trail_radius * slash_trail_radius + offset * offset + 2.0 * slash_trail_radius * offset * cos(slash_crescent_span * 0.5)
-	var filled: Dictionary = {}
-	var bound: int = int(ceilf(slash_trail_radius))
-	for y: int in range(-bound, bound + 1):
-		for x: int in range(-bound, bound + 1):
-			var pixel: Vector2 = Vector2(float(x), float(y))
-			var sample: Vector2 = pixel + Vector2(0.5, 0.5)
-			if sample.length_squared() <= slash_trail_radius * slash_trail_radius and (sample - cut_center).length_squared() >= cut_radius_squared:
-				slash_trail_points.append(pixel)
-				filled[Vector2i(x, y)] = true
-	for point: Vector2 in slash_trail_points:
-		var coord: Vector2i = Vector2i(point)
-		if not filled.has(coord + Vector2i.LEFT) or not filled.has(coord + Vector2i.RIGHT) or not filled.has(coord + Vector2i.UP) or not filled.has(coord + Vector2i.DOWN):
-			slash_trail_rim.append(point)
 
-## 月牙逐像素填黑，仅轮廓内侧一圈紫边；枪尖短残影同步武器新尺寸。
+## 队员和Boss共用这组黑芯、暗紫边月牙，收招时刃尾脱落。
+func slash_frame() -> int:
+	return 7 if action_progress > 0.80 else StrikeArt.blade_pose(slash_crescent_span)
+
+## 队内握点与Boss不同，刀尖短光由实际绘制炮身的节点定位。
+func bayonet_tip() -> Vector2:
+	return _launcher_point(LAUNCHER_TIP)
+
+## 维持黑刃原有的攻击半径，刀尖碎光独立贴在武器末端。
 func _draw_slash_trail() -> void:
-	for pixel: Vector2 in slash_trail_points:
-		draw_rect(Rect2(pixel, Vector2.ONE), Color("09070d"))
-	for pixel: Vector2 in slash_trail_rim:
-		draw_rect(Rect2(pixel, Vector2.ONE), Color("433248"))
-	var shoulder: Vector2 = _launcher_hand()
-	var blade: Vector2 = launcher_offset(LAUNCHER_TIP, weapon_scale_factor) * _launcher_flip()
-	for ghost: int in range(4):
-		var ghost_angle: float = weapon_angle - body_facing * float(ghost) * 0.14
-		var tip: Vector2 = (shoulder + blade.rotated(ghost_angle)).round()
-		draw_rect(Rect2(tip - Vector2.ONE, Vector2(3.0, 3.0)), Color("433248"))
-		draw_rect(Rect2(tip, Vector2.ONE), Color("09070d"))
+	if slash_crescent_span <= 0.0:
+		return
+	StrikeArt.blade(self, StrikeArt.Blade.BAYONET, slash_frame(), slash_trail_radius,
+		slash_crescent_center_angle, Vector2.ZERO, Color.WHITE, body_facing < 0.0)
+	var glint: int = mini(3, int(action_progress * 4.0))
+	StrikeArt.cel(self, StrikeArt.IMPACTS, Vector2(48, 48), glint, StrikeArt.Impact.BAYONET_TIP,
+		bayonet_tip(), Vector2(10, 9), weapon_angle, Vector2(0, 0.5), Color.WHITE, body_facing < 0.0)
 
 ## 八束错相位黑焰沿身体环绕，暗紫边缘让黑火在废城地砖上可辨。
 func _draw_flames(front: bool) -> void:

@@ -33,7 +33,7 @@ func _ready() -> void:
 
 
 ## Initialize a safe room. 【顺序】先做"必然要发生"的事（驻守、入房快照、出口开放），
-## 再做可选的视觉组装：属性栏/拾取提示已统一到 ui.gd，任何装饰失败都不会让
+## 再做可选的视觉组装：拾取提示已统一到 ui.gd，任何装饰失败都不会让
 ## 奖励房变得无法离开（原本 get_node("Player")/get_node("UI") 全是无判空裸取）。
 func _setup() -> void:
 	_spawn_initial_guards()
@@ -41,17 +41,11 @@ func _setup() -> void:
 	var squad: Node = get_node_or_null("MainlineSquad")
 	if player != null and squad == null:
 		GameState.capture_room_checkpoint(player.current_hp, player.shield_cells)
-	var ui: CanvasLayer = get_node_or_null("UI") as CanvasLayer
-	# 拾取反馈与属性栏都由 ui.gd 统一提供（第一层与第二层同一节点、同一位置）
 	if player != null:
 		player.pickup_received.connect(_show_notice)
 	if not reward_room:
 		return
 	AudioManager.play_bgm("alt")
-	if ui != null:
-		var wave_label: Variant = ui.get("_wave_label")
-		if wave_label is Label:
-			(wave_label as Label).text = ("打开补给箱，挑选一份补给" if _opening_room() else "打开补给箱，挑选一个效果") if reward_id == TUTORIAL_REWARD_ID else "打开补给箱，获得一件遗物"
 	if reward_id.is_empty():
 		push_warning("Reward room has no reward_id; leaving the exit open so the run can continue")
 		_reward_done = true
@@ -365,11 +359,13 @@ func _build_pool_panel(ui: CanvasLayer, plan: Array, spec: Dictionary) -> void:
 		description.add_theme_color_override("default_color", MenuStyle.PAPER_FACE)
 		description.text = "%d  %s\n%s" % [index + 1, EffectCatalog.effect_label(effect_id), EffectCatalog.description_bbcode(str(row.get("series_id", "")), int(row.get("level", 1)))]
 		button.add_child(description)
+		MenuStyle.Motion.watch(button)
 		button.pressed.connect(choose_pool_effect.bind(effect_id))
 		box.add_child(button)
 		if not focused:
 			button.grab_focus()
 			focused = true
+	MenuStyle.Motion.enter(_panel)
 
 
 ## 领取当前池里的一个效果：立即写入每角色成长，然后开下一个池；全部领完才开出口。
@@ -397,7 +393,9 @@ func choose_pool_effect(effect_id: String) -> void:
 			if timer != null:
 				timer.wait_time = float(member.call("_get_effective_fire_interval"))
 	if is_instance_valid(_panel):
-		_panel.queue_free()
+		_panel.hidden.connect(_panel.queue_free, CONNECT_ONE_SHOT)
+		MenuStyle.Motion.leave(_panel)
+		_panel = null
 	_pool_index += 1
 	var ui: CanvasLayer = get_node_or_null("UI") as CanvasLayer
 	if _pool_index >= _pool_plan().size():

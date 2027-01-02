@@ -626,7 +626,7 @@ func _test_speed_budget() -> void:
 	_expect(hound_speed < 96.0 and fast_speed < 96.0, "两者都低于玩家默认移速 96")
 
 
-## 第一层 UI 与第二层统一：共享主题 + 属性栏 + 拾取反馈都在 ui.gd 的 HUD 里
+## 第一层 UI 与第二层统一：共用主题和拾取反馈，不显示成长仪表盘
 func _test_chapter1_ui_parity() -> void:
 	var ui: CanvasLayer = (load("res://scene/ui/ui.gd") as Script).new() as CanvasLayer
 	_world.add_child(ui)
@@ -635,10 +635,10 @@ func _test_chapter1_ui_parity() -> void:
 	_expect(hud != null, "ui.gd 建立 HUD")
 	if hud != null:
 		_expect(hud.theme != null, "HUD 使用共享主题（第一层与第二层同一套字体配色）")
-		_expect(hud.get_node_or_null("RunStats") != null, "HUD 含本局属性栏 RunStats")
+		_expect(hud.get_node_or_null("RunStats") == null, "HUD 不绘制成长仪表盘")
 		_expect(hud.get_node_or_null("PickupNotice") != null, "HUD 含拾取反馈 PickupNotice")
 	_expect(ui.has_method("show_pickup_notice"), "ui.gd 暴露 show_pickup_notice 给房间复用")
-	# 属性栏文案格式与第二层一致：伤害/移速/射速
+	# 剧情通知仍可复用原有通道
 	ui.call("show_pickup_notice", "测试反馈")
 	var notice: Label = hud.get_node_or_null("PickupNotice") as Label
 	_expect(notice != null and notice.text == "测试反馈", "拾取反馈可写入共享标签")
