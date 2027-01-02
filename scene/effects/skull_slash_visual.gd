@@ -7,7 +7,8 @@ var weapon_visual: Node2D = null ## 使用队员本帧握点、枪身比例与�
 func _ready() -> void:
 	set_process(false)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	z_index = 7
+	z_as_relative = false
+	z_index = PixelFxLayer.STRIKE_Z
 
 ## progress负数隐藏；半径与真实近战范围一致，不跟身体尺寸缩放。
 func set_slash(progress: float, direction: Vector2, radius: float) -> void:

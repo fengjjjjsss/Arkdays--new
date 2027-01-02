@@ -7,8 +7,11 @@ var _time: float = 0.0
 var _trail_timer: float = 0.0
 var _trails: Array[Dictionary] = []
 var _slash_layer: Node2D = null ## 只有刀光在障碍上方绘制。
+var _far_tail: Node2D = null ## 向上突刺的远侧薄刃从身体后面通过。
 var _slash_elapsed: float = -1.0
 var _slash_radius: float = 0.0
+var _contact_point: Vector2 = Vector2.ZERO ## 受理普通攻击时的世界坐标。
+var _contact_time: float = -1.0
 var _slash_direction: Vector2 = Vector2.RIGHT
 ## 处决十字斩（用户口径：复用强化状态的月牙，交叉先后出两次，红色）
 const EXECUTION_DURATION: float = 0.26 ## 整段十字斩时长
@@ -32,10 +35,25 @@ func _ready() -> void:
 	_slash_layer = Node2D.new()
 	_slash_layer.name = "SlashOverlay"
 	_slash_layer.z_as_relative = false
-	_slash_layer.z_index = 8
+	_slash_layer.z_index = PixelFxLayer.STRIKE_Z
 	_slash_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_slash_layer.draw.connect(_draw_slash)
 	add_child(_slash_layer)
+	_far_tail = Node2D.new()
+	_far_tail.name = "ThrustFarTail"
+	_far_tail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_far_tail.draw.connect(_draw_far_tail)
+	add_child(_far_tail)
+	_place_far_tail.call_deferred()
+
+## 用角色内部的绘制顺序遮挡远尾，降低整个层级会把它压到地砖下面。
+func _place_far_tail() -> void:
+	if not is_instance_valid(actor) or not is_inside_tree():
+		return
+	var sprite: AnimatedSprite2D = actor.get("body_sprite") as AnimatedSprite2D
+	if is_instance_valid(sprite) and sprite.get_parent() == actor:
+		_far_tail.reparent(actor, false)
+		actor.move_child(_far_tail, sprite.get_index())
 
 ## 定时留下真实姿势残影，残影不会跟着角色移动。
 func _process(delta: float) -> void:
@@ -67,6 +85,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if _slash_layer != null:
 		_slash_layer.queue_redraw()
+		_far_tail.queue_redraw()
 
 ## 雾是短小颗粒团，残影直接复用当前角色帧。
 func _draw() -> void:
@@ -100,7 +119,11 @@ func _draw_slash() -> void:
 		var style: int = StrikeArt.Blade.FRENZY if actor.sprint_time_left > 0.0 else StrikeArt.Blade.ALLY
 		for index: int in range(3):
 			var facing: float = _slash_direction.angle() + deg_to_rad(42.5 + 120.0 * index)
-			StrikeArt.blade(_slash_layer, style, 3, _slash_radius, facing, Vector2.ZERO, Color(Color.WHITE, 0.85))
+			## 每转过三分之一圈，下一个刀口接过亮面。
+			var rank: int = (index + int(_time * 9.0)) % 3
+			var pose: int = 3 if rank == 0 else (2 if rank == 1 else 8)
+			var strength: float = 0.96 if rank == 0 else (0.66 if rank == 1 else 0.48)
+			StrikeArt.blade(_slash_layer, style, pose, _slash_radius, facing, Vector2.ZERO, Color(Color.WHITE, strength))
 		return
 	if actor != null and actor.attack_override == SquadActor.AttackOverride.THRUST and _slash_elapsed >= 0.0:
 		_draw_thrust()
@@ -116,9 +139,22 @@ func _draw_slash() -> void:
 	var tip: Vector2 = _slash_point(_slash_direction, _slash_radius)
 	var angle: float = tip.angle() + deg_to_rad((head + tail) * 0.5)
 	var phase: int = StrikeArt.blade_pose(deg_to_rad(head - tail))
-	if _slash_elapsed > 0.25:
-		phase = 7
-	StrikeArt.blade(_slash_layer, blade, phase, tip.length(), angle, Vector2.ZERO, Color(Color.WHITE, alpha))
+	if _slash_elapsed >= 0.20:
+		phase = mini(9, 7 + int((_slash_elapsed - 0.20) * 30.0))
+	## 起手从短刀尖向外探，过目标前已达到完整半径。
+	var reach: float = lerpf(minf(14.0, tip.length()), tip.length(), smoothstep(0.08, 0.12, _slash_elapsed))
+	StrikeArt.blade(_slash_layer, blade, phase, reach, angle, Vector2.ZERO, Color(Color.WHITE, alpha))
+	var age: float = _time - _contact_time
+	if age >= 0.0 and age < 0.06:
+		var chip: Vector2 = to_local(_contact_point) + _slash_direction.orthogonal() * (age * 90.0)
+		StrikeArt.cel(_slash_layer, StrikeArt.BLADES, Vector2(64, 128), 9, blade, chip, Vector2(13, 26),
+			_slash_direction.angle(), Vector2(0.82, 0.76), Color(Color.WHITE, 1.0 - age / 0.06))
+
+## 同一拍命中多人时只留第一枚刀屑，挥空与格挡不触发。
+func play_contact_chip(point: Vector2) -> void:
+	if _time - _contact_time >= 0.06:
+		_contact_point = point
+		_contact_time = _time
 
 ## 刀缘使用实际攻击长度，World墙体不再截断视觉。
 func _slash_point(direction: Vector2, radius: float) -> Vector2:
@@ -199,8 +235,18 @@ func _draw_execution_cross() -> void:
 			continue
 		var facing: float = (-bias).angle() + deg_to_rad((band_to + band_from) * 0.5)
 		var pivot: Vector2 = offset + bias * curvature
-		StrikeArt.blade(_slash_layer, StrikeArt.Blade.FRENZY, StrikeArt.blade_pose(arc_width),
+		var pose: int = StrikeArt.blade_pose(arc_width)
+		if stroke == 0 and _execution_elapsed >= 0.165:
+			pose = 10 if _execution_elapsed < 0.20 else (8 if _execution_elapsed < 0.23 else 9)
+			stroke_alpha *= 0.72
+		elif stroke == 1 and progress >= 0.72:
+			pose = 7 if progress < 0.82 else (8 if progress < 0.92 else 9)
+		StrikeArt.blade(_slash_layer, StrikeArt.Blade.FRENZY, pose,
 			radius, facing, pivot, Color(Color.WHITE, stroke_alpha), stroke == 1)
+	## 第二刀过中线时，交点只亮一拍。
+	if _execution_elapsed >= 0.165 and _execution_elapsed < 0.20:
+		StrikeArt.cel(_slash_layer, StrikeArt.BLADES, Vector2(64, 128), 11, StrikeArt.Blade.FRENZY,
+			offset, Vector2(14, 28), _execution_direction.angle())
 
 ## 一刀刀光的世界中心（探针/测试用：应当落在目标身上）。
 func execution_center() -> Vector2:
@@ -212,13 +258,28 @@ func execution_palette() -> Dictionary:
 	return {"edge": BOOSTED_EDGE_COLOR, "core": BOOSTED_CORE_COLOR}
 
 ## 双尾月牙从原来的身后24像素伸向前方，刀尖与命中采样共用尺寸。
-func _draw_thrust() -> void:
+func _draw_thrust(far_side: bool = false) -> void:
 	var progress: float = clampf((_slash_elapsed - SquadActor.THRUST_START) / (SquadActor.THRUST_HIT - SquadActor.THRUST_START), 0.0, 1.0)
 	var recovery: float = clampf((_slash_elapsed - SquadActor.THRUST_HIT) / 0.12, 0.0, 1.0)
 	var alpha: float = (1.0 - recovery) * clampf(progress * 8.0, 0.0, 1.0)
 	var boosted: bool = actor.sprint_time_left > 0.0
 	var d: Vector3 = actor.thrust_dimensions(_slash_elapsed)
-	var frame: int = 0 if progress < 0.33 else (1 if progress < 0.7 else (2 if recovery < 0.5 else 3))
+	var frame: int = mini(2, int(progress * 3.0)) if recovery <= 0.0 else mini(5, 3 + int(recovery * 3.0))
 	var style: int = StrikeArt.Thrust.BOOSTED if boosted else StrikeArt.Thrust.NORMAL
+	var mirror: bool = _slash_direction.x < -0.01
+	if _slash_direction.y < -0.1:
+		## 上下半格共用原点，翻转后也保持同一条圆头切线。
+		var layer: Node2D = _far_tail if far_side else _slash_layer
+		var row: int = style * 2 + (0 if far_side else 1)
+		StrikeArt.cel(layer, StrikeArt.THRUSTS, Vector2(96, 16), frame, row, _slash_direction * d.x,
+			Vector2(d.y, d.z), _slash_direction.angle(), Vector2(0, 1 if far_side else 0), Color(Color.WHITE, alpha), mirror)
+		return
 	StrikeArt.thrust(_slash_layer, style, frame, _slash_direction * d.x,
-		Vector2(d.y, d.z * 2.0), _slash_direction.angle(), alpha)
+		Vector2(d.y, d.z * 2.0), _slash_direction.angle(), alpha, mirror)
+
+## 仅向上起刺时分层，处决、中断或换招后立即清空上一拍。
+func _draw_far_tail() -> void:
+	if actor == null or _execution_elapsed >= 0.0 or _slash_elapsed < 0.0 or _slash_direction.y >= -0.1:
+		return
+	if actor.attack_override == SquadActor.AttackOverride.THRUST:
+		_draw_thrust(true)

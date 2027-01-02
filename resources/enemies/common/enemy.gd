@@ -1188,15 +1188,7 @@ func _spawn_elite_death_flash() -> void:
 	var scene: Node = get_tree().current_scene
 	if scene == null:
 		return
-	var flash: AnimatedSprite2D = AnimatedSprite2D.new()
-	flash.sprite_frames = preload("res://resources/animation/fx/explosion_frames.tres")
-	flash.scale = Vector2.ONE * maxf(1.0, config.elite_scale)
-	flash.z_index = 6
-	flash.top_level = true
-	scene.add_child(flash)
-	flash.global_position = global_position
-	flash.play(&"explode")
-	flash.animation_finished.connect(flash.queue_free)
+	PixelFx.blast_sprite(scene, global_position, maxf(1.0, config.elite_scale))
 
 
 ## 播放一次性音效（AudioManager autoload）

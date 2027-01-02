@@ -2,7 +2,7 @@
 ## test_pixel_fx.gd — 程序化像素特效层与预设回归
 ## =============================================================================
 ## 用法：godot --headless --path . --script res://_tools/tests/combat/test_pixel_fx.gd
-## 覆盖：每房间唯一特效层、整数像素对齐、预设选择与缩放、步进帧率、粒子延迟、
+## 覆盖：每房间各材质共用一层、整数像素对齐、预设选择与缩放、步进帧率、粒子延迟、
 ## 自动释放与空闲停刷、锁定色板去重/上限、刀光代理跟随与释放、术士命中只播一次。
 ## =============================================================================
 extends "res://_tools/tests/support/test_harness.gd"
@@ -13,13 +13,170 @@ const SLASH: Script = preload("res://scene/chapter4/chapter4_slash_fx.gd")
 func _initialize() -> void:
 	call_deferred("_run")
 
-## 单项断言。
+## 用实心色块卡住同一像素，检查遮挡关系及叠加上限，避开随机粒子和角色动画。
+func _swatch(parent: Node2D, at: Vector2, ink: Color) -> void:
+	var patch: Polygon2D = Polygon2D.new()
+	patch.polygon = PackedVector2Array([Vector2(-6, -6), Vector2(6, -6), Vector2(6, 6), Vector2(-6, 6)])
+	patch.color = ink
+	parent.add_child(patch)
+	patch.position = at
+
+## 实际窗口取样使用世界坐标，适配不同显示倍率。
+func _pick(frame: Image, world: Vector2) -> Color:
+	var screen: Vector2 = root.get_canvas_transform() * world
+	return frame.get_pixelv(Vector2i(screen * Vector2(frame.get_size()) / root.get_visible_rect().size))
+
+## 交错创建三个地面图层；验证角色、火芯、刀光与预警的真实顺序和重复爆炸的上限。
+func _test_composition() -> void:
+	var room: Node2D = Node2D.new()
+	root.add_child(room)
+	var tiles: TileMapLayer = TileMapLayer.new()
+	room.add_child(tiles)
+	var actor: Node2D = Node2D.new()
+	room.add_child(actor)
+	actor.position = Vector2(230, 146)
+	## 复现荒原房间较晚增加的背景瓦片。
+	var late_decor: TileMapLayer = TileMapLayer.new()
+	late_decor.z_index = -1
+	room.add_child(late_decor)
+	var fire: PixelFxLayer = PixelFxLayer.for_context(room, &"blast")
+	var surface: PixelFxLayer = PixelFxLayer.for_context(room, &"surface")
+	var fill: PixelFxLayer = PixelFxLayer.for_context(room, &"ground")
+	var strike: PixelFxLayer = PixelFxLayer.for_context(room, &"strike")
+	var danger: PixelFxLayer = PixelFxLayer.for_context(room, &"over")
+	var heat: Sprite2D = fire.display.get_node("Heat") as Sprite2D
+	check(tiles.get_index() < fill.get_index() and fill.get_index() < surface.get_index()
+		and surface.get_index() < fire.get_index() and fire.get_index() < actor.get_index(), "ground passes stay between tiles and units in reverse creation order")
+	check(heat.texture == fire.display.texture and heat.material != fire.display.material, "two fire materials use the same viewport")
+	check(fire.z_index == 0 and heat.z_index > 0 and heat.z_index < strike.z_index
+		and strike.z_index < 7 and strike.z_index < danger.z_index, "body, embers, blade, projectile and warning in depth order")
+	check(PixelFxLayer.for_context(actor, &"blast") == fire and PixelFxLayer.for_context(actor) != fire, "dedicated effects keep a separate canvas")
+	if DisplayServer.get_name() != "headless":
+		for i: int in range(6):
+			var at: Vector2 = actor.position + Vector2(i * 22, 0)
+			_swatch(actor, actor.to_local(at), Color.BLUE)
+			_swatch(surface.canvas, at, Color.RED)
+			if i > 0:
+				for n: int in range(8 if i == 3 else 1):
+					_swatch(fire.canvas, at, Color("4a4552") if i == 1 else Color.WHITE)
+			if i >= 4:
+				_swatch(strike.canvas, at, Color.GREEN)
+			if i == 5:
+				_swatch(danger.canvas, at, Color.RED)
+		for sorted_room: bool in [false, true]:
+			room.y_sort_enabled = sorted_room
+			await process_frame
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var frame: Image = root.get_texture().get_image()
+			var floor_pixel: Color = _pick(frame, actor.position)
+			var smoke: Color = _pick(frame, actor.position + Vector2(22, 0))
+			var core: Color = _pick(frame, actor.position + Vector2(44, 0))
+			var stack: Color = _pick(frame, actor.position + Vector2(66, 0))
+			var blade: Color = _pick(frame, actor.position + Vector2(88, 0))
+			var warning: Color = _pick(frame, actor.position + Vector2(110, 0))
+			check(floor_pixel.b > 0.98 and floor_pixel.r < 0.02, "field passes under actor")
+			check(smoke.b > 0.98 and smoke.r < 0.02, "smoke does not stain actor")
+			check(core.r > 0.48 and core.r < 0.56 and core.b > 0.98, "brightest flame is translucent on actor: " + str(core))
+			check(absf(core.r - stack.r) < 0.01, "eight blasts have the same peak opacity as one")
+			check(blade.g > 0.9 and blade.b < 0.1, "contact passes in front of the flame")
+			check(warning.r > 0.98 and warning.g < 0.02, "telegraph stays above contact")
+	room.queue_free()
+	await process_frame
+
 ## 统计特效层画布里的特效实例。
 func effect_count(layer: PixelFxLayer) -> int:
 	var count: int = 0
 	for child: Node in layer.canvas.get_children():
 		count += 1 if child is PixelFxEffect and not child.is_queued_for_deletion() else 0
 	return count
+
+## 实战半径下，把火、晶、尘浪和延迟烟分别按三种帧率播完。第一拍就要有主体。
+func _test_exposures() -> void:
+	var atlas: Image = StrikeArt.SHARED.get_image()
+	for preset: PixelFxPreset in [PixelFx.EXPLOSION_SMALL, PixelFx.EXPLOSION_LARGE, PixelFx.ORIGINIUM_BURST, PixelFx.SHOCKWAVE]:
+		for spec: PixelFxShape in preset.shapes:
+			check(spec.mode != 3, "%s removes the radial flash" % preset.id)
+			var first: Vector2 = StrikeArt.burst_cell(preset.id, spec, 0)
+			var row: int = int(first.y)
+			var count: int = StrikeArt.CEL_STARTS[row].size()
+			for i: int in range(count):
+				var region: Image = atlas.get_region(Rect2i(i * 80, row * 80, 80, 80))
+				check(region.get_used_rect().size.x >= 12, "painted strip %d cel %d" % [row, i])
+			for fps: int in [30, 60, 120]:
+				var played: Array[int] = []
+				for frame: int in range(ceili(spec.duration * fps)):
+					var tick: int = floori(float(frame) * spec.frame_rate / fps)
+					var col: int = int(StrikeArt.burst_cell(preset.id, spec, tick).x)
+					if played.is_empty() or played.back() != col:
+						played.append(col)
+				check(played == range(count), "%s %d fps exposes each key in order" % [preset.id, fps])
+	var crystal: PixelFxPreset = PixelFx.ORIGINIUM_BURST
+	check(crystal.shapes.size() == 1 and crystal.shapes[0].mode == 1, "one crystalline impact without a dust ring")
+	var shutter: PixelFxEffect = PixelFxEffect.new()
+	shutter.setup(PixelFx.EXPLOSION_LARGE, 1.0)
+	check(shutter.visible_shape_count() == 2, "powder and ground wake begin together")
+	shutter.step(0.119)
+	check(shutter.visible_shape_count() == 2, "after-smoke waits for its own clock")
+	shutter.step(0.002)
+	var soot: ShaderMaterial = (shutter.get_child(2) as CanvasItem).material as ShaderMaterial
+	var main: ShaderMaterial = (shutter.get_child(1) as CanvasItem).material as ShaderMaterial
+	check(shutter.visible_shape_count() == 3 and soot.get_shader_parameter("cell") == Vector2(0, StrikeArt.Burst.SOOT), "delayed plume opens at 120 ms")
+	check(main.get_shader_parameter("cell") == Vector2(1, StrikeArt.Burst.LARGE), "delayed smoke is distinct from the foreground flame")
+	shutter.free()
+
+## 只改碎骨起爆和余烬，原本的卷火与其他使用者仍逐格读取同一张贴图。
+func _test_grenade(room: Node2D) -> void:
+	var old: SpriteFrames = preload("res://resources/animation/fx/explosion_frames.tres")
+	var own: SpriteFrames = preload("res://resources/animation/fx/skull_grenade_frames.tres")
+	var total: float = 0.0
+	for i: int in range(own.get_frame_count(&"explode")):
+		total += own.get_frame_duration(&"explode", i)
+		if i in [2, 3, 4]:
+			var src: AtlasTexture = old.get_frame_texture(&"explode", i) as AtlasTexture
+			var dst: AtlasTexture = own.get_frame_texture(&"explode", i) as AtlasTexture
+			check(src.atlas == dst.atlas and src.region == dst.region, "preserve original grenade curl %d" % i)
+	check(is_equal_approx(total / own.get_animation_speed(&"explode"), 0.625), "grenade duration unchanged")
+	var breach: Image = own.get_frame_texture(&"explode", 0).get_image()
+	check(breach.get_used_rect().size.x >= 24 and breach.get_pixel(24, 24).a > 0.9, "first grenade pose is an open fissure at impact")
+	for special: bool in [false, true]:
+		var grenade: Node2D = (load("res://scene/effects/skull_grenade.gd") as Script).new() as Node2D
+		if special:
+			grenade.set_meta(&"w_basic_projectile", true)
+		room.add_child(grenade)
+		grenade.global_position = Vector2(117, 95)
+		grenade.call("_spawn_flash")
+		var parent: Node = room if special else PixelFxLayer.for_context(room, &"blast").canvas
+		var light: AnimatedSprite2D = parent.get_child(-1) as AnimatedSprite2D
+		check(light != null and light.sprite_frames == (old if special else own), "only Skull grenades use the new poses")
+		check(light != null and light.global_position == grenade.global_position, "grenade explosion remains at impact")
+		if light != null:
+			light.free()
+		grenade.free()
+
+## 三档画质只减少散粒，起爆姿态与同屏上限一致。直接改内存值，不写玩家设置。
+func _test_budget(room: Node2D) -> void:
+	var settings: Node = root.get_node("GameSettings")
+	var saved: int = int(settings.get("fx_quality"))
+	var prior: int = 1000
+	for quality: int in range(3):
+		settings.set("fx_quality", quality)
+		var sample: PixelFxEffect = PixelFxEffect.new()
+		sample.setup(PixelFx.EXPLOSION_LARGE, 1.0)
+		var first: ShaderMaterial = (sample.get_child(1) as CanvasItem).material as ShaderMaterial
+		var sparks: CPUParticles2D = sample.get_child(sample.preset.shapes.size()) as CPUParticles2D
+		check(first.get_shader_parameter("cell") == Vector2(0, StrikeArt.Burst.LARGE), "same first cel at quality %d" % quality)
+		check(sparks.amount < prior and sparks.amount > 0, "only debris thins at quality %d" % quality)
+		prior = sparks.amount
+		sample.free()
+	settings.set("fx_quality", saved)
+	var stack: Array[PixelFxEffect] = []
+	for i: int in range(8):
+		stack.append(PixelFx.explosion(room, Vector2(207, 133), 32.0))
+	check(not stack.has(null) and PixelFx.explosion(room, Vector2(207, 133), 32.0) == null, "eight overlapping explosions are drawn")
+	for fx: PixelFxEffect in stack:
+		if fx != null:
+			fx.free()
 
 ## 全部回归。
 func _run() -> void:
@@ -28,6 +185,7 @@ func _run() -> void:
 	var pool: Array[AudioStreamPlayer] = audio.get("_sfx_pool")
 	var silent: Array[AudioStreamPlayer] = []
 	audio.set("_sfx_pool", silent)
+	await _test_composition()
 	var room: Node2D = Node2D.new()
 	room.name = "Room"
 	root.add_child(room)
@@ -40,10 +198,13 @@ func _run() -> void:
 	room.add_child(holder)
 	await process_frame
 
-	## —— 层：每房间唯一、整数对齐 ——
-	var layer: PixelFxLayer = PixelFxLayer.for_context(holder)
+	_test_exposures()
+	_test_grenade(room)
+
+	## —— 每种材质共用一层，整数对齐 ——
+	var layer: PixelFxLayer = PixelFxLayer.for_context(holder, &"blast")
 	check(layer != null and layer.get_parent() == room, "layer created under the room")
-	check(PixelFxLayer.for_context(camera) == layer, "same room reuses one layer")
+	check(PixelFxLayer.for_context(camera, &"blast") == layer, "same room reuses one layer")
 	var detached: Node = Node.new()
 	check(PixelFxLayer.for_context(detached) == null, "detached context has no layer")
 	detached.free()
@@ -105,6 +266,9 @@ func _run() -> void:
 	await process_frame
 	check(effect_count(layer) == 0, "effects release after preset duration")
 	check(not layer.display.visible and layer.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED, "idle layer stops rendering")
+	check(not (layer.display.get_node("Heat") as Sprite2D).is_visible_in_tree(), "front flame sleeps with the main pass")
+
+	_test_budget(room)
 
 	## —— 锁定色板 ——
 	var colors: PackedColorArray = layer.palette()
@@ -135,19 +299,21 @@ func _run() -> void:
 			var mat: ShaderMaterial = (sample.get_child(index) as CanvasItem).material as ShaderMaterial
 			if String(preset.id).begins_with("centurion_") or preset == PixelFx.LASER:
 				check(mat.shader == PixelFxEffect.SHAPE_SHADER, "retained preset %s layer %d" % [preset.id, index])
-			elif preset.shapes[index].mode != 3:
+			else:
+				check(mat.shader == PixelFxEffect.SHEET_SHADER, "no radial flash left on %s" % preset.id)
 				var sheet: Texture2D = StrikeArt.BLADES if preset == PixelFx.SWORD_QI else StrikeArt.SHARED
 				check(mat.get_shader_parameter("sheet") == sheet, "painted preset %s layer %d" % [preset.id, index])
 		sample.free()
 
 	## —— 刀光代理 ——
+	var strike: PixelFxLayer = PixelFxLayer.for_context(holder, &"strike")
 	var actor: Node2D = Node2D.new()
 	room.add_child(actor)
 	actor.position = Vector2(220.0, 130.0)
 	var slash: Node2D = SLASH.spawn(actor, Vector2.LEFT, 48.0, SLASH.BLUE_WHITE, 0.3)
 	var proxy: Node2D = slash.get("_proxy") as Node2D
 	check(slash.get_parent() == room, "slash logic node stays in room")
-	check(proxy != null and proxy.get_parent() == layer.canvas, "slash renders through the low-res layer")
+	check(proxy != null and proxy.get_parent() == strike.canvas, "slash renders through the low-res layer")
 	slash.global_position = Vector2(240.4, 150.6)
 	slash.queue_redraw()
 	await process_frame
@@ -166,7 +332,7 @@ func _run() -> void:
 	bullet.call("_show_impact", Vector2(100.0, 100.0))
 	bullet.call("_show_impact", Vector2(100.0, 100.0))
 	var bursts: int = 0
-	for child: Node in layer.canvas.get_children():
+	for child: Node in strike.canvas.get_children():
 		if child is PixelFxEffect and (child as PixelFxEffect).preset == PixelFx.ORIGINIUM_BURST:
 			bursts += 1
 	check(bursts == 1, "spell impact plays exactly once")
@@ -175,11 +341,11 @@ func _run() -> void:
 	arrow.set("damage_kind", &"projectile")
 	arrow.call("_show_impact", Vector2(100.0, 100.0))
 	var after: int = 0
-	for child: Node in layer.canvas.get_children():
+	for child: Node in strike.canvas.get_children():
 		after += 1 if child is PixelFxEffect else 0
 	check(after == 1, "non-spell projectiles keep their original impact")
 	var burst: PixelFxEffect = null
-	for child: Node in layer.canvas.get_children():
+	for child: Node in strike.canvas.get_children():
 		if child is PixelFxEffect:
 			burst = child as PixelFxEffect
 	check(burst != null and is_zero_approx(angle_difference(burst.rotation, Vector2.LEFT.angle() + PI * 0.5)), "shards spray against incoming direction")
@@ -191,6 +357,7 @@ func _run() -> void:
 	var wave_preset: PixelFxPreset = load("res://resources/fx/pixel/centurion_wave.tres") as PixelFxPreset
 	var ring: PixelFxEffect = PixelFx.attach(wave_host, wave_preset, 96.0)
 	var wave_mat: ShaderMaterial = (ring.get_child(0) as CanvasItem).material as ShaderMaterial
+	check(ring.get_parent() == PixelFxLayer.for_context(room).canvas, "dedicated boss wave stays on its original layer")
 	check(wave_mat.shader == PixelFxEffect.SHAPE_SHADER, "boss wave keeps the original hazard shader")
 	var synced: bool = ring != null
 	for step_index: int in range(0, 11):

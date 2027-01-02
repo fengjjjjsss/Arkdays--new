@@ -315,7 +315,7 @@ func _draw() -> void:
 		"ready", "parry", "interval", "dash":
 			_lane(Vector2.ZERO, _reach(), 17.0, RED)
 			if t > 0.0:
-				StrikeArt.blade(self, StrikeArt.Blade.STEEL, StrikeArt.blade_pose(t * 3.0),
+				StrikeArt.blade(self, StrikeArt.Blade.BLUE_STEEL, StrikeArt.blade_pose(t * 3.0),
 					23.0, axis.angle(), Vector2(0, -12), BLUE)
 			if stage == "dash" and kind == "return":
 				draw_set_transform(Vector2(0, -10), axis.angle())

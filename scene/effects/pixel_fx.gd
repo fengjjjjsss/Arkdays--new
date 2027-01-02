@@ -8,7 +8,7 @@
 ##   PixelFx.beam(get_parent(), from, to)            # 激光
 ##   PixelFx.spawn(get_parent(), my_preset, global_position, 24.0)  # 任意新预设
 ##
-## 只要传入一个已在场景树里的节点作为上下文，特效就会画进该房间唯一的
+## 只要传入一个已在场景树里的节点作为上下文，特效就会按用途画进房间共用的
 ## PixelFxLayer（低分辨率 SubViewport），与角色像素对齐。新特效 = 新 .tres，
 ## 见 docs/assets.md。
 ## =============================================================================
@@ -23,6 +23,13 @@ const ORIGINIUM_BURST: PixelFxPreset = preload("res://resources/fx/pixel/origini
 const SHOCKWAVE: PixelFxPreset = preload("res://resources/fx/pixel/shockwave_ring.tres")
 const LASER: PixelFxPreset = preload("res://resources/fx/pixel/laser_beam.tres")
 const SWORD_QI: PixelFxPreset = preload("res://resources/fx/pixel/sword_qi.tres")
+const BLAST_FRAMES: SpriteFrames = preload("res://resources/animation/fx/explosion_frames.tres")
+## 旧卷火帧与逐帧爆口有少量不同色阶，与同屏大小爆炸一起登记，避免出场顺序改变颜色。
+const BLAST_INK: Array[Color] = [
+	Color("1c1b25"), Color("531130"), Color("ef5c0f"), Color("f8aa2a"), Color("ebb01d"),
+	Color("fefdfe"), Color("ffffff"), Color("e95f10"), Color("dcdcdc"), Color("ffe680"),
+	Color("a12a1e"), Color("4a4552")
+]
 const MAX_ACTIVE_EXPLOSIONS: int = 8 ## 同屏爆炸画面上限；伤害与预警由玩法节点独立维护。
 const LARGE_EXPLOSION_RADIUS: float = 32.0 ## 半径达到此值改用大爆炸预设（带冲击波与烟柱）。
 
@@ -69,6 +76,27 @@ static func explosion(context: Node, world_position: Vector2, radius: float) -> 
 		effect.add_to_group(&"pixel_fx_explosion")
 	return effect
 
+## 播放通用爆炸序列。只把动画精灵挂进烟火画布，判定和音效仍由原调用方处理。
+static func blast_sprite(context: Node, world_position: Vector2, magnification: float,
+		frames: SpriteFrames = BLAST_FRAMES) -> AnimatedSprite2D:
+	var flash: AnimatedSprite2D = AnimatedSprite2D.new()
+	flash.sprite_frames = frames
+	flash.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	flash.scale = Vector2.ONE * magnification
+	flash.top_level = true
+	var layer: PixelFxLayer = PixelFxLayer.for_context(context, &"blast")
+	if layer != null:
+		layer.register_palette(PackedColorArray(BLAST_INK))
+		layer.adopt(flash, world_position)
+	else:
+		context.add_child(flash)
+		flash.global_position = world_position
+		flash.z_index = PixelFxLayer.HEAT_Z
+		flash.self_modulate.a = PixelFxLayer.HEAT_OPACITY
+	flash.animation_finished.connect(flash.queue_free)
+	flash.play(&"explode")
+	return flash
+
 ## 源石法术命中：结晶亮芯与碎晶，朝来袭反方向迸散。
 static func originium_burst(context: Node, world_position: Vector2, incoming: Vector2 = Vector2.ZERO, size: float = -1.0) -> PixelFxEffect:
 	var angle: float = 0.0
@@ -96,6 +124,13 @@ static func beam(context: Node, from: Vector2, to: Vector2, width: float = -1.0,
 
 ## 挂进房间特效层；拿不到层时（测试夹具等）退回直接挂在上下文旁边。
 static func _attach(context: Node, effect: PixelFxEffect, world_position: Vector2, layer_variant: StringName = &"") -> void:
+	## 显式指定的专属层优先。通用预设无论从快捷接口还是预览入口生成，都使用相同的材质。
+	if layer_variant == &"":
+		match effect.preset.id:
+			&"explosion_small", &"explosion_large", &"shockwave_ring":
+				layer_variant = &"blast"
+			&"originium_burst", &"sword_qi":
+				layer_variant = &"strike"
 	var layer: PixelFxLayer = PixelFxLayer.for_context(context, layer_variant)
 	if layer != null:
 		layer.register_palette(effect.preset.palette_colors())

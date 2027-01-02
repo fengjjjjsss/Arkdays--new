@@ -6,7 +6,7 @@
 ##
 ## 本节点只负责"半径内的掉落物朝中心移动"与"到期结算"，参数由生成方（SkullActor）按
 ## 效果等级写入；没有猎场效果时这个节点根本不会被创建。
-extends Node2D
+extends "res://scene/effects/strike_fields.gd"
 class_name HuntGround
 
 const PULL_MIN_DISTANCE: float = 2.0 ## 贴到中心附近就不再推，避免抖动
@@ -20,10 +20,11 @@ var collector: Node = null ## 拾取结算的承担者（碎骨；为 null 时�
 var _left: float = 0.0
 
 
+## 猎场跟随地面层，不遮盖经过的拾取物和角色。
 func _ready() -> void:
+	super._ready()
 	add_to_group(&"hunt_ground")
 	_left = duration
-	z_index = 4
 	queue_redraw()
 
 
@@ -63,6 +64,6 @@ func time_left() -> float:
 
 
 ## 淡青色聚拢圈：颜色与出口/准心同一套，弱于实际效果，不遮挡角色。
-func _draw() -> void:
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(0.44, 0.88, 0.81, 0.35), 1.0)
-	draw_arc(Vector2.ZERO, radius * 0.35, 0.0, TAU, 24, Color(0.44, 0.88, 0.81, 0.2), 1.0)
+func _paint_surface(canvas: Node2D) -> void:
+	canvas.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(0.44, 0.88, 0.81, 0.35), 1.0)
+	canvas.draw_arc(Vector2.ZERO, radius * 0.35, 0.0, TAU, 24, Color(0.44, 0.88, 0.81, 0.2), 1.0)

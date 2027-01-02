@@ -1,5 +1,5 @@
 ## =============================================================================
-## pixel_fx_layer.gd — 每个房间一份的低分辨率特效画布
+## pixel_fx_layer.gd — 按房间和用途共享的低分辨率特效画布
 ## =============================================================================
 ## 为什么需要：镜头 zoom 为 2.25（Boss 房 1.6）这类非整数倍率，直接在世界里
 ## draw_line / draw_arc 的特效会以屏幕分辨率抗锯齿，线条比角色像素细且粗细
@@ -8,9 +8,9 @@
 ## 做法：特效节点画进一个 SubViewport，它的 1 个纹素 = 1 个世界像素，并跟随
 ## 当前镜头可见区域（左上角吸附到整数世界坐标）；再用 Sprite2D 把这张纹理
 ## 原样贴回世界。镜头放大时，特效像素与角色像素一起被最近邻放大，严格对齐。
-## 贴回时经过 pixel_fx_composite.gdshader：硬边 alpha（抖动淡出）+ 锁定调色板。
+## 贴回时经过 pixel_fx_composite.gdshader：按材质做抖动、分级半透明和色板吸附。
 ##
-## 开销固定：无论多少特效都只有一张约 544×320 的渲染目标；没有活动特效时
+## 同类特效共用一张渲染目标，爆炸前后景也共用同一份像素；没有活动特效时
 ## 子视口停止刷新、贴图隐藏。物理查询仍由原特效逻辑节点在主世界中完成，
 ## 低分辨率层里只放纯视觉节点。
 ## =============================================================================
@@ -21,23 +21,29 @@ const COMPOSITE_SHADER: Shader = preload("res://scene/effects/shaders/pixel_fx_c
 const LAYER_NAME: StringName = &"PixelFxLayer"
 const MARGIN: int = 16 ## 可见区域四周留白（世界像素），镜头当帧移动也不露边。
 const MAX_PALETTE: int = 64 ## 合成着色器色板上限。
-const FX_Z_INDEX: int = 8 ## 与原爆炸/刀光同层：高于角色与出口，低于技能闪光。
-## 同一房间可以有几层不同合成参数的特效层：[整层不透明度, z_index, 半透明档数]。
-## 半透明档数 0 = Bayer 抖动淡出（粒子、刀光尾迹）；>0 = 保留分级半透明（大面积底色不出网点）。
-## soft = 整层 75% 不透明（百夫长三阶段火柱，用户先定 60%、后要求再实一点），叠在一起也不会越叠越实；
-## over = 压在普通特效之上（危险预警、Boss 护罩等需要最后读到的信息），预警底色保持半透明。
-## ground = 地面底色（干员Boss领域）：整层30%不透明，插在房间瓦片层之后、道具与单位之前。
+const FX_Z_INDEX: int = 8 ## 原有专属特效层。
+const STRIKE_Z: int = 5 ## 近战与命中，高于高台上的单位，低于飞行弹体、状态标记和预警。
+const HEAT_OPACITY: float = 0.52 ## 前景白芯的混合上限。
+const HEAT_Z: int = 2 ## 单位身前只透出火光，烟与地面尘浪留在身后。
+## 与地砖同为 z=0，按此顺序插到瓦片之后，避免首个触发的技能决定前后关系。
+const FLOOR_ORDER: Array[StringName] = [&"ground", &"surface", &"blast"]
+## 每层共用 [不透明度上限, z_index, 半透明档数]。0 档仍用原来的 Bayer 抖动。
+## 所有同层图元先合成再限幅，三发同时命中也不会叠成一整块实色。
 const VARIANTS: Dictionary = {
-	&"": [1.0, 8, 0],
-	&"soft": [0.75, 9, 0],
-	&"over": [1.0, 10, 4],
-	&"ground": [0.3, 0, 0],
+	&"": [1.0, FX_Z_INDEX, 0],
+	&"ground": [0.3, 0, 0], ## 干员领域底色。
+	&"surface": [0.76, 0, 24], ## 地面压力波和领域切面。
+	&"blast": [0.92, 0, 12], ## 后景烟火与尘浪，前景只采样其中的高温色阶。
+	&"strike": [0.96, STRIKE_Z, 12], ## 刀锋、晶体、枪焰与命中。
+	&"soft": [0.75, 9, 0], ## 百夫长三阶段火柱。
+	&"over": [1.0, 10, 4], ## 危险预警和保护罩。
 }
 
 var viewport: SubViewport = null ## 低分辨率渲染目标。
 var canvas: Node2D = null ## 特效挂载点（世界坐标）。
 var display: Sprite2D = null ## 贴回世界的显示精灵。
 var origin: Vector2i = Vector2i.ZERO ## 子视口左上角对应的世界整数坐标。
+var _heat: Sprite2D = null ## 继承后景的可见性与镜头位移，不另建子视口。
 var _material: ShaderMaterial = null
 var _palette: PackedColorArray = PackedColorArray()
 var _palette_dirty: bool = false
@@ -63,12 +69,17 @@ static func for_context(context: Node, layer_variant: StringName = &"") -> Pixel
 	layer.name = layer_name
 	layer.apply_variant(layer_variant)
 	room.add_child(layer)
-	if layer.variant == &"ground":
-		## 同为z=0时按树序绘制：紧跟最后一层瓦片，盖住地面而不盖住其后的道具与单位。
+	var rank: int = FLOOR_ORDER.find(layer.variant)
+	if rank >= 0:
 		var after_tiles: int = 0
 		for child: Node in room.get_children():
-			if child is TileMapLayer:
+			## 荒原的负层装饰瓦片可能排在玩家节点之后，不能把地表特效带到玩家身前。
+			if child is TileMapLayer and (child as TileMapLayer).z_index == 0:
 				after_tiles = child.get_index() + 1
+			elif child is PixelFxLayer:
+				var other: int = FLOOR_ORDER.find((child as PixelFxLayer).variant)
+				if other >= 0 and other < rank:
+					after_tiles = child.get_index() + 1
 		room.move_child(layer, after_tiles)
 	return layer
 
@@ -79,6 +90,23 @@ func apply_variant(layer_variant: StringName) -> void:
 	z_index = int(settings[1])
 	_material.set_shader_parameter("layer_opacity", float(settings[0]))
 	_material.set_shader_parameter("alpha_levels", int(settings[2]))
+	_material.set_shader_parameter("alpha_floor", 0.012 if variant == &"surface" else 0.08)
+	_material.set_shader_parameter("fire_pass", 1 if variant == &"blast" else 0)
+	if variant == &"blast" and _heat == null:
+		_heat = Sprite2D.new()
+		_heat.name = "Heat"
+		_heat.centered = false
+		_heat.z_index = HEAT_Z
+		_heat.texture = display.texture
+		var light: ShaderMaterial = ShaderMaterial.new()
+		light.shader = COMPOSITE_SHADER
+		light.set_shader_parameter("fire_pass", 2)
+		light.set_shader_parameter("layer_opacity", HEAT_OPACITY)
+		light.set_shader_parameter("alpha_levels", int(settings[2]))
+		_heat.material = light
+		display.add_child(_heat)
+	if _heat != null:
+		_heat.visible = variant == &"blast"
 
 ## 建立子视口、挂载点与合成显示；房间释放时一起释放。
 func _init() -> void:
@@ -111,6 +139,8 @@ func _init() -> void:
 ## 贴图在加入场景树后才可取得。
 func _ready() -> void:
 	display.texture = viewport.get_texture()
+	if _heat != null:
+		_heat.texture = display.texture
 	_sync_region()
 
 ## 跟随镜头；无特效时停止刷新以免空耗。

@@ -218,7 +218,7 @@ func _test_melee() -> void:
 	var effects: Node = _k.get("_effects")
 	_check((effects.call("_slash_point", Vector2.RIGHT, 36.0) as Vector2).is_equal_approx(Vector2(36, 0)), "刀光完整长度不再被真实内墙截断")
 	var overlay: Node2D = effects.get_node("SlashOverlay") as Node2D
-	_check(overlay.z_index == 8 and not overlay.z_as_relative and (effects as Node2D).z_index == 0, "仅独立刀光层在障碍上方，黑雾残影留在原层")
+	_check(overlay.z_index == PixelFxLayer.STRIKE_Z and overlay.z_index < 7 and not overlay.z_as_relative and (effects as Node2D).z_index == 0, "仅独立刀光层在障碍上方，黑雾残影留在原层")
 	_k.set("global_position", Vector2(96, 104))
 	_k.set("sprint_time_left", 0.0)
 	## 弑君者按敌人身体圆判定：刀长之外再放宽身体半径与擦中容差。

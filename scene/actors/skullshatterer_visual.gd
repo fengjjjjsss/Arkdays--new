@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	visible = action_name != "dead"
 	queue_redraw()
 
-## 蓄力以脚底为支点下蹲，抬炮和横扫分别有独立的武器角度。
+## 冲刺蓄力以脚底为支点下蹲，近战前摇与横扫只转动武器。
 func _update_pose() -> void:
 	crouch_amount = 0.0
 	body_lean = 0.0
@@ -115,12 +115,10 @@ func _update_pose() -> void:
 			body_lean = body_facing * 0.22
 			weapon_lift = -1.0 - absf(sin(flame_clock * 31.0)) * 0.5
 		"melee_windup":
-			crouch_amount = 0.85 * sin(action_progress * PI * 0.5)
 			weapon_angle -= turn_sign * 1.15 * action_progress
 		"slash":
 			var sweep: float = 1.0 - pow(1.0 - action_progress, 2.0)
 			weapon_angle += turn_sign * lerpf(-1.15, 1.35, sweep)
-			crouch_amount = 0.35 * (1.0 - action_progress)
 			_build_slash_trail()
 		"grenade_windup":
 			var start_angle: float = -PI if _carry_angle() == PI else 0.0
@@ -207,7 +205,7 @@ func _draw_stock_hand() -> void:
 func _body_origin() -> Vector2:
 	return BODY_FEET
 
-## 转身镜像；蓄力时以脚底为轴下蹲。
+## 转身镜像，冲刺蓄力时以脚底为轴下蹲。
 func _body_transform_scale() -> Vector2:
 	var mirror: float = -1.0 if locomotion_facing == &"left" else 1.0
 	var height: float = 1.0 - 0.16 * crouch_amount
@@ -328,7 +326,9 @@ func _build_slash_trail() -> void:
 
 ## 队员和Boss共用这组黑芯、暗紫边月牙，收招时刃尾脱落。
 func slash_frame() -> int:
-	return 7 if action_progress > 0.80 else StrikeArt.blade_pose(slash_crescent_span)
+	if action_progress >= 0.72:
+		return 7 if action_progress < 0.80 else (8 if action_progress < 0.88 else 9)
+	return StrikeArt.blade_pose(slash_crescent_span)
 
 ## 队内握点与Boss不同，刀尖短光由实际绘制炮身的节点定位。
 func bayonet_tip() -> Vector2:
@@ -338,11 +338,21 @@ func bayonet_tip() -> Vector2:
 func _draw_slash_trail() -> void:
 	if slash_crescent_span <= 0.0:
 		return
-	StrikeArt.blade(self, StrikeArt.Blade.BAYONET, slash_frame(), slash_trail_radius,
+	var frame: int = slash_frame()
+	var tip: Vector2 = bayonet_tip()
+	var glint_angle: float = weapon_angle
+	if frame < 7:
+		## 刀尖短光略偏向挥扫前缘，留出武器和主刃之间的空气。
+		var forward: float = slash_crescent_center_angle + body_facing * slash_crescent_span * 0.5
+		glint_angle = lerp_angle(weapon_angle, forward, 0.30)
+		StrikeArt.cel(self, StrikeArt.BLADES, Vector2(64, 128), 10 if frame < 2 else 11,
+			StrikeArt.Blade.BAYONET, tip, Vector2(9.0, 13.0), glint_angle,
+			Vector2(0, 0.5), Color.WHITE, body_facing < 0.0)
+	StrikeArt.blade(self, StrikeArt.Blade.BAYONET, frame, slash_trail_radius,
 		slash_crescent_center_angle, Vector2.ZERO, Color.WHITE, body_facing < 0.0)
 	var glint: int = mini(3, int(action_progress * 4.0))
 	StrikeArt.cel(self, StrikeArt.IMPACTS, Vector2(48, 48), glint, StrikeArt.Impact.BAYONET_TIP,
-		bayonet_tip(), Vector2(10, 9), weapon_angle, Vector2(0, 0.5), Color.WHITE, body_facing < 0.0)
+		tip, Vector2(10, 9), glint_angle, Vector2(0, 0.5), Color.WHITE, body_facing < 0.0)
 
 ## 八束错相位黑焰沿身体环绕，暗紫边缘让黑火在废城地砖上可辨。
 func _draw_flames(front: bool) -> void:

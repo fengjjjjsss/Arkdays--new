@@ -1,19 +1,21 @@
 ## ===== Stationary attack suppression, overlap-safe ownership =====
-extends Node2D
+extends "res://scene/effects/strike_fields.gd"
 
 @export var radius: float = 80.0 ## Field radius in world pixels.
 @export var duration: float = 5.0 ## Lifetime in gameplay seconds.
+var _age: float = 0.0 ## 合拢与维持姿态共用的已生效时间。
 var _affected: Array[Node2D] = [] ## Members owned by this field only.
 
 ## Start below actors, before enemy physics updates.
 func _ready() -> void:
-	z_index = 1
+	super._ready()
 	process_physics_priority = -100
 	add_to_group(&"silence_field")
 	_refresh_members()
 
 ## Remove expired effects before deciding this frame's attacks.
 func _physics_process(delta: float) -> void:
+	_age += delta
 	duration -= delta
 	if duration <= 0.0:
 		_release_all()
@@ -56,7 +58,6 @@ func _release_all() -> void:
 func _exit_tree() -> void:
 	_release_all()
 
-## Quiet cyan outline differentiates support from explosion warning circles.
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius, Color(0.65, 0.95, 0.95, 0.12))
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color(0.7, 1.0, 1.0, 0.7), 2.0)
+## 薄片跟随静默剩余时间退去，解除禁攻后不留残影。
+func _paint_surface(canvas: Node2D) -> void:
+	field(canvas, radius, SILENCE, _age, duration)

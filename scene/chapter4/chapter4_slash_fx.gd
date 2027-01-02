@@ -32,12 +32,12 @@ func setup(actor: Node2D, direction: Vector2, radius: float, tint: Color = SILVE
 	_radius = maxf(1.0, radius)
 	_tint = tint
 	_duration = maxf(0.06, duration)
-	z_index = 8
+	z_index = PixelFxLayer.STRIKE_Z
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for property: Dictionary in actor.get_property_list():
 		_has_dead = _has_dead or property["name"] == "is_dead"
 		_has_status = _has_status or property["name"] == "status"
-	_proxy = PixelFx.proxy_for(self, palette_for(_tint))
+	_proxy = PixelFx.proxy_for(self, palette_for(_tint), &"strike")
 	if _proxy != null:
 		_proxy.draw.connect(_render)
 	queue_redraw()
@@ -89,7 +89,7 @@ func angular_span(progress: float) -> Vector2:
 	var tail: float = clampf((progress - 0.30) / 0.70, 0.0, 1.0)
 	return Vector2(tail, head)
 
-## 冲刺锁定真实方向，银白剑锋与碎尾共用四帧画稿。
+## 冲刺锁定真实方向，银白剑锋与碎尾共用六帧画稿。
 static func spawn_thrust(actor: Node2D, direction: Vector2, length: float) -> Node2D:
 	var effect: Node2D = spawn(actor, direction, 32.0, SILVER, 0.24)
 	if effect != null:
@@ -116,8 +116,15 @@ func _render() -> void:
 	if width < 0.01:
 		return
 	var facing: float = _direction.angle() + PI * (0.5 * (span.x + span.y) - 0.5)
-	StrikeArt.blade(_canvas(), StrikeArt.Blade.STEEL, StrikeArt.blade_pose(width),
-		_radius, facing, Vector2.ZERO, _tint)
+	var steel: int = StrikeArt.Blade.STEEL
+	if _tint == BLUE_WHITE:
+		steel = StrikeArt.Blade.BLUE_STEEL
+	elif _tint == GREEN_WHITE:
+		steel = StrikeArt.Blade.GREEN_STEEL
+	## 宽刃从峰值开始退色，仍按既有角度与半径收刀。
+	var opacity: float = _tint.a * (1.0 - 0.56 * smoothstep(0.60, 1.0, progress))
+	StrikeArt.blade(_canvas(), steel, StrikeArt.blade_pose(width),
+		_radius, facing, Vector2.ZERO, Color(_tint, opacity))
 
 ## 冲刺剑锋沿真实朝向，后方碎尾逐层缩短，不创建任何碰撞体。
 func _draw_thrust(progress: float) -> void:
@@ -125,7 +132,7 @@ func _draw_thrust(progress: float) -> void:
 	var tail: float = lerpf(-24.0, _thrust_length, clampf((progress - 0.25) / 0.75, 0.0, 1.0))
 	if head - tail < 0.1:
 		return
-	var frame: int = 0 if progress < 0.15 else (1 if progress < 0.4 else (2 if progress < 0.7 else 3))
+	var frame: int = mini(5, int(progress * 6.0))
 	var width: float = 18.0 * (1.0 - progress * 0.70)
 	StrikeArt.thrust(_canvas(), StrikeArt.Thrust.SILVER, frame, _direction * tail,
 		Vector2(head - tail, width), _direction.angle(), (1.0 - progress) * 0.9)

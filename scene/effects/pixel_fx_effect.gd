@@ -14,7 +14,7 @@ const SHAPE_SHADER: Shader = preload("res://scene/effects/shaders/pixel_fx_shape
 const SHEET_SHADER: Shader = preload("res://scene/effects/shaders/pixel_fx_sheet.gdshader")
 ## 只在通用预设中替换对应层，角色专属预设即使使用相同模式也不改动。
 const SHEET_MODES: Dictionary = {
-	&"explosion_small": [0], &"explosion_large": [0, 2], &"originium_burst": [1, 2],
+	&"explosion_small": [0], &"explosion_large": [0, 2], &"originium_burst": [1],
 	&"shockwave_ring": [2], &"sword_qi": [5]
 }
 
@@ -236,11 +236,14 @@ func drive_progress(progress: float) -> void:
 ## 位移与明暗连续过渡，贴图帧和噪声按素材帧率更新。延迟层从自身起点计时。
 func _sample_shape(mat: ShaderMaterial, spec: PixelFxShape, local: float) -> void:
 	var duration: float = maxf(spec.duration, 0.001)
-	var detail: float = floorf(local * spec.frame_rate) / spec.frame_rate if spec.frame_rate > 0.0 else local
+	var tick: int = floori(local * spec.frame_rate)
+	var detail: float = tick / spec.frame_rate if spec.frame_rate > 0.0 else local
 	mat.set_shader_parameter("progress", local / duration)
 	mat.set_shader_parameter("detail_progress", detail / duration)
 	if mat.shader == SHAPE_SHADER:
 		mat.set_shader_parameter("clock", detail)
+	elif spec.mode != 5:
+		mat.set_shader_parameter("cell", StrikeArt.burst_cell(preset.id, spec, tick))
 
 ## 根据时钟刷新每层，粒子层到点开始发射。
 func _apply(clock: float) -> void:

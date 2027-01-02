@@ -52,12 +52,7 @@ func detonate() -> void:
 			var ally: Player = node as Player
 			if ally != null and ally.global_position.distance_to(global_position) <= radius:
 				ally.take_damage(friendly_damage, &"spell")
-	var flash: AnimatedSprite2D = AnimatedSprite2D.new()
-	flash.sprite_frames = preload("res://resources/animation/fx/explosion_frames.tres")
-	get_parent().add_child(flash)
-	flash.global_position = global_position
-	flash.play(&"explode")
-	flash.animation_finished.connect(flash.queue_free)
+	PixelFx.blast_sprite(get_parent(), global_position, 1.0)
 	queue_free()
 
 ## 小型未爆弹与闪动引信，只绘制实像素。

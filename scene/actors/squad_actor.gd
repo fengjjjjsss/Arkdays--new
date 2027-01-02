@@ -1217,6 +1217,8 @@ func _attack_enemy(enemy: Enemy) -> void:
 	## 暴击击杀只认这一刀本身致死；之后的裂伤收割/处决等派生伤害致死不能冒充暴击击杀。
 	var killed_by_hit: bool = enemy.is_dead
 	if enemy.damage_receipt_serial != receipt:
+		if attack_override == AttackOverride.NORMAL and is_instance_valid(_effects):
+			_effects.call("play_contact_chip", enemy.global_position)
 		if intercept_bonus > 0.0:
 			intercept_bonus_left = 0.0 ## 只消费在第一个实际受理的目标上；无敌/无效命中不消费
 		_apply_laceration(enemy, pre_bleed)

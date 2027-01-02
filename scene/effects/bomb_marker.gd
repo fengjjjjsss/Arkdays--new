@@ -19,8 +19,6 @@ class_name BombMarker
 const MARK_COLOR: Color = Color(1.0, 0.55, 0.1, 1.0)
 ## 中心点颜色（亮黄）
 const DOT_COLOR: Color = Color(1.0, 0.9, 0.4, 1.0)
-## 爆炸动画帧（复用爆炸敌人的爆炸特效）
-const EXPLOSION_FRAMES: SpriteFrames = preload("res://resources/animation/fx/explosion_frames.tres")
 
 var source: WeakRef = null ## Optional attacker for cancelling suppressed windups.
 var _timer: float = 0.0
@@ -88,13 +86,5 @@ func _explode() -> void:
 
 ## 播放爆炸动画：复用爆炸敌人的爆炸特效帧（爆炸特效.png 5 帧）
 func _play_explosion_effect() -> void:
-	var spr: AnimatedSprite2D = AnimatedSprite2D.new()
-	spr.sprite_frames = EXPLOSION_FRAMES
-	spr.scale = Vector2(1.1, 1.1)
-	spr.z_index = 5
-	var parent: Node = get_parent()
-	if parent != null:
-		parent.add_child(spr)
-		spr.global_position = global_position
-		spr.play(&"explode")
-		spr.animation_finished.connect(spr.queue_free)
+	if get_parent() != null:
+		PixelFx.blast_sprite(get_parent(), global_position, 1.1)

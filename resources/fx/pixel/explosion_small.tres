@@ -12,7 +12,7 @@ colors = PackedColorArray(0.99607843, 0.99215686, 0.99607843, 1, 0.972549, 0.666
 
 [sub_resource type="Resource" id="Resource_q7xkr"]
 script = ExtResource("1_57lvt")
-amount = 10
+amount = 5
 lifetime = 0.42
 lifetime_random = 0.5
 emission_radius = 3.0
@@ -32,7 +32,7 @@ colors = PackedColorArray(0.2901961, 0.27058825, 0.32156864, 1, 0.18039216, 0.16
 
 [sub_resource type="Resource" id="Resource_iuc1h"]
 script = ExtResource("1_57lvt")
-amount = 5
+amount = 3
 delay = 0.14
 lifetime = 0.6
 emission_radius = 7.0
@@ -41,28 +41,15 @@ speed_min = 8.0
 speed_max = 22.0
 gravity = Vector2(0, -18)
 damping = 10.0
-size_min = 2.0
-size_max = 3.0
+size_min = 1.0
+size_max = 2.0
 ramp = SubResource("Gradient_y4pww")
 z_offset = -1
 
-[sub_resource type="Gradient" id="Gradient_h2dw3"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.25, 0.55)
-colors = PackedColorArray(0, 0, 0, 0, 0.972549, 0.6666667, 0.16470589, 1, 0.99607843, 0.99215686, 0.99607843, 1)
-
-[sub_resource type="Resource" id="Resource_rq34j"]
-script = ExtResource("3_wjvcf")
-mode = 3
-radius = 7.0
-duration = 0.1
-ramp = SubResource("Gradient_h2dw3")
-z_offset = 2
-
 [sub_resource type="Gradient" id="Gradient_eno7q"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.07, 0.2, 0.38, 0.6, 0.84)
-colors = PackedColorArray(0, 0, 0, 0, 0.10980392, 0.105882354, 0.14509805, 1, 0.3254902, 0.06666667, 0.1882353, 1, 0.9372549, 0.36078432, 0.05882353, 1, 0.972549, 0.6666667, 0.16470589, 1, 0.99607843, 0.99215686, 0.99607843, 1)
+offsets = PackedFloat32Array(0, 0.07, 0.2, 0.28, 0.38, 0.6, 0.75, 0.84)
+colors = PackedColorArray(0, 0, 0, 0, 0.10980392, 0.105882354, 0.14509805, 1, 0.3254902, 0.06666667, 0.1882353, 1, 0.631373, 0.164706, 0.117647, 1, 0.9372549, 0.36078432, 0.05882353, 1, 0.972549, 0.6666667, 0.16470589, 1, 1, 0.9019608, 0.5019608, 1, 0.99607843, 0.99215686, 0.99607843, 1)
 
 [sub_resource type="Resource" id="Resource_ts2xl"]
 script = ExtResource("3_wjvcf")
@@ -78,6 +65,6 @@ cool_power = 1.3
 [resource]
 script = ExtResource("2_ppl66")
 id = &"explosion_small"
-shapes = Array[ExtResource("3_wjvcf")]([SubResource("Resource_rq34j"), SubResource("Resource_ts2xl")])
+shapes = Array[ExtResource("3_wjvcf")]([SubResource("Resource_ts2xl")])
 emitters = Array[ExtResource("1_57lvt")]([SubResource("Resource_q7xkr"), SubResource("Resource_iuc1h")])
 sound = ExtResource("4_e1qml")

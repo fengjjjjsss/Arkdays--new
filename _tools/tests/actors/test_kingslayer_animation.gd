@@ -61,11 +61,15 @@ func _run() -> void:
 		_check(locked.is_equal_approx(actor.call("snap_attack_direction", direction)), "eight-way locked attack " + str(index))
 		_check(body.animation == StringName("attack_" + str(suffix)) and body.frame == 0, "first attack frame and direction " + str(index))
 		actor.set("facing_suffix", &"down" if suffix != &"down" else &"up")
+		effect.call("_process", 0.14)
+		var last_contact: float = float(effect.get("_contact_time"))
 		actor.call("_physics_process", 0.139)
+		_check(is_equal_approx(float(effect.get("_contact_time")), last_contact), "windup has no contact chip " + str(index))
 		_check(float(target.get("current_hp")) == 100.0, "no damage before .14 " + str(index))
 		_check(body.animation == StringName("attack_" + str(suffix)), "attack facing remains locked " + str(index))
 		actor.call("_physics_process", 0.002)
 		_check(float(target.get("current_hp")) < 100.0 and body.frame == 3, "impact at original .14 on swing frame4 " + str(index))
+		_check(float(effect.get("_contact_time")) > last_contact and (effect.get("_contact_point") as Vector2).is_equal_approx(target.global_position), "contact chip at accepted hit " + str(index))
 		var hit_hp: float = float(target.get("current_hp"))
 		effect.call("_process", 0.0)
 		_check((effect.get("_slash_direction") as Vector2).is_equal_approx(locked), "slash and hit share eight-way direction " + str(index))
@@ -74,6 +78,9 @@ func _run() -> void:
 		actor.call("_physics_process", 0.02)
 		_check(body.animation == StringName("idle_" + str(suffix)) and body.frame == 0 and not body.is_playing(), "stationary recovery enters idle " + str(index))
 	_check(is_equal_approx(float(actor.get("melee_interval")), 0.55), "attack cooldown unchanged")
+	await process_frame
+	var tail: Node2D = effect.get("_far_tail") as Node2D
+	_check(tail.get_parent() == actor and tail.get_index() < body.get_index() and tail.z_index == body.z_index, "far thrust tail draws between the floor and the body")
 	world.queue_free()
 	await process_frame
 	for voice: Node in root.get_node("AudioManager").get_children():

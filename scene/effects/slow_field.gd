@@ -7,7 +7,7 @@
 ## 用法：Player._spawn_slow_field() 挂到 current_scene 下，设 slow_multiplier /
 ##       radius / duration 后由自身倒计时 queue_free。
 ## =============================================================================
-extends Node2D
+extends "res://scene/effects/strike_fields.gd"
 class_name SlowField
 
 ## 减速倍率（0.4 = 敌人只保留四成移速）
@@ -24,13 +24,14 @@ var _left: float = 0.0
 var _tick: float = 0.0
 
 
+## 减速计时留在主世界，蓝色拖痕贴地绘制。
 func _ready() -> void:
+	super._ready()
 	_left = duration
-	# z_index=1：地面/覆盖瓦片是 0，力场画在它们之上；用 -1 会被地面完全盖住
-	z_index = 1
 	add_to_group(&"slow_field")
 
 
+## 领域倒计时与减速续期共用物理时钟。
 func _physics_process(delta: float) -> void:
 	_left -= delta
 	if _left <= 0.0:
@@ -55,6 +56,6 @@ func _apply_to_enemies() -> void:
 				enemy.apply_effect_speed(&"aftermath", 1.0, attack_rate_multiplier, tick_interval * 3.0)
 
 
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius, Color(0.35, 0.6, 1.0, 0.10))
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(0.45, 0.75, 1.0, 0.55), 1.5)
+## 内楔逐组松开，剩余时间为零时不再绘制。
+func _paint_surface(canvas: Node2D) -> void:
+	field(canvas, radius, SLOW, duration - _left, _left)

@@ -148,7 +148,7 @@ class AllyHazard extends Node2D:
 
 	## 层级压在角色之上；旋风挂持续火柱特效。
 	func _ready() -> void:
-		z_index = 9
+		z_index = PixelFxLayer.STRIKE_Z if kind == "spin" else 9
 		if kind == "wind":
 			_fx = PixelFx.attach(self, TORNADO_FX, WIND_RADIUS, &"soft")
 		queue_redraw()
@@ -240,7 +240,8 @@ class AllyHazard extends Node2D:
 	func _draw() -> void:
 		if kind == "spin":
 			var sweep: float = TAU * clampf(_elapsed / SPIN_SECONDS, 0.0, 1.0)
-			StrikeArt.blade(self, StrikeArt.Blade.ALLY, 5, SPIN_RADIUS, sweep - PI * 0.3,
+			var pose: int = 5 if sweep < TAU * 0.76 else mini(9, 7 + int((sweep / TAU - 0.76) / 0.08))
+			StrikeArt.blade(self, StrikeArt.Blade.ALLY, pose, SPIN_RADIUS, sweep - PI * 0.3,
 				Vector2.ZERO, Color(Color.WHITE, 0.85))
 		elif kind == "wind" and not is_instance_valid(_fx):
 			draw_arc(Vector2.ZERO, WIND_RADIUS, 0.0, TAU, 20, Color(0.95, 0.3, 0.15, 0.8), 2.0)

@@ -9,7 +9,7 @@ const INK: Array[Color] = [
 	Color("231a29"), Color("533d54"), Color("957883"), Color("525e75"), Color("adc2d9"),
 	Color("790f28"), Color("ca1126"), Color("ff3c3f"), Color("ed6514"), Color("ffb439"),
 	Color("ffec98"), Color("fffaf2"), Color("07516a"), Color("149eae"), Color("82e4ee"),
-	Color("24594a"), Color("68c994"), Color("cfffe9")
+	Color("24594a"), Color("68c994"), Color("cfffe9"), Color("1d2a5c"), Color("416bd0"), Color("96b3df")
 ]
 const MAX_CUES: int = 32
 const RESERVED: int = 8
@@ -31,6 +31,13 @@ class Pulse:
 	var broken: bool = false
 	var armored: bool = false
 	var heavy: bool = false
+
+	## 105 毫秒的出手在首个 25 毫秒采样仍为出膛，下一拍保留双叉焰。
+	func pose() -> int:
+		var t: float = age / duration
+		if kind == Cue.SHOT:
+			return 0 if t < 0.26 else (1 if t < 0.57 else (2 if t < 0.78 else 3))
+		return 0 if t < 0.20 else (1 if t < 0.46 else (2 if t < 0.72 else 3))
 
 ## 同房短特效共用一次重画。最后一枚消散时释放画布，让像素层恢复休眠。
 class Bursts:
@@ -83,9 +90,11 @@ class Bursts:
 	## 小兵刀光按射程贴到武器前，炮焰以枪口为锚。专属近战由角色的动作层绘制。
 	func _draw_release(p: Pulse) -> void:
 		var t: float = p.age / p.duration
-		var phase: int = 0 if t < 0.19 else (1 if t < 0.42 else (2 if t < 0.72 else 3))
+		var phase: int = p.pose()
 		var angle: float = p.axis.angle()
-		var fade: Color = Color(Color.WHITE, 1.0 - smoothstep(0.72, 1.0, t))
+		## 出膛短闪保留首拍，后两拍薄下来。挥砍的钢面弱于命中碎光。
+		var opacity: float = 0.84 if p.kind == Cue.SWING else 1.0
+		var fade: Color = Color(Color.WHITE, opacity * (1.0 - smoothstep(0.54, 1.0, t)))
 		if p.kind == Cue.SWING:
 			var reach: float = p.reach if p.reach > 0.0 else 15.0 + 3.0 * p.rank
 			if p.weapon == Weapon.BITE or p.weapon == Weapon.CONTACT:
@@ -100,39 +109,37 @@ class Bursts:
 		var power: float = 1.0 + 0.24 * p.rank
 		match p.weapon:
 			Weapon.CASTER:
-				ART.cel(self, ART.SHARED, Vector2(80, 80), phase, 1, p.at, Vector2(17, 17) * power,
-					angle + PI * 0.5, Vector2(0.5, 0.8), fade)
+				ART.pulse(self, ART.Pulse.CAST, phase, p.at, Vector2(17, 17) * power, angle, fade)
 			Weapon.CANNON, Weapon.SUPPORT:
 				var side: float = 21.0 if p.weapon == Weapon.CANNON else 15.0
 				ART.pulse(self, ART.Pulse.CANNON, phase, p.at, Vector2(side, side * 0.74) * power, angle, fade)
 				if p.weapon == Weapon.SUPPORT and phase >= 1:
-					ART.impact(self, ART.Impact.SMOKE, phase, p.at - p.axis * 4.0, Vector2(12, 9), 0, fade)
+					ART.impact(self, ART.Impact.SMOKE, phase, p.at - p.axis * 4.0 + Vector2.UP * 2.0, Vector2(14, 12), 0, Color(fade, fade.a * 0.46))
 			_:
 				ART.pulse(self, ART.Pulse.RIFLE, phase, p.at, Vector2(16, 11) * power, angle, fade)
 
 	## 白芯停留在着弹点。实伤切痕、弹开金属和护盾破裂有各自的收尾。
 	func _draw_hit(p: Pulse) -> void:
 		var t: float = p.age / p.duration
-		var phase: int = 0 if t < 0.15 else (1 if t < 0.42 else (2 if t < 0.69 else 3))
+		var phase: int = p.pose()
 		var angle: float = p.axis.angle()
 		var fade: Color = Color(Color.WHITE, 1.0 - smoothstep(0.7, 1.0, t))
 		if p.kind == Cue.RESTORE:
-			ART.impact(self, ART.Impact.LEAVES, phase, p.at - Vector2(0, 5.0 * t), Vector2(21, 24), 0, fade)
+			ART.impact(self, ART.Impact.LEAVES, phase, p.at, Vector2(23, 24), 0, fade)
 			return
 		if p.broken or p.kind == Cue.SHIELD:
-			var stage: int = phase if p.broken else 0
-			var shield_tint: Color = fade if p.broken else Color(Color.WHITE, 1.0 - smoothstep(0.22, 0.94, t))
-			ART.pulse(self, ART.Pulse.SHIELD, stage, p.at + p.axis * (9.0 + 3.0 * t), Vector2(19, 27), angle, shield_tint)
+			var shield: int = ART.Pulse.SHIELD if p.broken else ART.Pulse.BLOCK
+			ART.pulse(self, shield, phase, p.at + p.axis * 9.0, Vector2(19, 27), angle, fade)
 			if p.kind == Cue.SHIELD:
 				return
-		if p.armored or p.heavy:
+		if p.armored:
 			var scale_value: float = 1.45 if p.heavy else 1.0
 			ART.pulse(self, ART.Pulse.RICOCHET, phase, p.at, Vector2(19, 16) * scale_value, angle, fade)
-			if p.armored:
-				return
-		var cut_size: float = 23.0 if p.heavy else 15.0
+			return
+		var cut: int = ART.Impact.HEAVY if p.heavy else ART.Impact.CUT
+		var cut_size: float = 18.0 if p.heavy else 15.0
 		var ink: Color = Color.WHITE if p.friendly else Color(1.0, 1.75, 0.75)
-		ART.impact(self, ART.Impact.CUT, phase, p.at, Vector2.ONE * cut_size, angle, ink * fade)
+		ART.impact(self, cut, phase, p.at, Vector2.ONE * cut_size, angle, ink * fade)
 
 ## 仅在攻击实际释放时调用。显式枪口优先；无专用挂点时用角色前方。
 static func release(actor: Node2D, direction: Vector2, rank: int, friendly: bool, melee: bool,
@@ -200,13 +207,15 @@ static func _enqueue(actor: Node2D, pulse: Pulse, priority: int) -> void:
 	var screen_point: Vector2 = actor.get_canvas_transform() * pulse.at
 	if not actor.get_viewport_rect().grow(80.0).has_point(screen_point):
 		return
-	var layer: PixelFxLayer = PixelFxLayer.for_context(actor)
+	var layer: PixelFxLayer = PixelFxLayer.for_context(actor, &"strike")
 	if layer == null:
 		return
 	var batch: Bursts = layer.canvas.get_node_or_null("CombatFeedback") as Bursts
 	if batch == null:
 		batch = Bursts.new()
 		batch.name = "CombatFeedback"
+		## 在同一画布内压住大幅刀身和碎晶，避免出招顺序抹去命中点。
+		batch.z_index = 4
 		layer.register_palette(PackedColorArray(INK))
 		layer.adopt(batch, Vector2.ZERO)
 	pulse.actor_id = actor.get_instance_id()

@@ -26,6 +26,30 @@ func _capture(name: String) -> void:
 	var frame: Image = root.get_texture().get_image()
 	_check(frame.save_png(args[0].path_join(name + ".png")) == OK, "渲染帧写入项目外")
 
+## 在同一个目标上依次看跳弹、轻重实伤、回弹、碎盾与治疗，检查低帧率下的首拍。
+func _contact_sequence(layer: PixelFxLayer, target: Node2D) -> void:
+	var names: Array[String] = ["armor", "cut", "heavy", "block", "break", "heal"]
+	var durations: Array[float] = [0.145, 0.145, 0.22, 0.22, 0.26, 0.32]
+	for i: int in range(names.size()):
+		if i == 5:
+			FX.restore(target)
+		else:
+			FX.hit(target, Vector2.LEFT, true, i == 3 or i == 4, i == 4, false, i == 0, i == 2)
+		var batch: Node2D = layer.canvas.get_node("CombatFeedback") as Node2D
+		batch.set_process(false)
+		var cues: Array = batch.get("active")
+		_check(cues.size() == 1 and is_equal_approx(cues[0].duration, durations[i]), names[i] + " 单次触发时长")
+		batch.call("_process", 1.0 / 30.0)
+		_check(cues[0].pose() == 0, names[i] + " 首拍保留")
+		for stage: int in range(4):
+			if stage > 0:
+				cues[0].age = durations[i] * [0.0, 0.34, 0.57, 0.78][stage]
+				batch.queue_redraw()
+			_check(cues[0].pose() == stage, names[i] + " 逐帧姿态")
+			await _capture(names[i] + str(stage))
+		batch.call("_process", durations[i])
+		_check(cues.is_empty(), names[i] + " 按时退场")
+
 ## 三档使用真实配置。命中、护盾、挥击各走独立路径，零伤害和打断不发反馈。
 func _run() -> void:
 	## 固定帧率测试可跑得比混音器更快，不在画面回归里启动声音通道。
@@ -60,7 +84,7 @@ func _run() -> void:
 	shield.set("shield_cells", 2.0)
 	await process_frame
 	await process_frame
-	var layer: PixelFxLayer = PixelFxLayer.for_context(room)
+	var layer: PixelFxLayer = PixelFxLayer.for_context(room, &"strike")
 	actors[0].call("_begin_volley")
 	victim.call("_apply_resolved_damage", 0.0)
 	_check(not layer.canvas.has_node("CombatFeedback"), "移动、起手和零伤害均无出手光")
@@ -103,10 +127,16 @@ func _run() -> void:
 	paused = false
 	await create_timer(0.38).timeout
 	_check(not layer.canvas.has_node("CombatFeedback"), "收尾不留活跃绘制节点")
+	await _contact_sequence(layer, player)
 	for i: int in range(4):
 		FX.release(player, Vector2.RIGHT.rotated(i * PI / 2.0), 0, true, false)
 	batch = layer.canvas.get_node("CombatFeedback")
 	_check((batch.get("active") as Array).size() == 4, "四向开火保留四个方向")
+	batch.call("_process", 1.0 / 30.0)
+	var first_shot: Variant = (batch.get("active") as Array).front()
+	_check(first_shot.pose() == 0 and is_equal_approx(first_shot.duration, 0.105), "低帧率保留出膛白楔")
+	batch.call("_process", 1.0 / 30.0)
+	_check(first_shot.pose() == 1, "低帧率第二拍保留双叉焰")
 	for i: int in range(48):
 		var unit: Node2D = Node2D.new()
 		room.add_child(unit)

@@ -1,5 +1,5 @@
 ## ===== 灼刃火区：半秒0.5法伤，进入者离开时携火传播 =====
-extends Node2D
+extends "res://scene/effects/strike_fields.gd"
 
 var source: Player = null ## 原刺刀击杀者。
 var chain_id: int = 0 ## 每次独立刺刀击杀建立新的传播链。
@@ -11,9 +11,9 @@ var _inside: Dictionary = {} ## 已进入的敌人弱引用。
 
 ## 注册到碎骨登台禁用查询，源碎骨死亡不取消既存领域。
 func _ready() -> void:
+	super._ready()
 	add_to_group(&"skull_burning_ground")
 	_left = duration
-	z_index = 4
 
 ## 每秒两次法伤；传播只由离开触发，不由火区击杀触发。
 func _physics_process(delta: float) -> void:
@@ -54,9 +54,9 @@ func _update_spread() -> void:
 				source.call("_spawn_burning_ground", enemy.global_position, chain_id)
 
 ## 不透明的稀疏火焰像素，让地面与角色始终可读。
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius, Color(0.75, 0.22, 0.1, 0.12))
+func _paint_surface(canvas: Node2D) -> void:
+	canvas.draw_circle(Vector2.ZERO, radius, Color(0.75, 0.22, 0.1, 0.12))
 	for index: int in range(12):
 		var angle: float = float(index) * TAU / 12.0
 		var point: Vector2 = (Vector2.from_angle(angle) * radius * 0.65).round()
-		draw_rect(Rect2(point - Vector2(1, 3), Vector2(2, 5)), Color(1.0, 0.48, 0.2, 0.65))
+		canvas.draw_rect(Rect2(point - Vector2(1, 3), Vector2(2, 5)), Color(1.0, 0.48, 0.2, 0.65))

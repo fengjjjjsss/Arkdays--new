@@ -4,6 +4,8 @@
 
 首层敌人美术：`python _tools/assets/pack_floor1_enemies.py` 从保留源图重建，深浅底预览和三帧循环输出到项目外 `_artifacts/floor1_enemies/`。`godot --headless --path . --script res://_tools/tests/combat/test_floor1_visual_density.gd` 验证新图帧尺寸、精英轮廓、庞贝攻击后恢复、自爆显示范围及二／五层旧图隔离；它不替代自然游玩和平衡验收。
 
+战斗特效重建用 `python _tools/assets/pack_strike_art.py --check`。导入后分别用 `godot --headless --path . --script res://_tools/tests/combat/test_pixel_fx.gd`、同目录 `test_strike_fields.gd`、`test_combat_feedback.gd` 检查首拍、延迟烟、三档画质、同屏预算、场地重叠与暂停。窗口模式下运行 `test_pixel_fx.gd` 还会读取实际渲染像素，分别在普通房间与按脚点排序的房间检查地面、烟尘、火芯、命中和预警的遮挡顺序，对比单次与八次叠爆的前景亮度。可在短反馈脚本末尾附加 `-- D:/myproject/_artifacts/strike_art/hits`（预先建好输出目录），保留同一目标的跳弹、轻重切口、挡盾、碎盾和恢复分镜。刀光另跑 `_tools/tests/actors/` 中的 `test_kingslayer_animation.gd`、`test_skull_feedback.gd` 及突刺对齐、第二层战斗回归。数字时钟不能替代原速画面和真实目标的遮挡复查。
+
 ## 基础检查
 
 纯文档改动运行：

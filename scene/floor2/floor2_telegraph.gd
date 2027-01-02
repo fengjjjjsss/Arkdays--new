@@ -118,13 +118,5 @@ func _spawn_explosion_flash() -> void:
 	var scene: Node = tree.current_scene if tree != null else null
 	if scene == null:
 		return
-	var flash: AnimatedSprite2D = AnimatedSprite2D.new()
-	flash.sprite_frames = preload("res://resources/animation/fx/explosion_frames.tres")
-	flash.z_index = 6
-	flash.scale = Vector2.ONE * maxf(1.0, blast_radius / 28.0)
-	scene.add_child(flash)
-	flash.top_level = true
+	var flash: AnimatedSprite2D = PixelFx.blast_sprite(scene, global_position, maxf(1.0, blast_radius / 28.0))
 	flash.add_to_group(&"floor2_explosion_fx")
-	flash.global_position = global_position
-	flash.play(&"explode")
-	flash.animation_finished.connect(flash.queue_free)

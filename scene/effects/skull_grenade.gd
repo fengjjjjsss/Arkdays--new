@@ -187,16 +187,21 @@ func _detonate() -> void:
 	_apply_explosion()
 	queue_free()
 
-## 复用已有Boss爆炸帧及音效。
+## 碎骨起爆用独立的贴地裂口，卷火和爆炸声沿用原版。妙妙枪的特殊弹体保留原动画。
 func _spawn_flash() -> void:
-	var flash: AnimatedSprite2D = AnimatedSprite2D.new()
-	flash.sprite_frames = preload("res://resources/animation/fx/explosion_frames.tres")
-	flash.z_index = 8
-	flash.scale = Vector2.ONE * blast_radius / 28.0
-	get_parent().add_child(flash)
-	flash.global_position = global_position
-	flash.play(&"explode")
-	flash.animation_finished.connect(flash.queue_free)
+	if has_meta(&"w_basic_projectile"):
+		## 妙妙枪借用判定，保持原有专属画面和播放层级。
+		var flash: AnimatedSprite2D = AnimatedSprite2D.new()
+		flash.sprite_frames = PixelFx.BLAST_FRAMES
+		flash.z_index = 8
+		flash.scale = Vector2.ONE * blast_radius / 28.0
+		get_parent().add_child(flash)
+		flash.global_position = global_position
+		flash.play(&"explode")
+		flash.animation_finished.connect(flash.queue_free)
+	else:
+		PixelFx.blast_sprite(get_parent(), global_position, blast_radius / 28.0,
+			preload("res://resources/animation/fx/skull_grenade_frames.tres"))
 	var audio: Node = get_node_or_null("/root/AudioManager")
 	if audio != null:
 		audio.call("play_sfx", AudioManager.SFX_EXPLOSION, -12.0)

@@ -63,6 +63,7 @@ func _test_visual() -> void:
 		_check(frames.has_animation(StringName("idle_" + direction)) and frames.get_frame_count(gait) == 4, "各方向具备待机与四步相：" + direction)
 	_check(frames.get_frame_count(&"down") == 4 and frames.get_frame_texture(&"down", 3) == frames.get_frame_texture(&"downed", 0), "四帧倒地停在最后一帧")
 	_test_pose_layers(visual, sprite)
+	_test_bayonet_posture(visual, sprite)
 	visual.call("set_locomotion", &"down", false)
 	visual.call("set_action", "idle", 0.0, Vector2.DOWN)
 	var front_hand: Vector2 = visual.call("_launcher_hand")
@@ -128,6 +129,32 @@ func _test_pose_layers(visual: Node2D, sprite: AnimatedSprite2D) -> void:
 	visual.set("melee_time", 0.28)
 	visual.call("set_action", "idle", 0.0, Vector2.RIGHT)
 	_check(float(visual.get("weapon_angle")) > 0.0, "挥过命中点后向下收势")
+	visual.set("melee_time", -1.0)
+	sprite.frame = 0
+
+## 劈砍的转轴留在手上，检查起手、命中、过挥和收势以及移动中的步相。
+func _test_bayonet_posture(visual: Node2D, sprite: AnimatedSprite2D) -> void:
+	for octant: int in range(8):
+		var direction: Vector2 = Vector2.RIGHT.rotated(octant * PI / 4.0)
+		var facing: StringName = _skull.call("_skull_direction_facing", direction)
+		var scale_expected: Vector2 = Vector2(-1.0 if facing == &"left" else 1.0, 1.0)
+		for moving: bool in [false, true]:
+			visual.call("set_locomotion", facing, moving)
+			var pivot: Vector2 = Vector2.ZERO
+			for t: float in [0.0, 0.12, 0.20, 0.28, 0.41]:
+				sprite.frame = int(t * 10.0) % 4
+				visual.set("melee_time", t)
+				visual.call("set_action", "idle", 0.0, direction)
+				if t == 0.0:
+					pivot = visual.call("_launcher_origin")
+				var scale_now: Vector2 = visual.call("_body_transform_scale")
+				_check(scale_now.is_equal_approx(scale_expected) and is_zero_approx(float(visual.get("body_lean"))), "挥刀全程身体直立且等比：" + str(facing))
+				_check((visual.call("_launcher_origin") as Vector2).is_equal_approx(pivot), "挥刀转轴固定在手上：" + str(facing))
+				if is_equal_approx(t, 0.20):
+					_check(Vector2.from_angle(float(visual.get("weapon_angle"))).is_equal_approx(direction), "刺刀命中时沿实际攻击方向：" + str(facing))
+					## 同一拍也能开炮，武器优先瞄准，不能把移动时的压低叠回近战。
+					visual.call("set_action", "shoot", 0.25, direction)
+					_check((visual.call("_body_transform_scale") as Vector2).is_equal_approx(scale_expected), "开炮和挥刀重叠仍沿用原画比例：" + str(facing))
 	visual.set("melee_time", -1.0)
 	sprite.frame = 0
 

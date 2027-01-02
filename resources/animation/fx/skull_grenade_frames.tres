@@ -1,0 +1,43 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" uid="uid://b6qeqr7ff2luj" path="res://resources/fx/strike_grenade.png" id="1_new"]
+[ext_resource type="Texture2D" uid="uid://bq63ce2wlgcto" path="res://resources/texture/explosion_fx.png" id="2_roll"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_breach"]
+atlas = ExtResource("1_new")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jet"]
+atlas = ExtResource("1_new")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_flare"]
+atlas = ExtResource("2_roll")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_roll"]
+atlas = ExtResource("2_roll")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_char"]
+atlas = ExtResource("2_roll")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ash"]
+atlas = ExtResource("1_new")
+region = Rect2(96, 0, 48, 48)
+
+[resource]
+animations = [{
+"frames": [
+{"duration": 2.0, "texture": SubResource("AtlasTexture_breach")},
+{"duration": 3.0, "texture": SubResource("AtlasTexture_jet")},
+{"duration": 5.0, "texture": SubResource("AtlasTexture_flare")},
+{"duration": 6.0, "texture": SubResource("AtlasTexture_roll")},
+{"duration": 7.0, "texture": SubResource("AtlasTexture_char")},
+{"duration": 7.0, "texture": SubResource("AtlasTexture_ash")}
+],
+"loop": false,
+"name": &"explode",
+"speed": 48.0
+}]

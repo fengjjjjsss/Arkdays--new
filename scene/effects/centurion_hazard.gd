@@ -380,7 +380,7 @@ func _render() -> void:
 			return
 		var t: float = clampf((_elapsed - warning_duration) / maxf(duration, 0.001), 0.0, 1.0)
 		var fade: Color = Color(Color.WHITE, 0.86 * (1.0 - smoothstep(0.65, 1.0, t)))
-		StrikeArt.blade(_cv, StrikeArt.Blade.CENTURION, 6 if t < 0.7 else 7,
+		StrikeArt.blade(_cv, StrikeArt.Blade.CENTURION, 6 if t < 0.7 else mini(9, 7 + int((t - 0.7) * 10.0)),
 			radius, direction.angle(), Vector2.ZERO, fade)
 	elif kind == "blade":
 		_draw_blade_crescent()

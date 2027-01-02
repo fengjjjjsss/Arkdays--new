@@ -46,7 +46,7 @@ func _update_pose() -> void:
 func _uses_carry_frame() -> bool:
 	return melee_time < 0.0 and super._uses_carry_frame()
 
-## 0.12 秒蓄势，0.20 秒刺刀经过目标，0.42 秒收回。伤害和刀光由角色处理。
+## 仅转动武器，0.12 秒抬起、0.20 秒经过目标、0.42 秒回到平持。
 func _swing_bayonet() -> void:
 	var windup: float = smoothstep(0.0, 0.12, melee_time)
 	var sweep: float = smoothstep(0.12, 0.28, melee_time)
@@ -54,17 +54,20 @@ func _swing_bayonet() -> void:
 	var turn: float = -1.0 if locomotion_facing in [&"left", &"up"] else 1.0
 	var angle: float = lerp_angle(_carry_angle(), aim_direction.angle(), windup)
 	weapon_angle = lerp_angle(angle + turn * (sweep * 1.7 - windup * 0.85), _carry_angle(), recovery)
-	var drive: float = smoothstep(0.12, 0.20, melee_time) * (1.0 - recovery)
-	body_lean = turn * (drive * 0.16 - windup * (1.0 - sweep) * 0.05)
-	crouch_amount = 0.45 * windup * (1.0 - recovery)
 	weapon_muzzle_point = _launcher_point(LAUNCHER_MUZZLE)
 
 ## 五点钟和侧身的平持、射击与抬炮共用托炮点。
 func _holds_stock() -> bool:
 	return locomotion_facing != &"up" and (action_name in ["idle", "shoot"] or _uses_grenade_stock())
 
-## 围绕脚底伸缩，炮的握点跟随身体变换。
+## 平持时炮身随步伐起伏，刺刀挥动时固定转轴。
+func _carry_sway() -> Vector2:
+	return Vector2.ZERO if melee_time >= 0.0 else super._carry_sway()
+
+## 劈砍时即使同时射击也沿用原画比例和左右镜像，移动只切换步相。
 func _body_transform_scale() -> Vector2:
+	if melee_time >= 0.0:
+		return Vector2(-1.0 if locomotion_facing == &"left" else 1.0, 1.0)
 	return super._body_transform_scale() * Vector2(1.0, breath_scale)
 
 ## 黑焰环按队内碎骨的体型缩放。

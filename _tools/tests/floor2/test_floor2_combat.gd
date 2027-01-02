@@ -251,7 +251,10 @@ func _test_melee(boss: Node2D) -> void:
 	## 只有最后 0.0875 秒的挥刀与恢复停步（README / skullshatterer.gd）。
 	_expect(float(boss.get("_melee_warning")) > 0.0 and not (boss.get("_hazards") as Array).is_empty(), "近战前摇期间预警区挂着且尚未结算")
 	var visual: Node2D = boss.get("_visual") as Node2D
-	_expect(visual.get("action_name") == "melee_windup" and float(visual.get("crouch_amount")) > 0.0, "实际Boss近战状态驱动下蹲蓄力")
+	var windup_pivot: Vector2 = visual.call("_launcher_origin")
+	var windup_angle: float = float(visual.get("weapon_angle"))
+	_expect(visual.get("action_name") == "melee_windup" and windup_angle < 0.0, "实际Boss近战起手抬起刺刀")
+	_expect((visual.call("_body_transform_scale") as Vector2).is_equal_approx(Vector2.ONE) and is_zero_approx(float(visual.get("body_lean"))), "近战起手保持原画身形")
 	marker.call("_physics_process", 0.74)
 	_expect(int(_player.get("current_hp")) == 3, "近战前摇结束前不造成伤害")
 	boss.call("_physics_process", 0.4)
@@ -263,6 +266,8 @@ func _test_melee(boss: Node2D) -> void:
 	boss.call("_physics_process", 0.5)
 	_expect(is_equal_approx(float(boss.get("_melee_recovery")), 0.2625) and float(boss.get("_attack_cd")) >= 1.0, "横扫总挥动0.35秒，命中后余下0.2625秒且原攻击至少间隔1秒")
 	_expect(visual.get("action_name") == "slash" and is_equal_approx(float(visual.get("action_progress")), 0.25), "横扫结算时独立武器挥动已达25%进度")
+	_expect((visual.call("_body_transform_scale") as Vector2).is_equal_approx(Vector2.ONE) and is_zero_approx(float(visual.get("body_lean"))), "横扫时身体保持直立且没有拉伸")
+	_expect((visual.call("_launcher_origin") as Vector2).is_equal_approx(windup_pivot) and float(visual.get("weapon_angle")) > windup_angle, "首领横扫只绕握点转动武器")
 	await process_frame
 	var wall: StaticBody2D = StaticBody2D.new()
 	wall.collision_layer = 1

@@ -12,7 +12,7 @@ colors = PackedColorArray(0.99607843, 0.99215686, 0.99607843, 1, 0.972549, 0.666
 
 [sub_resource type="Resource" id="Resource_2dh8y"]
 script = ExtResource("1_ekwon")
-amount = 18
+amount = 9
 lifetime = 0.55
 lifetime_random = 0.5
 emission_radius = 8.0
@@ -32,7 +32,7 @@ colors = PackedColorArray(0.18039216, 0.16862746, 0.21960784, 1, 0.10980392, 0.1
 
 [sub_resource type="Resource" id="Resource_d5uce"]
 script = ExtResource("1_ekwon")
-amount = 10
+amount = 5
 lifetime = 0.7
 lifetime_random = 0.3
 emission_radius = 10.0
@@ -41,8 +41,7 @@ speed_max = 120.0
 gravity = Vector2(0, 200)
 size_max = 1.0
 ramp = SubResource("Gradient_iffny")
-sprite = 1
-z_offset = 2
+z_offset = -1
 
 [sub_resource type="Gradient" id="Gradient_y4pww"]
 interpolation_mode = 1
@@ -51,7 +50,7 @@ colors = PackedColorArray(0.2901961, 0.27058825, 0.32156864, 1, 0.18039216, 0.16
 
 [sub_resource type="Resource" id="Resource_ib1xm"]
 script = ExtResource("1_ekwon")
-amount = 9
+amount = 4
 delay = 0.2
 lifetime = 0.9
 emission_radius = 18.0
@@ -60,27 +59,15 @@ speed_min = 10.0
 speed_max = 30.0
 gravity = Vector2(0, -20)
 damping = 8.0
-size_min = 3.0
-size_max = 4.0
+size_min = 1.0
+size_max = 2.0
 ramp = SubResource("Gradient_y4pww")
 z_offset = -1
 
-[sub_resource type="Gradient" id="Gradient_h2dw3"]
-interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.25, 0.55)
-colors = PackedColorArray(0, 0, 0, 0, 0.972549, 0.6666667, 0.16470589, 1, 0.99607843, 0.99215686, 0.99607843, 1)
-
-[sub_resource type="Resource" id="Resource_jqkjw"]
-script = ExtResource("3_o5rd0")
-mode = 3
-duration = 0.12
-ramp = SubResource("Gradient_h2dw3")
-z_offset = 2
-
 [sub_resource type="Gradient" id="Gradient_x2k1m"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.2, 0.45, 0.75)
-colors = PackedColorArray(0, 0, 0, 0, 0.2901961, 0.27058825, 0.32156864, 1, 0.6392157, 0.61960787, 0.6039216, 1, 0.9098039, 0.89411765, 0.8627451, 1)
+offsets = PackedFloat32Array(0, 0.09, 0.2, 0.35, 0.45, 0.75)
+colors = PackedColorArray(0, 0, 0, 0, 0.18039216, 0.16862746, 0.21960784, 1, 0.2901961, 0.27058825, 0.32156864, 1, 0.45490196, 0.4117647, 0.4627451, 1, 0.6392157, 0.61960787, 0.6039216, 1, 0.9098039, 0.89411765, 0.8627451, 1)
 
 [sub_resource type="Resource" id="Resource_4750p"]
 script = ExtResource("3_o5rd0")
@@ -95,8 +82,8 @@ z_offset = -2
 
 [sub_resource type="Gradient" id="Gradient_eno7q"]
 interpolation_mode = 1
-offsets = PackedFloat32Array(0, 0.07, 0.2, 0.38, 0.6, 0.84)
-colors = PackedColorArray(0, 0, 0, 0, 0.10980392, 0.105882354, 0.14509805, 1, 0.3254902, 0.06666667, 0.1882353, 1, 0.9372549, 0.36078432, 0.05882353, 1, 0.972549, 0.6666667, 0.16470589, 1, 0.99607843, 0.99215686, 0.99607843, 1)
+offsets = PackedFloat32Array(0, 0.07, 0.2, 0.28, 0.38, 0.6, 0.75, 0.84)
+colors = PackedColorArray(0, 0, 0, 0, 0.10980392, 0.105882354, 0.14509805, 1, 0.3254902, 0.06666667, 0.1882353, 1, 0.631373, 0.164706, 0.117647, 1, 0.9372549, 0.36078432, 0.05882353, 1, 0.972549, 0.6666667, 0.16470589, 1, 1, 0.9019608, 0.5019608, 1, 0.99607843, 0.99215686, 0.99607843, 1)
 
 [sub_resource type="Resource" id="Resource_wfamv"]
 script = ExtResource("3_o5rd0")
@@ -109,7 +96,7 @@ noise_amount = 0.8
 noise_speed = 1.4
 rise = 0.35
 cool_power = 1.15
-frame_rate = 12.0
+frame_rate = 24.0
 
 [sub_resource type="Resource" id="Resource_pj2sn"]
 script = ExtResource("3_o5rd0")
@@ -124,13 +111,13 @@ noise_speed = 2.0
 rise = 1.1
 cool_power = 1.2
 frame_rate = 12.0
-z_offset = 1
+z_offset = -1
 
 [resource]
 script = ExtResource("2_pinq8")
 id = &"explosion_large"
 base_radius = 48.0
-shapes = Array[ExtResource("3_o5rd0")]([SubResource("Resource_jqkjw"), SubResource("Resource_4750p"), SubResource("Resource_wfamv"), SubResource("Resource_pj2sn")])
+shapes = Array[ExtResource("3_o5rd0")]([SubResource("Resource_4750p"), SubResource("Resource_wfamv"), SubResource("Resource_pj2sn")])
 emitters = Array[ExtResource("1_ekwon")]([SubResource("Resource_2dh8y"), SubResource("Resource_d5uce"), SubResource("Resource_ib1xm")])
 amount_scale_limit = Vector2(0.6, 1.4)
 sound = ExtResource("4_ru756")

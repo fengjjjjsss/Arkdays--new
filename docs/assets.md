@@ -56,9 +56,13 @@ W与弑君者本体约64px，128px画布、脚锚(64,96)、每人最多96色，�
 
 ## 道具、藏品、家具与特效
 
-战斗短反馈由 `scene/effects/combat_feedback.gd` 在房间像素层合批绘制。枪火和炮焰跟随出膛瞬间的枪口，术士出手用碎晶。普通近战、猎狗咬击和身体碰撞分别使用短刃、齿痕和撞击碎屑。实伤、跳弹、挡盾、破盾和治疗分别选帧。同源同方向的密集火花合并，最多同时显示32组，其中8组留给高优先级反馈。暂停和换房仍由房间管理。
+战斗短反馈由 `scene/effects/combat_feedback.gd` 在房间像素层合批绘制。枪火和炮焰分别从枪口分叉和翻卷，米莎支援另有一股后上方的烟。术士出手时短晶向掌心收拢，命中时主晶逆来弹方向崩开。普通近战、猎狗咬击和身体碰撞分别使用短刃、错齿和挤开的尘脚。轻重切口、装甲跳弹、盾面回弹与破裂、治疗上升分别选帧。同源同方向的密集火花合并，最多同时显示32组，其中8组留给高优先级反馈。暂停和换房仍由房间管理。
 
-`scene/effects/strike_art.gd` 以最近邻采样逐帧图集。弑君者普通月牙为暖橙与米白，强化与处决为红色。处决两刀在目标世界位置交会，第二刀延迟0.07秒。突刺前移量、长度和半宽与判定共用 `SquadActor.thrust_dimensions()`。碎骨用黑芯和细紫边，队员和首领沿用各自挥扫时钟和武器挂点。第四层共用斩击仍由 `chapter4_slash_fx.gd` 锁定方向与出手位置。已有独立刀光的挥击不再叠加通用短刃。
+`scene/effects/strike_art.gd` 以最近邻采样逐帧图集。弑君者普通月牙为暖橙与米白，强化与处决为红色。处决两刀在目标世界位置交会，第二刀延迟0.07秒。普通刃命中时在首个受理伤害的目标处留一枚短屑。旋转刀圈的三道刃交替露出亮面。突刺前移量、长度和半宽与判定共用 `SquadActor.thrust_dimensions()`，向上时将远尾放在身体后方。碎骨用黑芯和细紫边，队员和首领沿用各自挥扫时钟和武器挂点。近战起手到收势只旋转炮身与刺刀，身体保持原画比例和朝向。队员移动时仍逐帧换步，首领冲刺保留蓄力下蹲和前倾。第四层共用斩击仍由 `chapter4_slash_fx.gd` 锁定方向与出手位置。已有独立刀光的挥击不再叠加通用短刃。
+
+道具震荡弹的青白压力浪由 `shockwave_fx.gd` 播放。起手连续推进至45%半径，再扩至实际范围并收尾，伤害仍在拾取时一次结算。滞缓的内拖蓝楔与静默的双层断面共用 `strike_fields.gd`，两种持续场的细边均烘在图集内，按真实半径缩放。起手、维持与消散分别取帧，禁攻归属和范围检测仍由领域维护。通用灰白尘浪是另一套独立预设。
+
+碎骨的榴弹用 `resources/animation/fx/skull_grenade_frames.tres`。新增的起爆裂口、上冲火芯和余烬来自 `strike_grenade.png`，中间三格直接引用 `explosion_fx.png` 上的原卷火，总长0.625秒。W 妙妙枪借用的榴弹及其余旧动画调用方仍读 `explosion_frames.tres`。
 
 `scene/world/ground_finish.gd` 按格生成地面遮罩，硬地和沙面分别叠加刮痕与风纹。砌块按相邻格露出的边绘制受光棱和立面，已有立绘的护栏和工事只加强棱边。定向图案、深井、第五层独立墙脚投影和碰撞导航保持原样。高台按尺寸共享带黄黑警戒线的钢板和支架底图，四角灯随占用切换，落影随台体销毁。
 
@@ -73,8 +77,9 @@ W与弑君者本体约64px，128px画布、脚锚(64,96)、每人最多96色，�
 | 行军摊位与事件陈设 | 内置 ImageGen 生成两张透明图集 `resources/texture/shop/field_stalls.png`、`resources/texture/shop/field_displays.png`，每张源图直接作运行页。`scene/events/field_stall_art.gd` 按独立区域取景，新增图集使用 `field_ink` 混合格心与覆盖色，保留世界像素网格和硬边透明。商店挂在货架，事件地布与电缆挂在地面层，均不增加碰撞。新增事件陈设时保留物件脚锚、分支身份及原有角色和藏品图标 |
 | 旋盾／剑气 | 用户六帧原图在 `art_source/references/floor4/fx/`，派生在 `art_source/generated/floor4/`；`pack_chapter4_boss_effects.py`生成floor4/fx图集及动画。旋盾64px/32色、剑气160×64/47色；未采用被拒绝龙形稿。剑气按单帧region映射、整组透明合成，避免网格重叠加深 |
 | 敌弹 | `_tools/assets/pack_chapter4_projectiles.py`从现行动作图提取；运行 `scene/chapter4/chapter4_weapon.gd`按真实枪口及演员变换发射，不能用整页Atlas UV代替帧region |
-| 战斗逐帧图集 | [源图与提示词](../art_source/generated/strike_art/source.json)和 `_tools/assets/strike_blade_poses.py` 中逐帧标注的刃缘、内刃和缺口。`python _tools/assets/pack_strike_art.py` 生成 `resources/fx/strike_*.png` 五张图集，加 `--check` 可逐像素核对。斩击每格64×128，突刺96×32，短反馈48×48，爆炸、气浪和碎晶80×80。均为硬边透明。 |
-| 像素特效预设 | `scene/effects/pixel_fx.gd` 沿用低分辨率合成层、`resources/fx/pixel/*.tres` 与 `resources/fx/pixel_fx_*.gd`。`pixel_fx_effect.gd` 按预设名和形状层选择贴图，仅通用爆炸、冲击波、源石、剑气读取 `pixel_fx_sheet.gdshader`。专属预设、起爆闪光和激光沿用原着色器。粒子与扩散保留预设时钟。同屏一次性爆炸画面最多8个，超额仅保留声音，伤害与预警独立。友方炮兵不生成落地爆炸画面，爆炸声统一线性振幅减半。 |
+| 战斗逐帧图集 | [分镜源图与提示词](../art_source/generated/strike_art/source.json)和 `_tools/assets/strike_*_poses.py` 维护关键帧、像素簇与挂点。`python _tools/assets/pack_strike_art.py` 生成 `resources/fx/strike_*.png` 七张图集，加 `--check` 可核对尺寸及像素。斩击每格64×128，突刺96×32，短反馈与榴弹48×48，爆炸、尘浪和碎晶80×80，道具震荡及领域160×160。领域的地面材质保留分级透明。 |
+| 特效遮挡 | `pixel_fx_layer.gd` 按房间和材质复用画布。地砖之上依次是干员领域底色、地面特效和烟火，再绘制地面单位。滞缓、静默、震荡弹、猎场和灼刃火区共用 `surface`，整层不透明度上限76%。通用爆炸和碎骨榴弹在 `blast` 合成一次，烟尘留在身后，身前的火光只取暖色与白芯，重叠时最高52%。共用刀光、碎晶和短促命中走 `strike`，位于高台单位上方、榴弹和预警下方。角色独立刀光跟随同一高度，黑雾、远侧突刺、首领保护罩与危险预警保留各自层级。 |
+| 像素特效预设 | `scene/effects/pixel_fx.gd` 沿用低分辨率合成层与 `resources/fx/pixel/*.tres`。`pixel_fx_effect.gd` 按预设和形状层选择贴图，仅通用爆炸、尘浪、源石、剑气读取 `pixel_fx_sheet.gdshader`。小爆炸五格，大爆炸七格且120毫秒后另起暗烟，源石命中五格。亮部已画入首格，无额外径向闪光。更改帧率时同步核对 `StrikeArt.CEL_STARTS`。专属预设和激光保留原着色器。同屏一次性爆炸画面最多8个，超额仅保留声音，伤害与预警独立。友方炮兵不生成落地爆炸画面，爆炸声统一线性振幅减半。 |
 
 ## 音乐与许可记录
 
